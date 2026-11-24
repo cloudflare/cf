@@ -1,3 +1,4 @@
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import {
@@ -161,6 +162,41 @@ describe("cf migrate", () => {
 		);
 		expect(std.err).toContain("Migration preview complete.");
 	});
+
+	it.each([
+		[
+			"wrangler.toml",
+			'name = "worker"\ncompatibility_date = @',
+			"2:22: Invalid TOML document: invalid value",
+		],
+		["wrangler.json", '{\n  "name": ', "2:11: ValueExpected"],
+		["wrangler.jsonc", '{\n  "name": ', "2:11: ValueExpected"],
+	])(
+		"reports the location of malformed %s",
+		async (fileName, contents, error) => {
+			const file = path.join("config", fileName);
+			await seed({ [file]: contents });
+			const actual = await vi.importActual<typeof AutoConfigAdapter>(
+				"../../lib/autoconfig.js"
+			);
+			mocks.analyzeProject.mockImplementationOnce(actual.analyzeProject);
+
+			const location = `${file}:${error}`;
+			await expect(
+				runCf(["migrate", "--wrangler-config", file, "--dry-run"])
+			).rejects.toThrow(location);
+
+			expect(std.err).toContain(location);
+			expect(std.out).toBe("");
+			expect(await readFile(file, "utf8")).toBe(contents);
+			await expect(
+				stat(path.join("config", "cloudflare.config.ts"))
+			).rejects.toHaveProperty("code", "ENOENT");
+			expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
+			expect(mocks.configureProject).not.toHaveBeenCalled();
+			expect(mocks.migrateBundler).not.toHaveBeenCalled();
+		}
+	);
 
 	it("detects the project first and uses the bundler that project setup requires", async () => {
 		await seed({ "wrangler.json": "{}" });

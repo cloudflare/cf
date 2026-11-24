@@ -173,6 +173,29 @@ function printResult(
 	log(`\n${success(`Migration${dryRun ? " preview" : ""} complete.`)}`);
 }
 
+function rethrowWithConfigLocation(error: unknown, cwd: string): never {
+	if (error instanceof Error && "location" in error) {
+		const { location } = error;
+		if (
+			typeof location === "object" &&
+			location !== null &&
+			"file" in location &&
+			typeof location.file === "string" &&
+			"line" in location &&
+			typeof location.line === "number" &&
+			"column" in location &&
+			typeof location.column === "number"
+		) {
+			const file = path.relative(cwd, location.file);
+			throw new Error(
+				`${file}:${location.line}:${location.column + 1}: ${error.message}`,
+				{ cause: error }
+			);
+		}
+	}
+	throw error;
+}
+
 /**
  * Migrate a Wrangler config in four steps: detect the project, migrate its Worker settings to
  * `cloudflare.config.ts`, run project setup, then migrate its build settings for the
@@ -183,23 +206,26 @@ export async function runWranglerMigration(
 	options: RunWranglerMigrationOptions = {}
 ): Promise<void> {
 	const dryRun = options.dryRun ?? false;
+	const cwd = options.cwd ?? process.cwd();
 	const output = options.output ?? "stderr";
 	const log = createLogger(output);
 	const projectPath = path.dirname(configPath);
 	const { analyzeProject, configureProject } = await import("./autoconfig.js");
+	const rethrowParseError = (error: unknown) =>
+		rethrowWithConfigLocation(error, cwd);
 
 	// Detected before `cloudflare.config.ts` exists, which would mark the project as set up
 	const details = await analyzeProject(projectPath, {
 		output,
 		wranglerConfigPath: configPath,
-	});
+	}).catch(rethrowParseError);
 	if (details) {
 		assertCfBuildSupported(details);
 	}
 	const settings = await migrateWranglerConfig(configPath, {
 		dryRun,
 		force: options.force,
-	});
+	}).catch(rethrowParseError);
 
 	let bundler: MigrationBundler | undefined;
 	let outputDir = details?.outputDir;
@@ -224,7 +250,7 @@ export async function runWranglerMigration(
 		bundler,
 		dryRun,
 		outputDir,
-	});
+	}).catch(rethrowParseError);
 
 	const result: MigrationResult = {
 		...build,
@@ -234,7 +260,7 @@ export async function runWranglerMigration(
 		followUps: [...settings.followUps, ...build.followUps],
 		status: settings.status === "complete" ? build.status : settings.status,
 	};
-	printResult(result, dryRun, projectPath, log, options.cwd ?? process.cwd());
+	printResult(result, dryRun, projectPath, log, cwd);
 	if (result.status === "needs-intervention") {
 		throw new CliExit(1);
 	}

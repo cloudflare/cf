@@ -419,6 +419,14 @@ uploads. `cf workers types` loads and validates the Worker definition to
 generate declarations; `cf init`
 reuses that generator for a project it has just created and installed.
 
+When a project has a Wrangler config but no `cloudflare.config.ts`, `cf deploy
+--dry-run` and `cf workers triggers deploy --dry-run` preview that config before
+project setup. They run the project's installed Wrangler in a temporary directory.
+Passing the original config and explicit Worker entrypoint keeps source files in
+place and Wrangler's `.wrangler/tmp` outside the checkout. The Worker preview
+rejects custom build commands rather than running project scripts. Neither
+command previews a migration; real deployments still follow the usual setup path.
+
 Supplying `[directory]` to `cf deploy`, `cf previews deploy`, or
 `cf workers versions create` invokes the shared
 `src/commands/deploy/static-assets.ts` helper. It loads and validates the nearest

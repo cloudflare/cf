@@ -1,5 +1,12 @@
-import { existsSync, readFileSync, readdirSync, symlinkSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	readdirSync,
+	symlinkSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readBuildOutput } from "@cloudflare/build-output-utils";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
@@ -48,17 +55,166 @@ const legacyProject = {
 	};`,
 };
 
-function projectFiles(): string[] {
-	return readdirSync(".", { recursive: true, encoding: "utf8" })
-		.filter((file) => file !== "home" && !file.startsWith(`home${sep}`))
-		.sort((left, right) => left.localeCompare(right));
+function projectFiles(directory = "."): string[] {
+	return readdirSync(directory, { withFileTypes: true })
+		.flatMap((entry) => {
+			const path = join(directory, entry.name);
+			if (path === "home") {
+				return [];
+			}
+			return entry.isDirectory() ? [path, ...projectFiles(path)] : [path];
+		})
+		.sort();
+}
+
+function linkWrangler() {
+	mkdirSync("node_modules", { recursive: true });
+	symlinkSync(
+		fileURLToPath(
+			new URL(
+				"../../../../../../fixtures/wrangler-bundler-project/node_modules/wrangler/",
+				import.meta.url
+			)
+		),
+		resolve("node_modules/wrangler"),
+		"junction"
+	);
+}
+
+function preview(...command: string[]) {
+	const result = spawnSync(
+		process.execPath,
+		[
+			"--import",
+			import.meta.resolve("tsx"),
+			fileURLToPath(new URL("../../../dev.ts", import.meta.url)),
+			...command,
+			"--dry-run",
+		],
+		{
+			encoding: "utf8",
+			env: {
+				...process.env,
+				CI: "true",
+				WRANGLER_LOG_PATH: resolve("unexpected-log"),
+				WRANGLER_OUTPUT_FILE_PATH: resolve("unexpected-output"),
+			},
+		}
+	);
+	if (result.error) {
+		throw result.error;
+	}
+	return { status: result.status, output: result.stderr + result.stdout };
 }
 
 describe("deploying a legacy Wrangler project", () => {
 	runInTempDir();
 	setupMsw();
 	const std = mockOutputStreams();
-	beforeEach(() => vi.stubEnv("CF_SEND_TELEMETRY", "false"));
+	beforeEach(() => {
+		vi.stubEnv("CF_SEND_TELEMETRY", "false");
+		vi.stubEnv("CLOUDFLARE_ENV", undefined);
+	});
+
+	it("previews the existing Worker and its triggers without changing the checkout", async () => {
+		const project = {
+			...legacyProject,
+			".gitignore": "node_modules/\n",
+			".env": "CLOUDFLARE_ENV=\n",
+			"package.json":
+				JSON.stringify(JSON.parse(legacyProject["package.json"]), null, "\t") +
+				"\n",
+			"src/counter.js": "export class Counter {}",
+			"wrangler.jsonc":
+				"// Keep this config as written\n" +
+				JSON.stringify(
+					{
+						...JSON.parse(legacyProject["wrangler.jsonc"]),
+						assets: { directory: "./public", run_worker_first: ["/api/*"] },
+						durable_objects: {
+							bindings: [{ name: "COUNTERS", class_name: "Counter" }],
+						},
+						migrations: [{ tag: "v1", new_sqlite_classes: ["Counter"] }],
+						triggers: { crons: ["0 8 * * 4", "0 10 * * 5"] },
+						alias: { "counter-module": "./src/counter.js" },
+						routes: [{ pattern: "counter.example.com", custom_domain: true }],
+					},
+					null,
+					"\t"
+				),
+			"src/worker.js": `export { Counter } from "counter-module";\n${legacyProject["src/worker.js"]}`,
+		};
+		await seed(project);
+		linkWrangler();
+		const before = projectFiles();
+		for (const [command, expected] of [
+			[
+				["deploy"],
+				[
+					"Total Upload:",
+					"env.COUNTERS (Counter)",
+					"new_sqlite_classes",
+					"v1",
+					"/api/*",
+				],
+			],
+			[
+				["workers", "triggers", "deploy"],
+				["counter.example.com (custom domain)", "0 8 * * 4", "0 10 * * 5"],
+			],
+		] as const) {
+			const { status, output } = preview(...command);
+			expect(status).toBe(0);
+			expect(output).toContain("Preview current Wrangler project");
+			for (const text of expected) {
+				expect(output).toContain(text);
+			}
+			expect(projectFiles()).toEqual(before);
+			for (const [file, contents] of Object.entries(project)) {
+				expect(readFileSync(file, "utf8")).toBe(contents);
+			}
+		}
+	}, 60_000);
+
+	it("returns the Wrangler build failure without trying static setup", async () => {
+		await seed({
+			...legacyProject,
+			"src/worker.js": 'import "./missing-module.js";',
+		});
+		linkWrangler();
+		const before = projectFiles();
+		const { status, output } = preview("deploy");
+		expect(status).toBe(1);
+		expect(output).toContain("missing-module.js");
+		expect(projectFiles()).toEqual(before);
+	}, 60_000);
+
+	it("does not install Wrangler or run a custom build to preview a Worker", async () => {
+		await seed({
+			...legacyProject,
+			".env": "CLOUDFLARE_ENV=staging\n",
+			"wrangler.jsonc": JSON.stringify({
+				...JSON.parse(legacyProject["wrangler.jsonc"]),
+				env: {
+					staging: {
+						build: {
+							command: `node -e "require('node:fs').writeFileSync('side-effect', '')"`,
+						},
+					},
+				},
+			}),
+		});
+		const before = projectFiles();
+		await expect(runCf(["deploy", "--dry-run"])).rejects.toThrow(
+			"Install Wrangler"
+		);
+		expect(projectFiles()).toEqual(before);
+		linkWrangler();
+		await expect(runCf(["deploy", "--dry-run"])).rejects.toThrow(
+			"custom build.command"
+		);
+		expect(existsSync("side-effect")).toBe(false);
+	});
 
 	it.each([
 		{
@@ -128,16 +284,7 @@ describe("deploying a legacy Wrangler project", () => {
 			}),
 			"node_modules/cf/config.mjs": `export * from ${JSON.stringify(import.meta.resolve("@cloudflare/config/public"))};`,
 		});
-		symlinkSync(
-			fileURLToPath(
-				new URL(
-					"../../../../../../fixtures/wrangler-bundler-project/node_modules/wrangler/",
-					import.meta.url
-				)
-			),
-			resolve("node_modules/wrangler"),
-			"junction"
-		);
+		linkWrangler();
 		vi.stubEnv("CLOUDFLARE_ENV", undefined);
 		vi.stubEnv("WRANGLER_LOG_PATH", resolve(".wrangler/logs"));
 

@@ -4,6 +4,7 @@ import {
 	prepareStaticAssetsBuildOutput,
 	staticAssetsDirectoryOption,
 } from "./static-assets.js";
+import { previewWranglerProject } from "./wrangler-preview.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
 
@@ -44,6 +45,9 @@ const deployCommand: CommandModule<CommonYargsOptions, DeployArgs> = {
 		"Deploy a Worker, static site, or full-stack application to Cloudflare",
 	builder,
 	handler: async (argv) => {
+		if (await previewWranglerProject("deploy", argv)) {
+			return;
+		}
 		if (argv.force && !argv["dry-run"]) {
 			log.warn(
 				"Using --force may overwrite conflicting remote Worker changes."

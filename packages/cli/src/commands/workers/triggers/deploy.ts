@@ -16,6 +16,7 @@ import { createDeployContext } from "../../../lib/deploy-context.js";
 import { createTriggerProps } from "../../../lib/deploy-input.js";
 import { log } from "../../../lib/ui/log.js";
 import { runBuild } from "../../build/index.js";
+import { previewWranglerProject } from "../../deploy/wrangler-preview.js";
 import type { CommonYargsOptions, InferArgs } from "../../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { Argv, CommandModule } from "yargs";
@@ -55,6 +56,9 @@ const triggersDeployCommand: CommandModule<
 			);
 		}
 
+		if (await previewWranglerProject("triggers deploy", argv)) {
+			return;
+		}
 		if (!argv.prebuilt) {
 			const build = await runBuild(argv.mode, {
 				worker: argv.worker,

@@ -38,6 +38,7 @@ interface ProjectPreparationOptions extends CommandOutputOptions {
 }
 
 export interface RunProjectCommandOptions extends CommandOutputOptions {
+	displayCommand?: string;
 	env?: Readonly<Record<string, string>>;
 	args?: readonly string[];
 	preferLocal?: boolean;
@@ -259,7 +260,7 @@ export async function runProjectCommand(
 		.join(" ");
 	if (output !== "silent") {
 		log.message(
-			`Delegating to ${command}${formattedArgs ? ` ${formattedArgs}` : ""}${environmentSuffix}`
+			`Delegating to ${options.displayCommand ?? [command, formattedArgs].filter(Boolean).join(" ")}${environmentSuffix}`
 		);
 	}
 	const env = projectCommandEnvironment(cwd, options);

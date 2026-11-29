@@ -12,6 +12,7 @@ Pressing TAB keeps installed scripts current after cf upgrades.
 
 ```sh
 cf complete zsh --install
-# then add the printed line to ~/.zshrc, e.g.
+# then add the printed line to ~/.zshrc, e.g. on Linux
+# (macOS uses ~/Library/Preferences/cloudflare):
 if [ -f ~/.config/cloudflare/completions/cf.zsh ]; then source ~/.config/cloudflare/completions/cf.zsh; fi
 ```

@@ -2,13 +2,21 @@ import { existsSync } from "node:fs";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, isAbsolute, join, relative, sep } from "node:path";
+import {
+	basename,
+	dirname,
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+	sep,
+} from "node:path";
 import { readConfig } from "@cloudflare/workers-utils/config";
 import { getEnvPaths, loadEnv } from "@cloudflare/workers-utils/local-env";
 import { quote } from "shell-quote";
 import { runProjectCommand } from "../../lib/autoconfig.js";
 import { CliExit } from "../../lib/cli-exit.js";
-import { CLOUDFLARE_CONFIG_FILENAME } from "../../lib/project-settings.js";
+import { findCloudflareConfig } from "../../lib/project-settings.js";
 import { log } from "../../lib/ui/log.js";
 import { findWranglerConfig } from "../../lib/wrangler-migration.js";
 import type { DeployArgs } from "./index.js";
@@ -18,11 +26,7 @@ export async function previewWranglerProject(
 	args: Partial<DeployArgs>
 ): Promise<boolean> {
 	const cwd = process.cwd();
-	if (
-		!args["dry-run"] ||
-		args.prebuilt ||
-		existsSync(join(cwd, CLOUDFLARE_CONFIG_FILENAME))
-	) {
+	if (!args["dry-run"] || args.prebuilt || findCloudflareConfig(cwd)) {
 		return false;
 	}
 	const configPath = await findWranglerConfig(cwd);
@@ -75,7 +79,9 @@ export async function previewWranglerProject(
 	if (environment) {
 		wranglerArgs.push("--env", environment);
 	}
-	for (const envPath of getEnvPaths(cwd).filter(existsSync)) {
+	for (const envPath of getEnvPaths(cwd, environment || undefined).filter(
+		existsSync
+	)) {
 		wranglerArgs.push("--env-file", envPath);
 	}
 	if (command === "deploy") {
@@ -91,9 +97,20 @@ export async function previewWranglerProject(
 				`This project uses ${externalBuild}, which cf cannot build read-only. Run wrangler deploy --dry-run directly if you want Wrangler to execute the build.`
 			);
 		}
-		const resolveAlias = createRequire(configPath).resolve;
+		const resolvePackage = createRequire(configPath).resolve;
 		for (const [name, target] of Object.entries(config.alias ?? {})) {
-			wranglerArgs.push("--alias", `${name}:${resolveAlias(target)}`);
+			const isPath = isAbsolute(target) || /^\.{1,2}(?:[/\\]|$)/.test(target);
+			try {
+				const fromProject = isPath
+					? resolve(dirname(configPath), target)
+					: resolvePackage(target);
+				wranglerArgs.push("--alias", `${name}:${fromProject}`);
+			} catch (cause) {
+				throw new Error(
+					`Cannot resolve alias "${name}" to package "${target}" from ${basename(configPath)}. Check the alias target and the project's installed dependencies.`,
+					{ cause }
+				);
+			}
 		}
 	}
 	const tempRoot = await realpath(tmpdir());

@@ -124,7 +124,11 @@ describe("deploying a legacy Wrangler project", () => {
 			"package.json":
 				JSON.stringify(JSON.parse(legacyProject["package.json"]), null, "\t") +
 				"\n",
-			"src/counter.js": "export class Counter {}",
+			"src/counter/index.ts": 'export { Counter } from "counter-package";',
+			"node_modules/counter-impl/package.json": JSON.stringify({
+				exports: "./counter.js",
+			}),
+			"node_modules/counter-impl/counter.js": "export class Counter {}",
 			"wrangler.jsonc":
 				"// Keep this config as written\n" +
 				JSON.stringify(
@@ -136,7 +140,11 @@ describe("deploying a legacy Wrangler project", () => {
 						},
 						migrations: [{ tag: "v1", new_sqlite_classes: ["Counter"] }],
 						triggers: { crons: ["0 8 * * 4", "0 10 * * 5"] },
-						alias: { "counter-module": "./src/counter.js" },
+						alias: {
+							"counter-module": "./src/counter/index.ts",
+							"counter-package": "counter-impl",
+							"unused-module": "./src/not-in-this-build",
+						},
 						routes: [{ pattern: "counter.example.com", custom_domain: true }],
 					},
 					null,
@@ -176,18 +184,149 @@ describe("deploying a legacy Wrangler project", () => {
 		}
 	}, 60_000);
 
+	it("forwards the selected environment's dotenv files in Wrangler order", async () => {
+		vi.stubEnv("WRANGLER_CI_OVERRIDE_NAME", undefined);
+		await seed({
+			...legacyProject,
+			"wrangler.jsonc": JSON.stringify({
+				...JSON.parse(legacyProject["wrangler.jsonc"]),
+				env: { staging: {} },
+			}),
+			".env": "CLOUDFLARE_ENV=staging\n",
+			".env.local": "WRANGLER_CI_OVERRIDE_NAME=wrong-base-name\n",
+			".env.staging": "WRANGLER_CI_OVERRIDE_NAME=staging-worker\n",
+		});
+		linkWrangler();
+		const staging = preview("deploy");
+		expect(staging.status).toBe(0);
+		expect(staging.output).toContain('expected "staging-worker"');
+		await seed({
+			".env.staging.local": "WRANGLER_CI_OVERRIDE_NAME=local-worker\n",
+		});
+		const local = preview("deploy");
+		expect(local.status).toBe(0);
+		expect(local.output).toContain('expected "local-worker"');
+	}, 60_000);
+
+	it("uses the native config in a parent directory before a nested Wrangler config", async () => {
+		await seed({
+			"cloudflare.config.ts": `export default { worker: { name: "native-worker", compatibilityDate: "2026-01-01", entrypoint: "src/index.ts" } };`,
+			"nested/wrangler.jsonc": legacyProject["wrangler.jsonc"],
+			"nested/public/index.html": "<title>Nested</title>",
+		});
+		process.chdir("nested");
+		await expect(runCf(["deploy", "public", "--dry-run"])).rejects.toThrow(
+			"cloudflare.config.ts configures a Worker entrypoint"
+		);
+	});
+
+	it.each([
+		["--worker", ["--worker", "other"]],
+		["--mode", ["--mode", "staging"]],
+		["--tag", ["--tag", "v1"]],
+		["--message", ["--message", "release"]],
+		["--secrets-file", ["--secrets-file", "secrets.json"]],
+		["--dispatch-namespace", ["--dispatch-namespace", "tenant"]],
+		["--containers-rollout", ["--containers-rollout", "none"]],
+		["--force", ["--force"]],
+		["--no-provision", ["--no-provision"]],
+		["a static assets directory", ["public"]],
+	] as const)("rejects %s before starting Wrangler", async (option, args) => {
+		await seed(legacyProject);
+		const before = projectFiles();
+		await expect(runCf(["deploy", "--dry-run", ...args])).rejects.toThrow(
+			`Cannot preview wrangler.jsonc with ${option}. Omit it`
+		);
+		expect(projectFiles()).toEqual(before);
+	});
+
+	it.each([
+		[
+			"Containers",
+			{
+				containers: [
+					{ class_name: "Container", image: "docker.io/example/worker:1" },
+				],
+			},
+		],
+		["Workers Sites", { site: { bucket: "./public" } }],
+		[
+			"a Python Worker",
+			{ main: "worker.py", compatibility_flags: ["python_workers"] },
+		],
+		[
+			"an unsafe.capnp schema",
+			{ unsafe: { capnp: { compiled_schema: "schema.bin" } } },
+		],
+	] as const)(
+		"refuses to build %s in a read-only preview",
+		async (reason, config) => {
+			await seed({
+				"wrangler.jsonc": JSON.stringify({
+					name: "legacy-worker",
+					compatibility_date: "2026-08-15",
+					...config,
+				}),
+			});
+			linkWrangler();
+			const before = projectFiles();
+			await expect(runCf(["deploy", "--dry-run"])).rejects.toThrow(
+				`This project uses ${reason}, which cf cannot build read-only.`
+			);
+			expect(projectFiles()).toEqual(before);
+		}
+	);
+
+	it.each([".", "temp"])(
+		"refuses a scratch directory inside the checkout (%s)",
+		async (directory) => {
+			await seed(legacyProject);
+			linkWrangler();
+			mkdirSync(directory, { recursive: true });
+			for (const key of ["TMPDIR", "TEMP", "TMP"]) {
+				vi.stubEnv(key, resolve(directory));
+			}
+			const before = projectFiles();
+			await expect(runCf(["deploy", "--dry-run"])).rejects.toThrow(
+				"Set your system temporary directory outside the checkout"
+			);
+			expect(projectFiles()).toEqual(before);
+		}
+	);
+
 	it("returns the Wrangler build failure without trying static setup", async () => {
 		await seed({
 			...legacyProject,
-			"src/worker.js": 'import "./missing-module.js";',
+			"wrangler.jsonc": JSON.stringify({
+				...JSON.parse(legacyProject["wrangler.jsonc"]),
+				alias: { "missing-module": "./src/missing-target" },
+			}),
+			"src/worker.js": 'import "missing-module";',
 		});
 		linkWrangler();
 		const before = projectFiles();
 		const { status, output } = preview("deploy");
 		expect(status).toBe(1);
-		expect(output).toContain("missing-module.js");
+		expect(output).toContain("Preview current Wrangler project");
+		expect(output).toContain("missing-module");
+		expect(output).toContain("missing-target");
 		expect(projectFiles()).toEqual(before);
 	}, 60_000);
+
+	it("names the alias and the missing project package", async () => {
+		await seed({
+			...legacyProject,
+			"wrangler.jsonc": JSON.stringify({
+				...JSON.parse(legacyProject["wrangler.jsonc"]),
+				alias: { "counter-module": "missing-counter-package" },
+			}),
+			"src/worker.js": 'import "counter-module";',
+		});
+		linkWrangler();
+		await expect(runCf(["deploy", "--dry-run"])).rejects.toThrow(
+			'Cannot resolve alias "counter-module" to package "missing-counter-package" from wrangler.jsonc'
+		);
+	});
 
 	it("does not install Wrangler or run a custom build to preview a Worker", async () => {
 		await seed({

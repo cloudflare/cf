@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { migrateWranglerToCf } from "@cloudflare/codemods";
 import { loadAndParseConfig } from "@cloudflare/config";
 import { DEFAULT_COMPAT_DATE } from "@cloudflare/workers-utils";
 import {
@@ -16,12 +17,13 @@ import {
 } from "../../commands/workers/types/generate.js";
 import { configureProject, runProjectCommand } from "../../lib/autoconfig.js";
 import { isEphemeralExecRun } from "../../lib/delegate.js";
-import { prompt, select } from "../../lib/dialog.js";
+import { confirm, prompt, select } from "../../lib/dialog.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import { VERSION } from "../../version.js";
 import { runCf } from "../helpers/run-cf.js";
 import type { AutoConfigSummary } from "@cloudflare/autoconfig";
 
+vi.mock("@cloudflare/codemods", () => ({ migrateWranglerToCf: vi.fn() }));
 vi.mock("../../lib/autoconfig.js", { spy: true });
 vi.mock("../../lib/delegate.js", { spy: true });
 vi.mock("../../lib/dialog.js", { spy: true });
@@ -596,6 +598,94 @@ describe("cf init", () => {
 			expect(readdirSync("misc")).toEqual([".DS_Store"]);
 			expect(configureProject).not.toHaveBeenCalled();
 			expect(stderr()).not.toContain("Next steps");
+		});
+
+		describe("Wrangler migration", () => {
+			const wranglerConfig = JSON.stringify({
+				name: "legacy-worker",
+				main: "src/index.js",
+				vars: { MESSAGE: "Keep this binding" },
+			});
+
+			beforeEach(async () => {
+				await seed({
+					"legacy/wrangler.jsonc": wranglerConfig,
+					"legacy/index.html": "<h1>Hello</h1>",
+					"legacy/src/index.js": "export default {};",
+				});
+			});
+
+			it.each([
+				{ mode: "declined", nonInteractive: false },
+				{ mode: "unavailable in non-interactive mode", nonInteractive: true },
+			])(
+				"stops without writes when migration is $mode",
+				async ({ nonInteractive }) => {
+					vi.mocked(isNonInteractiveOrCI).mockReturnValue(nonInteractive);
+					if (!nonInteractive) {
+						vi.mocked(confirm).mockResolvedValueOnce(false);
+					}
+					const startingCwd = process.cwd();
+
+					await expect(runCf(["init", "legacy"])).rejects.toThrow(
+						"Wrangler migration did not run. Run cf migrate wrangler.jsonc"
+					);
+
+					expect(process.cwd()).toBe(startingCwd);
+					expect(migrateWranglerToCf).not.toHaveBeenCalled();
+					expect(configureProject).not.toHaveBeenCalled();
+					expect(readdirSync("legacy").sort()).toEqual([
+						"index.html",
+						"src",
+						"wrangler.jsonc",
+					]);
+					expect(readFileSync("legacy/wrangler.jsonc", "utf8")).toBe(
+						wranglerConfig
+					);
+					expect(stderr()).not.toContain("Next steps");
+				}
+			);
+
+			it("runs migration instead of framework setup when accepted", async () => {
+				vi.mocked(isNonInteractiveOrCI).mockReturnValue(false);
+				vi.mocked(confirm).mockResolvedValueOnce(true);
+				vi.mocked(migrateWranglerToCf).mockResolvedValueOnce({
+					changedFiles: ["cloudflare.config.ts"],
+					followUps: [],
+					requiresInstall: false,
+					status: "complete",
+				});
+
+				const result = await runCf(["init", "legacy"]);
+
+				expect(result.exitCode).toBe(0);
+				expect(confirm).toHaveBeenCalledWith(
+					expect.stringContaining("Run cf migrate before continuing?"),
+					{ defaultValue: true, fallbackValue: false }
+				);
+				expect(migrateWranglerToCf).toHaveBeenCalledWith(
+					resolve("legacy/wrangler.jsonc"),
+					expect.objectContaining({ bundler: "wrangler", dryRun: false })
+				);
+				expect(configureProject).not.toHaveBeenCalled();
+				expect(stderr()).toContain("Next steps");
+			});
+
+			it("keeps the native config when both configs exist", async () => {
+				await seed({
+					"legacy/cloudflare.config.ts": "export default {};",
+				});
+
+				const result = await runCf(["init", "legacy"]);
+
+				expect(result.exitCode).toBe(0);
+				expect(confirm).not.toHaveBeenCalled();
+				expect(migrateWranglerToCf).not.toHaveBeenCalled();
+				expect(configureProject).not.toHaveBeenCalled();
+				expect(stderr()).toContain(
+					"Found an existing Cloudflare configuration"
+				);
+			});
 		});
 
 		it("warns that new-project install flags do not apply", async () => {

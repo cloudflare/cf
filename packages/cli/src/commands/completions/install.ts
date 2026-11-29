@@ -1,7 +1,7 @@
 /**
  * Installed completion scripts: `cf complete <shell> --install` writes the
- * init script to a file the shell rc sources directly, so starting a shell
- * never spawns cf. The script is static (tab resolves commands at TAB time
+ * init script to a file the shell loads directly, so starting a shell never
+ * spawns cf. The script is static (tab resolves commands at TAB time
  * through `cf complete -- <words…>`), so the only staleness is a tab upgrade
  * changing its template; TAB callbacks rewrite installed files to match.
  */
@@ -27,12 +27,10 @@ const EXTENSIONS: Record<Shell, string> = {
 	zsh: "zsh",
 };
 
-export const RC_FILES: Record<Shell, string> = {
-	bash: "~/.bashrc",
-	fish: "~/.config/fish/config.fish",
-	powershell: "$PROFILE",
-	zsh: "~/.zshrc",
-};
+interface LoadInstructions {
+	command: string;
+	message: string;
+}
 
 export function getScriptPath(shell: Shell): string {
 	return join(getCfConfigPath(), "completions", `cf.${EXTENSIONS[shell]}`);
@@ -55,17 +53,43 @@ export function renderScript(shell: Shell): string {
 	return script;
 }
 
-/** The rc line that loads an installed script, quoted for that shell. */
-export function getSourceLine(shell: Shell, path: string): string {
+/**
+ * How to load an installed script, quoted for that shell. rc lines check the
+ * file exists, so a removed script (uninstalled, reset config, dotfiles synced
+ * to another machine) does not print an error in every new shell.
+ */
+export function getLoadInstructions(
+	shell: Shell,
+	path: string
+): LoadInstructions {
 	switch (shell) {
-		case "powershell":
-			return `. '${path.replaceAll("'", "''")}'`;
-		case "fish":
-			return `source '${path.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
-		default:
+		case "fish": {
+			// fish autoloads completions on first use, so link the script
+			// there rather than sourcing it at startup.
+			const quoted = `'${path.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
+			const directory = "$__fish_config_dir/completions";
+			return {
+				command: `mkdir -p ${directory}; and ln -sf ${quoted} ${directory}/cf.fish`,
+				message:
+					"Run this in fish to link it into fish's completions directory:",
+			};
+		}
+		case "powershell": {
+			const quoted = `'${path.replaceAll("'", "''")}'`;
+			return {
+				command: `if (Test-Path ${quoted}) { . ${quoted} }`,
+				message: "Add this line to $PROFILE, then restart your shell:",
+			};
+		}
+		default: {
 			// bash and zsh on Windows run under MSYS2 or Cygwin, which accept
 			// `C:/…`; forward slashes avoid relying on how each reads `\`.
-			return `source '${path.replaceAll(sep, "/").replaceAll("'", "'\\''")}'`;
+			const quoted = `'${path.replaceAll(sep, "/").replaceAll("'", "'\\''")}'`;
+			return {
+				command: `if [ -f ${quoted} ]; then source ${quoted}; fi`,
+				message: `Add this line to ${shell === "zsh" ? "~/.zshrc" : "~/.bashrc"}, then restart your shell:`,
+			};
+		}
 	}
 }
 

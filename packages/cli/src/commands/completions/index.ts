@@ -23,9 +23,8 @@ import t from "@bomb.sh/tab";
 import { isCommandsMetadata, loadMeta } from "../../lib/metadata.js";
 import { runWithTelemetry } from "../../lib/telemetry/run.js";
 import {
-	RC_FILES,
 	SHELLS,
-	getSourceLine,
+	getLoadInstructions,
 	installScript,
 	refreshInstalledScripts,
 } from "./install.js";
@@ -189,12 +188,12 @@ const completeCommand: CommandModule<object, CompleteArgs> & {
 				"Install zsh completions, then add the printed line to ~/.zshrc"
 			)
 			.example(
-				"cf complete bash >> ~/.bashrc",
-				"Install bash completions (then restart your shell)"
+				"cf complete bash --install",
+				"Install bash completions, then add the printed line to ~/.bashrc"
 			)
 			.example(
-				"cf complete fish > ~/.config/fish/completions/cf.fish",
-				"Install fish completions"
+				"cf complete fish --install",
+				"Install fish completions, then run the printed command"
 			),
 
 	handler: (argv) => {
@@ -241,10 +240,8 @@ const completeCommand: CommandModule<object, CompleteArgs> & {
 				]);
 				console.log(path);
 				printSuccess(`Wrote ${shell} completions to ${path}`);
-				log.info(
-					`Add this line to ${RC_FILES[shell]}, then restart your shell:`,
-					getSourceLine(shell, path)
-				);
+				const { command, message } = getLoadInstructions(shell, path);
+				log.info(message, command);
 			}
 		);
 	},

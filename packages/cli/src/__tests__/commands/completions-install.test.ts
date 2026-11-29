@@ -19,8 +19,8 @@ import {
 } from "vite-plus/test";
 import {
 	SHELLS,
+	getLoadInstructions,
 	getScriptPath,
-	getSourceLine,
 	installScript,
 	refreshInstalledScripts,
 	renderScript,
@@ -80,24 +80,35 @@ describe("installed completion scripts", () => {
 	it.runIf(process.platform === "win32")(
 		"uses forward slashes in bash and zsh rc lines on Windows",
 		() => {
-			expect(getSourceLine("bash", "C:\\Users\\me\\cf.bash")).toBe(
-				"source 'C:/Users/me/cf.bash'"
+			expect(
+				getLoadInstructions("bash", "C:\\Users\\me\\cf.bash").command
+			).toBe(
+				"if [ -f 'C:/Users/me/cf.bash' ]; then source 'C:/Users/me/cf.bash'; fi"
 			);
 		}
 	);
 
-	it("quotes the rc line for each shell", () => {
+	it("guards the rc line on the file existing, quoted for each shell", () => {
 		const path = "/home/o'brien/cf.sh";
+		const posix = "'/home/o'\\''brien/cf.sh'";
 
-		expect(getSourceLine("zsh", path)).toBe("source '/home/o'\\''brien/cf.sh'");
-		expect(getSourceLine("bash", path)).toBe(
-			"source '/home/o'\\''brien/cf.sh'"
+		expect(getLoadInstructions("zsh", path)).toEqual({
+			command: `if [ -f ${posix} ]; then source ${posix}; fi`,
+			message: "Add this line to ~/.zshrc, then restart your shell:",
+		});
+		expect(getLoadInstructions("bash", path).command).toBe(
+			`if [ -f ${posix} ]; then source ${posix}; fi`
 		);
-		expect(getSourceLine("fish", "C:\\o'brien\\cf.fish")).toBe(
-			"source 'C:\\\\o\\'brien\\\\cf.fish'"
+		expect(
+			getLoadInstructions("powershell", "C:\\o'brien\\cf.ps1").command
+		).toBe(
+			"if (Test-Path 'C:\\o''brien\\cf.ps1') { . 'C:\\o''brien\\cf.ps1' }"
 		);
-		expect(getSourceLine("powershell", "C:\\o'brien\\cf.ps1")).toBe(
-			". 'C:\\o''brien\\cf.ps1'"
+	});
+
+	it("links fish scripts into fish's autoloaded completions", () => {
+		expect(getLoadInstructions("fish", "C:\\o'brien\\cf.fish").command).toBe(
+			"mkdir -p $__fish_config_dir/completions; and ln -sf 'C:\\\\o\\'brien\\\\cf.fish' $__fish_config_dir/completions/cf.fish"
 		);
 	});
 });
@@ -120,7 +131,7 @@ describe("cf complete --install", () => {
 		const path = getScriptPath("zsh");
 		expect(output.stdout()).toBe(path);
 		expect(readFileSync(path, "utf-8")).toBe(renderScript("zsh"));
-		expect(output.stderr()).toContain(getSourceLine("zsh", path));
+		expect(output.stderr()).toContain(getLoadInstructions("zsh", path).command);
 	});
 
 	it("still prints the script without --install", async () => {

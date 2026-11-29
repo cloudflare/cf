@@ -50,6 +50,10 @@ export function renderScript(shell: Shell): string {
 	} finally {
 		console.log = log;
 	}
+	if (!script) {
+		// Refreshing with an empty render would blank every installed script.
+		throw new Error(`@bomb.sh/tab printed no ${shell} completion script`);
+	}
 	return script;
 }
 
@@ -121,8 +125,8 @@ export function installScript(shell: Shell): string {
  */
 export function refreshInstalledScripts(): void {
 	for (const shell of SHELLS) {
-		const path = getScriptPath(shell);
 		try {
+			const path = getScriptPath(shell);
 			const installed = readFileSync(path, "utf-8");
 			const script = renderScript(shell);
 			if (installed !== script) {

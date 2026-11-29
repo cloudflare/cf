@@ -28,6 +28,15 @@ import {
 import { captureOutput } from "../helpers/capture-output.js";
 import { runCf } from "../helpers/run-cf.js";
 
+// Lines each shell's script uses to register cf's completions, independent of
+// how renderScript captures tab's output.
+const REGISTRATIONS = {
+	bash: "complete -F __cf_complete cf",
+	fish: "complete -c cf -e",
+	powershell: "Register-ArgumentCompleter -CommandName 'cf'",
+	zsh: "compdef _cf cf",
+} satisfies Record<(typeof SHELLS)[number], string>;
+
 function printedScript(shell: (typeof SHELLS)[number]): string {
 	const lines: string[] = [];
 	const spy = vi.spyOn(console, "log").mockImplementation((line) => {
@@ -45,6 +54,19 @@ describe("installed completion scripts", () => {
 		const log = console.log;
 		expect(renderScript(shell)).toBe(printedScript(shell));
 		expect(console.log).toBe(log);
+		expect(renderScript(shell)).toContain(REGISTRATIONS[shell]);
+	});
+
+	it("keeps installed scripts when tab prints nothing", () => {
+		const path = installScript("zsh");
+		const installed = readFileSync(path, "utf-8");
+		vi.spyOn(t, "setup").mockImplementation(() => {});
+
+		expect(() => renderScript("zsh")).toThrow("printed no zsh");
+		refreshInstalledScripts();
+
+		expect(readFileSync(path, "utf-8")).toBe(installed);
+		vi.restoreAllMocks();
 	});
 
 	it("installs scripts under cf's config directory", () => {
@@ -134,12 +156,16 @@ describe("cf complete --install", () => {
 		expect(output.stderr()).toContain(getLoadInstructions("zsh", path).command);
 	});
 
-	it("still prints the script without --install", async () => {
-		await runCf(["complete", "fish"]);
+	it.each(SHELLS)(
+		"still prints the %s script without --install",
+		async (shell) => {
+			await runCf(["complete", shell]);
 
-		expect(`${output.stdout()}\n`).toBe(renderScript("fish"));
-		expect(existsSync(getScriptPath("fish"))).toBe(false);
-	});
+			expect(output.stdout()).toContain(REGISTRATIONS[shell]);
+			expect(`${output.stdout()}\n`).toBe(renderScript(shell));
+			expect(existsSync(getScriptPath(shell))).toBe(false);
+		}
+	);
 
 	it("refreshes installed scripts on TAB callbacks", async () => {
 		const path = installScript("zsh");

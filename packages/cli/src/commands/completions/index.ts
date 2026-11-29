@@ -226,7 +226,7 @@ const completeCommand: CommandModule<object, CompleteArgs> & {
 		}
 
 		return runWithTelemetry(
-			{ command: "complete", recordArgs: false },
+			{ command: "complete", classification: { safeFlags: ["install"] } },
 			argv as Record<string, unknown>,
 			async () => {
 				if (!argv.install) {

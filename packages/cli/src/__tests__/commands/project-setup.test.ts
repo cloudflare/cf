@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { findPackageJSON } from "node:module";
 import { resolve } from "node:path";
 import {
 	installPackages,
@@ -10,7 +11,14 @@ import {
 	runInTempDir,
 	seed,
 } from "@cloudflare/workers-utils/test-helpers";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 import { runBuild } from "../../commands/build/index.js";
 import { runCf } from "../helpers/run-cf.js";
 
@@ -22,6 +30,26 @@ vi.mock("@cloudflare/cli-shared-helpers/packages", () => ({
 describe("existing project setup", () => {
 	runInTempDir();
 	mockConsoleMethods();
+
+	beforeAll(() => {
+		const autoconfigHelpers = findPackageJSON(
+			"@cloudflare/cli-shared-helpers",
+			import.meta.resolve("@cloudflare/autoconfig")
+		);
+		const mockedHelpers = findPackageJSON(
+			"@cloudflare/cli-shared-helpers",
+			import.meta.url
+		);
+		if (
+			!autoconfigHelpers ||
+			!mockedHelpers ||
+			realpathSync(autoconfigHelpers) !== realpathSync(mockedHelpers)
+		) {
+			throw new Error(
+				"The project setup tests must mock the same cli-shared-helpers installation that autoconfig uses."
+			);
+		}
+	});
 
 	beforeEach(() => {
 		vi.clearAllMocks();

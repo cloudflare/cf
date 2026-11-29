@@ -79,7 +79,11 @@ export default defineConfig({
 		server: {
 			deps: {
 				// Native loading of workers-auth would bypass the Undici alias.
-				inline: ["@cloudflare/workers-utils", "@cloudflare/workers-auth"],
+				inline: [
+					"@cloudflare/workers-utils",
+					"@cloudflare/workers-auth",
+					"@cloudflare/autoconfig",
+				],
 			},
 		},
 	},

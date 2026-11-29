@@ -168,6 +168,53 @@ describe("handleError", () => {
 			expect(out.match(/400 Bad Request/g)).toHaveLength(1);
 		});
 
+		it("renders distinct API error detail after the message", () => {
+			const detail = "Pre-flight check failed: Receiver returned HTTP 401";
+			handleError(
+				new ApiError({
+					statusCode: 400,
+					body: { errors: [{ message: "Bad Request", detail }] },
+				})
+			);
+			const out = stderr();
+			expect(out).toContain("[error] Bad Request");
+			expect(out).toContain(detail);
+			expect(out.indexOf(detail)).toBeGreaterThan(
+				out.indexOf("[error] Bad Request")
+			);
+			expect(out.indexOf("400 Bad Request")).toBeGreaterThan(
+				out.indexOf(detail)
+			);
+		});
+
+		it.each([" Invalid destination ", "\n\r", null, { message: "not text" }])(
+			"ignores duplicate, blank, or malformed error detail (%j)",
+			(detail) => {
+				handleError(
+					new ApiError({
+						statusCode: 400,
+						body: { errors: [{ message: "Invalid destination", detail }] },
+					})
+				);
+				expect(stderr().match(/Invalid destination/g)).toHaveLength(1);
+				expect(stderr()).not.toContain("not text");
+			}
+		);
+
+		it("uses sanitized detail when the error has no message", () => {
+			handleError(
+				new ApiError({
+					statusCode: 400,
+					body: {
+						errors: [{ detail: "\u001b[31mReceiver returned HTTP 401\r" }],
+					},
+				})
+			);
+			expect(stderr()).toContain("[error] Receiver returned HTTP 401");
+			expect(stderr()).not.toContain("\u001b");
+			expect(stderr()).not.toContain("\r");
+		});
+
 		it("renders supplementary text without labelling it as another error", () => {
 			handleError(
 				new ApiError({

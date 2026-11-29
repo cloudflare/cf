@@ -51,6 +51,10 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 					// for its own flag parsing and we shouldn't double-translate.
 					"camel-case-expansion": false,
 				})
+				// The global middleware rejects these on cf dev, so don't
+				// advertise them in its help.
+				.hide("local")
+				.hide("persist-to")
 				.epilogue(
 					`cf dev starts the appropriate development server for your project. ` +
 						`It runs your framework's dev command when available, falling back to an installed Cloudflare dev server.\n\n` +

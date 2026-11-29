@@ -1,5 +1,6 @@
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it } from "vite-plus/test";
+import { captureOutput } from "./helpers/capture-output.js";
 import { runCf } from "./helpers/run-cf.js";
 
 /**
@@ -114,4 +115,22 @@ describe("--local flag middleware", () => {
 			{ exitCode: 0 }
 		);
 	});
+});
+
+// https://github.com/cloudflare/cf/issues/834
+describe("cf dev --help", () => {
+	runInTempDir();
+
+	it.each(["--local", "--persist-to"])(
+		"does not advertise %s, which cf dev rejects",
+		async (flag) => {
+			const output = captureOutput();
+			await expect(runCf(["dev", "--help"])).resolves.toEqual({
+				exitCode: 0,
+			});
+			const help = output.stdout();
+			expect(help).toContain("cf dev");
+			expect(help).not.toMatch(new RegExp(`^\\s+${flag}\\b`, "m"));
+		}
+	);
 });

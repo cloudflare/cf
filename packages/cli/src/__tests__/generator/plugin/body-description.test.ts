@@ -78,6 +78,17 @@ describe("other --body metadata descriptions", () => {
 		expect(result.metadata).toBe(JSON_BODY);
 	});
 
+	// cloudflare/cf#835: parseBody() reads `@path/to/file.json`, so --help and
+	// metadata should say so, as sibling JSON flags already do.
+	it.each([undefined, ""])(
+		"mentions @path/to/file.json for a JSON body when the description is %j",
+		async (description) => {
+			const result = await bodyDescriptions(["application/json"], description);
+			expect(result.metadata).toContain("@path/to/file.json");
+			expect(result.help).toContain("@path/to/file.json");
+		}
+	);
+
 	it("omits --body when no content types are declared", async () => {
 		const result = await bodyDescriptions([], PLAIN);
 		expect(result.metadata).toBeUndefined();

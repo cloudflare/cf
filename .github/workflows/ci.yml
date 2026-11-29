@@ -1,11 +1,11 @@
 name: CI
 
-# Three jobs on every PR, merge-queue candidate, and push to main:
+# Checks on every PR, merge-queue candidate, and push to main:
 #
 #   check — `pnpm check` (generation, dependency builds, lint/format + tsrs) over
 #           the whole repo, then verify generated commands are up to date.
-#   cli   — the cf CLI's in-package vitest suite (packages/cli) on
-#           Linux, macOS, and Windows.
+#   cli   — required checks for the cf CLI's in-package Vitest suite
+#           (packages/cli), sharded on Linux, macOS, and Windows.
 #   wrangler-tests — the canonical Wrangler compatibility corpus retargeted
 #                    at cf (packages/wrangler-tests).
 
@@ -54,12 +54,14 @@ jobs:
             exit 1
           fi
 
-  cli:
+  cli-shard:
+    name: CLI shard ${{ matrix.shard }}/4 (${{ matrix.os }})
     if: ${{ github.repository_owner == 'cloudflare' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        shard: [1, 2, 3, 4]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -77,10 +79,26 @@ jobs:
         uses: $/.github/actions/install-dependencies
 
       - name: Test automation scripts
+        if: matrix.shard == 1
         run: node --test scripts/update-openapi.test.ts scripts/prepare-prerelease.test.ts scripts/sync-vite-plus.test.mjs
 
       - name: Run cli tests
-        run: pnpm --filter cf test
+        run: pnpm --filter cf test --shard=${{ matrix.shard }}/4
+
+  cli:
+    name: cli (${{ matrix.os }})
+    needs: cli-shard
+    if: ${{ always() && github.repository_owner == 'cloudflare' }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Require all CLI shards to pass
+        env:
+          SHARD_RESULT: ${{ needs.cli-shard.result }}
+        run: test "$SHARD_RESULT" = success
 
   wrangler-tests:
     if: ${{ github.repository_owner == 'cloudflare' }}

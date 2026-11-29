@@ -528,7 +528,7 @@ describe("cf init", () => {
 			let cwdDuringSetup: string | undefined;
 			vi.mocked(configureProject).mockImplementationOnce(async () => {
 				cwdDuringSetup = process.cwd();
-				return { scripts: {}, outputDir: "." };
+				return { scripts: {}, outputDir: ".", frameworkId: "static" };
 			});
 
 			const result = await runCf(["init", "site"]);
@@ -550,7 +550,46 @@ describe("cf init", () => {
 			);
 			expect(stderr()).toContain("Set up site for Cloudflare");
 			expect(stderr()).toContain("cd site");
-			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
+			expect(stderr()).toContain(
+				"cf deploy .  Deploy static assets to Cloudflare"
+			);
+			expect(stderr()).not.toContain("cf dev");
+		});
+
+		it.each(["package.json", "pyproject.toml", "Cargo.toml"])(
+			"keeps the usual next steps when a static project has %s",
+			async (manifest) => {
+				await seed({ "index.html": "<h1>Hello</h1>", [manifest]: "{}" });
+				vi.mocked(configureProject).mockResolvedValueOnce({
+					scripts: {},
+					outputDir: ".",
+					frameworkId: "static",
+				});
+
+				const result = await runCf(["init", "."]);
+
+				expect(result.exitCode).toBe(0);
+				expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
+				expect(stderr()).toMatch(/cf deploy\s+Deploy to Cloudflare/);
+			}
+		);
+
+		it("suggests npx cf deploy . for a bare site when using a one-shot runner", async () => {
+			await seed({ "index.html": "<h1>Hello</h1>" });
+			vi.mocked(isEphemeralExecRun).mockReturnValue(true);
+			vi.mocked(configureProject).mockResolvedValueOnce({
+				scripts: {},
+				outputDir: ".",
+				frameworkId: "static",
+			});
+
+			const result = await runCf(["init", "."]);
+
+			expect(result.exitCode).toBe(0);
+			expect(stderr()).toContain(
+				"npx cf deploy .  Deploy static assets to Cloudflare"
+			);
+			expect(stderr()).not.toContain("cf dev");
 		});
 
 		it("recognizes an existing Vite-plugin project before dependencies are installed", async () => {

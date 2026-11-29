@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import {
 	basename,
@@ -249,6 +250,7 @@ async function setUpExistingProject(
 	const previousCwd = process.cwd();
 	process.chdir(target);
 	let alreadyConfigured = false;
+	let steps = projectSteps();
 	try {
 		const details = await analyzeProject(target);
 		if (!details) {
@@ -259,7 +261,21 @@ async function setUpExistingProject(
 		}
 		alreadyConfigured = details.configured;
 		if (!alreadyConfigured) {
-			await configureProject(details);
+			const setup = await configureProject(details);
+			if (
+				setup.frameworkId === "static" &&
+				setup.outputDir === "." &&
+				!["package.json", "pyproject.toml", "Cargo.toml"].some((manifest) =>
+					existsSync(join(target, manifest))
+				)
+			) {
+				steps = [
+					{
+						command: `${cfInvocation()} deploy .`,
+						description: "Deploy static assets to Cloudflare",
+					},
+				];
+			}
 		}
 	} finally {
 		process.chdir(previousCwd);
@@ -270,7 +286,7 @@ async function setUpExistingProject(
 	} else {
 		log.success(`Set up ${description} for Cloudflare.`);
 	}
-	logNextSteps(target, projectSteps());
+	logNextSteps(target, steps);
 }
 
 function cfInvocation(): string {

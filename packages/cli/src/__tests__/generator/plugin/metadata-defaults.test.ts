@@ -1,49 +1,138 @@
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 type Json = Record<string, unknown>;
 
-function generate(httpMethod: string, schema: Json, overrides: Json = {}) {
-	const files = generateFiles({
-		openapi: "3.0.3",
-		info: { title: "Default metadata", version: "1" },
-		paths: {
-			"/things": {
-				[httpMethod]: {
-					"x-fern-sdk-group-name": "things",
-					"x-fern-sdk-method-name": "save",
-					summary: "Save a thing",
-					"x-forge-params": { page: { default: 1 }, ...overrides },
-					parameters: [
-						{ name: "page", in: "query", schema: { type: "integer" } },
-					],
-					requestBody: {
-						content: { "application/json": { schema } },
-					},
-					responses: {
-						"200": {
-							description: "OK",
-							content: { "application/json": { schema: { type: "object" } } },
-						},
+const defaultSchema = {
+	type: "object",
+	required: ["settings"],
+	properties: {
+		enabled: { type: "boolean", default: false },
+		retries: { type: "integer", default: 0 },
+		label: { type: "string", default: "" },
+		settings: {
+			type: "object",
+			properties: { enabled: { type: "boolean", default: true } },
+		},
+	},
+};
+
+const discriminatorSchema = {
+	discriminator: { propertyName: "kind" },
+	oneOf: ["a", "b"].map((kind) => ({
+		type: "object",
+		required: ["kind"],
+		properties: {
+			kind: { type: "string", enum: [kind], default: kind },
+			enabled: { type: "boolean", default: false },
+		},
+	})),
+};
+
+const conflictingSchema = {
+	oneOf: [
+		{
+			type: "object",
+			required: ["certificate_id"],
+			properties: {
+				certificate_id: {
+					type: "string",
+					"x-fern-property-name": "certificateId",
+					default: "default-certificate",
+				},
+			},
+		},
+		{
+			type: "object",
+			required: ["token"],
+			properties: { token: { type: "string", default: "default-token" } },
+		},
+	],
+};
+
+const repeatedAndJsonSchema = {
+	type: "object",
+	properties: {
+		tags: { type: "array", items: { type: "string" } },
+		entries: {
+			type: "array",
+			items: { type: "object", properties: { name: { type: "string" } } },
+		},
+		labels: { type: "object", additionalProperties: { type: "string" } },
+	},
+};
+
+const methods = ["post", "patch", "put"] as const;
+const updateMethods = ["patch", "put"] as const;
+
+function fixture(
+	name: string,
+	httpMethod: string,
+	schema: Json,
+	overrides: Json = {}
+) {
+	return [
+		`/things/${name}`,
+		{
+			[httpMethod]: {
+				"x-fern-sdk-group-name": "things",
+				"x-fern-sdk-method-name": name,
+				summary: "Save a thing",
+				"x-forge-params": { page: { default: 1 }, ...overrides },
+				parameters: [
+					{ name: "page", in: "query", schema: { type: "integer" } },
+				],
+				requestBody: { content: { "application/json": { schema } } },
+				responses: {
+					"200": {
+						description: "OK",
+						content: { "application/json": { schema: { type: "object" } } },
 					},
 				},
 			},
 		},
+	] as const;
+}
+
+let files: Map<string, string>;
+beforeAll(() => {
+	files = generateFiles({
+		openapi: "3.0.3",
+		info: { title: "Default metadata", version: "1" },
+		paths: Object.fromEntries([
+			...methods.map((method) =>
+				fixture(`defaults-${method}`, method, defaultSchema)
+			),
+			...updateMethods.map((method) =>
+				fixture(`discriminator-${method}`, method, discriminatorSchema)
+			),
+			fixture("conflicting", "post", conflictingSchema),
+			fixture("repeated-and-json", "post", repeatedAndJsonSchema, {
+				tags: { default: ["default-tag"] },
+				entries: { default: [{ name: "default-entry" }] },
+				labels: { default: { name: "default-label" } },
+			}),
+		]),
 	});
+});
+
+function generatedCommand(name: string) {
 	const metadata = JSON.parse(files.get("_meta/commands.json") ?? "") as {
 		commands: CommandMeta[];
 	};
-	const command = metadata.commands.find((c) => c.command === "cf things save");
-	const code = files.get("things/save.ts");
+	const command = metadata.commands.find(
+		(c) => c.command === `cf things ${name}`
+	);
+	const code = files.get(`things/${name}.ts`);
 	if (command === undefined || code === undefined) {
-		throw new Error("Missing generated things save command");
+		throw new Error(`Missing generated things ${name} command`);
 	}
 	return { command, code };
 }
 
 function expectDefault(
-	generated: ReturnType<typeof generate>,
+	generated: ReturnType<typeof generatedCommand>,
 	flag: string,
 	value: unknown
 ) {
@@ -64,22 +153,10 @@ function expectDefault(
 }
 
 describe("command metadata defaults", () => {
-	it.each(["post", "patch", "put"])(
+	it.each(methods)(
 		"matches the defaults applied by the %s command builder",
 		(httpMethod) => {
-			const generated = generate(httpMethod, {
-				type: "object",
-				required: ["settings"],
-				properties: {
-					enabled: { type: "boolean", default: false },
-					retries: { type: "integer", default: 0 },
-					label: { type: "string", default: "" },
-					settings: {
-						type: "object",
-						properties: { enabled: { type: "boolean", default: true } },
-					},
-				},
-			});
+			const generated = generatedCommand(`defaults-${httpMethod}`);
 			const create = httpMethod === "post";
 			expectDefault(generated, "enabled", create ? false : undefined);
 			expectDefault(generated, "retries", create ? 0 : undefined);
@@ -89,70 +166,23 @@ describe("command metadata defaults", () => {
 		}
 	);
 
-	it.each(["patch", "put"])(
+	it.each(updateMethods)(
 		"retains the discriminator default for %s bodies",
 		(httpMethod) => {
-			const generated = generate(httpMethod, {
-				discriminator: { propertyName: "kind" },
-				oneOf: ["a", "b"].map((kind) => ({
-					type: "object",
-					required: ["kind"],
-					properties: {
-						kind: { type: "string", enum: [kind], default: kind },
-						enabled: { type: "boolean", default: false },
-					},
-				})),
-			});
+			const generated = generatedCommand(`discriminator-${httpMethod}`);
 			expectDefault(generated, "kind", "a");
 			expectDefault(generated, "enabled", undefined);
 		}
 	);
 
 	it("omits defaults on both sides of conflicting flags", () => {
-		const generated = generate("post", {
-			oneOf: [
-				{
-					type: "object",
-					required: ["certificate_id"],
-					properties: {
-						certificate_id: {
-							type: "string",
-							"x-fern-property-name": "certificateId",
-							default: "default-certificate",
-						},
-					},
-				},
-				{
-					type: "object",
-					required: ["token"],
-					properties: { token: { type: "string", default: "default-token" } },
-				},
-			],
-		});
+		const generated = generatedCommand("conflicting");
 		expectDefault(generated, "certificate-id", undefined);
 		expectDefault(generated, "token", undefined);
 	});
 
 	it("omits defaults for repeated and JSON-valued flags", () => {
-		const generated = generate(
-			"post",
-			{
-				type: "object",
-				properties: {
-					tags: { type: "array", items: { type: "string" } },
-					entries: {
-						type: "array",
-						items: { type: "object", properties: { name: { type: "string" } } },
-					},
-					labels: { type: "object", additionalProperties: { type: "string" } },
-				},
-			},
-			{
-				tags: { default: ["default-tag"] },
-				entries: { default: [{ name: "default-entry" }] },
-				labels: { default: { name: "default-label" } },
-			}
-		);
+		const generated = generatedCommand("repeated-and-json");
 		for (const flag of ["tags", "entries", "labels"]) {
 			expectDefault(generated, flag, undefined);
 		}

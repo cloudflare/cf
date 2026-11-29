@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({
 	runAutoConfig: vi.fn(),
 }));
 
-vi.mock("@cloudflare/autoconfig", () => ({
-	AutoConfigDetectionError: class AutoConfigDetectionError extends Error {},
+vi.mock(import("@cloudflare/autoconfig"), async (importOriginal) => ({
+	...(await importOriginal()),
 	getDetailsForAutoConfig: mocks.getDetailsForAutoConfig,
 	runAutoConfig: mocks.runAutoConfig,
 }));
@@ -29,6 +29,19 @@ const unconfiguredDetails = {
 
 describe("project preparation", () => {
 	afterEach(() => vi.resetAllMocks());
+
+	it("rejects an unsupported build before offering migration", async () => {
+		mocks.getDetailsForAutoConfig.mockResolvedValue({
+			...unconfiguredDetails,
+			cfBuildError: "Use Wrangler with OpenNext",
+		});
+
+		await expect(prepareProject("/project")).rejects.toThrow(
+			"Use Wrangler with OpenNext"
+		);
+		expect(mocks.maybeMigrateWranglerProject).not.toHaveBeenCalled();
+		expect(mocks.runAutoConfig).not.toHaveBeenCalled();
+	});
 
 	it("does not offer migration for a project already configured for cf", async () => {
 		mocks.getDetailsForAutoConfig.mockResolvedValue({

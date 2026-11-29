@@ -722,6 +722,16 @@ creates a missing package manifest or TypeScript config, adds missing `dev` and
 and compiler settings. `--no-install` and `--package-manager` apply only to the
 new-project scaffold; existing projects use autoconfig's package manager detection.
 
+OpenNext projects cannot use cf's automatic setup or build-backed deploy path:
+OpenNext's Worker output is not Build Output v1. Use Wrangler with OpenNext for
+those projects. An already-configured project can still run its usual local dev
+server or set a `cf:build` script in `package.json` that emits Build Output v1.
+If the normal `build` and `postbuild` scripts already emit Build Output v1,
+`cf:build` can invoke `npm run build`, as long as that script does not call `cf build`.
+`cf deploy --prebuilt` validates the supplied artifact without running project
+detection or setup. To deploy a static Next.js export, pass its built directory
+directly, for example `cf deploy out`.
+
 Hand-written commands with no generated parent (`auth/`, `build/`, `cli/`,
 `completions/`, `dev/`, `deploy/`, `init/`, `previews/`, plus top-level
 `schema.ts` and `tools.ts`) are `kind: "root"` entries and must not collide

@@ -827,11 +827,16 @@ describe("cf deploy", () => {
 			expect(apiRequestCalled).toBe(false);
 		});
 
-		it("skips build when --prebuilt is passed", async () => {
+		it("skips OpenNext project preparation when --prebuilt is passed", async () => {
 			vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", undefined);
 			const requests = recordRequests();
 			mockWorkerUpload();
 			await seed({
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
+					scripts: { build: "opennextjs-cloudflare build" },
+				}),
 				"cloudflare.config.ts": `export default () => { throw new Error("Project config should not be reevaluated"); };`,
 				".cloudflare/output/v1/config.json": buildOutputRootConfig({
 					settings: {

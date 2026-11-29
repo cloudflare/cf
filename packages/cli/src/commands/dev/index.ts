@@ -65,7 +65,7 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 
 	handler: async (argv: ArgumentsCamelCase<DevArgs>): Promise<void> => {
 		const cwd = process.cwd();
-		const { details } = await prepareProject(cwd);
+		const { details } = await prepareProject(cwd, { forDev: true });
 		if (details) {
 			assertProjectCommandsAvailable(details);
 		}

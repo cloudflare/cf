@@ -74,12 +74,16 @@ describe("cf deploy — assets", () => {
 			expect(buildDelegateWasCalled()).toBe(false);
 		});
 
-		it("deploys a prebuilt static directory without invoking project tooling", async () => {
+		it("deploys a prebuilt static directory without invoking OpenNext or project setup", async () => {
 			const upload = mockWorkerUpload();
 			const assets = mockAssetUpload();
 
 			await seed({
-				"package.json": JSON.stringify({ name: "static-site" }),
+				"package.json": JSON.stringify({
+					name: "static-site",
+					dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
+					scripts: { build: "opennextjs-cloudflare build" },
+				}),
 				"public/index.html": "<html><body>direct</body></html>",
 				"public/nested/style.css": "body { color: blue; }",
 				".cloudflare/output/v1/workers/default/bundle/stale.js":

@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import {
 	mockConsoleMethods,
 	runInTempDir,
@@ -450,6 +451,117 @@ describe("cf build", () => {
 		expect(readFileSync(resolve(process.cwd(), "env.out"), "utf8")).toBe(
 			"true"
 		);
+	});
+
+	it.each([
+		{
+			configured: false,
+			wrangler: false,
+			commands: [
+				["init", "."],
+				["dev"],
+				["build"],
+				["deploy"],
+				["deploy", "--dry-run"],
+			],
+		},
+		{
+			configured: false,
+			wrangler: true,
+			commands: [["init", "."], ["dev"], ["build"], ["deploy"]],
+		},
+		{
+			configured: true,
+			wrangler: true,
+			commands: [["init", "."], ["build"], ["deploy"], ["deploy", "--dry-run"]],
+		},
+	])(
+		"rejects OpenNext before setup or build on first and repeat runs (configured=$configured, wrangler=$wrangler)",
+		async ({ configured, wrangler, commands }) => {
+			const files = {
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: {
+						next: "^15.5.0",
+						...(wrangler ? { "@opennextjs/cloudflare": "^1.0.0" } : {}),
+					},
+					scripts: {
+						build: wrangler ? "opennextjs-cloudflare build" : "next build",
+					},
+				}),
+				"package-lock.json": "{}",
+				"node_modules/.bin/opennextjs-cloudflare": nodeScript(
+					'const fs = require("node:fs"); fs.mkdirSync(".open-next", { recursive: true }); fs.writeFileSync(".open-next/worker.js", "export default {};");'
+				),
+				...(wrangler
+					? {
+							"wrangler.jsonc":
+								'{"name":"opennext-project","main":".open-next/worker.js"}',
+						}
+					: {}),
+				...(configured
+					? {
+							"cloudflare.config.ts": "export default {};",
+							"node_modules/.bin/next": nodeScript(
+								'require("node:fs").writeFileSync("dev.out", "started");'
+							),
+						}
+					: {}),
+			};
+			await seed(files);
+			chmod("node_modules/.bin/opennextjs-cloudflare", true);
+			if (configured) {
+				chmod("node_modules/.bin/next", true);
+				await expect(runCf(["dev"])).resolves.toEqual({ exitCode: 0 });
+				expect(readFileSync("dev.out", "utf8")).toBe("started");
+			}
+			const projectPaths = () =>
+				readdirSync(".", { recursive: true, encoding: "utf8" })
+					.filter((path) => path !== "home" && !path.startsWith(`home${sep}`))
+					.sort();
+			const initialPaths = projectPaths();
+			for (const argv of [...commands, ...commands]) {
+				vi.mocked(x).mockClear();
+				await expect(runCf(argv)).rejects.toThrow(/Use Wrangler with OpenNext/);
+				expect(x).not.toHaveBeenCalled();
+			}
+			expect(projectPaths()).toEqual(initialPaths);
+			for (const [path, contents] of Object.entries(files)) {
+				expect(readFileSync(path, "utf8")).toBe(contents);
+			}
+			if (configured) {
+				execFileSync(process.execPath, [
+					"node_modules/.bin/opennextjs-cloudflare",
+				]);
+				expect(existsSync(".open-next/worker.js")).toBe(true);
+				await expect(runCf(["deploy", "--prebuilt"])).rejects.toThrow(
+					BuildOutputError
+				);
+			}
+		}
+	);
+
+	it("runs an already-configured Next.js 15 custom build that emits Build Output v1", async () => {
+		await seed({
+			"cloudflare.config.ts": "export default {};",
+			"package.json": JSON.stringify({
+				name: "custom-next-build",
+				dependencies: { next: "^15.5.0" },
+				scripts: { build: "next build", "cf:build": "node build.cjs" },
+			}),
+			"package-lock.json": "{}",
+			"build.cjs": buildScript(
+				"custom-next-worker",
+				'fs.writeFileSync("active-build.out", process.env.CF_INTERNAL_ACTIVE_CUSTOM_BUILD ?? "");'
+			),
+		});
+
+		await expect(runCf(["build"])).resolves.toEqual({ exitCode: 0 });
+		expect(existsSync(".cloudflare/output/v1/config.json")).toBe(true);
+		expect(readFileSync("active-build.out", "utf8")).toBe(process.cwd());
+		await expect(
+			runCf(["build"], { CF_INTERNAL_ACTIVE_CUSTOM_BUILD: process.cwd() })
+		).rejects.toThrow("The cf:build script called cf build recursively");
 	});
 
 	it("rejects mode when the detected framework does not support it", async () => {

@@ -13,7 +13,10 @@ type VinextProjectDetails = AutoConfigDetails & {
 export function maybeApplyVinextCommandOverrides(
 	details: AutoConfigDetails
 ): AutoConfigDetails {
-	if (!isVinextProject(details)) {
+	if (
+		!isVinextProject(details) ||
+		(details.cfBuildError && !details.configured)
+	) {
 		return details;
 	}
 
@@ -26,11 +29,15 @@ export function maybeApplyVinextCommandOverrides(
 			supportsMode: true,
 		}),
 		devCommand: getVinextCommand(details, "dev"),
-		buildCommand: getVinextCommand(details, "build"),
-		env: {
-			...details.env,
-			CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT: "true",
-		},
+		buildCommand: details.usesCustomCfBuild
+			? details.buildCommand
+			: getVinextCommand(details, "build"),
+		env: details.usesCustomCfBuild
+			? details.env
+			: {
+					...details.env,
+					CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT: "true",
+				},
 	};
 }
 

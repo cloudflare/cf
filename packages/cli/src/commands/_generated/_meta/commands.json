@@ -44767,6 +44767,13 @@
 			],
 			"options": [
 				{
+					"name": "tty",
+					"alias": "t",
+					"type": "boolean",
+					"required": false,
+					"description": "Allocate a pseudo-terminal. By default, one is allocated when stdin and stdout are terminals"
+				},
+				{
 					"name": "stdio",
 					"type": "boolean",
 					"required": false,

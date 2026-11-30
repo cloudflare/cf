@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
-import { Miniflare } from "miniflare";
+import { Miniflare, resolveDevRegistryPath } from "miniflare";
 import {
 	afterEach,
 	beforeEach,
@@ -306,4 +306,210 @@ describe("cf --local end to end", () => {
 			)
 		).rejects.toThrow(/no cloudflare\.config\.ts found.*--persist-to/i);
 	}, 60_000);
+
+	it("discovers and manages workflows running in an unscoped dev peer (Issue #838)", async () => {
+		const registryPath = resolve("dev-registry");
+		vi.stubEnv("CLOUDFLARE_DEV_REGISTRY_PATH", registryPath);
+		writeFileSync(
+			"cloudflare.config.ts",
+			`export default {
+				worker: {
+					name: "my-workflow-worker",
+					exports: { MyWorkflow: { name: "my-workflow" } }
+				}
+			};`
+		);
+
+		const workflowWorkerSource = `
+import { WorkflowEntrypoint } from "cloudflare:workers";
+export class MyWorkflow extends WorkflowEntrypoint {
+	async run(_event, step) {
+		await step.waitForEvent("wait", { type: "my-event", timeout: "1 hour" });
+	}
+}
+export default { fetch() { return new Response(null); } };
+`;
+
+		const peer = new Miniflare({
+			unsafeLocalExplorer: true,
+			unsafeDevRegistryPath: registryPath,
+			resourcePersistencePath: resolve(".cloudflare", "state", "v3"),
+			// Note: unsafeEnableSharedStorage is NOT set, matching cf dev / @cloudflare/vite-plugin
+			workers: [
+				{
+					config: {
+						name: "my-workflow-worker",
+						compatibilityDate: "2026-08-15",
+						manifest: {
+							mainModule: "index.mjs",
+							modules: {
+								"index.mjs": {
+									type: "esm",
+									contents: workflowWorkerSource,
+								},
+							},
+						},
+						exports: {
+							MyWorkflow: {
+								type: "workflow",
+								name: "my-workflow",
+							},
+						},
+					},
+					dev: {
+						unsafeRegisterWorker: true,
+					},
+				},
+			],
+		});
+
+		// Unrelated peer whose name ("worker") appears unquoted in cloudflare.config.ts.
+		const unrelatedPeer = new Miniflare({
+			unsafeLocalExplorer: true,
+			unsafeDevRegistryPath: registryPath,
+			resourcePersistencePath: resolve("other-state", "v3"),
+			workers: [
+				{
+					config: {
+						name: "worker",
+						compatibilityDate: "2026-08-15",
+						manifest: {
+							mainModule: "index.mjs",
+							modules: {
+								"index.mjs": {
+									type: "esm",
+									contents: workflowWorkerSource,
+								},
+							},
+						},
+						exports: {
+							MyWorkflow: {
+								type: "workflow",
+								name: "unrelated-workflow",
+							},
+						},
+					},
+					dev: {
+						unsafeRegisterWorker: true,
+					},
+				},
+			],
+		});
+
+		const env = { CLOUDFLARE_API_TOKEN: undefined };
+
+		try {
+			await Promise.all([peer.ready, unrelatedPeer.ready]);
+
+			log.mockClear();
+			await runCf(["workflows", "list", "--local"], env);
+			const listed = JSON.parse(String(log.mock.calls[0]?.[0])) as unknown;
+			expect(listed).toEqual([
+				expect.objectContaining({
+					name: "my-workflow",
+					class_name: "MyWorkflow",
+					script_name: "my-workflow-worker",
+				}),
+			]);
+
+			log.mockClear();
+			await runCf(["workflows", "get", "my-workflow", "--local"], env);
+			expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual(
+				expect.objectContaining({
+					name: "my-workflow",
+					class_name: "MyWorkflow",
+					script_name: "my-workflow-worker",
+				})
+			);
+
+			log.mockClear();
+			await runCf(
+				["workflows", "instances", "create", "my-workflow", "--local"],
+				env
+			);
+			const created = JSON.parse(String(log.mock.calls[0]?.[0])) as {
+				id: string;
+			};
+			expect(created.id).toEqual(expect.any(String));
+
+			log.mockClear();
+			await runCf(
+				[
+					"workflows",
+					"instances",
+					"list",
+					"--workflow-name",
+					"my-workflow",
+					"--local",
+				],
+				env
+			);
+			expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual(
+				expect.arrayContaining([expect.objectContaining({ id: created.id })])
+			);
+
+			log.mockClear();
+			await runCf(
+				[
+					"workflows",
+					"instances",
+					"get",
+					created.id,
+					"--workflow-name",
+					"my-workflow",
+					"--local",
+				],
+				env
+			);
+			expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual(
+				expect.objectContaining({ status: expect.any(String) })
+			);
+
+			log.mockClear();
+			await runCf(
+				[
+					"workflows",
+					"instances",
+					"terminate",
+					created.id,
+					"--workflow-name",
+					"my-workflow",
+					"--status",
+					"terminate",
+					"--force",
+					"--local",
+				],
+				env
+			);
+			expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual(
+				expect.objectContaining({ status: "terminated" })
+			);
+
+			log.mockClear();
+			await runCf(
+				[
+					"workflows",
+					"instances",
+					"delete",
+					created.id,
+					"--workflow-name",
+					"my-workflow",
+					"--force",
+					"--local",
+				],
+				env
+			);
+			expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toEqual({
+				success: true,
+			});
+
+			// Synthetic candidate files must be cleaned up after session disposal.
+			const remainingCandidates = readdirSync(resolveDevRegistryPath()).filter(
+				(name) => name.startsWith("__miniflare_storage_candidate__-")
+			);
+			expect(remainingCandidates).toEqual([]);
+		} finally {
+			await Promise.all([peer.dispose(), unrelatedPeer.dispose()]);
+		}
+	}, 90_000);
 });

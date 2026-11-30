@@ -92,7 +92,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							creator: argv["creator"],
 							id: argv["id"],
 							metadata: argv["metadata"],
-							"require-signed-urls": argv["require-signed-urls"],
+							requireSignedURLs: argv["require-signed-urls"],
 							url: argv["url"],
 						},
 					});

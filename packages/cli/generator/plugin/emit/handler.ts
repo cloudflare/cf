@@ -297,7 +297,14 @@ export function dryRun(ctx: Ctx): string[] {
 			pushUnique(bodyKeys, f.flag);
 		}
 	}
-	const bodyEntries = bodyKeys.map((k) => `${quote(k)}: ${argvKey(k)}`);
+	// Multipart value flags preview under the form field names the request
+	// sends; file flags keep their flag names beside their `@path` tokens.
+	const formFieldNames = new Map(
+		d.multipartFlagFields.map(({ field, flag }) => [flag, field.name])
+	);
+	const bodyEntries = bodyKeys.map(
+		(k) => `${quote(formFieldNames.get(k) ?? k)}: ${argvKey(k)}`
+	);
 	const json = acceptsJson(ctx);
 	const multipartOnly =
 		d.multipart !== undefined &&

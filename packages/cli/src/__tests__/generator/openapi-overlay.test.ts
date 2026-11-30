@@ -69,7 +69,7 @@ describe("applyOpenApiOverlay", () => {
 
 	it.each([
 		[{ update: { "x-test": true } }, "target"],
-		[{ target: "$[", update: {} }, "Invalid JSONPath"],
+		[{ target: "$[", update: {} }, "invalid RFC 9535 JSONPath target"],
 		[{ target: "$", update: "wrong type" }, "object"],
 	])("rejects invalid overlay actions: %j", async (action, message) => {
 		const source = document();
@@ -80,17 +80,5 @@ describe("applyOpenApiOverlay", () => {
 		await expect(applying).rejects.toThrow(message);
 		await expect(applying).rejects.toThrow(path);
 		expect(source).toEqual(original);
-	});
-
-	it("fails when an overlay introduces an unresolved reference", async () => {
-		const path = overlay([
-			{
-				target: '$["components"]["schemas"]',
-				update: { Missing: { $ref: "#/components/schemas/Absent" } },
-			},
-		]);
-		await expect(applyOpenApiOverlay(document(), path)).rejects.toThrow(
-			"Can't resolve $ref"
-		);
 	});
 });

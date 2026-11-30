@@ -21,14 +21,27 @@ export async function applyOpenApiOverlay(
 		stdout = execFileSync(
 			process.execPath,
 			[forgeBin, "openapi", "overlay", "-", overlayPath],
-			{ encoding: "utf8", input: JSON.stringify(openapi), stdio: ["pipe", "pipe", "pipe"] }
+			{
+				encoding: "utf8",
+				input: JSON.stringify(openapi),
+				stdio: ["pipe", "pipe", "pipe"],
+				// The Cloudflare OpenAPI spec is > 1 MiB, so Node's default
+				// 1 MiB stdio buffer rejects both stdin and stdout.
+				maxBuffer: 512 * 1024 * 1024,
+			}
 		);
 	} catch (error) {
-		const stderr =
-			(error as { stderr?: Buffer | string }).stderr?.toString() ?? "";
+		const stderr = (
+			(error as { stderr?: Buffer | string }).stderr?.toString() ?? ""
+		)
+			.replace(/^forge: /, "")
+			.trim();
+		// forge prefixes overlay parse errors with the overlay path but
+		// surfaces apply-time errors on their own. Always include the path
+		// so callers can tell which overlay failed.
+		const message = stderr || "forge openapi overlay failed";
 		throw new Error(
-			stderr.replace(/^forge: /, "").trim() ||
-				`${overlayPath}: forge openapi overlay failed`,
+			message.includes(overlayPath) ? message : `${overlayPath}: ${message}`,
 			{ cause: error }
 		);
 	}

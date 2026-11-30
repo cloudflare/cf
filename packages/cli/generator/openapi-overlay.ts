@@ -7,11 +7,7 @@ const require = createRequire(import.meta.url);
 const forgeDir = dirname(require.resolve("@cloudflare/forge/package.json"));
 const forgeBin = join(forgeDir, "bin", "forge.cjs");
 
-/**
- * Applies `overlayPath` to `openapi` with `forge openapi overlay` and
- * returns the merged document. Shells out to the `@cloudflare/forge` CLI
- * so there is only one overlay engine in the pipeline.
- */
+/** Applies `overlayPath` to `openapi` with `forge openapi overlay`. */
 export async function applyOpenApiOverlay(
 	openapi: ForgeOpenApiDocument,
 	overlayPath: string
@@ -24,10 +20,9 @@ export async function applyOpenApiOverlay(
 			{
 				encoding: "utf8",
 				input: JSON.stringify(openapi),
-				stdio: ["pipe", "pipe", "pipe"],
-				// The Cloudflare OpenAPI spec is > 1 MiB, so Node's default
-				// 1 MiB stdio buffer rejects both stdin and stdout.
-				maxBuffer: 512 * 1024 * 1024,
+				// The Cloudflare OpenAPI spec exceeds Node's default 1 MiB
+				// stdio buffer.
+				maxBuffer: 64 * 1024 * 1024,
 			}
 		);
 	} catch (error) {
@@ -36,9 +31,7 @@ export async function applyOpenApiOverlay(
 		)
 			.replace(/^forge: /, "")
 			.trim();
-		// forge prefixes overlay parse errors with the overlay path but
-		// surfaces apply-time errors on their own. Always include the path
-		// so callers can tell which overlay failed.
+		// forge omits the overlay path from apply-time errors; always add it.
 		const message = stderr || "forge openapi overlay failed";
 		throw new Error(
 			message.includes(overlayPath) ? message : `${overlayPath}: ${message}`,

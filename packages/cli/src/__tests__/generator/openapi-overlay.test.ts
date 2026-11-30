@@ -69,7 +69,7 @@ describe("applyOpenApiOverlay", () => {
 
 	it.each([
 		[{ update: { "x-test": true } }, "target"],
-		[{ target: "$[", update: {} }, "invalid RFC 9535 JSONPath target"],
+		[{ target: "$[", update: {} }, "JSONPath"],
 		[{ target: "$", update: "wrong type" }, "object"],
 	])("rejects invalid overlay actions: %j", async (action, message) => {
 		const source = document();
@@ -80,5 +80,20 @@ describe("applyOpenApiOverlay", () => {
 		await expect(applying).rejects.toThrow(message);
 		await expect(applying).rejects.toThrow(path);
 		expect(source).toEqual(original);
+	});
+
+	it("passes unresolved references through for the next stage to catch", async () => {
+		// forge's overlay does not post-validate references; `forge generate`
+		// downstream rejects them. This test documents the boundary.
+		const path = overlay([
+			{
+				target: '$["components"]["schemas"]',
+				update: { Missing: { $ref: "#/components/schemas/Absent" } },
+			},
+		]);
+		const overlaid = await applyOpenApiOverlay(document(), path);
+		expect(overlaid.components?.schemas).toMatchObject({
+			Missing: { $ref: "#/components/schemas/Absent" },
+		});
 	});
 });

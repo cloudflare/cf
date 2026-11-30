@@ -91,8 +91,8 @@ type UploadArgs = SharedUploadArgs & {
  *
  * Both commands follow the same sequence: build, parse output, resolve
  * auth, init deploy-helpers, create props, call deploy-helpers, print
- * result. The only branching is which deploy-helpers function is called
- * and which props are constructed.
+ * result. Only `cf deploy` handles traffic-split approval and reports
+ * what would happen to traffic on a dry run.
  */
 export async function runUpload(argv: UploadArgs, ctx: UploadCommand) {
 	if (

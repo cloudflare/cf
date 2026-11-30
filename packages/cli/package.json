@@ -85,7 +85,7 @@
 		"@cloudflare/codemods": "0.11.0",
 		"@cloudflare/containers-shared": "0.28.1",
 		"@cloudflare/deploy-helpers": "0.32.0",
-		"@cloudflare/forge": "0.3.0",
+		"@cloudflare/forge": "0.4.0",
 		"@cloudflare/workers-auth": "0.19.1",
 		"@cloudflare/workers-utils": "0.59.0",
 		"@redocly/openapi-core": "2.82.0",

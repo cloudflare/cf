@@ -49,6 +49,7 @@ cf/
 │   │   │   │                   # (hello-world scaffold or autoconfig setup)
 │   │   │   ├── containers/     # hand-written: local image build/push leaves
 │   │   │   ├── observability/tail/ # hand-written: live tail streaming
+│   │   │   ├── durable-objects/export/ # hand-written: SQLite download
 │   │   │   ├── tunnels/        # hand-written cloudflared-backed leaves
 │   │   │   ├── workers/check/          # hand-written local startup profiling leaf
 │   │   │   ├── workers/triggers/       # hand-written `cf workers triggers` subgroup

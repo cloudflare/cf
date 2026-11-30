@@ -236,7 +236,7 @@ describe("hand-written-only command metadata", () => {
 	);
 
 	it("contains only hand-written commands", () => {
-		expect(commands.size).toBe(54);
+		expect(commands.size).toBe(55);
 		expect(commands.get("cf update")?.handWritten).toEqual({
 			kind: "root",
 			overrides: false,

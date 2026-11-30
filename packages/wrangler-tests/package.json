@@ -13,7 +13,6 @@
 		"@types/node": "26.6.11",
 		"@types/prompts": "^2.4.9",
 		"@types/shell-quote": "^1.7.5",
-		"@types/yargs": "^17.0.35",
 		"cf": "workspace:*",
 		"chalk": "^6.0.1",
 		"ci-info": "^4.5.0",
@@ -25,8 +24,7 @@
 		"tinyexec": "^1.4.0",
 		"ts-dedent": "^2.3.0",
 		"undici": "8.13.1",
-		"vite-plus": "catalog:",
-		"ws": "8.23.0"
+		"vite-plus": "catalog:"
 	},
 	"engines": {
 		"node": ">=22"

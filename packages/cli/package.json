@@ -72,7 +72,6 @@
 		"@cloudflare/build-output-utils": "1.0.0-rc.6",
 		"@cloudflare/config": "1.0.0-rc.5",
 		"@cloudflare/runtime-types": "0.1.36",
-		"blake3-wasm": "2.1.5",
 		"miniflare": "5.20261127.1-beta"
 	},
 	"devDependencies": {
@@ -95,7 +94,6 @@
 		"@types/yargs": "17.0.35",
 		"chalk": "6.0.1",
 		"ci-info": "^4.5.0",
-		"esbuild": "0.28.2",
 		"figures": "6.1.0",
 		"minimatch": "11.0.9",
 		"minisearch": "7.2.0",

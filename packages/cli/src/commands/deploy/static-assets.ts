@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
 import { getScaffoldedAssetsIgnorePatterns } from "@cloudflare/autoconfig";
@@ -111,15 +112,29 @@ export async function prepareStaticAssetsBuildOutput(
 	});
 	await writeWorkerConfig({ root, config: projectConfig.worker });
 	const packageManager = await detect({ cwd: sourceDirectory });
+	const defaultIgnorePatterns = getScaffoldedAssetsIgnorePatterns(
+		packageManager?.name
+	);
+	const usesDefaultIgnorePatterns =
+		statSync(path.join(sourceDirectory, ".assetsignore"), {
+			throwIfNoEntry: false,
+		}) === undefined;
 	const assetFilter = await createAssetsCopyFilter(
 		sourceDirectory,
-		getScaffoldedAssetsIgnorePatterns(packageManager?.name)
+		defaultIgnorePatterns
 	);
 	let skipped = 0;
+	let skippedByDefault = 0;
 	await writeAssets({
 		root,
 		sourceDirectory,
-		filter: assetFilter,
+		async filter(relativePath) {
+			const included = await assetFilter(relativePath);
+			if (!included && usesDefaultIgnorePatterns) {
+				skippedByDefault++;
+			}
+			return included;
+		},
 		onSkip(relativePath) {
 			skipped++;
 			if (!argv.quiet && process.env.DEBUG) {
@@ -132,8 +147,16 @@ export async function prepareStaticAssetsBuildOutput(
 
 	if (!argv.quiet) {
 		if (skipped > 0) {
+			const count = skippedByDefault || skipped;
+			const summary = `Skipped ${count} static asset ${count === 1 ? "path" : "paths"}`;
 			log.info(
-				`Skipped ${skipped} static asset ${skipped === 1 ? "path" : "paths"}.`
+				skippedByDefault > 0
+					? [
+							`${summary} due to the default \`.assetsignore\` rules:`,
+							...defaultIgnorePatterns.map((pattern) => `  ${pattern}`),
+							"Provide your own `.assetsignore` file to control what is uploaded.",
+						].join("\n")
+					: `${summary}.`
 			);
 		}
 		log.success(`Build Output written to ${BUILD_OUTPUT_ROOT}`);

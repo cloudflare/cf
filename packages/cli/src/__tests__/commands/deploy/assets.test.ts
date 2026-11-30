@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { unlink } from "node:fs/promises";
+import { rm, unlink } from "node:fs/promises";
 import { basename, resolve } from "node:path";
+import { getScaffoldedAssetsIgnorePatterns } from "@cloudflare/autoconfig";
 import { toValidWorkerName } from "@cloudflare/workers-utils";
 import {
 	mockConsoleMethods,
@@ -132,8 +133,11 @@ describe("cf deploy — assets", () => {
 		});
 
 		it("deploys the project root without including .cloudflare", async () => {
+			const stderr = captureStderr();
 			mockWorkerUpload();
 			const assets = mockAssetUpload();
+			await unlink("package.json");
+			await rm("node_modules", { recursive: true });
 			await seed({
 				"index.html": "root asset",
 				".cloudflare/project-state.json": "not an asset",
@@ -144,6 +148,7 @@ describe("cf deploy — assets", () => {
 			const { exitCode } = await runCf(["deploy", "."]);
 
 			expect(exitCode).toBe(0);
+			expect(stderr()).not.toContain("default `.assetsignore` rules");
 			expect(buildDelegateWasCalled()).toBe(false);
 			const manifestPaths = Object.keys(assets.manifest ?? {});
 			expect(manifestPaths).toContain("/index.html");
@@ -201,10 +206,19 @@ describe("cf deploy — assets", () => {
 				"/nested/functions/index.html",
 			]);
 			expect(existsSync("public/.assetsignore")).toBe(false);
-			expect(stderr()).toContain(
-				`Skipped ${ignored.length} static asset paths.`
+			const output = stderr();
+			expect(output).toContain(
+				`Skipped ${ignored.length} static asset paths due to the default \`.assetsignore\` rules:`
 			);
-			expect(stderr()).not.toContain(".env.production");
+			expect(
+				output.split("\n").map((line) => line.replace(/^│\s*/, ""))
+			).toEqual(
+				expect.arrayContaining(getScaffoldedAssetsIgnorePatterns("pnpm"))
+			);
+			expect(output).toContain(
+				"Provide your own `.assetsignore` file to control what is uploaded."
+			);
+			expect(output).not.toContain(".env.production");
 		});
 
 		it.each(["", "/drafts/\n/notes.txt\n"])(
@@ -236,6 +250,7 @@ describe("cf deploy — assets", () => {
 							]
 				);
 				expect(readFileSync("public/.assetsignore", "utf8")).toBe(ignore);
+				expect(stderr()).not.toContain("default `.assetsignore` rules");
 				if (ignore) {
 					expect(stderr()).toContain('Skipped static asset path: "drafts"');
 					expect(stderr()).toContain('Skipped static asset path: "notes.txt"');
@@ -248,6 +263,7 @@ describe("cf deploy — assets", () => {
 		);
 
 		it("writes Preview Build Output for Preview deployment commands", async () => {
+			const stderr = captureStderr();
 			await seed({ "public/index.html": "preview" });
 
 			await expect(
@@ -263,6 +279,7 @@ describe("cf deploy — assets", () => {
 				buildContext: { isPreview: true, mode: "staging" },
 			});
 			expect(buildDelegateWasCalled()).toBe(false);
+			expect(stderr()).not.toContain("default `.assetsignore` rules");
 		});
 
 		it("suppresses static assets preparation output with --quiet", async () => {

@@ -146877,7 +146877,7 @@
 					"name": "per-page",
 					"type": "number",
 					"required": false,
-					"description": "Per page"
+					"description": "Number of results per page."
 				},
 				{
 					"name": "status",

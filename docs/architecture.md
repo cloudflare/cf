@@ -67,7 +67,7 @@ cf/
 │   │   ├── cli-audience.ts     # drops operations outside the cf-cli audience
 │   │   ├── cli-compat.overlay.yaml # standard OpenAPI overlay for temporary annotations
 │   │   ├── cli-compat-guards.ts # checks compatibility preconditions against the pinned spec
-│   │   └── openapi-overlay.ts  # validates and applies overlays with Redocly
+│   │   └── openapi-overlay.ts  # validates and applies overlays with forge
 │   ├── bin/cf                  # binary entry — loads lightweight delegation,
 │   │                           # then imports dist/index.mjs when staying local
 │   ├── dist/                   # gitignored, written by Vite+ Pack (chunked ESM)

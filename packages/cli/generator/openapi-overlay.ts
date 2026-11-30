@@ -20,9 +20,10 @@ export async function applyOpenApiOverlay(
 			{
 				encoding: "utf8",
 				input: JSON.stringify(openapi),
-				// The Cloudflare OpenAPI spec exceeds Node's default 1 MiB
-				// stdio buffer.
-				maxBuffer: 64 * 1024 * 1024,
+				stdio: ["pipe", "pipe", "pipe"],
+				// Pretty-printed Cloudflare OpenAPI output is ~30 MiB, well
+				// over Node's 1 MiB default.
+				maxBuffer: 256 * 1024 * 1024,
 			}
 		);
 	} catch (error) {
@@ -32,7 +33,9 @@ export async function applyOpenApiOverlay(
 			.replace(/^forge: /, "")
 			.trim();
 		// forge omits the overlay path from apply-time errors; always add it.
-		const message = stderr || "forge openapi overlay failed";
+		const message =
+			stderr ||
+			(error instanceof Error ? error.message : "forge openapi overlay failed");
 		throw new Error(
 			message.includes(overlayPath) ? message : `${overlayPath}: ${message}`,
 			{ cause: error }

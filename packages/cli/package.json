@@ -113,7 +113,7 @@
 		"yargs": "18.2.0"
 	},
 	"config": {
-		"openApiVersion": "abc01d069bea19cb16fafed15f66ffe9a337e617"
+		"openApiVersion": "23b96e30941ce8affc503744ca9fc5170ef24ed1"
 	},
 	"engines": {
 		"node": "^22.23.0 || ^24.22.0 || ^26.12.0"

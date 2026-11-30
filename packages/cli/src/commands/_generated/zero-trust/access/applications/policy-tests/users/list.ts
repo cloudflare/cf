@@ -28,7 +28,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("page", { type: "number", description: "Page number of results." })
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Number of results per page.",
+		})
 		.option("status", {
 			type: "string",
 			description: "Filter users by their policy evaluation status.",

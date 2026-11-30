@@ -67,7 +67,7 @@ cf/
 │   │   ├── cli-audience.ts     # drops operations outside the cf-cli audience
 │   │   ├── cli-compat.overlay.yaml # standard OpenAPI overlay for temporary annotations
 │   │   ├── cli-compat-guards.ts # checks compatibility preconditions against the pinned spec
-│   │   └── openapi-overlay.ts  # validates and applies overlays with Redocly
+│   │   └── openapi-overlay.ts  # validates and applies overlays with forge
 │   ├── bin/cf                  # binary entry — loads lightweight delegation,
 │   │                           # then imports dist/index.mjs when staying local
 │   ├── dist/                   # gitignored, written by Vite+ Pack (chunked ESM)
@@ -385,9 +385,11 @@ Shell-completion scripts are no longer generated — `cf complete`
 and `OPENAPI_BUNDLE` inputs before audience filtering and Forge
 normalization. The file follows the
 [OpenAPI Overlay 1.1 specification](https://spec.openapis.org/overlay/v1.1.0.html):
-ordered JSONPath targets with standard `update` and `remove` actions. Redocly's
-`@redocly/openapi-core` validates the overlay and applies it through its public
-bundling API, preserving internal references. It is a development dependency.
+ordered JSONPath targets with standard `update` and `remove` actions. The
+installed `@cloudflare/forge` CLI (`forge openapi overlay`) validates the
+overlay and applies it, keeping the overlay engine aligned with the one
+`forge generate` consumes downstream. Unresolved `$ref`s are caught by
+`forge generate`, not here.
 
 Fix annotation issues upstream in OpenAPI or Forge by default. The local overlay
 is a last resort for exceptional, temporary compatibility fixes. Any new action

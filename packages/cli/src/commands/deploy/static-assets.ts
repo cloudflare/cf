@@ -1,5 +1,7 @@
+import { statSync } from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
+import { getScaffoldedAssetsIgnorePatterns } from "@cloudflare/autoconfig";
 import {
 	BUILD_OUTPUT_ROOT,
 	cleanBuildOutputDir,
@@ -13,9 +15,11 @@ import {
 	WorkerConfigSchema,
 } from "@cloudflare/config";
 import {
+	createAssetsCopyFilter,
 	DEFAULT_COMPAT_DATE,
 	getWorkerNameFromProject,
 } from "@cloudflare/workers-utils";
+import { detect } from "package-manager-detector/detect";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
@@ -107,9 +111,52 @@ export async function prepareStaticAssetsBuildOutput(
 		producer: { name: "cf", version: VERSION },
 	});
 	await writeWorkerConfig({ root, config: projectConfig.worker });
-	await writeAssets({ root, sourceDirectory });
+	const packageManager = await detect({ cwd: sourceDirectory });
+	const defaultIgnorePatterns = getScaffoldedAssetsIgnorePatterns(
+		packageManager?.name
+	);
+	const usesDefaultIgnorePatterns =
+		statSync(path.join(sourceDirectory, ".assetsignore"), {
+			throwIfNoEntry: false,
+		}) === undefined;
+	const assetFilter = await createAssetsCopyFilter(
+		sourceDirectory,
+		defaultIgnorePatterns
+	);
+	let skipped = 0;
+	await writeAssets({
+		root,
+		sourceDirectory,
+		filter: assetFilter,
+		onSkip(relativePath) {
+			if (
+				sourceDirectory === root &&
+				relativePath === path.dirname(BUILD_OUTPUT_ROOT)
+			) {
+				return;
+			}
+			skipped++;
+			if (!argv.quiet && process.env.DEBUG) {
+				log.message(
+					`Skipped static asset path: ${JSON.stringify(relativePath)}`
+				);
+			}
+		},
+	});
 
 	if (!argv.quiet) {
+		if (skipped > 0) {
+			const summary = `Skipped ${skipped} static asset ${skipped === 1 ? "path" : "paths"}`;
+			log.info(
+				usesDefaultIgnorePatterns
+					? [
+							`${summary} due to the default \`.assetsignore\` rules:`,
+							...defaultIgnorePatterns.map((pattern) => `  ${pattern}`),
+							"Provide your own `.assetsignore` file to control what is uploaded.",
+						].join("\n")
+					: `${summary}.`
+			);
+		}
 		log.success(`Build Output written to ${BUILD_OUTPUT_ROOT}`);
 		log.message("");
 	}

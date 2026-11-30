@@ -124,18 +124,17 @@ export async function prepareStaticAssetsBuildOutput(
 		defaultIgnorePatterns
 	);
 	let skipped = 0;
-	let skippedByDefault = 0;
 	await writeAssets({
 		root,
 		sourceDirectory,
-		async filter(relativePath) {
-			const included = await assetFilter(relativePath);
-			if (!included && usesDefaultIgnorePatterns) {
-				skippedByDefault++;
-			}
-			return included;
-		},
+		filter: assetFilter,
 		onSkip(relativePath) {
+			if (
+				sourceDirectory === root &&
+				relativePath === path.dirname(BUILD_OUTPUT_ROOT)
+			) {
+				return;
+			}
 			skipped++;
 			if (!argv.quiet && process.env.DEBUG) {
 				log.message(
@@ -147,10 +146,9 @@ export async function prepareStaticAssetsBuildOutput(
 
 	if (!argv.quiet) {
 		if (skipped > 0) {
-			const count = skippedByDefault || skipped;
-			const summary = `Skipped ${count} static asset ${count === 1 ? "path" : "paths"}`;
+			const summary = `Skipped ${skipped} static asset ${skipped === 1 ? "path" : "paths"}`;
 			log.info(
-				skippedByDefault > 0
+				usesDefaultIgnorePatterns
 					? [
 							`${summary} due to the default \`.assetsignore\` rules:`,
 							...defaultIgnorePatterns.map((pattern) => `  ${pattern}`),

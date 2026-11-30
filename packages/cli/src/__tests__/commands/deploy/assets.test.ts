@@ -134,6 +134,7 @@ describe("cf deploy — assets", () => {
 
 		it("deploys the project root without including .cloudflare", async () => {
 			const stderr = captureStderr();
+			vi.stubEnv("DEBUG", "1");
 			mockWorkerUpload();
 			const assets = mockAssetUpload();
 			await unlink("package.json");
@@ -148,7 +149,7 @@ describe("cf deploy — assets", () => {
 			const { exitCode } = await runCf(["deploy", "."]);
 
 			expect(exitCode).toBe(0);
-			expect(stderr()).not.toContain("default `.assetsignore` rules");
+			expect(stderr()).not.toContain("Skipped");
 			expect(buildDelegateWasCalled()).toBe(false);
 			const manifestPaths = Object.keys(assets.manifest ?? {});
 			expect(manifestPaths).toContain("/index.html");

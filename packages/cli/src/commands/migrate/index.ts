@@ -1,3 +1,6 @@
+import { dirname } from "node:path";
+import { assertCfBuildSupported } from "@cloudflare/autoconfig";
+import { analyzeProject } from "../../lib/autoconfig.js";
 import { theme } from "../../lib/ui/index.js";
 import {
 	detectWranglerMigrationBundler,
@@ -53,6 +56,10 @@ const migrateCommand: CommandModule<CommonYargsOptions, MigrateArgs> = {
 	builder,
 	handler: async (args) => {
 		const configPath = await resolveWranglerConfigPath(args.path);
+		const details = await analyzeProject(dirname(configPath));
+		if (details) {
+			assertCfBuildSupported(details);
+		}
 		const bundler =
 			args.bundler ?? (await detectWranglerMigrationBundler(configPath));
 		if (args.bundler === undefined) {

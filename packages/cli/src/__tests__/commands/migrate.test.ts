@@ -104,6 +104,25 @@ describe("cf migrate", () => {
 		);
 	});
 
+	it("rejects OpenNext in the Wrangler config directory before migration", async () => {
+		await seed({
+			"app/package.json": JSON.stringify({
+				name: "opennext-project",
+				dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
+				scripts: { build: "opennextjs-cloudflare build" },
+			}),
+			"app/package-lock.json": "{}",
+			"app/wrangler.jsonc":
+				'{"name":"opennext-project","main":".open-next/worker.js"}',
+		});
+
+		await expect(runCf(["migrate", "app/wrangler.jsonc"])).rejects.toThrow(
+			/Use Wrangler with OpenNext/
+		);
+		expect(migrateWranglerToCf).not.toHaveBeenCalled();
+		expect(std.err).not.toContain("Using the");
+	});
+
 	it("keeps an explicit bundler without printing detection output", async () => {
 		await seed({ "wrangler.json": "{}" });
 

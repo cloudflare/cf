@@ -88937,7 +88937,7 @@
 					"name": "per-page",
 					"type": "number",
 					"required": false,
-					"description": "Number of results to return per page."
+					"description": "Number of results to return per page (maximum 10)."
 				},
 				{
 					"name": "dry-run",

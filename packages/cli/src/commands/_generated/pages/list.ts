@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("per-page", {
 			type: "number",
-			description: "Number of results to return per page.",
+			description: "Number of results to return per page (maximum 10).",
 		})
 		.option("dry-run", {
 			type: "boolean",

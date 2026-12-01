@@ -127,7 +127,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Requires the PIV key to be stored on a FIPS 140-2 Level 1 or higher validated device.",
 		})
 		.option("mfa-piv-key-requirements-ssh-key-size", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter.",

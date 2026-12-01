@@ -63,6 +63,8 @@ export interface Arg {
 	name: string;
 	description: string;
 	type: ArgType;
+	/** An `array` whose items are numbers, so yargs parses each as one. */
+	numberItems?: boolean;
 	choices?: string[];
 	default?: Value;
 	nullable?: boolean;
@@ -937,6 +939,7 @@ function bodyParams(
 				a.optionalParentPath = bp.optionalParentPath;
 			}
 			a.choices = enumValues;
+			a.numberItems = type === "array" && bp.itemType === "number";
 			out.push(a);
 			continue;
 		}
@@ -1019,6 +1022,7 @@ function bodyParams(
 			a.choices = enumValues;
 		}
 		a.nullable = type === "objectArray" && bp.nullable;
+		a.numberItems = type === "array" && bp.itemType === "number";
 		a.default = dflt;
 		a.fromFile = fromFile;
 		a.conflicts = bp.conflicts;

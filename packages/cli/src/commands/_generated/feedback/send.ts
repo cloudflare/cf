@@ -133,7 +133,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The command path, such as `workers deploy`.",
 		})
 		.option("client-last-command-error-codes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Cloudflare API error codes returned.",
 		})

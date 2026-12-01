@@ -25,12 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 intel miscategorizations create\n\nAllows you to submit requests to change a domain’s category. Requests that include category `169` (New Domains) or category `177` (Newly Seen) in any of `content_adds`, `content_removes`, `security_adds`, or `security_removes` will be rejected with a `400 Bad Request`. These categories are automatically managed and fall off 30 days after they are applied."
 		)
 		.option("content-adds", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Content category IDs to add.",
 		})
 		.option("content-removes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Content category IDs to remove.",
 		})
@@ -47,12 +47,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Provide only if indicator_type is `ipv4` or `ipv6`.",
 		})
 		.option("security-adds", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Security category IDs to add.",
 		})
 		.option("security-removes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Security category IDs to remove.",
 		})

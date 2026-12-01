@@ -55,7 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
 		})
 		.option("lan-1-ports", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
@@ -76,7 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
 		})
 		.option("lan-2-ports", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",

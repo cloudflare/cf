@@ -55,7 +55,7 @@ export function builderLines(ctx: Ctx): string[] {
 	for (const arg of positional) {
 		lines.push(`      .positional('${kebab(arg.name)}', {`);
 		lines.push(
-			`        type: '${arg.type === "number" || arg.type === "boolean" ? arg.type : "string"}',`
+			`        type: '${arg.numberItems === true ? "number" : arg.type === "number" || arg.type === "boolean" ? arg.type : "string"}',`
 		);
 		if (arg.type === "array") {
 			lines.push("        array: true,");
@@ -77,11 +77,13 @@ export function builderLines(ctx: Ctx): string[] {
 			arg.type === "objectMap";
 		const skipDemand = isBody(arg) && d.hasBody;
 		const type =
-			scalarArray || json
-				? "string"
-				: arg.type === "number" || arg.type === "boolean"
-					? arg.type
-					: "string";
+			scalarArray && arg.numberItems === true
+				? "number"
+				: scalarArray || json
+					? "string"
+					: arg.type === "number" || arg.type === "boolean"
+						? arg.type
+						: "string";
 		const demand =
 			arg.required && !arg.isZone && !arg.isWorkerName && !skipDemand;
 		lines.push(

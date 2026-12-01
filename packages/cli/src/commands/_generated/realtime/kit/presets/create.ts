@@ -34,7 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("preset-config-livestream-viewer-qualities", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Livestream viewer quality levels.",
 		})

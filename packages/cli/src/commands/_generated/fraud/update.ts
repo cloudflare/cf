@@ -33,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			)
 		)
 		.option("authentication-settings-failure-criteria-status-codes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"HTTP status codes to match against the origin response.\n- Maximum of 10 codes per criterion.\n- Each code must be a valid HTTP status code (100-599).\n- Codes are deduplicated and sorted on save.\n- Omit to leave unchanged on update.\n- Provide an empty array `[]` to clear codes on update.\n",
@@ -52,7 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			)
 		)
 		.option("authentication-settings-success-criteria-status-codes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"HTTP status codes to match against the origin response.\n- Maximum of 10 codes per criterion.\n- Each code must be a valid HTTP status code (100-599).\n- Codes are deduplicated and sorted on save.\n- Omit to leave unchanged on update.\n- Provide an empty array `[]` to clear codes on update.\n",

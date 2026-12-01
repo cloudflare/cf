@@ -33,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("match-ids", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Legacy format; prefer `matches`. Match IDs to update. Each ID changes the match for every query that shares it, not just one query. 1 to 100 items; duplicate IDs are rejected.",

@@ -56,7 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			default: 5,
 		})
 		.option("vector", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"The search vector that will be used to find the nearest neighbors.",

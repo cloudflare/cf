@@ -33,11 +33,11 @@ describe("project preparation", () => {
 	it("rejects an unsupported build before offering migration", async () => {
 		mocks.getDetailsForAutoConfig.mockResolvedValue({
 			...unconfiguredDetails,
-			cfBuildError: "migrate this project to vinext",
+			cfBuildError: "OpenNext builds are not supported by cf.",
 		});
 
 		await expect(prepareProject("/project")).rejects.toThrow(
-			"migrate this project to vinext"
+			"OpenNext builds are not supported by cf."
 		);
 		expect(mocks.maybeMigrateWranglerProject).not.toHaveBeenCalled();
 		expect(mocks.runAutoConfig).not.toHaveBeenCalled();

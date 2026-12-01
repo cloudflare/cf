@@ -428,7 +428,6 @@ describe("cf build", () => {
 					next: "^16.0.0",
 					vinext: "^0.0.1",
 				},
-				scripts: { "cf:build": "must-not-run" },
 			}),
 			"package-lock.json": "{}",
 			"node_modules/next/package.json": JSON.stringify({
@@ -489,9 +488,6 @@ describe("cf build", () => {
 					},
 					scripts: {
 						build: wrangler ? "opennextjs-cloudflare build" : "next build",
-						...(configured
-							? { "cf:build": "opennextjs-cloudflare build" }
-							: {}),
 					},
 				}),
 				"package-lock.json": "{}",
@@ -528,7 +524,7 @@ describe("cf build", () => {
 			for (const argv of [...commands, ...commands]) {
 				vi.mocked(x).mockClear();
 				await expect(runCf(argv)).rejects.toThrow(
-					/migrate this project to vinext/
+					/OpenNext builds are not supported by cf/
 				);
 				expect(x).not.toHaveBeenCalled();
 			}

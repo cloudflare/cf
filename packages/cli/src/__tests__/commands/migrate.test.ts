@@ -117,7 +117,7 @@ describe("cf migrate", () => {
 		});
 
 		await expect(runCf(["migrate", "app/wrangler.jsonc"])).rejects.toThrow(
-			/migrate this project to vinext/
+			/OpenNext builds are not supported by cf/
 		);
 		expect(migrateWranglerToCf).not.toHaveBeenCalled();
 		expect(std.err).not.toContain("Using the");

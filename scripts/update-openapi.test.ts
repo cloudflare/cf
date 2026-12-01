@@ -12,6 +12,8 @@ import type { TestContext } from "node:test";
 const originalToken = process.env.GH_TOKEN;
 process.env.GH_TOKEN = "cf-write-token";
 const {
+	changesGeneratedOutput,
+	closePullRequest,
 	createOrUpdatePullRequest,
 	extractOpenApiVersion,
 	formatError,
@@ -163,6 +165,61 @@ await test("a missing API schema repository is reported", async (context) => {
 		/GitHub API GET \/repos\/cloudflare\/api-schemas\/commits\?.* failed \(404/
 	);
 	assert.deepEqual(requests, ["/repos/cloudflare/api-schemas/commits"]);
+});
+
+await test("an update that only moves the pin and adds its changeset is a no-op", () => {
+	const bookkeeping = [
+		"packages/cli/package.json",
+		`.changeset/update-openapi-${version.slice(0, 12)}.md`,
+	];
+	assert.equal(changesGeneratedOutput(bookkeeping, version), false);
+	assert.equal(changesGeneratedOutput([], version), false);
+	for (const changed of [
+		"packages/cli/src/commands/_generated/index.ts",
+		`.changeset/update-openapi-${"c".repeat(12)}.md`,
+		"pnpm-lock.yaml",
+	]) {
+		assert.equal(
+			changesGeneratedOutput([...bookkeeping, changed], version),
+			true
+		);
+	}
+});
+
+await test("closing a no-op update PR explains why before closing it", async (context) => {
+	context.mock.method(console, "log", () => {});
+	const requests: { request: string; body: unknown }[] = [];
+	context.mock.method(
+		globalThis,
+		"fetch",
+		async (url: string, init: RequestInit) => {
+			assert.equal(
+				new Headers(init.headers).get("Authorization"),
+				"Bearer cf-write-token"
+			);
+			requests.push({
+				request: `${init.method} ${new URL(url).pathname}`,
+				body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
+			});
+			return Response.json({});
+		}
+	);
+	await closePullRequest("cloudflare/cf", 865, "no generated changes");
+	await closePullRequest("cloudflare/cf", 866);
+	assert.deepEqual(requests, [
+		{
+			request: "POST /repos/cloudflare/cf/issues/865/comments",
+			body: { body: "no generated changes" },
+		},
+		{
+			request: "PATCH /repos/cloudflare/cf/pulls/865",
+			body: { state: "closed" },
+		},
+		{
+			request: "PATCH /repos/cloudflare/cf/pulls/866",
+			body: { state: "closed" },
+		},
+	]);
 });
 
 await test("the renamed updater recognizes old and new bot commits while protecting human edits", async (context) => {

@@ -508,13 +508,26 @@ async function assertCleanWorktree(): Promise<void> {
 	}
 }
 
+function changesetPath(version: string): string {
+	return `.changeset/update-openapi-${version.slice(0, 12)}.md`;
+}
+
+/**
+ * Whether an update changes more than its own bookkeeping: the package.json
+ * pin and the changeset. A schema revision that leaves the generated output
+ * unchanged would otherwise ship an empty minor release.
+ */
+export function changesGeneratedOutput(
+	changedPaths: string[],
+	version: string
+): boolean {
+	const bookkeeping = new Set([CLI_PACKAGE_JSON, changesetPath(version)]);
+	return changedPaths.some((path) => !bookkeeping.has(path));
+}
+
 function writeChangeset(version: string): void {
-	const changesetPath = join(
-		REPO_ROOT,
-		`.changeset/update-openapi-${version.slice(0, 12)}.md`
-	);
 	writeFileSync(
-		changesetPath,
+		join(REPO_ROOT, changesetPath(version)),
 		`---
 "cf": minor
 ---
@@ -619,12 +632,19 @@ export async function createOrUpdatePullRequest(
 	}
 }
 
-async function closePullRequest(
+export async function closePullRequest(
 	repository: string,
-	prNumber: number
+	prNumber: number,
+	comment?: string
 ): Promise<void> {
 	if (!CF_GITHUB_TOKEN) {
 		throw new Error("GH_TOKEN or GITHUB_TOKEN is required to close a PR");
+	}
+	if (comment !== undefined) {
+		await githubJson(`/repos/${repository}/issues/${prNumber}/comments`, {
+			method: "POST",
+			body: JSON.stringify({ body: comment }),
+		});
 	}
 	await githubJson(`/repos/${repository}/pulls/${prNumber}`, {
 		method: "PATCH",
@@ -722,6 +742,33 @@ async function main(): Promise<void> {
 	writeChangeset(version);
 	logStep("Regenerating the command surface");
 	await run("pnpm", ["generate"], { env: forgeEnvironment });
+
+	// The worktree was clean, so this lists every file the update touched.
+	const changedPaths = (
+		await output("git", [
+			"ls-files",
+			"--modified",
+			"--others",
+			"--exclude-standard",
+		])
+	)
+		.split("\n")
+		.filter(Boolean);
+	if (!changesGeneratedOutput(changedPaths, version)) {
+		// Leave the pin on the older revision until a schema change affects cf.
+		// An open PR reached here is a single updater commit (checked above).
+		if (updatePr !== undefined) {
+			await closePullRequest(
+				repository,
+				updatePr.number,
+				`Closing because the latest Cloudflare API schemas revision (\`${latest}\`) no longer changes the generated output. A new PR will open when a schema revision changes it.`
+			);
+		}
+		console.log(
+			`${latest} does not change the generated output; skipping the update.`
+		);
+		return;
+	}
 
 	logStep("Validating the generated update");
 	await run("git", ["diff", "--check"], { env: forgeEnvironment });

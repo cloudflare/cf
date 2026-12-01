@@ -3356,7 +3356,7 @@
 			"command": "cf accounts subscriptions create",
 			"name": "create",
 			"fullPath": ["accounts", "subscriptions", "create"],
-			"description": "Creates an account or zone subscription.",
+			"description": "Creates an account or zone subscription. When creating `workers_paid` on an account without an active Observability subscription, also activates `observability_paid`.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored.",
 			"summary": "Create Subscription",
 			"usage": "cf accounts subscriptions create [options]",
 			"arguments": [],
@@ -3419,6 +3419,7 @@
 				{
 					"name": "rate-plan-sets",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "The list of sets this rate plan applies to. Returns array of strings."
 				},

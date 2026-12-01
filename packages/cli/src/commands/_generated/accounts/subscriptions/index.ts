@@ -1,6 +1,5 @@
 import $canceldelayeddowngrade from "./cancel-delayed-downgrade.js";
 import $createcancelreason from "./create-cancel-reason.js";
-import $create from "./create.js";
 import $delete from "./delete.js";
 import $getbyidentifier from "./get-by-identifier.js";
 import $getcancelreason from "./get-cancel-reason.js";
@@ -12,6 +11,7 @@ import type { CommonYargsOptions } from "#lib/cli-types.js";
  * @generated from apis/overlays/accounts.ts
  */
 import type { CommandModule } from "yargs";
+import $create from "#commands/accounts/subscriptions/create/index.js";
 
 const command: CommandModule<CommonYargsOptions> = {
 	command: "subscriptions",

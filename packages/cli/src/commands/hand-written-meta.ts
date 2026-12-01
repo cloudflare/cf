@@ -12,6 +12,7 @@ import accessSshConfigMeta from "./access/ssh-config/meta.js";
 import accessSshGenMeta from "./access/ssh-gen/meta.js";
 import accessTcpMeta from "./access/tcp/meta.js";
 import accessTokenMeta from "./access/token/meta.js";
+import accountsSubscriptionsCreateMeta from "./accounts/subscriptions/create/meta.js";
 import aiRunMeta from "./ai/run/meta.js";
 import authMeta from "./auth/meta.js";
 import buildMeta from "./build/meta.js";
@@ -102,6 +103,7 @@ export const handWrittenMeta = {
 		"tunnels/tail": tunnelsTailMeta,
 	},
 	leafOverrides: {
+		"accounts/subscriptions/create": accountsSubscriptionsCreateMeta,
 		"ai/run": aiRunMeta,
 		"registrar/registrations/create": registrarRegistrationsCreateMeta,
 		"workers/delete": workersDeleteMeta,

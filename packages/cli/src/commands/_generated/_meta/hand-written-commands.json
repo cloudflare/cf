@@ -250,6 +250,104 @@
 			}
 		},
 		{
+			"command": "cf accounts subscriptions create",
+			"name": "create",
+			"fullPath": ["accounts", "subscriptions", "create"],
+			"description": "Creates an account or zone subscription. When creating `workers_paid` on an account without an active Observability subscription, also activates `observability_paid`.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored.",
+			"summary": "Create Subscription",
+			"usage": "cf accounts subscriptions create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "app-install-id",
+					"type": "string",
+					"required": false,
+					"description": "app install id."
+				},
+				{
+					"name": "component-values",
+					"type": "string",
+					"required": false,
+					"description": "Configurable component values for the subscription. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"default\"?: number, \"display_name\"?: string, \"kind\"?: \"enum\" | \"sum\" | \"usage\", \"name\"?: string, \"price\"?: number, ...more}]. ? marks optional keys."
+				},
+				{
+					"name": "frequency",
+					"type": "string",
+					"required": false,
+					"description": "How often the subscription is renewed automatically.",
+					"enum": ["weekly", "monthly", "quarterly", "yearly"]
+				},
+				{
+					"name": "rate-plan-currency",
+					"type": "string",
+					"required": false,
+					"description": "The currency applied to the rate plan subscription."
+				},
+				{
+					"name": "rate-plan-externally-managed",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether this rate plan is managed externally from Cloudflare."
+				},
+				{
+					"name": "rate-plan-id",
+					"type": "string",
+					"required": false,
+					"description": "The ID of the rate plan."
+				},
+				{
+					"name": "rate-plan-is-contract",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether a rate plan is enterprise-based (or newly adopted term contract)."
+				},
+				{
+					"name": "rate-plan-public-name",
+					"type": "string",
+					"required": false,
+					"description": "The full name of the rate plan."
+				},
+				{
+					"name": "rate-plan-scope",
+					"type": "string",
+					"required": false,
+					"description": "The scope that this rate plan applies to."
+				},
+				{
+					"name": "rate-plan-sets",
+					"type": "string",
+					"array": true,
+					"required": false,
+					"description": "The list of sets this rate plan applies to. Returns array of strings."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/{account_or_zone}/{account_or_zone_id}/subscriptions",
+			"operationId": "accounts.subscriptions.create",
+			"hideCommand": false,
+			"handWritten": {
+				"kind": "leafOverride",
+				"overrides": true,
+				"dir": "accounts/subscriptions/create",
+				"emitKey": "accounts/subscriptions/create"
+			}
+		},
+		{
 			"command": "cf ai run",
 			"name": "run",
 			"fullPath": ["ai", "run"],
@@ -2306,6 +2404,8 @@
 	],
 	"descriptions": {
 		"access": "Access protected applications and services",
+		"accounts": "Account settings, members, roles, subscriptions, and API tokens for your Cloudflare account",
+		"accounts subscriptions": "View and manage plan subscriptions attached to this account",
 		"ai": "ai",
 		"containers": "Deploy and manage Containers applications on Cloudflare's global network",
 		"containers images": "Operations for images",

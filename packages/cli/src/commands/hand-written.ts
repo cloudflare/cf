@@ -191,6 +191,12 @@ const registry = [
 	{
 		kind: "leafOverride",
 		dryRun: "native",
+		emitKey: "accounts/subscriptions/create",
+		dir: "accounts/subscriptions/create",
+	},
+	{
+		kind: "leafOverride",
+		dryRun: "native",
 		emitKey: "ai/run",
 		dir: "ai/run",
 	},

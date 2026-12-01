@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
@@ -134,6 +135,81 @@ describe("--body workaround forwards query params (network)", () => {
 		expect(preview.bodyKind).toBe("octet-stream");
 		expect(preview.body).toBe(requestBody);
 	});
+
+	it("appends query params when --file is used for a raw body", async () => {
+		writeFileSync("value.txt", "file-value");
+		let lastUrl: URL | undefined;
+		let body: string | undefined;
+		server.use(
+			http.put(KV_URL, async ({ request }) => {
+				lastUrl = new URL(request.url);
+				body = await request.text();
+				return HttpResponse.json({ success: true, result: null });
+			})
+		);
+
+		const { exitCode } = await runCf(
+			[
+				"kv",
+				"keys",
+				"put",
+				"key",
+				"--namespace-id",
+				"ns-1",
+				"--file",
+				"value.txt",
+				"--expiration-ttl",
+				"60",
+				"--quiet",
+			],
+			ENV
+		);
+
+		expect(exitCode).toBe(0);
+		expect(body).toBe("file-value");
+		expect(lastUrl?.searchParams.get("expiration_ttl")).toBe("60");
+	});
+
+	for (const action of ["insert", "upsert"] as const) {
+		it(`appends --unparsable-behavior when vectorize vectors ${action} uses --file`, async () => {
+			const ndjson = '{"id":"1","values":[0.1]}\n';
+			writeFileSync("embeddings.ndjson", ndjson);
+			let lastUrl: URL | undefined;
+			let body: string | undefined;
+			server.use(
+				http.post(
+					`${TEST_BASE_URL}/accounts/test-account/vectorize/v2/indexes/test-idx/${action}`,
+					async ({ request }) => {
+						lastUrl = new URL(request.url);
+						body = await request.text();
+						return HttpResponse.json({
+							success: true,
+							result: { mutationId: "m-1" },
+						});
+					}
+				)
+			);
+
+			const { exitCode } = await runCf(
+				[
+					"vectorize",
+					"vectors",
+					action,
+					"test-idx",
+					"--file",
+					"embeddings.ndjson",
+					"--unparsable-behavior",
+					"discard",
+					"--quiet",
+				],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			expect(body).toBe(ndjson);
+			expect(lastUrl?.searchParams.get("unparsable-behavior")).toBe("discard");
+		});
+	}
 
 	it("forwards the same query param via the non-body typed path (parity)", async () => {
 		// The bodyless command takes the typed path. This pins the same

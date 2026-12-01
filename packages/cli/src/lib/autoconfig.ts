@@ -21,7 +21,6 @@ import type {
 	AutoConfigContext,
 	AutoConfigDetails,
 	AutoConfigSummary,
-	WranglerConfig,
 } from "@cloudflare/autoconfig";
 
 /**
@@ -75,7 +74,7 @@ export function normalizeProjectCommandExit(
 
 export async function analyzeProject(
 	cwd: string,
-	options: ProjectPreparationOptions & { wranglerConfig?: WranglerConfig } = {}
+	options: ProjectPreparationOptions & { wranglerConfigPath?: string } = {}
 ): Promise<AutoConfigDetails | undefined> {
 	const context = createAutoConfigContext(options);
 	try {
@@ -83,7 +82,7 @@ export async function analyzeProject(
 			projectPath: cwd,
 			target: "cf",
 			context,
-			wranglerConfig: options.wranglerConfig,
+			wranglerConfigPath: options.wranglerConfigPath,
 		});
 		return withBuildOutputV1Compatibility(
 			maybeApplyVinextCommandOverrides(details)

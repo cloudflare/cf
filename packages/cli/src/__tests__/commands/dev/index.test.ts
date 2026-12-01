@@ -45,14 +45,17 @@ describe("cf dev", () => {
 		async (command) => {
 			await seed({
 				"package.json": JSON.stringify({
-					dependencies: { hono: "4", "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					dependencies: {
+						"@shopify/hydrogen": "2",
+						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+					},
 				}),
-				"public/index.html": "<h1>Hono</h1>",
+				"public/index.html": "<h1>Hydrogen</h1>",
 			});
 			vi.mocked(x).mockClear();
 
 			await expect(runCf([command])).rejects.toThrow(
-				'The detected framework ("Hono") cannot be automatically configured.'
+				'The detected framework ("Hydrogen") cannot be automatically configured.'
 			);
 			expect(x).not.toHaveBeenCalled();
 		}

@@ -89,7 +89,7 @@ describe("existing project setup", () => {
 			expect.arrayContaining(["cf@latest", "typescript"]),
 			expect.objectContaining({ cwd: resolve("site"), dev: true })
 		);
-		expect(installWrangler).toHaveBeenCalled();
+		expect(installWrangler).not.toHaveBeenCalled();
 		expect(readFileSync("site/.assetsignore", "utf8").split(/\r?\n/)).toEqual(
 			expect.arrayContaining([
 				"/package.json",

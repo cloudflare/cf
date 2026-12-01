@@ -1,7 +1,7 @@
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * update command
+ * replace command
  * @generated from apis/overlays/builds.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -23,7 +23,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 builds deploy-hooks update <deploy-hook-uuid>\n\nReplace the name and target branch for a deploy hook."
+			"$0 builds deploy-hooks replace <deploy-hook-uuid>\n\nReplace the name and target branch for a deploy hook."
 		)
 		.positional("deploy-hook-uuid", {
 			type: "string",
@@ -54,13 +54,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "update <deploy-hook-uuid>",
+	command: "replace <deploy-hook-uuid>",
 	describe: "Update a deploy hook",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "builds deploy-hooks update",
+				command: "builds deploy-hooks replace",
 				classification: {
 					safeFlags: ["dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -87,7 +87,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf builds deploy-hooks update",
+						command: "cf builds deploy-hooks replace",
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}/deploy_hooks/${argv["deploy-hook-uuid"] == null ? "<deploy-hook-uuid>" : encodeURIComponent(String(argv["deploy-hook-uuid"]))}`,
 						pathParams: {

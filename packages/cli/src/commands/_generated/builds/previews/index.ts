@@ -1,8 +1,8 @@
 import $createbuild from "./create-build.js";
+import $edit from "./edit.js";
 import $get from "./get.js";
 import $listbuilds from "./list-builds.js";
 import $list from "./list.js";
-import $update from "./update.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * previews command group
@@ -18,10 +18,10 @@ const command: CommandModule<CommonYargsOptions> = {
 	builder: (yargs) => {
 		return yargs
 			.command($createbuild)
+			.command($edit)
 			.command($get)
 			.command($list)
 			.command($listbuilds)
-			.command($update)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

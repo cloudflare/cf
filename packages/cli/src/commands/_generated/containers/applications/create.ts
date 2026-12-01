@@ -37,27 +37,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description:
-				"The command that runs when the container starts, passed to the entrypoint.\nYou can override this at run-time. If you override only the command,\nit gets passed to the default entrypoint specified in the image.\n",
+				"The command that runs when the container starts, passed to the entrypoint.\nYou can override this at run-time. If you override only the command,\nit gets passed to the default entrypoint specified in the image.",
 		})
 		.option("configuration-entrypoint", {
 			type: "string",
 			array: true,
 			description:
-				"The entry point for the container, specifying the executable to run when the container starts.\nYou can override this at run-time. If you do, the default command from the image is ignored.\nSpecify both entrypoint and command at run-time to completely replace the image defaults.\n",
+				"The entry point for the container, specifying the executable to run when the container starts.\nYou can override this at run-time. If you do, the default command from the image is ignored.\nSpecify both entrypoint and command at run-time to completely replace the image defaults.",
 		})
 		.option("configuration-environment-variables", {
 			type: "string",
 			description:
-				'Container environment variables. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string}].',
+				'Variant descriptions:\n- Container environment variables.\n- Container environment variables. Start options override matching application variable names. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string}].',
 		})
 		.option("configuration-image", {
 			type: "string",
-			description: "Image url.",
+			description:
+				"Variant descriptions:\n- Image url.\n- Default image for a container started without an explicit image or guest snapshot.",
 		})
 		.option("configuration-instance-type", {
 			type: "string",
 			description:
-				'The instance type configures vCPU, memory, and disk.\n\n- "lite": 1/16 vCPU, 256 MiB memory, 2 GB disk\n- "basic": 1/4 vCPU, 1 GiB memory, 4 GB disk\n- "standard-1": 1/2 vCPU, 4 GiB memory, 8 GB disk\n- "standard-2": 1 vCPU, 6 GiB memory, 12 GB disk\n- "standard-3": 2 vCPU, 8 GiB memory, 16 GB disk\n- "standard-4": 4 vCPU, 12 GiB memory, 20 GB disk\n',
+				'Variant descriptions:\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: The instance type configures vCPU, memory, and disk.\n\n- "lite": 1/16 vCPU, 256 MiB memory, 2 GB disk\n- "basic": 1/4 vCPU, 1 GiB memory, 4 GB disk\n- "standard-1": 1/2 vCPU, 4 GiB memory, 8 GB disk\n- "standard-2": 1 vCPU, 6 GiB memory, 12 GB disk\n- "standard-3": 2 vCPU, 8 GiB memory, 16 GB disk\n- "standard-4": 4 vCPU, 12 GiB memory, 20 GB disk\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: Default resource allocation for a container started without an explicit instance.',
 			choices: [
 				"lite",
 				"basic",
@@ -73,6 +74,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-observability-logs-enabled", {
 			type: "boolean",
 			description: "The configuration.observability.logs.enabled field",
+		})
+		.option("configuration-disk-size-mb", {
+			type: "number",
+			description: "The configuration.disk.size_mb field",
+		})
+		.option("configuration-memory-mib", {
+			type: "number",
+			description:
+				"Default memory allocation, in MiB. Cannot be combined with instance_type.",
+		})
+		.option("configuration-vcpu", {
+			type: "number",
+			description:
+				"Default vCPU allocation. Cannot be combined with instance_type.",
 		})
 		.option("configuration-wrangler-ssh-enabled", {
 			type: "boolean",
@@ -146,48 +161,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Create a Containers application. Set \`scheduling_policy\` to \`default\` for a scheduler-backed application with deployment configuration, instance counts, constraints, versions, and rollouts. Set it to \`durable_object\` for a Durable Object-managed application where each Durable Object creates and manages the lifecycle of its container instance. For \`durable_object\` requests, supply \`name\`, \`scheduling_policy\`, and \`durable_objects\`, with optional \`configuration\` and top-level \`observability\` settings. ",
 		})
-		.conflicts("configuration-command", [
-			"configuration-wrangler-ssh-enabled",
-			"configuration-wrangler-ssh-port",
-		])
-		.implies("configuration-command", [
-			"configuration-image",
-			"instances",
-			"max-instances",
-		])
-		.conflicts("configuration-entrypoint", [
-			"configuration-wrangler-ssh-enabled",
-			"configuration-wrangler-ssh-port",
-		])
-		.implies("configuration-entrypoint", [
-			"configuration-image",
-			"instances",
-			"max-instances",
-		])
-		.conflicts("configuration-environment-variables", [
-			"configuration-wrangler-ssh-enabled",
-			"configuration-wrangler-ssh-port",
-		])
-		.implies("configuration-environment-variables", [
-			"configuration-image",
-			"instances",
-			"max-instances",
-		])
-		.conflicts("configuration-image", [
-			"configuration-wrangler-ssh-enabled",
-			"configuration-wrangler-ssh-port",
-		])
-		.implies("configuration-image", ["instances", "max-instances"])
-		.conflicts("configuration-instance-type", [
-			"configuration-wrangler-ssh-enabled",
-			"configuration-wrangler-ssh-port",
-		])
-		.implies("configuration-instance-type", [
-			"configuration-image",
-			"instances",
-			"max-instances",
-		])
 		.conflicts("configuration-observability-logs-enabled", [
+			"configuration-disk-size-mb",
+			"configuration-memory-mib",
+			"configuration-vcpu",
 			"configuration-wrangler-ssh-enabled",
 			"configuration-wrangler-ssh-port",
 		])
@@ -196,12 +173,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"instances",
 			"max-instances",
 		])
+		.conflicts("configuration-disk-size-mb", [
+			"configuration-observability-logs-enabled",
+			"constraints-regions",
+			"instances",
+			"max-instances",
+			"rollout-active-grace-period",
+		])
+		.conflicts("configuration-memory-mib", [
+			"configuration-observability-logs-enabled",
+			"constraints-regions",
+			"instances",
+			"max-instances",
+			"rollout-active-grace-period",
+		])
+		.conflicts("configuration-vcpu", [
+			"configuration-observability-logs-enabled",
+			"constraints-regions",
+			"instances",
+			"max-instances",
+			"rollout-active-grace-period",
+		])
 		.conflicts("configuration-wrangler-ssh-enabled", [
-			"configuration-command",
-			"configuration-entrypoint",
-			"configuration-environment-variables",
-			"configuration-image",
-			"configuration-instance-type",
 			"configuration-observability-logs-enabled",
 			"constraints-regions",
 			"instances",
@@ -209,11 +202,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"rollout-active-grace-period",
 		])
 		.conflicts("configuration-wrangler-ssh-port", [
-			"configuration-command",
-			"configuration-entrypoint",
-			"configuration-environment-variables",
-			"configuration-image",
-			"configuration-instance-type",
 			"configuration-observability-logs-enabled",
 			"constraints-regions",
 			"instances",
@@ -221,6 +209,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"rollout-active-grace-period",
 		])
 		.conflicts("constraints-regions", [
+			"configuration-disk-size-mb",
+			"configuration-memory-mib",
+			"configuration-vcpu",
 			"configuration-wrangler-ssh-enabled",
 			"configuration-wrangler-ssh-port",
 		])
@@ -238,16 +229,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.conflicts("durable-objects-script-name", ["durable-objects-namespace-id"])
 		.implies("durable-objects-script-name", ["durable-objects-class-name"])
 		.conflicts("instances", [
+			"configuration-disk-size-mb",
+			"configuration-memory-mib",
+			"configuration-vcpu",
 			"configuration-wrangler-ssh-enabled",
 			"configuration-wrangler-ssh-port",
 		])
 		.implies("instances", ["configuration-image", "max-instances"])
 		.conflicts("max-instances", [
+			"configuration-disk-size-mb",
+			"configuration-memory-mib",
+			"configuration-vcpu",
 			"configuration-wrangler-ssh-enabled",
 			"configuration-wrangler-ssh-port",
 		])
 		.implies("max-instances", ["configuration-image", "instances"])
 		.conflicts("rollout-active-grace-period", [
+			"configuration-disk-size-mb",
+			"configuration-memory-mib",
+			"configuration-vcpu",
 			"configuration-wrangler-ssh-enabled",
 			"configuration-wrangler-ssh-port",
 		])
@@ -334,6 +334,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv["configuration-observability-logs-enabled"],
 												},
 											},
+											disk: {
+												size_mb: argv["configuration-disk-size-mb"],
+											},
+											memory_mib: argv["configuration-memory-mib"],
+											vcpu: argv["configuration-vcpu"],
 											wrangler_ssh: {
 												enabled: argv["configuration-wrangler-ssh-enabled"],
 												port: argv["configuration-wrangler-ssh-port"],
@@ -429,6 +434,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								enabled: argv["configuration-observability-logs-enabled"],
 							},
 						},
+						disk: {
+							size_mb: argv["configuration-disk-size-mb"],
+						},
+						memory_mib: argv["configuration-memory-mib"],
+						vcpu: argv["configuration-vcpu"],
 						wrangler_ssh: {
 							enabled: argv["configuration-wrangler-ssh-enabled"],
 							port: argv["configuration-wrangler-ssh-port"],

@@ -1,10 +1,10 @@
-/** @generated from builds.deploy-hooks.update */
+/** @generated from builds.previews.edit */
 import { path } from "#api";
 
 export default {
-	method: "PUT",
+	method: "PATCH",
 	path: (request: Record<string, unknown>) =>
-		path`/accounts/${request.account_id}/builds/workers/${request.script_name}/deploy_hooks/${request.deploy_hook_uuid}`,
+		path`/accounts/${request.account_id}/builds/workers/${request.script_tag}/previews/${request.preview_id}`,
 	body: "json",
 	errors: {
 		400: "BadRequestError",

@@ -632,19 +632,12 @@ export async function createOrUpdatePullRequest(
 	}
 }
 
-export async function closePullRequest(
+async function closePullRequest(
 	repository: string,
-	prNumber: number,
-	comment?: string
+	prNumber: number
 ): Promise<void> {
 	if (!CF_GITHUB_TOKEN) {
 		throw new Error("GH_TOKEN or GITHUB_TOKEN is required to close a PR");
-	}
-	if (comment !== undefined) {
-		await githubJson(`/repos/${repository}/issues/${prNumber}/comments`, {
-			method: "POST",
-			body: JSON.stringify({ body: comment }),
-		});
 	}
 	await githubJson(`/repos/${repository}/pulls/${prNumber}`, {
 		method: "PATCH",
@@ -756,14 +749,6 @@ async function main(): Promise<void> {
 		.filter(Boolean);
 	if (!changesGeneratedOutput(changedPaths, version)) {
 		// Leave the pin on the older revision until a schema change affects cf.
-		// An open PR reached here is a single updater commit (checked above).
-		if (updatePr !== undefined) {
-			await closePullRequest(
-				repository,
-				updatePr.number,
-				`Closing because the latest Cloudflare API schemas revision (\`${latest}\`) no longer changes the generated output. A new PR will open when a schema revision changes it.`
-			);
-		}
 		console.log(
 			`${latest} does not change the generated output; skipping the update.`
 		);

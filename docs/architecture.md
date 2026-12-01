@@ -994,7 +994,7 @@ The two Forge inputs are updated separately:
   latest `main` commit that changed `openapi.json`, regenerates with the pinned forge
   build, writes a `minor` changeset, and opens or refreshes the
   `automation/update-forge` PR. A revision that leaves the generated output
-  unchanged is skipped, and any open updater PR is closed. The existing branch and concurrency group are
+  unchanged is skipped. The existing branch and concurrency group are
   retained so the renamed workflow continues managing existing update PRs.
 
 Both PRs rewrite `_generated/`; whichever merges second is rebased or

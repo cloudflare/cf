@@ -421,12 +421,14 @@ describe("cf build", () => {
 
 	it("runs Vite for a Next.js project with vinext installed", async () => {
 		await seed({
+			"cloudflare.config.ts": "export default {};",
 			"package.json": JSON.stringify({
 				name: "vinext-project",
 				dependencies: {
 					next: "^16.0.0",
 					vinext: "^0.0.1",
 				},
+				scripts: { "cf:build": "must-not-run" },
 			}),
 			"package-lock.json": "{}",
 			"node_modules/next/package.json": JSON.stringify({
@@ -487,6 +489,9 @@ describe("cf build", () => {
 					},
 					scripts: {
 						build: wrangler ? "opennextjs-cloudflare build" : "next build",
+						...(configured
+							? { "cf:build": "opennextjs-cloudflare build" }
+							: {}),
 					},
 				}),
 				"package-lock.json": "{}",
@@ -522,7 +527,9 @@ describe("cf build", () => {
 			const initialPaths = projectPaths();
 			for (const argv of [...commands, ...commands]) {
 				vi.mocked(x).mockClear();
-				await expect(runCf(argv)).rejects.toThrow(/Use Wrangler with OpenNext/);
+				await expect(runCf(argv)).rejects.toThrow(
+					/migrate this project to vinext/
+				);
 				expect(x).not.toHaveBeenCalled();
 			}
 			expect(projectPaths()).toEqual(initialPaths);
@@ -540,29 +547,6 @@ describe("cf build", () => {
 			}
 		}
 	);
-
-	it("runs an already-configured Next.js 15 custom build that emits Build Output v1", async () => {
-		await seed({
-			"cloudflare.config.ts": "export default {};",
-			"package.json": JSON.stringify({
-				name: "custom-next-build",
-				dependencies: { next: "^15.5.0" },
-				scripts: { build: "next build", "cf:build": "node build.cjs" },
-			}),
-			"package-lock.json": "{}",
-			"build.cjs": buildScript(
-				"custom-next-worker",
-				'fs.writeFileSync("active-build.out", process.env.CF_INTERNAL_ACTIVE_CUSTOM_BUILD ?? "");'
-			),
-		});
-
-		await expect(runCf(["build"])).resolves.toEqual({ exitCode: 0 });
-		expect(existsSync(".cloudflare/output/v1/config.json")).toBe(true);
-		expect(readFileSync("active-build.out", "utf8")).toBe(process.cwd());
-		await expect(
-			runCf(["build"], { CF_INTERNAL_ACTIVE_CUSTOM_BUILD: process.cwd() })
-		).rejects.toThrow("The cf:build script called cf build recursively");
-	});
 
 	it("rejects mode when the detected framework does not support it", async () => {
 		await seed({

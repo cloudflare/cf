@@ -29,8 +29,6 @@ interface RunBuildOptions extends ProjectPreparationOptions {
 	worker?: string;
 }
 
-const ACTIVE_CUSTOM_BUILD = "CF_INTERNAL_ACTIVE_CUSTOM_BUILD";
-
 export async function runBuild(
 	mode?: string,
 	{ worker: selectedWorker, dryRun = false, ...options }: RunBuildOptions = {},
@@ -38,11 +36,6 @@ export async function runBuild(
 ): Promise<"built" | "setup-needed"> {
 	const output = options.output ?? "stderr";
 	const cwd = process.cwd();
-	if (process.env[ACTIVE_CUSTOM_BUILD] === cwd) {
-		throw new Error(
-			"The cf:build script called cf build recursively. Run the underlying build tool instead."
-		);
-	}
 	const { details, configuration, setupNeeded } = await prepareProject(cwd, {
 		...options,
 		dryRun,
@@ -58,15 +51,10 @@ export async function runBuild(
 	const buildCommand = configuration?.buildCommand ?? details?.buildCommand;
 	const env: Record<string, string> = {
 		...details?.env,
-		...(details?.usesCustomCfBuild ? { [ACTIVE_CUSTOM_BUILD]: cwd } : {}),
 		...(ctx.isPreview ? { CLOUDFLARE_PREVIEW_BUILD: "true" } : {}),
 	};
 
-	if (
-		buildCommand &&
-		mode &&
-		(!details?.framework?.supportsMode || details.usesCustomCfBuild)
-	) {
+	if (buildCommand && mode && !details?.framework?.supportsMode) {
 		throw new Error(
 			`The detected command \`${buildCommand}\` does not currently support \`--mode\`.`
 		);

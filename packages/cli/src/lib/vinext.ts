@@ -29,15 +29,11 @@ export function maybeApplyVinextCommandOverrides(
 			supportsMode: true,
 		}),
 		devCommand: getVinextCommand(details, "dev"),
-		buildCommand: details.usesCustomCfBuild
-			? details.buildCommand
-			: getVinextCommand(details, "build"),
-		env: details.usesCustomCfBuild
-			? details.env
-			: {
-					...details.env,
-					CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT: "true",
-				},
+		buildCommand: getVinextCommand(details, "build"),
+		env: {
+			...details.env,
+			CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT: "true",
+		},
 	};
 }
 

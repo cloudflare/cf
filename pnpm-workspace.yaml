@@ -32,9 +32,9 @@ catalog:
 overrides:
   # Use the published workspace dependencies while this draft tests the pinned
   # autoconfig prerelease. Remove these when switching autoconfig back to npm.
-  "@cloudflare/autoconfig>@cloudflare/cli-shared-helpers": 0.4.0
-  "@cloudflare/autoconfig>@cloudflare/config": 1.0.0-rc.5
-  "@cloudflare/autoconfig>@cloudflare/workers-utils": 0.59.0
+  "@cloudflare/autoconfig>@cloudflare/cli-shared-helpers": 0.4.1
+  "@cloudflare/autoconfig>@cloudflare/config": 1.0.0-rc.6
+  "@cloudflare/autoconfig>@cloudflare/workers-utils": 0.60.0
   vite@*: "catalog:"
   vitest@*: 5.1.1
 peerDependencyRules:

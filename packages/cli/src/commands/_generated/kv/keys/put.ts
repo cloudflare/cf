@@ -147,11 +147,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								) ?? ""
 							)
 						);
+					const qs = new URLSearchParams(
+						Object.entries(queryParams)
+							.filter(([, v]) => v !== undefined)
+							.map(([k, v]) => [k, String(v)])
+					).toString();
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
 							"PUT",
-							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}`,
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
 							{ body: formData }
 						)
 					);
@@ -161,11 +166,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					const qs = new URLSearchParams(
+						Object.entries(queryParams)
+							.filter(([, v]) => v !== undefined)
+							.map(([k, v]) => [k, String(v)])
+					).toString();
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
 							"PUT",
-							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}`,
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
 							{
 								body: fileContent,
 								headers: { "Content-Type": "application/octet-stream" },

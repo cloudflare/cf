@@ -42,6 +42,18 @@ const HEADERS_GUARDED = "Object.keys(headers).length > 0 ? headers : undefined";
 const QS_FROM_PARAMS =
 	"new URLSearchParams(Object.entries(queryParams).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])).toString()";
 
+/**
+ * The request URL with the query bag appended, pushing the `qs` it reads
+ * onto `lines` when the operation has query parameters.
+ */
+function urlWithQuery(ctx: Ctx, lines: string[], indent: string): string {
+	if (!ctx.hasParams) {
+		return `\`${ctx.resolvedRequestPath}\``;
+	}
+	lines.push(`${indent}const qs = ${QS_FROM_PARAMS};`);
+	return `\`${ctx.resolvedRequestPath}\${qs ? '?' + qs : ''}\``;
+}
+
 function renderOpts(fields: [string, string, boolean][]): string {
 	const parts = fields
 		.filter(([, , omit]) => !omit)
@@ -570,7 +582,7 @@ function multipart(ctx: Ctx): string[] {
 		}
 		lines.push("        }");
 	}
-	const url = `\`${ctx.resolvedRequestPath}\``;
+	const url = urlWithQuery(ctx, lines, "        ");
 	if (ctx.isRawOutput) {
 		const parts = ["body: formData"];
 		if (ctx.hasHeaders) {
@@ -608,7 +620,7 @@ function fileUpload(ctx: Ctx): string[] {
 	];
 	const primary =
 		cts.find((c) => c !== "application/json") ?? "application/octet-stream";
-	const url = `\`${ctx.resolvedRequestPath}\``;
+	const url = urlWithQuery(ctx, lines, "        ");
 	if (primary === "multipart/form-data") {
 		const field = d.multipart?.payloadField ?? "file";
 		lines.push("        const formData = new FormData();");

@@ -301,9 +301,6 @@ importers:
       '@cloudflare/cli-shared-helpers':
         specifier: 0.4.1
         version: 0.4.1(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.21.0)(typescript@6.0.3)(unrun@0.2.39)(yaml@2.9.0))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.21.0)(typescript@6.0.3)(unrun@0.2.39)(yaml@2.9.0))(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.1)
-      '@cloudflare/codemods':
-        specifier: 0.11.1
-        version: 0.11.1
       '@cloudflare/containers-shared':
         specifier: 0.28.2
         version: 0.28.2(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.21.0)(typescript@6.0.3)(unrun@0.2.39)(yaml@2.9.0))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.21.0)(typescript@6.0.3)(unrun@0.2.39)(yaml@2.9.0))(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.1)
@@ -725,10 +722,6 @@ packages:
 
   '@cloudflare/cli-shared-helpers@0.4.1':
     resolution: {integrity: sha512-GVhXQ1YQmZfTMQcL3WtPTg25G4oTqvyFzNvNVyMcWiqgJOuuAJcuYgucpQ5wwFklY0tRj461z/a+HvN7X/s/eA==}
-
-  '@cloudflare/codemods@0.11.1':
-    resolution: {integrity: sha512-znghqOo+VXxVE5+QjzB+WFf43+WmmbkeJhn7dh9DwLKF72e/RwymNHMCIQBclaPijyDAatQ1jVjFm6bJkNigTA==}
-    hasBin: true
 
   '@cloudflare/config@1.0.0-rc.4':
     resolution: {integrity: sha512-/XMjR78UkEGL3ffbevmH6GTVrL5YtuX23ZHBm5t61CU1eAYUBj8MV4a/jSOPwQJTTSRm2WSNNSBOAxgE+H5R7A==}
@@ -4589,8 +4582,6 @@ snapshots:
       - msw
       - vite
       - vitest
-
-  '@cloudflare/codemods@0.11.1': {}
 
   '@cloudflare/config@1.0.0-rc.4':
     dependencies:

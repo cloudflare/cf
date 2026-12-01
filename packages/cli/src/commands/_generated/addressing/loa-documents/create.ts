@@ -78,7 +78,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body: {
 							body: argv["body"],
 							file: argv["file"],
-							"loa-document": argv["loa-document"],
+							loa_document: argv["loa-document"],
 						},
 					});
 					return;

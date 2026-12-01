@@ -744,4 +744,25 @@ describe("Fern names", () => {
 			`setNestedValue(bodyData, ["access_token"], resolveFileToken(argv["token"]`
 		);
 	});
+
+	it("uses API field names instead of kebab-case flag names in multipart dry-run body", () => {
+		const op = operation("post", "/accounts/{account_id}/images/v1", {
+			hasRequestBody: true,
+			requestContentTypes: ["multipart/form-data"],
+			multipart: {
+				fields: [
+					{
+						name: "requireSignedURLs",
+						type: "boolean",
+						isBinary: false,
+						readOnly: false,
+						description: "Require signed URLs",
+					},
+				],
+			},
+		});
+		const { handler: h } = emit(method("create", "images"), op);
+		expect(h).toContain('"requireSignedURLs": argv["require-signed-urls"]');
+		expect(h).not.toContain('"require-signed-urls": argv["require-signed-urls"]');
+	});
 });

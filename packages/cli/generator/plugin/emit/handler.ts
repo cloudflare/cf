@@ -273,6 +273,7 @@ export function dryRun(ctx: Ctx): string[] {
 		})
 		.join(", ");
 	const bodyKeys: string[] = [];
+	const fieldByFlag = new Map<string, string>();
 	if (d.isMutating) {
 		for (const a of positional) {
 			if (!isPath(a)) {
@@ -292,12 +293,16 @@ export function dryRun(ctx: Ctx): string[] {
 		}
 		for (const f of d.multipartFlagFields) {
 			pushUnique(bodyKeys, f.flag);
+			fieldByFlag.set(f.flag, f.field.name);
 		}
 		for (const f of d.multipartFileFields) {
 			pushUnique(bodyKeys, f.flag);
+			fieldByFlag.set(f.flag, f.field.name);
 		}
 	}
-	const bodyEntries = bodyKeys.map((k) => `${quote(k)}: ${argvKey(k)}`);
+	const bodyEntries = bodyKeys.map(
+		(k) => `${quote(fieldByFlag.get(k) ?? k)}: ${argvKey(k)}`
+	);
 	const json = acceptsJson(ctx);
 	const multipartOnly =
 		d.multipart !== undefined &&

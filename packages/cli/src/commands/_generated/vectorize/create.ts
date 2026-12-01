@@ -47,7 +47,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			],
 		})
 		.coerce("index-config-preset", (value) =>
-			resolveFileToken(value, "index-config-preset", "text")
+			[
+				"@cf/baai/bge-small-en-v1.5",
+				"@cf/baai/bge-base-en-v1.5",
+				"@cf/baai/bge-large-en-v1.5",
+			].includes(value)
+				? value
+				: resolveFileToken(value, "index-config-preset", "text")
 		)
 		.option("description", {
 			type: "string",

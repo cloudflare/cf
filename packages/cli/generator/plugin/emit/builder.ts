@@ -111,10 +111,17 @@ export function builderLines(ctx: Ctx): string[] {
 		}
 		// Resolve `@file` before yargs validates `choices` against the value,
 		// so the handler gets the file's contents without reading it twice.
+		// A choice that itself starts with `@`, such as an `@cf/...` model,
+		// is taken literally rather than read as a file.
 		if (arg.fromFile !== undefined && hasChoices(arg)) {
-			lines.push(
-				`.coerce(${stringify(name)}, (value) => resolveFileToken(value, ${stringify(name)}, ${fileFormat(arg)}))`
-			);
+			const atChoices =
+				arg.choices?.filter((value) => value.startsWith("@")) ?? [];
+			const resolve = `resolveFileToken(value, ${stringify(name)}, ${fileFormat(arg)})`;
+			const body =
+				atChoices.length > 0
+					? `${stringify(atChoices)}.includes(value) ? value : ${resolve}`
+					: resolve;
+			lines.push(`.coerce(${stringify(name)}, (value) => ${body})`);
 		}
 	}
 	lines.push(

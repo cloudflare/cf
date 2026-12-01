@@ -34,7 +34,7 @@ interface Namespace {
 	id: string;
 	script?: string;
 	class?: string;
-	use_sqlite?: boolean;
+	use_sqlite: boolean;
 }
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -42,15 +42,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.positional("worker", {
 			type: "string",
 			description:
-				"The Worker that defines the Durable Object class. Omit with --namespace-id.",
+				"The Worker that defines the Durable Object class. Required without --namespace-id.",
 		})
 		.positional("class", {
 			type: "string",
-			description: "The Durable Object class. Omit with --namespace-id.",
+			description: "The Durable Object class. Required without --namespace-id.",
 		})
 		.positional("name", {
 			type: "string",
-			description: "The name the object was created with. Omit with --id.",
+			description:
+				"The name the object was created with. Required without --id.",
 		})
 		.option("id", {
 			type: "string",
@@ -128,21 +129,25 @@ async function listNamespaces(
 /** Finds the namespace of a Worker's class, or explains why it can't. */
 function findNamespace(all: Namespace[], worker: string, cls: string) {
 	const matches = all.filter((n) => n.script === worker && n.class === cls);
-	if (matches.length === 0) {
-		const known = all.map((n) => `  ${n.script} ${n.class}`).join("\n");
-		throw new Error(
-			`No Durable Object class ${cls} in Worker ${worker}.` +
-				(known ? ` This account has:\n${known}` : "")
-		);
-	}
 	if (matches.length > 1) {
 		const ids = matches.map((n) => `  ${n.id}`).join("\n");
 		throw new Error(
-			`Worker ${worker} class ${cls} matches several namespaces; pass --namespace-id:\n${ids}`
+			`Worker ${worker} class ${cls} matches several namespaces; pass \`--namespace-id\` from:\n${ids}`
 		);
 	}
-	const [namespace] = matches as [Namespace];
-	if (namespace.use_sqlite === false) {
+	const [namespace] = matches;
+	if (namespace === undefined) {
+		const classes = all
+			.filter((n) => n.script === worker)
+			.map((n) => `  ${n.class}`)
+			.join("\n");
+		throw new Error(
+			classes
+				? `Worker ${worker} has no Durable Object class ${cls}. Its classes:\n${classes}`
+				: `No Worker ${worker} with Durable Object classes in this account.`
+		);
+	}
+	if (!namespace.use_sqlite) {
 		throw new Error(
 			`${cls} uses the key-value storage backend; only SQLite-backed Durable Objects can be exported.`
 		);

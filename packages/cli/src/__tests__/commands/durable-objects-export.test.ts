@@ -166,9 +166,12 @@ describe("cf durable-objects export", () => {
 		expect(existsSync(".._a_b.sqlite")).toBe(true);
 	});
 
-	it("lists the account's classes when the Worker or class is wrong", async () => {
+	it("lists the Worker's classes when the class is wrong", async () => {
 		await expect(run("chat", "Rooms", "lobby")).rejects.toThrow(
-			/No Durable Object class Rooms in Worker chat[\s\S]*chat Room/
+			/^Worker chat has no Durable Object class Rooms\. Its classes:\n {2}Room\n {2}Legacy$/
+		);
+		await expect(run("chats", "Room", "lobby")).rejects.toThrow(
+			/No Worker chats with Durable Object classes/
 		);
 		expect(exports).toEqual([]);
 	});
@@ -193,7 +196,7 @@ describe("cf durable-objects export", () => {
 
 	it("asks for --namespace-id when the Worker and class are ambiguous", async () => {
 		await expect(run("wfp", "Room", "x")).rejects.toThrow(
-			/--namespace-id:\n {2}ns-a\n {2}ns-b/
+			/`--namespace-id` from:\n {2}ns-a\n {2}ns-b/
 		);
 	});
 
@@ -203,6 +206,17 @@ describe("cf durable-objects export", () => {
 		await expect(run("chat", "Room", "lobby", "--id", "abc")).rejects.toThrow(
 			/Unexpected argument: lobby/
 		);
+		await expect(
+			run("--namespace-id", "ns-b", "Room", "lobby")
+		).rejects.toThrow(/Unexpected argument: lobby/);
+		expect(exports).toEqual([]);
+	});
+
+	it("refuses --jurisdiction with --id", async () => {
+		await expect(
+			run("chat", "Room", "--id", "abc", "--jurisdiction", "eu")
+		).rejects.toThrow(/mutually exclusive/);
+		expect(exports).toEqual([]);
 	});
 
 	it("shows the request on --dry-run without sending it", async () => {

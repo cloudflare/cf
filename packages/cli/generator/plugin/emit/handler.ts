@@ -290,14 +290,14 @@ export function dryRun(ctx: Ctx): string[] {
 		if (d.hasFileUpload) {
 			pushUnique(bodyKeys, "file");
 		}
-		for (const f of d.multipartFlagFields) {
-			pushUnique(bodyKeys, f.flag);
-		}
-		for (const f of d.multipartFileFields) {
-			pushUnique(bodyKeys, f.flag);
-		}
 	}
 	const bodyEntries = bodyKeys.map((k) => `${quote(k)}: ${argvKey(k)}`);
+	for (const { field: f, flag } of d.multipartFlagFields) {
+		bodyEntries.push(`${quote(f.name)}: ${argvKey(flag)}`);
+	}
+	for (const { field: f, flag } of d.multipartFileFields) {
+		bodyEntries.push(`${quote(f.name)}: ${argvKey(flag)}`);
+	}
 	const json = acceptsJson(ctx);
 	const multipartOnly =
 		d.multipart !== undefined &&

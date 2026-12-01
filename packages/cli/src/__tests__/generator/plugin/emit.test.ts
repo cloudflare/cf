@@ -230,6 +230,33 @@ describe("dry run with mixed content", () => {
 	});
 });
 
+describe("dry run multipart field names", () => {
+	it("uses the wire name when the CLI flag is kebab-cased", () => {
+		const op = operation("post", "/images/v1", {
+			hasRequestBody: true,
+			requestContentTypes: ["multipart/form-data"],
+			multipart: {
+				fields: [
+					{
+						name: "requireSignedURLs",
+						type: "boolean",
+						isBinary: false,
+						readOnly: false,
+						description: "Requires a signed URL",
+					},
+				],
+				payloadField: "file",
+			},
+		});
+		const ctx = context(method("create", "images-create"), "images", op);
+		const output = dryRun(ctx).join("\n");
+		expect(output).toContain(
+			`"requireSignedURLs": argv["require-signed-urls"]`
+		);
+		expect(output).not.toContain(`"require-signed-urls":`);
+	});
+});
+
 describe("bodyless raw response emission", () => {
 	it.each(["application/octet-stream", "text/plain"])(
 		"forwards header flags for %s responses",

@@ -92,6 +92,7 @@
 		"@types/shell-quote": "^1.7.5",
 		"@types/ws": "8.18.2",
 		"@types/yargs": "17.0.35",
+		"@types/yauzl": "3.4.0",
 		"chalk": "6.0.1",
 		"ci-info": "^4.5.0",
 		"figures": "6.1.0",
@@ -107,7 +108,8 @@
 		"undici": "8.13.1",
 		"vite-plus": "catalog:",
 		"ws": "8.23.0",
-		"yargs": "18.2.0"
+		"yargs": "18.2.0",
+		"yauzl": "3.4.0"
 	},
 	"config": {
 		"openApiVersion": "9533eb9d2f102c354b4e4546297678c0c7b807e7"

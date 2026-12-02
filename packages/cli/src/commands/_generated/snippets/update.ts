@@ -67,8 +67,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				}
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf snippets update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/snippets/${argv["snippet-name"] == null ? "<snippet-name>" : encodeURIComponent(String(argv["snippet-name"]))}`,
 						pathParams: {

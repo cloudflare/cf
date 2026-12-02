@@ -64,8 +64,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust dex commands results get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/commands/${argv["command-id"] == null ? "<command-id>" : encodeURIComponent(String(argv["command-id"]))}/downloads/${argv["filename"] == null ? "<filename>" : encodeURIComponent(String(argv["filename"]))}`,
 						pathParams: {

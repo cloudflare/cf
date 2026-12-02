@@ -65,8 +65,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts billing get-receipt-pdf",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/receipts/${argv["receipt-id"] == null ? "<receipt-id>" : encodeURIComponent(String(argv["receipt-id"]))}/pdf`,
 						pathParams: { "receipt-id": String(argv["receipt-id"] ?? "") },

@@ -90,8 +90,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					since: argv["since"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf spectrum analytics events summaries get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/spectrum/analytics/events/summary`,
 						pathParams: {

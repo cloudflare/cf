@@ -3,6 +3,9 @@
 export const NO_LOCAL_EQUIVALENT =
 	"This command has no local equivalent. Re-run without --local to use the Cloudflare API.";
 
+const PRODUCTION_API_BASE = "https://api.cloudflare.com/client/v4";
+const ACCOUNT_PATH_RE = /^\/accounts\/[^/]+/;
+
 let disposeRuntime: (() => Promise<void>) | undefined;
 
 /** Dispose Miniflare if a local fetch started it. Free on non-local paths. */
@@ -26,6 +29,28 @@ export function createLocalFetch(
 			options.apiBaseUrl
 		);
 	};
+}
+
+/** The local explorer path for an API URL path, without the account scope. */
+export function localExplorerPath(
+	pathname: string,
+	apiBaseUrl: string = PRODUCTION_API_BASE
+): string {
+	const basePath = new URL(apiBaseUrl).pathname.replace(/\/+$/, "");
+	const path = pathname.startsWith(basePath)
+		? pathname.slice(basePath.length)
+		: pathname;
+	return path.replace(ACCOUNT_PATH_RE, "") || "/";
+}
+
+/** Where a `--local` request would go, without sending it. */
+export async function previewLocalRequest(
+	method: string,
+	url: string,
+	persistTo?: string
+): Promise<{ persistTo: string; path: string }> {
+	const { previewLocalDispatch } = await import("./local-runtime.js");
+	return previewLocalDispatch(method, url, persistTo);
 }
 
 /** Account placeholder stripped before local dispatch. */

@@ -61,8 +61,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					direction: argv["direction"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts`,
 						pathParams: {},

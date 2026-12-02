@@ -1,10 +1,7 @@
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
 import { generateTypes, loadAndParseConfig } from "@cloudflare/config";
-import {
-	generateRuntimeTypes,
-	RUNTIME_TYPES_MARKER,
-} from "@cloudflare/runtime-types";
+import { appendRuntimeTypes } from "@cloudflare/runtime-types";
 import { CLOUDFLARE_CONFIG_FILENAME } from "#lib/project-settings.js";
 
 export const TYPES_OUTPUT_PATH = path.join(
@@ -54,12 +51,11 @@ export async function generateWorkerTypes(
 		packageName: "cf/config",
 	});
 	if (options.includeRuntime) {
-		const { runtimeHeader, runtimeTypes } = await generateRuntimeTypes({
+		content = await appendRuntimeTypes(content, {
 			compatibilityDate: worker.compatibilityDate,
 			compatibilityFlags: worker.compatibilityFlags ?? [],
 			existingContent,
 		});
-		content += `\n${runtimeHeader}\n${RUNTIME_TYPES_MARKER}\n${runtimeTypes}`;
 	}
 
 	if (existingContent !== content) {

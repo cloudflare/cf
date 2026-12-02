@@ -6,12 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { captureOutput } from "../helpers/capture-output.js";
 import { runCf } from "../helpers/run-cf.js";
 
-const RUNTIME_TYPES_MARKER = "// Begin mocked runtime types";
+const RUNTIME_TYPES = "declare const runtimeBinding: Fetcher;\n";
 const TYPES_PATH = path.join(".cloudflare", "types", "index.d.ts");
 
 vi.mock("@cloudflare/runtime-types", () => ({
-	RUNTIME_TYPES_MARKER: "// Begin mocked runtime types",
-	generateRuntimeTypes: vi.fn(),
+	appendRuntimeTypes: vi.fn(),
 }));
 
 function workerConfig(
@@ -34,11 +33,9 @@ describe("cf workers types", () => {
 	beforeEach(() => {
 		output = captureOutput();
 		vi.clearAllMocks();
-		vi.mocked(runtimeTypes.generateRuntimeTypes).mockResolvedValue({
-			runtimeHeader: "// Runtime types header",
-			runtimeTypes: "declare const runtimeBinding: Fetcher;\n",
-			isCached: false,
-		});
+		vi.mocked(runtimeTypes.appendRuntimeTypes).mockImplementation(
+			async (content) => `${content}\n${RUNTIME_TYPES}`
+		);
 	});
 
 	it("generates inferred and runtime types by default", async () => {
@@ -46,17 +43,18 @@ describe("cf workers types", () => {
 
 		await runCf(["workers", "types"]);
 
-		expect(runtimeTypes.generateRuntimeTypes).toHaveBeenCalledWith({
-			compatibilityDate: "2026-09-01",
-			compatibilityFlags: ["nodejs_compat"],
-			existingContent: undefined,
-		});
+		expect(runtimeTypes.appendRuntimeTypes).toHaveBeenCalledWith(
+			expect.stringContaining('import("cf/config").UnwrapConfig'),
+			{
+				compatibilityDate: "2026-09-01",
+				compatibilityFlags: ["nodejs_compat"],
+				existingContent: undefined,
+			}
+		);
 		const generated = await readFile(TYPES_PATH, "utf8");
 		expect(generated).toContain('import("cf/config").UnwrapConfig');
 		expect(generated).toContain('import("../../cloudflare.config").default');
-		expect(generated).toContain("// Runtime types header");
-		expect(generated).toContain(RUNTIME_TYPES_MARKER);
-		expect(generated).toContain("declare const runtimeBinding: Fetcher;");
+		expect(generated).toContain(RUNTIME_TYPES);
 		expect(JSON.parse(output.stdout())).toEqual({ path: TYPES_PATH });
 	});
 
@@ -65,10 +63,10 @@ describe("cf workers types", () => {
 
 		await runCf(["workers", "types", "--include-runtime", "false"]);
 
-		expect(runtimeTypes.generateRuntimeTypes).not.toHaveBeenCalled();
+		expect(runtimeTypes.appendRuntimeTypes).not.toHaveBeenCalled();
 		const generated = await readFile(TYPES_PATH, "utf8");
 		expect(generated).toContain('import("cf/config").UnwrapConfig');
-		expect(generated).not.toContain(RUNTIME_TYPES_MARKER);
+		expect(generated).not.toContain(RUNTIME_TYPES);
 	});
 
 	it("passes the existing declaration to the runtime-types cache", async () => {
@@ -79,7 +77,8 @@ describe("cf workers types", () => {
 
 		await runCf(["workers", "types"]);
 
-		expect(runtimeTypes.generateRuntimeTypes).toHaveBeenCalledWith(
+		expect(runtimeTypes.appendRuntimeTypes).toHaveBeenCalledWith(
+			expect.any(String),
 			expect.objectContaining({ existingContent: "existing declaration" })
 		);
 	});
@@ -107,7 +106,8 @@ describe("cf workers types", () => {
 
 		await runCf(["workers", "types", "--mode", "staging"]);
 
-		expect(runtimeTypes.generateRuntimeTypes).toHaveBeenCalledWith(
+		expect(runtimeTypes.appendRuntimeTypes).toHaveBeenCalledWith(
+			expect.any(String),
 			expect.objectContaining({ compatibilityDate: "2026-09-02" })
 		);
 	});

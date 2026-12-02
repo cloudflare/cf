@@ -60,8 +60,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					offset: argv["offset"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf acm custom-trust-store list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/acm/custom_trust_store`,
 						pathParams: {

@@ -59,8 +59,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf rulesets entrypoint get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${argv["phase"] == null ? "<phase>" : encodeURIComponent(String(argv["phase"]))}/entrypoint`,
 						pathParams: {

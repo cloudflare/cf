@@ -129,8 +129,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["Idempotency-Key"] = String(argv["idempotency-key"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf stream live-inputs create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/live_inputs`,
 						pathParams: {},

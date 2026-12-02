@@ -47,8 +47,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					retry: argv["retry"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl verification get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/ssl/verification`,
 						pathParams: {

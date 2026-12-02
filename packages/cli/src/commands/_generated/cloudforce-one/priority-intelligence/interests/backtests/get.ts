@@ -52,9 +52,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf cloudforce-one priority-intelligence interests backtests get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/priority-intelligence/interests/backtests/${argv["backtest-id"] == null ? "<backtest-id>" : encodeURIComponent(String(argv["backtest-id"]))}`,
 						pathParams: { "backtest-id": String(argv["backtest-id"] ?? "") },

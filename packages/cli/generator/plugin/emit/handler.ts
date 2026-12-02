@@ -349,8 +349,10 @@ export function dryRun(ctx: Ctx): string[] {
 			'        const accountOrZoneId = argv.zone ?? __cfDryRunAccountId ?? "<account-id>";'
 		);
 	}
-	lines.push("        formatDryRun({");
+	lines.push("        await formatDryRun({");
 	lines.push(`          command: '${commandStr}',`);
+	lines.push("          local: argv.local,");
+	lines.push('          persistTo: argv["persist-to"],');
 	lines.push(`          method: '${op.method.toUpperCase()}',`);
 	lines.push(
 		`          url: \`https://api.cloudflare.com/client/v4${template}\`,`

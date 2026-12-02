@@ -19,6 +19,7 @@ import {
 } from "vite-plus/test";
 import { prepareStaticAssetsBuildOutput } from "../../../commands/deploy/static-assets.js";
 import { VERSION } from "../../../version.js";
+import { makeExecutable, nodeScript } from "../../helpers/executable.js";
 import { createMockDeployContext } from "../../helpers/mock-deploy-context.js";
 import { createFetchResult, msw, setupMsw } from "../../helpers/msw.js";
 import { runCf } from "../../helpers/run-cf.js";
@@ -74,16 +75,12 @@ describe("cf deploy — assets", () => {
 			expect(buildDelegateWasCalled()).toBe(false);
 		});
 
-		it("deploys a prebuilt static directory without invoking OpenNext or project setup", async () => {
+		it("deploys a prebuilt static directory without invoking project tooling", async () => {
 			const upload = mockWorkerUpload();
 			const assets = mockAssetUpload();
 
 			await seed({
-				"package.json": JSON.stringify({
-					name: "static-site",
-					dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
-					scripts: { build: "opennextjs-cloudflare build" },
-				}),
+				"package.json": JSON.stringify({ name: "static-site" }),
 				"public/index.html": "<html><body>direct</body></html>",
 				"public/nested/style.css": "body { color: blue; }",
 				".cloudflare/output/v1/workers/default/bundle/stale.js":
@@ -134,6 +131,31 @@ describe("cf deploy — assets", () => {
 			expect(readFileSync(resolve("public/index.html"), "utf8")).toContain(
 				"direct"
 			);
+		});
+
+		it("deploys a static export from an OpenNext project without building or setting it up", async () => {
+			mockWorkerUpload();
+			const assets = mockAssetUpload();
+			const openNextBin = "node_modules/.bin/opennextjs-cloudflare";
+			await seed({
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
+					scripts: { build: "opennextjs-cloudflare build" },
+				}),
+				"package-lock.json": "{}",
+				"out/index.html": "static export",
+				[openNextBin]: nodeScript(
+					'require("node:fs").writeFileSync("opennext-invoked.out", "");'
+				),
+			});
+			makeExecutable(openNextBin, { npmBin: true });
+
+			await expect(runCf(["deploy", "out"])).resolves.toEqual({ exitCode: 0 });
+			expect(Object.keys(assets.manifest ?? {})).toEqual(["/index.html"]);
+			expect(existsSync("opennext-invoked.out")).toBe(false);
+			expect(existsSync("cloudflare.config.ts")).toBe(false);
+			expect(buildDelegateWasCalled()).toBe(false);
 		});
 
 		it("deploys the project root without including .cloudflare", async () => {

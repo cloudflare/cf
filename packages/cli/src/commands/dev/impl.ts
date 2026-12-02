@@ -69,7 +69,7 @@ function noImplError(cwd: string): void {
 	console.error(
 		errorBlock(
 			`No Cloudflare dev server is installed in ${cwd}.`,
-			"Checked package.json, pyproject.toml and Cargo.toml."
+			"Checked package.json."
 		)
 	);
 	console.error("\nInstall one of these:");

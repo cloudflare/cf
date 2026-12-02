@@ -197,15 +197,11 @@ describe("cf dev", () => {
 			// Should list every known impl as an install option.
 			expect(std.err).toMatch(/@cloudflare\/vite-plugin/);
 			expect(std.err).toMatch(/wrangler/);
-			expect(std.err).toMatch(/cloudflare-py-dev-server/);
-			expect(std.err).toMatch(/cloudflare-rs-dev-server/);
 			// And surface install commands.
 			expect(std.err).toMatch(/npm install --save-dev/);
 			expect(unframe(std.err)).toContain(
 				"npm install --save-dev @cloudflare/vite-plugin@rc vite"
 			);
-			expect(std.err).toMatch(/pip install/);
-			expect(std.err).toMatch(/cargo install/);
 		});
 
 		it("errors with install hints when package.json declares nothing relevant", async () => {
@@ -222,27 +218,6 @@ describe("cf dev", () => {
 	});
 
 	describe("multiple impls declared", () => {
-		it("errors when two ecosystems each declare an impl", async () => {
-			await seed({
-				"Cargo.toml": '[dependencies]\ncloudflare-rs-dev-server = "0.1"\n',
-				"pyproject.toml": [
-					"[project]",
-					'name = "x"',
-					'dependencies = ["cloudflare-py-dev-server"]',
-					"",
-				].join("\n"),
-			});
-
-			const result = await runCf(["dev"]);
-			expect(result.exitCode).toBe(1);
-			expect(std.err).toMatch(
-				/Multiple Cloudflare dev-server implementations are configured/
-			);
-			expect(std.err).toMatch(/cloudflare-rs-dev-server/);
-			expect(std.err).toMatch(/cloudflare-py-dev-server/);
-			expect(std.err).toMatch(/A project can only use one dev-server/);
-		});
-
 		it("does not treat wrangler fallback as a second impl", async () => {
 			await seed({
 				"cloudflare.config.ts": "export default {};",
@@ -328,26 +303,6 @@ describe("cf dev", () => {
 			expect(unframe(std.err)).toMatch(/does not include the cf delegate/);
 			expect(std.err).toMatch(/wrangler@4\.163\.0 or newer/);
 			expect(unframe(std.err)).not.toMatch(/wrangler .* is not installed/);
-		});
-
-		it("surfaces the cargo hint when the rust impl is declared but missing", async () => {
-			await seed({
-				"Cargo.toml": [
-					"[package]",
-					'name = "my-worker"',
-					"",
-					"[dependencies]",
-					'cloudflare-rs-dev-server = "0.1"',
-					"",
-				].join("\n"),
-			});
-
-			const result = await runCf(["dev"]);
-			expect(result.exitCode).toBe(1);
-			expect(unframe(std.err)).toMatch(
-				/cloudflare-rs-dev-server .* is not installed/
-			);
-			expect(std.err).toMatch(/cargo install cloudflare-rs-dev-server/);
 		});
 	});
 

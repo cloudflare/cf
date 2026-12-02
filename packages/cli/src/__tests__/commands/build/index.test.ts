@@ -27,9 +27,7 @@ describe("cf build", () => {
 		expect(std.err).toMatch(/@cloudflare\/vite-plugin/);
 		expect(std.err).toMatch(/wrangler/);
 		// Each install command sits on its own line, outside the error frame.
-		expect(std.err).toContain(
-			"\n   pip install cloudflare-py-dev-server\n   uv add --dev cloudflare-py-dev-server"
-		);
+		expect(std.err).toContain("\n   npm install --save-dev wrangler@latest");
 	});
 
 	it("surfaces the wrangler minimum version when the delegate is missing", async () => {

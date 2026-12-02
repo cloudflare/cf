@@ -20,7 +20,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			'$0 containers applications versions list\n\nReturns all versions for a scheduler-backed application with `scheduling_policy: "default"`. Versions and rollouts do not apply to applications with `scheduling_policy: "durable_object"`.'
+			'$0 containers applications versions list\n\nReturns configuration history for applications with `scheduling_policy: "default"` and for Durable Object applications with versioning enabled.'
 		)
 		.option("application-id", {
 			type: "string",

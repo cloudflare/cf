@@ -16416,6 +16416,12 @@
 					"description": "Whether to use JavaScript Detection results submitted through the API for this zone."
 				},
 				{
+					"name": "site-insights-sharing-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether Cloudflare can collect and share site and page insights for this zone to help search and AI services discover your pages and keep up as they change. Omitted when no explicit choice is stored."
+				},
+				{
 					"name": "fight-mode",
 					"type": "boolean",
 					"required": false,
@@ -20379,8 +20385,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"builds deploy-hooks update": {
-			"operationId": "builds.deploy-hooks.update",
+		"builds deploy-hooks replace": {
+			"operationId": "builds.deploy-hooks.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/builds/workers/{script_name}/deploy_hooks/{deploy_hook_uuid}",
 			"pathParams": [
@@ -20597,6 +20603,101 @@
 				}
 			]
 		},
+		"builds previews edit": {
+			"operationId": "builds.previews.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/builds/workers/{script_tag}/previews/{preview_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "script_tag",
+					"flag": "worker",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "preview_id",
+					"flag": "preview",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "auto-build",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether pushes to the git branch build this Preview. Deploy hooks, manual builds, and retries run regardless of this setting."
+				},
+				{
+					"name": "auto-delete",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether deleting the git branch also deletes this Preview."
+				},
+				{
+					"name": "branch",
+					"type": "string",
+					"required": false,
+					"description": "Git branch this Preview tracks"
+				},
+				{
+					"name": "settings-build-caching-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether builds reuse cached dependencies and build artifacts."
+				},
+				{
+					"name": "settings-build-command",
+					"type": "string",
+					"required": false,
+					"description": "Command to build the Worker."
+				},
+				{
+					"name": "settings-build-token-uuid",
+					"type": "string",
+					"required": false,
+					"description": "UUID of the build token used when deploying the Worker."
+				},
+				{
+					"name": "settings-deploy-command",
+					"type": "string",
+					"required": false,
+					"description": "Command to deploy the Worker."
+				},
+				{
+					"name": "settings-environment-variables",
+					"type": "string",
+					"required": false,
+					"description": "Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": ({...} | null)}."
+				},
+				{
+					"name": "settings-path-excludes",
+					"type": "string",
+					"required": false,
+					"description": "Path patterns that must not start builds."
+				},
+				{
+					"name": "settings-path-includes",
+					"type": "string",
+					"required": false,
+					"description": "Path patterns that can start builds."
+				},
+				{
+					"name": "settings-root-directory",
+					"type": "string",
+					"required": false,
+					"description": "Repository directory in which build and deploy commands run."
+				}
+			]
+		},
 		"builds previews get": {
 			"operationId": "builds.previews.get",
 			"httpMethod": "GET",
@@ -20699,101 +20800,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"builds previews update": {
-			"operationId": "builds.previews.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/builds/workers/{script_tag}/previews/{preview_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "script_tag",
-					"flag": "worker",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "preview_id",
-					"flag": "preview",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "auto-build",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether pushes to the git branch build this Preview. Deploy hooks, manual builds, and retries run regardless of this setting."
-				},
-				{
-					"name": "auto-delete",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether deleting the git branch also deletes this Preview."
-				},
-				{
-					"name": "branch",
-					"type": "string",
-					"required": false,
-					"description": "Git branch this Preview tracks"
-				},
-				{
-					"name": "settings-build-caching-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether builds reuse cached dependencies and build artifacts."
-				},
-				{
-					"name": "settings-build-command",
-					"type": "string",
-					"required": false,
-					"description": "Command to build the Worker."
-				},
-				{
-					"name": "settings-build-token-uuid",
-					"type": "string",
-					"required": false,
-					"description": "UUID of the build token used when deploying the Worker."
-				},
-				{
-					"name": "settings-deploy-command",
-					"type": "string",
-					"required": false,
-					"description": "Command to deploy the Worker."
-				},
-				{
-					"name": "settings-environment-variables",
-					"type": "string",
-					"required": false,
-					"description": "Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": ({...} | null)}."
-				},
-				{
-					"name": "settings-path-excludes",
-					"type": "string",
-					"required": false,
-					"description": "Path patterns that must not start builds."
-				},
-				{
-					"name": "settings-path-includes",
-					"type": "string",
-					"required": false,
-					"description": "Path patterns that can start builds."
-				},
-				{
-					"name": "settings-root-directory",
-					"type": "string",
-					"required": false,
-					"description": "Repository directory in which build and deploy commands run."
-				}
-			]
 		},
 		"builds repos config-autofill get": {
 			"operationId": "builds.repos.config-autofill.get",
@@ -31781,37 +31787,55 @@
 					"name": "configuration-command",
 					"type": "string",
 					"required": false,
-					"description": "The command that runs when the container starts, passed to the entrypoint.\nYou can override this at run-time. If you override only the command,\nit gets passed to the default entrypoint specified in the image.\n"
+					"description": "The command that runs when the container starts, passed to the entrypoint.\nYou can override this at run-time. If you override only the command,\nit gets passed to the default entrypoint specified in the image."
 				},
 				{
 					"name": "configuration-entrypoint",
 					"type": "string",
 					"required": false,
-					"description": "The entry point for the container, specifying the executable to run when the container starts.\nYou can override this at run-time. If you do, the default command from the image is ignored.\nSpecify both entrypoint and command at run-time to completely replace the image defaults.\n"
+					"description": "The entry point for the container, specifying the executable to run when the container starts.\nYou can override this at run-time. If you do, the default command from the image is ignored.\nSpecify both entrypoint and command at run-time to completely replace the image defaults."
 				},
 				{
 					"name": "configuration-environment-variables",
 					"type": "string",
 					"required": false,
-					"description": "Container environment variables. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"name\": string, \"value\": string}]."
+					"description": "Variant descriptions:\n- Container environment variables.\n- Container environment variables. Start options override matching application variable names. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"name\": string, \"value\": string}]."
 				},
 				{
 					"name": "configuration-image",
 					"type": "string",
 					"required": false,
-					"description": "Image url."
+					"description": "Variant descriptions:\n- Image url.\n- Default image for a container started without an explicit image or guest snapshot."
 				},
 				{
 					"name": "configuration-instance-type",
 					"type": "string",
 					"required": false,
-					"description": "The instance type configures vCPU, memory, and disk.\n\n- \"lite\": 1/16 vCPU, 256 MiB memory, 2 GB disk\n- \"basic\": 1/4 vCPU, 1 GiB memory, 4 GB disk\n- \"standard-1\": 1/2 vCPU, 4 GiB memory, 8 GB disk\n- \"standard-2\": 1 vCPU, 6 GiB memory, 12 GB disk\n- \"standard-3\": 2 vCPU, 8 GiB memory, 16 GB disk\n- \"standard-4\": 4 vCPU, 12 GiB memory, 20 GB disk\n"
+					"description": "Variant descriptions:\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: The instance type configures vCPU, memory, and disk.\n\n- \"lite\": 1/16 vCPU, 256 MiB memory, 2 GB disk\n- \"basic\": 1/4 vCPU, 1 GiB memory, 4 GB disk\n- \"standard-1\": 1/2 vCPU, 4 GiB memory, 8 GB disk\n- \"standard-2\": 1 vCPU, 6 GiB memory, 12 GB disk\n- \"standard-3\": 2 vCPU, 8 GiB memory, 16 GB disk\n- \"standard-4\": 4 vCPU, 12 GiB memory, 20 GB disk\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: Default resource allocation for a container started without an explicit instance."
 				},
 				{
 					"name": "configuration-observability-logs-enabled",
 					"type": "boolean",
 					"required": false,
 					"description": "The configuration.observability.logs.enabled field"
+				},
+				{
+					"name": "configuration-disk-size-mb",
+					"type": "number",
+					"required": false,
+					"description": "The configuration.disk.size_mb field"
+				},
+				{
+					"name": "configuration-memory-mib",
+					"type": "number",
+					"required": false,
+					"description": "Default memory allocation, in MiB. Cannot be combined with instance_type."
+				},
+				{
+					"name": "configuration-vcpu",
+					"type": "number",
+					"required": false,
+					"description": "Default vCPU allocation. Cannot be combined with instance_type."
 				},
 				{
 					"name": "configuration-wrangler-ssh-enabled",
@@ -44224,6 +44248,34 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"hyperdrive mtls bind": {
+			"operationId": "hyperdrive.mtls.bind",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/hyperdrive/mtls/bind",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Set to true to enable the certificate for Hyperdrive, or false to disable it."
+				},
+				{
+					"name": "mtls-certificate-id",
+					"type": "string",
+					"required": true,
+					"description": "Specifies the ID of the uploaded mTLS client or CA certificate."
+				}
+			]
 		},
 		"hyperdrive replace": {
 			"operationId": "hyperdrive.replace",

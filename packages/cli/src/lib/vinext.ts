@@ -25,6 +25,7 @@ export function maybeApplyVinextCommandOverrides(
 		// Skip Next.js autoconfiguration, which would run the incompatible
 		// @opennextjs/cloudflare migration before delegating to Vite.
 		configured: true,
+		cfBuildError: undefined,
 		framework: Object.assign(Object.create(details.framework), {
 			supportsMode: true,
 		}),

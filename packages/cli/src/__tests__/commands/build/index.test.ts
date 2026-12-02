@@ -453,6 +453,35 @@ describe("cf build", () => {
 		);
 	});
 
+	it("builds a configured vinext project that retains OpenNext metadata", async () => {
+		await seed({
+			"cloudflare.config.ts": "export default {};",
+			"wrangler.jsonc":
+				'{"name":"vinext-project","main":".open-next/worker.js"}',
+			"package.json": JSON.stringify({
+				name: "vinext-project",
+				dependencies: {
+					next: "^16.0.0",
+					vinext: "^1.4.6",
+					"@opennextjs/cloudflare": "^1.0.0",
+				},
+				scripts: { build: "opennextjs-cloudflare build" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/vinext/package.json": JSON.stringify({
+				name: "vinext",
+				version: "1.4.6",
+			}),
+			"node_modules/.bin/vite": buildScript("vinext-worker"),
+		});
+		chmod("node_modules/.bin/vite", true);
+
+		await expect(runCf(["build"])).resolves.toEqual({ exitCode: 0 });
+
+		expect(vi.mocked(x).mock.lastCall?.[0]).toBe("vite");
+		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
 	it.each([
 		{
 			configured: false,

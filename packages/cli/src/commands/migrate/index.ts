@@ -43,7 +43,7 @@ const migrateCommand: CommandModule<CommonYargsOptions, MigrateArgs> = {
 		await runWranglerMigration(configPath, {
 			bundler: args.bundler,
 			dryRun: args["dry-run"],
-			force: args.force,
+			requireCleanGitWorktree: !args.force,
 			installDependencies: args.install,
 		});
 	},

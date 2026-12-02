@@ -20,6 +20,7 @@ import { maybeMigrateWranglerProject } from "./wrangler-migration.js";
 import type {
 	AutoConfigContext,
 	AutoConfigDetails,
+	AutoConfigOptions,
 	AutoConfigSummary,
 } from "@cloudflare/autoconfig";
 
@@ -140,7 +141,11 @@ function withBuildOutputV1Compatibility(
  */
 export async function configureProject(
 	details: AutoConfigDetails,
-	options: ProjectPreparationOptions = {}
+	options: ProjectPreparationOptions &
+		Pick<
+			AutoConfigOptions,
+			"bundler" | "requireCleanGitWorktree" | "enableTargetCliInstallation"
+		> = {}
 ): Promise<AutoConfigSummary> {
 	return runAutoConfig(details, {
 		target: "cf",
@@ -151,6 +156,9 @@ export async function configureProject(
 		}),
 		dryRun: options.dryRun,
 		runBuild: false,
+		bundler: options.bundler,
+		requireCleanGitWorktree: options.requireCleanGitWorktree,
+		enableTargetCliInstallation: options.enableTargetCliInstallation,
 	});
 }
 

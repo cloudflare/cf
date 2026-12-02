@@ -7,7 +7,9 @@ patchedDependencies:
 
 # Prevent transitive deps from pulling from git / tarball URLs.
 # Direct deps are allowed.
-blockExoticSubdeps: true
+# Temporarily off: the workers-sdk autoconfig preview below depends on workspace
+# previews by URL. Turn back on with the released version.
+blockExoticSubdeps: false
 
 # Allow Cloudflare release batches before pnpm's maturity cutoff. Keep these
 # exclusions independent of the current package versions so Dependabot can
@@ -32,6 +34,11 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: 5.1.1
+  # The autoconfig preview (cloudflare/workers-sdk#17329) links its workspace dependencies
+  # to previews; keep the released versions cf already pins, which have the same code.
+  "@cloudflare/autoconfig>@cloudflare/config": 1.0.0-rc.6
+  "@cloudflare/autoconfig>@cloudflare/workers-utils": 0.60.0
+  "@cloudflare/autoconfig>@cloudflare/cli-shared-helpers": 0.4.1
 peerDependencyRules:
   allowAny:
     - vite

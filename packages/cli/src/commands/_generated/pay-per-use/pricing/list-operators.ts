@@ -47,8 +47,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					per_page: argv["per-page"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pay-per-use pricing list-operators",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/pay-per-use/operators`,
 						pathParams: {

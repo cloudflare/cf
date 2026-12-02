@@ -7,6 +7,7 @@
  * include the assembled request body (`body` / `bodyKind`). Read
  * commands set `bodyKind: 'none'` and omit `body`.
  */
+import { previewLocalRequest } from "./local.js";
 import { formatOutput } from "./output.js";
 
 /**
@@ -57,6 +58,10 @@ export interface DryRunOutput {
 
 type DryRunInput = DryRunOutput & {
 	sensitiveBodyPaths?: readonly (readonly string[])[];
+	/** `--local`: preview the local explorer request instead of the API URL. */
+	local?: boolean;
+	/** `--persist-to`, if the user supplied one. */
+	persistTo?: string;
 };
 
 export function redactDryRunBody(
@@ -90,17 +95,31 @@ export function redactDryRunBody(
 
 /**
  * Format and print dry-run output as JSON (with syntax highlighting on TTYs).
+ *
+ * With `--local`, the preview names the local state and explorer path instead
+ * of the API URL, and fails like a real run when the explorer has no route.
  */
-export function formatDryRun({
+export async function formatDryRun({
 	sensitiveBodyPaths,
+	local,
+	persistTo,
 	...output
-}: DryRunInput): void {
-	if (!sensitiveBodyPaths?.length) {
-		formatOutput(output);
+}: DryRunInput): Promise<void> {
+	const shown = sensitiveBodyPaths?.length
+		? { ...output, body: redactDryRunBody(output.body, sensitiveBodyPaths) }
+		: output;
+	if (!local) {
+		formatOutput(shown);
 		return;
 	}
+	const { url, command, method, ...rest } = shown;
+	const target = await previewLocalRequest(method, url, persistTo);
 	formatOutput({
-		...output,
-		body: redactDryRunBody(output.body, sensitiveBodyPaths),
+		command,
+		local: true,
+		persistTo: target.persistTo,
+		method,
+		path: target.path,
+		...rest,
 	});
 }

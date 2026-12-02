@@ -2,9 +2,9 @@
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { Miniflare } from "miniflare";
-import { NO_LOCAL_EQUIVALENT } from "./local.js";
+import { localExplorerPath, NO_LOCAL_EQUIVALENT } from "./local.js";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
@@ -12,8 +12,6 @@ import {
 
 const COMPATIBILITY_DATE = "2026-08-15";
 const LOCAL_EXPLORER_URL = "http://localhost/cdn-cgi/local/explorer/api";
-const PRODUCTION_API_BASE = "https://api.cloudflare.com/client/v4";
-const ACCOUNT_PATH_RE = /^\/accounts\/[^/]+/;
 
 // Miniflare requires one Worker, but requests go directly to the explorer.
 const INERT_WORKER =
@@ -64,7 +62,10 @@ interface LocalSession {
 
 let session: LocalSession | undefined;
 
-function startSession(persistRoot: string): LocalSession {
+function startSession(
+	persistRoot: string,
+	{ isolated = false }: { isolated?: boolean } = {}
+): LocalSession {
 	const isolatedPersistRoot = mkdtempSync(
 		join(tmpdir(), `cf-local-isolated-${process.pid}-`)
 	);
@@ -75,7 +76,8 @@ function startSession(persistRoot: string): LocalSession {
 			// Keep local commands offline and avoid writing a project-level cache.
 			cf: false,
 			resourcePersistencePath: persistRoot,
-			unsafeEnableSharedStorage: true,
+			unsafeEnableSharedStorage: !isolated,
+			...(isolated ? { enableDevRegistry: false } : {}),
 			isolatedResourcePersistencePath: isolatedPersistRoot,
 			workers: [
 				{
@@ -112,12 +114,7 @@ export async function dispatchLocal(
 	apiBaseUrl?: string
 ): Promise<Response> {
 	const requestUrl = new URL(request.url);
-	const basePath = new URL(apiBaseUrl ?? PRODUCTION_API_BASE).pathname.replace(
-		/\/+$/,
-		""
-	);
-	const path = requestUrl.pathname.slice(basePath.length);
-	const stripped = path.replace(ACCOUNT_PATH_RE, "") || "/";
+	const stripped = localExplorerPath(requestUrl.pathname, apiBaseUrl);
 	const url = `${LOCAL_EXPLORER_URL}${stripped}${requestUrl.search}`;
 	const headers = new Headers(request.headers);
 	headers.delete("Authorization");
@@ -158,11 +155,7 @@ export async function dispatchLocal(
 		);
 	}
 
-	if (
-		response.status === 404 &&
-		response.headers.get("content-type")?.includes("json") !== true
-	) {
-		// Explorer resource errors are JSON; Hono's unmatched route is not.
+	if (isUnmatchedRoute(response)) {
 		await response.body?.cancel();
 		const route = new URL(url).pathname.replace(/^.*\/explorer\/api/, "");
 		return errorEnvelope(
@@ -172,6 +165,14 @@ export async function dispatchLocal(
 		);
 	}
 	return response;
+}
+
+// Explorer resource errors are JSON; Hono's unmatched route is not.
+function isUnmatchedRoute(response: Response): boolean {
+	return (
+		response.status === 404 &&
+		response.headers.get("content-type")?.includes("json") !== true
+	);
 }
 
 function errorEnvelope(status: number, message: string): Response {
@@ -194,11 +195,16 @@ function describe(error: unknown): string {
 export async function disposeLocalSession(): Promise<void> {
 	const active = session;
 	session = undefined;
-	if (active === undefined) {
-		return;
+	if (active !== undefined) {
+		await closeSession(active);
 	}
+}
+
+async function closeSession({
+	mf,
+	isolatedPersistRoot,
+}: LocalSession): Promise<void> {
 	try {
-		const { mf, isolatedPersistRoot } = active;
 		await mf
 			.dispose()
 			.finally(() =>
@@ -207,4 +213,77 @@ export async function disposeLocalSession(): Promise<void> {
 	} catch {
 		// Never mask the command's outcome with cleanup failure.
 	}
+}
+
+// Dry runs ask the explorer's own router, in a throwaway session with no
+// project state, dev registry, or shared storage, so a route check cannot
+// touch the user's data or a running dev server.
+async function explorerHasRoute(
+	method: string,
+	path: string
+): Promise<boolean> {
+	const scratch = mkdtempSync(
+		join(tmpdir(), `cf-local-dry-run-${process.pid}-`)
+	);
+	let probe: LocalSession | undefined;
+	try {
+		try {
+			probe = startSession(join(scratch, "v3"), { isolated: true });
+		} catch (error) {
+			throw new Error(`Could not start the local runtime: ${describe(error)}`, {
+				cause: error,
+			});
+		}
+		let response: Response;
+		try {
+			// Hono matches routes on method and path alone, so no body is needed.
+			response = (await probe.mf.dispatchFetch(`${LOCAL_EXPLORER_URL}${path}`, {
+				method,
+				headers: { Host: "localhost" },
+				redirect: "manual",
+			})) as unknown as Response;
+		} catch (error) {
+			throw new Error(
+				`The local runtime failed to answer: ${describe(error)}`,
+				{ cause: error }
+			);
+		}
+		await response.body?.cancel();
+		return !isUnmatchedRoute(response);
+	} finally {
+		if (probe !== undefined) {
+			await closeSession(probe);
+		}
+		try {
+			rmSync(scratch, { recursive: true, force: true });
+		} catch {
+			// Never mask the dry run's outcome with cleanup failure.
+		}
+	}
+}
+
+/** Validate a `--local` request the way a real run would, without sending it. */
+export async function previewLocalDispatch(
+	method: string,
+	url: string,
+	persistTo?: string
+): Promise<{ persistTo: string; path: string }> {
+	const persistRoot = resolvePersistRoot(persistTo);
+	// Keep the URL's own spelling: placeholders such as <database-id> would be
+	// percent-encoded by URL parsing.
+	const pathname = url.slice(new URL(url).origin.length).split(/[?#]/)[0];
+	const path = localExplorerPath(pathname ?? "/");
+	if (!(await explorerHasRoute(method, path))) {
+		throw new Error(
+			`${NO_LOCAL_EQUIVALENT} The local explorer API does not ` +
+				`implement ${method.toUpperCase()} ${path}.`
+		);
+	}
+	return {
+		persistTo:
+			persistTo !== undefined && persistTo !== ""
+				? persistTo
+				: relative(process.cwd(), dirname(persistRoot)) || ".",
+		path,
+	};
 }

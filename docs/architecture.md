@@ -527,7 +527,11 @@ local-explorer API or to a forge
 annotation. Local mode is the worked example: `--local`
 derives resource identity from the request URL and sends the request to a
 cf-spawned Miniflare local-explorer instance over shared persisted state. It
-does not read the project's binding declarations.
+does not read the project's binding declarations. With `--dry-run`, it sends
+no request to that state: a throwaway, isolated explorer instance answers only
+whether it routes the method and path, so the preview shows the explorer path
+and state directory, and endpoints without a local equivalent fail as they do
+in a real run.
 
 Miniflare v5 owns development registry resolution. cf supplies no registry path
 to its local runtime and does not inject or translate registry environment

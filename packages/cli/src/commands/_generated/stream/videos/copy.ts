@@ -126,8 +126,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["Upload-Creator"] = String(argv["upload-creator"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf stream videos copy",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/copy`,
 						pathParams: {},

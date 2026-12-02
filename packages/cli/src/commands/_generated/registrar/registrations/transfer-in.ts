@@ -284,8 +284,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["Prefer"] = String(argv["prefer"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf registrar registrations transfer-in",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/registrar/registrations/${argv["domain-name"] == null ? "<domain-name>" : encodeURIComponent(String(argv["domain-name"]))}/transfer-in`,
 						pathParams: { "domain-name": String(argv["domain-name"] ?? "") },

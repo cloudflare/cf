@@ -32,6 +32,10 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: 5.1.1
+  # Temporary: the workers-sdk#17341 prerelease of @cloudflare/runtime-types
+  # depends on a pkg.pr.new Miniflare, which blockExoticSubdeps rejects. Use the
+  # Miniflare cf already pins until the release is published.
+  "@cloudflare/runtime-types>miniflare": 5.20261129.0-beta
 peerDependencyRules:
   allowAny:
     - vite

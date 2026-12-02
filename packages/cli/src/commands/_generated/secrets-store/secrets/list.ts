@@ -56,6 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"access",
 				"containers",
 				"websearch",
+				"agents",
 			],
 		})
 		.coerce("scopes", (values: string[]) =>

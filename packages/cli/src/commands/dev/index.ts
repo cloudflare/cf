@@ -34,6 +34,9 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 	builder: (yargs: Argv): Argv<DevArgs> => {
 		return (
 			yargs
+				// The global middleware rejects both flags for cf dev.
+				.hide("local")
+				.hide("persist-to")
 				.positional("implArgs", {
 					type: "string",
 					array: true,
@@ -58,7 +61,8 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 						`Supported arguments depend on that server. ` +
 						`Use ${theme.brand("--")} to separate server arguments from cf options; ` +
 						`it does not bypass server validation. ` +
-						`${theme.brand("--mode")} is forwarded when the selected framework supports it.`
+						`${theme.brand("--mode")} is forwarded when the selected framework supports it.\n\n` +
+						`Local simulation (--local) is not supported by this command.`
 				) as Argv<DevArgs>
 		);
 	},

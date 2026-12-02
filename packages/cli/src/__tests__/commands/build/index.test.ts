@@ -421,7 +421,6 @@ describe("cf build", () => {
 
 	it("runs Vite for a Next.js project with vinext installed", async () => {
 		await seed({
-			"cloudflare.config.ts": "export default {};",
 			"package.json": JSON.stringify({
 				name: "vinext-project",
 				dependencies: {

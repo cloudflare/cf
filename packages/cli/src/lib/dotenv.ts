@@ -103,7 +103,6 @@ const GLOBAL_DOTENV_EXCLUSIONS = new Set([
 	"docs",
 	"docs search",
 	"init",
-	"init workers",
 	"migrate",
 	"tunnels diag",
 	"tunnels login",

@@ -26,13 +26,11 @@ import { GUIDE_WIDTH, log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
 import { renderWorkerTemplate } from "./template.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
-import type { Argv, CommandModule } from "yargs";
+import type { Argv } from "yargs";
 
 export const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-
-export const INIT_TELEMETRY_SAFE_FLAGS = ["install", "package-manager"];
 
 const IGNORED_DIRECTORY_ENTRIES = new Set([".git"]);
 
@@ -333,16 +331,3 @@ function isOutside(relativePath: string): boolean {
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
 	return error instanceof Error && "code" in error;
 }
-
-const workersCommand: CommandModule<CommonYargsOptions, InitArgs> & {
-	describe: string;
-} = {
-	command: "workers [directory]",
-	describe: "Create a new Workers project or set up an existing one",
-	builder: initBuilder,
-	handler: async (argv) => {
-		await initWorkers(toInitWorkersOptions(argv));
-	},
-};
-
-export default workersCommand;

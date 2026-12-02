@@ -171,6 +171,11 @@ describe("existing project setup", () => {
 		await expect(runCf(["init", "site"], { CI: "true" })).resolves.toEqual({
 			exitCode: 0,
 		});
+		expect(installPackages).toHaveBeenCalledWith(
+			"npm",
+			expect.arrayContaining(["@cloudflare/vite-plugin@^2.0.0-rc.0"]),
+			expect.objectContaining({ cwd: resolve("site"), dev: true })
+		);
 		const config = readFileSync(configPath, "utf8");
 		expect(config).toContain('from "@cloudflare/vite-plugin"');
 		expect(config).toMatch(/plugins:\s*\[\s*cloudflare\(\)\s*\]/);

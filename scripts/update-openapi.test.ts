@@ -12,6 +12,7 @@ import type { TestContext } from "node:test";
 const originalToken = process.env.GH_TOKEN;
 process.env.GH_TOKEN = "cf-write-token";
 const {
+	changesGeneratedOutput,
 	createOrUpdatePullRequest,
 	extractOpenApiVersion,
 	formatError,
@@ -163,6 +164,25 @@ await test("a missing API schema repository is reported", async (context) => {
 		/GitHub API GET \/repos\/cloudflare\/api-schemas\/commits\?.* failed \(404/
 	);
 	assert.deepEqual(requests, ["/repos/cloudflare/api-schemas/commits"]);
+});
+
+await test("an update that only moves the pin and adds its changeset is a no-op", () => {
+	const bookkeeping = [
+		"packages/cli/package.json",
+		`.changeset/update-openapi-${version.slice(0, 12)}.md`,
+	];
+	assert.equal(changesGeneratedOutput(bookkeeping, version), false);
+	assert.equal(changesGeneratedOutput([], version), false);
+	for (const changed of [
+		"packages/cli/src/commands/_generated/index.ts",
+		`.changeset/update-openapi-${"c".repeat(12)}.md`,
+		"pnpm-lock.yaml",
+	]) {
+		assert.equal(
+			changesGeneratedOutput([...bookkeeping, changed], version),
+			true
+		);
+	}
 });
 
 await test("the renamed updater recognizes old and new bot commits while protecting human edits", async (context) => {

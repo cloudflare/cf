@@ -508,13 +508,26 @@ async function assertCleanWorktree(): Promise<void> {
 	}
 }
 
+function changesetPath(version: string): string {
+	return `.changeset/update-openapi-${version.slice(0, 12)}.md`;
+}
+
+/**
+ * Whether an update changes more than its own bookkeeping: the package.json
+ * pin and the changeset. A schema revision that leaves the generated output
+ * unchanged would otherwise ship an empty minor release.
+ */
+export function changesGeneratedOutput(
+	changedPaths: string[],
+	version: string
+): boolean {
+	const bookkeeping = new Set([CLI_PACKAGE_JSON, changesetPath(version)]);
+	return changedPaths.some((path) => !bookkeeping.has(path));
+}
+
 function writeChangeset(version: string): void {
-	const changesetPath = join(
-		REPO_ROOT,
-		`.changeset/update-openapi-${version.slice(0, 12)}.md`
-	);
 	writeFileSync(
-		changesetPath,
+		join(REPO_ROOT, changesetPath(version)),
 		`---
 "cf": minor
 ---
@@ -722,6 +735,25 @@ async function main(): Promise<void> {
 	writeChangeset(version);
 	logStep("Regenerating the command surface");
 	await run("pnpm", ["generate"], { env: forgeEnvironment });
+
+	// The worktree was clean, so this lists every file the update touched.
+	const changedPaths = (
+		await output("git", [
+			"ls-files",
+			"--modified",
+			"--others",
+			"--exclude-standard",
+		])
+	)
+		.split("\n")
+		.filter(Boolean);
+	if (!changesGeneratedOutput(changedPaths, version)) {
+		// Leave the pin on the older revision until a schema change affects cf.
+		console.log(
+			`${latest} does not change the generated output; skipping the update.`
+		);
+		return;
+	}
 
 	logStep("Validating the generated update");
 	await run("git", ["diff", "--check"], { env: forgeEnvironment });

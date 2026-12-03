@@ -10,6 +10,7 @@ export default {
 	response: "binary-response",
 	errors: {
 		400: "BadRequestError",
+		413: "ContentTooLargeError",
 		422: "UnprocessableEntityError",
 		429: "TooManyRequestsError",
 		500: "InternalServerError",

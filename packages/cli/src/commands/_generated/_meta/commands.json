@@ -10701,6 +10701,427 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf ai-gateway policies create",
+			"name": "create",
+			"fullPath": ["ai-gateway", "policies", "create"],
+			"description": "Creates a policy on a gateway. It applies to requests as soon as it's created. A gateway can have up to 100 policies.",
+			"summary": "Create a policy",
+			"usage": "cf ai-gateway policies create <gateway-id> [options]",
+			"arguments": [
+				{
+					"name": "gateway-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				}
+			],
+			"options": [
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": true,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period.",
+					"enum": ["no-limit", "block", "limit"]
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "string",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"percentage\": number}]."
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it.",
+					"enum": ["monthly", "weekly", "daily", "hourly"]
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`.",
+					"enum": ["fixed", "sliding", "named-interval"]
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": true,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": true,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the policy applies to requests. Defaults to true.",
+					"default": true
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "string",
+					"required": false,
+					"description": "The models to match. Omit to match every model."
+				},
+				{
+					"name": "resource-providers",
+					"type": "string",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies",
+			"operationId": "ai-gateway.policies.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policies delete",
+			"name": "delete",
+			"fullPath": ["ai-gateway", "policies", "delete"],
+			"description": "Deletes a policy from a gateway.",
+			"summary": "Delete a policy",
+			"usage": "cf ai-gateway policies delete <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}",
+			"operationId": "ai-gateway.policies.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policies edit",
+			"name": "edit",
+			"fullPath": ["ai-gateway", "policies", "edit"],
+			"description": "Changes the fields you send. Each one replaces the stored field whole, and fields you leave out keep their values.",
+			"summary": "Edit a policy",
+			"usage": "cf ai-gateway policies edit <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": false,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period.",
+					"enum": ["no-limit", "block", "limit"]
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "string",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"percentage\": number}]."
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it.",
+					"enum": ["monthly", "weekly", "daily", "hourly"]
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`.",
+					"enum": ["fixed", "sliding", "named-interval"]
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": false,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": false,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the policy applies to requests."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "string",
+					"required": false,
+					"description": "The models to match. Omit to match every model."
+				},
+				{
+					"name": "resource-providers",
+					"type": "string",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}",
+			"operationId": "ai-gateway.policies.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policies get",
+			"name": "get",
+			"fullPath": ["ai-gateway", "policies", "get"],
+			"description": "Retrieves a policy on a gateway.",
+			"summary": "Get a policy",
+			"usage": "cf ai-gateway policies get <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}",
+			"operationId": "ai-gateway.policies.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policies list",
+			"name": "list",
+			"fullPath": ["ai-gateway", "policies", "list"],
+			"description": "Lists the policies on a gateway, oldest first.",
+			"summary": "List policies",
+			"usage": "cf ai-gateway policies list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "The page to return, from 1."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "How many policies to return per page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies",
+			"operationId": "ai-gateway.policies.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policies usage get",
+			"name": "get",
+			"fullPath": ["ai-gateway", "policies", "usage", "get"],
+			"description": "Returns the spend and request count a policy matched in a time range, broken down by each value of the policy's actor dimensions. Costs are in USD. Without `end`, the range ends now. Without `start`, it starts at the beginning of the last `period` that starts before `end` for a `named-interval` limit, `window` seconds before `end` for a `fixed` or `sliding` limit, or 7 days before `end` for any other policy, and never more than 90 days before `end`. The range can't exceed 90 days.",
+			"summary": "Get policy usage",
+			"usage": "cf ai-gateway policies usage get <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "start",
+					"type": "string",
+					"required": false,
+					"description": "The start of the range. The operation describes the default."
+				},
+				{
+					"name": "end",
+					"type": "string",
+					"required": false,
+					"description": "The end of the range. Defaults to now."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}/usage",
+			"operationId": "ai-gateway.policies.usage.get",
+			"hideCommand": false
+		},
+		{
 			"command": "cf ai-search chat-completions",
 			"name": "chat-completions",
 			"fullPath": ["ai-search", "chat-completions"],
@@ -11011,7 +11432,7 @@
 					"name": "indexing-options-keyword-tokenizer",
 					"type": "string",
 					"required": false,
-					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this triggers a full re-index. Defaults to porter.",
+					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
 					"enum": ["porter", "trigram"]
 				},
 				{
@@ -13662,7 +14083,7 @@
 					"name": "indexing-options-keyword-tokenizer",
 					"type": "string",
 					"required": false,
-					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this triggers a full re-index. Defaults to porter.",
+					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
 					"enum": ["porter", "trigram"]
 				},
 				{
@@ -23441,72 +23862,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf brand-protection urls get",
-			"name": "get",
-			"fullPath": ["brand-protection", "urls", "get"],
-			"description": "Get account-scoped URL Scanner summaries by submitted URL or scan UUID. Lookups cover scans submitted within about the last 30 days; a daily cleanup at 00:00 UTC removes older ownership records. Completed results may be served from a cache that is cleared daily, so a cached copy is kept for at most about 48 hours. The response is a v2 migration contract, not the v1 enrichment shape.",
-			"summary": "Get URL scan information",
-			"usage": "cf brand-protection urls get [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "url",
-					"type": "string",
-					"required": false,
-					"description": "An HTTP or HTTPS URL."
-				},
-				{
-					"name": "url-id",
-					"type": "string",
-					"required": false,
-					"description": "Url ID"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "read",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/brand-protection/url/info",
-			"operationId": "brand-protection.urls.get",
-			"hideCommand": false
-		},
-		{
-			"command": "cf brand-protection urls submit",
-			"name": "submit",
-			"fullPath": ["brand-protection", "urls", "submit"],
-			"description": "Submit one unlisted URL Scanner scan. The returned URL Scanner UUID replaces the numeric v1 URL ID.",
-			"summary": "Submit a URL for scanning",
-			"usage": "cf brand-protection urls submit [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "url",
-					"type": "string",
-					"required": true,
-					"description": "An HTTP or HTTPS URL."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/brand-protection/url/submit",
-			"operationId": "brand-protection.urls.submit",
-			"hideCommand": false
-		},
-		{
 			"command": "cf browser-run crawl create",
 			"name": "create",
 			"fullPath": ["browser-run", "crawl", "create"],
@@ -24292,7 +24647,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "interesting-only",
@@ -24534,7 +24889,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -24770,7 +25125,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "prompt",
@@ -25025,7 +25380,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -25262,7 +25617,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -25492,7 +25847,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "pdf-options-display-header-footer",
@@ -25862,7 +26217,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -26092,7 +26447,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -26321,7 +26676,7 @@
 			"command": "cf browser-run quick-action snapshot",
 			"name": "snapshot",
 			"fullPath": ["browser-run", "quick-action", "snapshot"],
-			"description": "Capture at least two formats from one prepared page: HTML, screenshot, Markdown, accessibility tree, PDF, links, scrape, or JSON. Defaults to HTML and screenshot. Format-specific options use the same fields as standalone actions. Scrape requires elements. An origin 304 returns HTTP 200 with an empty result and meta.status 304, without captures or AI work, and is not cached. JSON snapshots share one actionTimeout budget across navigation, captures, retries, and AI (default 60 seconds, maximum 120 seconds). Other snapshots retain existing timeout behavior. Formats use a fixed capture order, not array order; a live page may change between captures. Any format failure fails the request.",
+			"description": "Capture at least two formats from one prepared page: HTML, screenshot, Markdown, accessibility tree, PDF, links, scrape, or JSON. Defaults to HTML and screenshot. Format-specific options use the same fields as standalone actions. Scrape requires elements. JSON snapshots share one actionTimeout budget across navigation, captures, retries, and AI (default 60 seconds, maximum 120 seconds). Other snapshots retain existing timeout behavior. Formats use a fixed capture order, not array order; a live page may change between captures. Any format failure fails the request.",
 			"summary": "Capture multiple page formats.",
 			"usage": "cf browser-run quick-action snapshot [options]",
 			"arguments": [],
@@ -26446,7 +26801,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "interesting-only",
@@ -31492,6 +31847,61 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one priority-intelligence interests edit",
+			"name": "edit",
+			"fullPath": [
+				"cloudforce-one",
+				"priority-intelligence",
+				"interests",
+				"edit"
+			],
+			"description": "Updates a structured account interest used by Priority Intelligence Option 2 evaluations. Changing the value re-resolves the interest against the current catalog.",
+			"summary": "Update an account interest for PIR Option 2",
+			"usage": "cf cloudforce-one priority-intelligence interests edit <interest-id> [options]",
+			"arguments": [
+				{
+					"name": "interest-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Interest UUID"
+				}
+			],
+			"options": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"description": "The value field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/interests/{interest_id}",
+			"operationId": "cloudforce-one.priority-intelligence.interests.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one priority-intelligence interests evaluations create",
 			"name": "create",
 			"fullPath": [
@@ -31660,61 +32070,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/interests",
 			"operationId": "cloudforce-one.priority-intelligence.interests.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one priority-intelligence interests update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"priority-intelligence",
-				"interests",
-				"update"
-			],
-			"description": "Updates a structured account interest used by Priority Intelligence Option 2 evaluations. Changing the value re-resolves the interest against the current catalog.",
-			"summary": "Update an account interest for PIR Option 2",
-			"usage": "cf cloudforce-one priority-intelligence interests update <interest-id> [options]",
-			"arguments": [
-				{
-					"name": "interest-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Interest UUID"
-				}
-			],
-			"options": [
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"required": false,
-					"description": "The value field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/interests/{interest_id}",
-			"operationId": "cloudforce-one.priority-intelligence.interests.update",
 			"hideCommand": false
 		},
 		{
@@ -32001,17 +32356,17 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one priority-intelligence matches update",
-			"name": "update",
+			"command": "cf cloudforce-one priority-intelligence matches triage",
+			"name": "triage",
 			"fullPath": [
 				"cloudforce-one",
 				"priority-intelligence",
 				"matches",
-				"update"
+				"triage"
 			],
 			"description": "Sets `triage_state` (`new`, `relevant`, or `not_relevant`) on up to 100 matches. Matches that do not exist, or are in datasets the account can no longer read, are returned in `not_found`. Setting `new` clears `triaged_at` and `triaged_by`. Requires the Threat Events entitlement.",
 			"summary": "Triage a priority intelligence requirement's matched events",
-			"usage": "cf cloudforce-one priority-intelligence matches update <priority-id> [options]",
+			"usage": "cf cloudforce-one priority-intelligence matches triage <priority-id> [options]",
 			"arguments": [
 				{
 					"name": "priority-id",
@@ -32049,11 +32404,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/{priority_id}/matches",
-			"operationId": "cloudforce-one.priority-intelligence.matches.update",
+			"operationId": "cloudforce-one.priority-intelligence.matches.triage",
 			"hideCommand": false
 		},
 		{
@@ -33534,13 +33889,13 @@
 				},
 				{
 					"name": "page",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Page"
 				},
 				{
 					"name": "per-page",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Per page"
 				},
@@ -36427,6 +36782,56 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-intel datasets edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-intel", "datasets", "edit"],
+			"description": "Updates a dataset's `name` and `isPublic` setting. Both fields are required.",
+			"summary": "Update a dataset",
+			"usage": "cf cloudforce-one threat-intel datasets edit <dataset-id> [options]",
+			"arguments": [
+				{
+					"name": "dataset-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Dataset ID."
+				}
+			],
+			"options": [
+				{
+					"name": "is-public",
+					"type": "boolean",
+					"required": true,
+					"description": "If true, then anyone can search the dataset. If false, then its limited to the account."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Used to describe the dataset within the account context."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}",
+			"operationId": "cloudforce-one.threat-intel.datasets.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-intel datasets get",
 			"name": "get",
 			"fullPath": ["cloudforce-one", "threat-intel", "datasets", "get"],
@@ -36637,56 +37042,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-intel datasets update",
-			"name": "update",
-			"fullPath": ["cloudforce-one", "threat-intel", "datasets", "update"],
-			"description": "Updates a dataset's `name` and `isPublic` setting. Both fields are required.",
-			"summary": "Update a dataset",
-			"usage": "cf cloudforce-one threat-intel datasets update <dataset-id> [options]",
-			"arguments": [
-				{
-					"name": "dataset-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Dataset ID."
-				}
-			],
-			"options": [
-				{
-					"name": "is-public",
-					"type": "boolean",
-					"required": true,
-					"description": "If true, then anyone can search the dataset. If false, then its limited to the account."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": true,
-					"description": "Used to describe the dataset within the account context."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}",
-			"operationId": "cloudforce-one.threat-intel.datasets.update",
-			"hideCommand": false
-		},
-		{
 			"command": "cf cloudforce-one threat-intel events aggregate",
 			"name": "aggregate",
 			"fullPath": ["cloudforce-one", "threat-intel", "events", "aggregate"],
@@ -36831,12 +37186,56 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-intel events bulk-update",
-			"name": "bulk-update",
-			"fullPath": ["cloudforce-one", "threat-intel", "events", "bulk-update"],
+			"command": "cf cloudforce-one threat-intel events bulk-delete",
+			"name": "bulk-delete",
+			"fullPath": ["cloudforce-one", "threat-intel", "events", "bulk-delete"],
+			"description": "Deletes one or more events from a dataset. Pass the event UUIDs in `eventIds`.",
+			"summary": "Delete events",
+			"usage": "cf cloudforce-one threat-intel events bulk-delete [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dataset-id",
+					"type": "string",
+					"required": true,
+					"description": "Dataset UUID."
+				},
+				{
+					"name": "event-ids",
+					"type": "string",
+					"required": true,
+					"description": "Array of Event IDs to delete."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/datasets/{dataset_id}/events",
+			"operationId": "cloudforce-one.threat-intel.events.bulk-delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf cloudforce-one threat-intel events bulk-edit",
+			"name": "bulk-edit",
+			"fullPath": ["cloudforce-one", "threat-intel", "events", "bulk-edit"],
 			"description": "Applies the same field values to up to 100 events in one dataset. The `date` field can't be changed in bulk.",
 			"summary": "Update events in bulk",
-			"usage": "cf cloudforce-one threat-intel events bulk-update [options]",
+			"usage": "cf cloudforce-one threat-intel events bulk-edit [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -36953,7 +37352,7 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/update/bulk",
-			"operationId": "cloudforce-one.threat-intel.events.bulk-update",
+			"operationId": "cloudforce-one.threat-intel.events.bulk-edit",
 			"hideCommand": false
 		},
 		{
@@ -37100,6 +37499,80 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-intel events categories edit",
+			"name": "edit",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-intel",
+				"events",
+				"categories",
+				"edit"
+			],
+			"description": "Updates the given fields of an event category and leaves the other fields unchanged.",
+			"summary": "Update an event category",
+			"usage": "cf cloudforce-one threat-intel events categories edit <category-id> [options]",
+			"arguments": [
+				{
+					"name": "category-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Category UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "kill-chain",
+					"type": "number",
+					"required": false,
+					"description": "The killChain field"
+				},
+				{
+					"name": "mitre-attack",
+					"type": "string",
+					"required": false,
+					"description": "The mitreAttack field"
+				},
+				{
+					"name": "mitre-capec",
+					"type": "string",
+					"required": false,
+					"description": "The mitreCapec field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				},
+				{
+					"name": "shortname",
+					"type": "string",
+					"required": false,
+					"description": "The shortname field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/event-categories/by-id/{category_id}",
+			"operationId": "cloudforce-one.threat-intel.events.categories.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-intel events categories get",
 			"name": "get",
 			"fullPath": [
@@ -37171,80 +37644,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/categories",
 			"operationId": "cloudforce-one.threat-intel.events.categories.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel events categories update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-intel",
-				"events",
-				"categories",
-				"update"
-			],
-			"description": "Updates the given fields of an event category and leaves the other fields unchanged.",
-			"summary": "Update an event category",
-			"usage": "cf cloudforce-one threat-intel events categories update <category-id> [options]",
-			"arguments": [
-				{
-					"name": "category-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Category UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "kill-chain",
-					"type": "number",
-					"required": false,
-					"description": "The killChain field"
-				},
-				{
-					"name": "mitre-attack",
-					"type": "string",
-					"required": false,
-					"description": "The mitreAttack field"
-				},
-				{
-					"name": "mitre-capec",
-					"type": "string",
-					"required": false,
-					"description": "The mitreCapec field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				},
-				{
-					"name": "shortname",
-					"type": "string",
-					"required": false,
-					"description": "The shortname field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/event-categories/by-id/{category_id}",
-			"operationId": "cloudforce-one.threat-intel.events.categories.update",
 			"hideCommand": false
 		},
 		{
@@ -37498,27 +37897,117 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-intel events delete",
-			"name": "delete",
-			"fullPath": ["cloudforce-one", "threat-intel", "events", "delete"],
-			"description": "Deletes one or more events from a dataset. Pass the event UUIDs in `eventIds`.",
-			"summary": "Delete events",
-			"usage": "cf cloudforce-one threat-intel events delete <dataset-id> [options]",
+			"command": "cf cloudforce-one threat-intel events edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-intel", "events", "edit"],
+			"description": "Updates the given fields of an event and leaves the other fields unchanged. `datasetId` is required.",
+			"summary": "Update an event",
+			"usage": "cf cloudforce-one threat-intel events edit <event-id> [options]",
 			"arguments": [
 				{
-					"name": "dataset-id",
+					"name": "event-id",
 					"position": 0,
 					"type": "string",
 					"required": true,
-					"description": "Dataset UUID."
+					"description": "Event UUID."
 				}
 			],
 			"options": [
 				{
-					"name": "event-ids",
+					"name": "attacker",
+					"type": "string",
+					"required": false,
+					"description": "The attacker field"
+				},
+				{
+					"name": "attacker-country",
+					"type": "string",
+					"required": false,
+					"description": "The attackerCountry field"
+				},
+				{
+					"name": "category",
+					"type": "string",
+					"required": false,
+					"description": "The category field"
+				},
+				{
+					"name": "created-at",
+					"type": "string",
+					"required": false,
+					"description": "The createdAt field"
+				},
+				{
+					"name": "dataset-id",
 					"type": "string",
 					"required": true,
-					"description": "Array of Event IDs to delete."
+					"description": "Dataset ID containing the event to update."
+				},
+				{
+					"name": "date",
+					"type": "string",
+					"required": false,
+					"description": "The date field"
+				},
+				{
+					"name": "event",
+					"type": "string",
+					"required": false,
+					"description": "The event field"
+				},
+				{
+					"name": "indicator",
+					"type": "string",
+					"required": false,
+					"description": "The indicator field"
+				},
+				{
+					"name": "indicator-type",
+					"type": "string",
+					"required": false,
+					"description": "The indicatorType field"
+				},
+				{
+					"name": "insight",
+					"type": "string",
+					"required": false,
+					"description": "The insight field"
+				},
+				{
+					"name": "raw-data",
+					"type": "string",
+					"required": false,
+					"description": "The raw.data field. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "raw-source",
+					"type": "string",
+					"required": false,
+					"description": "The raw.source field"
+				},
+				{
+					"name": "raw-tlp",
+					"type": "string",
+					"required": false,
+					"description": "The raw.tlp field"
+				},
+				{
+					"name": "target-country",
+					"type": "string",
+					"required": false,
+					"description": "The targetCountry field"
+				},
+				{
+					"name": "target-industry",
+					"type": "string",
+					"required": false,
+					"description": "The targetIndustry field"
+				},
+				{
+					"name": "tlp",
+					"type": "string",
+					"required": false,
+					"description": "The tlp field"
 				},
 				{
 					"name": "dry-run",
@@ -37528,19 +38017,17 @@
 					"default": false
 				},
 				{
-					"name": "force",
-					"type": "boolean",
-					"alias": "f",
+					"name": "body",
+					"type": "string",
 					"required": false,
-					"description": "Skip confirmation (useful in scripts and CI)",
-					"default": false
+					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "delete",
-			"hasRequestBody": false,
-			"httpMethod": "DELETE",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/datasets/{dataset_id}/events",
-			"operationId": "cloudforce-one.threat-intel.events.delete",
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/{event_id}",
+			"operationId": "cloudforce-one.threat-intel.events.edit",
 			"hideCommand": false
 		},
 		{
@@ -37668,64 +38155,19 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-intel events legacy raw get",
-			"name": "get",
+			"command": "cf cloudforce-one threat-intel events legacy raw edit",
+			"name": "edit",
 			"fullPath": [
 				"cloudforce-one",
 				"threat-intel",
 				"events",
 				"legacy",
 				"raw",
-				"get"
-			],
-			"description": "Legacy. Returns raw data stored under a `raw_id`, which new events don't use. Use `threat-intel events raw get` (`GET /events/datasets/{dataset_id}/events/{event_id}/raw`) instead.",
-			"summary": "Get raw event data by raw ID (legacy)",
-			"usage": "cf cloudforce-one threat-intel events legacy raw get <raw-id> [options]",
-			"arguments": [
-				{
-					"name": "raw-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Raw Event UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "event-id",
-					"type": "string",
-					"required": true,
-					"description": "Event UUID."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "read",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/{event_id}/raw/{raw_id}",
-			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.get",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel events legacy raw update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-intel",
-				"events",
-				"legacy",
-				"raw",
-				"update"
+				"edit"
 			],
 			"description": "Legacy. Updates raw data stored under a `raw_id`, which new events don't use. There is no direct replacement.",
 			"summary": "Update raw event data by raw ID (legacy)",
-			"usage": "cf cloudforce-one threat-intel events legacy raw update <raw-id> [options]",
+			"usage": "cf cloudforce-one threat-intel events legacy raw edit <raw-id> [options]",
 			"arguments": [
 				{
 					"name": "raw-id",
@@ -37778,7 +38220,52 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/{event_id}/raw/{raw_id}",
-			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.update",
+			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf cloudforce-one threat-intel events legacy raw get",
+			"name": "get",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-intel",
+				"events",
+				"legacy",
+				"raw",
+				"get"
+			],
+			"description": "Legacy. Returns raw data stored under a `raw_id`, which new events don't use. Use `threat-intel events raw get` (`GET /events/datasets/{dataset_id}/events/{event_id}/raw`) instead.",
+			"summary": "Get raw event data by raw ID (legacy)",
+			"usage": "cf cloudforce-one threat-intel events legacy raw get <raw-id> [options]",
+			"arguments": [
+				{
+					"name": "raw-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Raw Event UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "event-id",
+					"type": "string",
+					"required": true,
+					"description": "Event UUID."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/{event_id}/raw/{raw_id}",
+			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.get",
 			"hideCommand": false
 		},
 		{
@@ -38272,6 +38759,86 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-intel events queries edit",
+			"name": "edit",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-intel",
+				"events",
+				"queries",
+				"edit"
+			],
+			"description": "Updates the given fields of a saved event query.",
+			"summary": "Update a saved event query",
+			"usage": "cf cloudforce-one threat-intel events queries edit <query-id> [options]",
+			"arguments": [
+				{
+					"name": "query-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Event query ID"
+				}
+			],
+			"options": [
+				{
+					"name": "alert-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy."
+				},
+				{
+					"name": "alert-rollup-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Unique name for the saved query"
+				},
+				{
+					"name": "query-json",
+					"type": "string",
+					"required": false,
+					"description": "JSON string containing the query parameters"
+				},
+				{
+					"name": "rule-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+				},
+				{
+					"name": "rule-scope",
+					"type": "string",
+					"required": false,
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/queries/{query_id}",
+			"operationId": "cloudforce-one.threat-intel.events.queries.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-intel events queries get",
 			"name": "get",
 			"fullPath": [
@@ -38337,86 +38904,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/queries",
 			"operationId": "cloudforce-one.threat-intel.events.queries.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel events queries update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-intel",
-				"events",
-				"queries",
-				"update"
-			],
-			"description": "Updates the given fields of a saved event query.",
-			"summary": "Update a saved event query",
-			"usage": "cf cloudforce-one threat-intel events queries update <query-id> [options]",
-			"arguments": [
-				{
-					"name": "query-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Event query ID"
-				}
-			],
-			"options": [
-				{
-					"name": "alert-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy."
-				},
-				{
-					"name": "alert-rollup-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "Unique name for the saved query"
-				},
-				{
-					"name": "query-json",
-					"type": "string",
-					"required": false,
-					"description": "JSON string containing the query parameters"
-				},
-				{
-					"name": "rule-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
-				},
-				{
-					"name": "rule-scope",
-					"type": "string",
-					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/queries/{query_id}",
-			"operationId": "cloudforce-one.threat-intel.events.queries.update",
 			"hideCommand": false
 		},
 		{
@@ -38770,140 +39257,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-intel events update",
-			"name": "update",
-			"fullPath": ["cloudforce-one", "threat-intel", "events", "update"],
-			"description": "Updates the given fields of an event and leaves the other fields unchanged. `datasetId` is required.",
-			"summary": "Update an event",
-			"usage": "cf cloudforce-one threat-intel events update <event-id> [options]",
-			"arguments": [
-				{
-					"name": "event-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Event UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "attacker",
-					"type": "string",
-					"required": false,
-					"description": "The attacker field"
-				},
-				{
-					"name": "attacker-country",
-					"type": "string",
-					"required": false,
-					"description": "The attackerCountry field"
-				},
-				{
-					"name": "category",
-					"type": "string",
-					"required": false,
-					"description": "The category field"
-				},
-				{
-					"name": "created-at",
-					"type": "string",
-					"required": false,
-					"description": "The createdAt field"
-				},
-				{
-					"name": "dataset-id",
-					"type": "string",
-					"required": true,
-					"description": "Dataset ID containing the event to update."
-				},
-				{
-					"name": "date",
-					"type": "string",
-					"required": false,
-					"description": "The date field"
-				},
-				{
-					"name": "event",
-					"type": "string",
-					"required": false,
-					"description": "The event field"
-				},
-				{
-					"name": "indicator",
-					"type": "string",
-					"required": false,
-					"description": "The indicator field"
-				},
-				{
-					"name": "indicator-type",
-					"type": "string",
-					"required": false,
-					"description": "The indicatorType field"
-				},
-				{
-					"name": "insight",
-					"type": "string",
-					"required": false,
-					"description": "The insight field"
-				},
-				{
-					"name": "raw-data",
-					"type": "string",
-					"required": false,
-					"description": "The raw.data field. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "raw-source",
-					"type": "string",
-					"required": false,
-					"description": "The raw.source field"
-				},
-				{
-					"name": "raw-tlp",
-					"type": "string",
-					"required": false,
-					"description": "The raw.tlp field"
-				},
-				{
-					"name": "target-country",
-					"type": "string",
-					"required": false,
-					"description": "The targetCountry field"
-				},
-				{
-					"name": "target-industry",
-					"type": "string",
-					"required": false,
-					"description": "The targetIndustry field"
-				},
-				{
-					"name": "tlp",
-					"type": "string",
-					"required": false,
-					"description": "The tlp field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/{event_id}",
-			"operationId": "cloudforce-one.threat-intel.events.update",
-			"hideCommand": false
-		},
-		{
 			"command": "cf cloudforce-one threat-intel indicators bulk-create",
 			"name": "bulk-create",
 			"fullPath": [
@@ -39117,6 +39470,74 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}",
 			"operationId": "cloudforce-one.threat-intel.indicators.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf cloudforce-one threat-intel indicators edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-intel", "indicators", "edit"],
+			"description": "Updates the given fields of an indicator and leaves the other fields unchanged.",
+			"summary": "Update an indicator",
+			"usage": "cf cloudforce-one threat-intel indicators edit <indicator-id> [options]",
+			"arguments": [
+				{
+					"name": "indicator-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Indicator UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dataset-id",
+					"type": "string",
+					"required": true,
+					"description": "Dataset ID."
+				},
+				{
+					"name": "indicator-type",
+					"type": "string",
+					"required": false,
+					"description": "The indicatorType field"
+				},
+				{
+					"name": "related-events",
+					"type": "string",
+					"required": false,
+					"description": "The relatedEvents field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"datasetId\": string, \"eventId\": string}]."
+				},
+				{
+					"name": "tlp",
+					"type": "string",
+					"required": false,
+					"description": "Traffic Light Protocol designation. Case-insensitive on input, stored and returned as UPPERCASE. Allowed values: clear, green, amber, amber-strict, red, purple."
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"description": "The value field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}",
+			"operationId": "cloudforce-one.threat-intel.indicators.edit",
 			"hideCommand": false
 		},
 		{
@@ -39425,6 +39846,80 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-intel indicators relationships edit",
+			"name": "edit",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-intel",
+				"indicators",
+				"relationships",
+				"edit"
+			],
+			"description": "Updates the given fields of an indicator relationship and leaves the other fields unchanged.",
+			"summary": "Update an indicator relationship",
+			"usage": "cf cloudforce-one threat-intel indicators relationships edit <rel-uuid> [options]",
+			"arguments": [
+				{
+					"name": "rel-uuid",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Relationship UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dataset-id",
+					"type": "string",
+					"required": true,
+					"description": "Dataset UUID."
+				},
+				{
+					"name": "indicator-id",
+					"type": "string",
+					"required": true,
+					"description": "Indicator UUID."
+				},
+				{
+					"name": "confidence",
+					"type": "number",
+					"required": false,
+					"description": "Updated confidence. null clears it."
+				},
+				{
+					"name": "metadata",
+					"type": "string",
+					"required": false,
+					"description": "Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "type",
+					"type": "string",
+					"required": false,
+					"description": "Updated relationship type."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}/relationships/{rel_uuid}",
+			"operationId": "cloudforce-one.threat-intel.indicators.relationships.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-intel indicators relationships list",
 			"name": "list",
 			"fullPath": [
@@ -39488,80 +39983,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}/relationships",
 			"operationId": "cloudforce-one.threat-intel.indicators.relationships.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel indicators relationships update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-intel",
-				"indicators",
-				"relationships",
-				"update"
-			],
-			"description": "Updates the given fields of an indicator relationship and leaves the other fields unchanged.",
-			"summary": "Update an indicator relationship",
-			"usage": "cf cloudforce-one threat-intel indicators relationships update <rel-uuid> [options]",
-			"arguments": [
-				{
-					"name": "rel-uuid",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Relationship UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "dataset-id",
-					"type": "string",
-					"required": true,
-					"description": "Dataset UUID."
-				},
-				{
-					"name": "indicator-id",
-					"type": "string",
-					"required": true,
-					"description": "Indicator UUID."
-				},
-				{
-					"name": "confidence",
-					"type": "number",
-					"required": false,
-					"description": "Updated confidence. null clears it."
-				},
-				{
-					"name": "metadata",
-					"type": "string",
-					"required": false,
-					"description": "Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "type",
-					"type": "string",
-					"required": false,
-					"description": "Updated relationship type."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}/relationships/{rel_uuid}",
-			"operationId": "cloudforce-one.threat-intel.indicators.relationships.update",
 			"hideCommand": false
 		},
 		{
@@ -39690,74 +40111,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/indicator-types",
 			"operationId": "cloudforce-one.threat-intel.indicators.types.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel indicators update",
-			"name": "update",
-			"fullPath": ["cloudforce-one", "threat-intel", "indicators", "update"],
-			"description": "Updates the given fields of an indicator and leaves the other fields unchanged.",
-			"summary": "Update an indicator",
-			"usage": "cf cloudforce-one threat-intel indicators update <indicator-id> [options]",
-			"arguments": [
-				{
-					"name": "indicator-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Indicator UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "dataset-id",
-					"type": "string",
-					"required": true,
-					"description": "Dataset ID."
-				},
-				{
-					"name": "indicator-type",
-					"type": "string",
-					"required": false,
-					"description": "The indicatorType field"
-				},
-				{
-					"name": "related-events",
-					"type": "string",
-					"required": false,
-					"description": "The relatedEvents field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"datasetId\": string, \"eventId\": string}]."
-				},
-				{
-					"name": "tlp",
-					"type": "string",
-					"required": false,
-					"description": "Traffic Light Protocol designation. Case-insensitive on input, stored and returned as UPPERCASE. Allowed values: clear, green, amber, amber-strict, red, purple."
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"required": false,
-					"description": "The value field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}",
-			"operationId": "cloudforce-one.threat-intel.indicators.update",
 			"hideCommand": false
 		},
 		{
@@ -39965,6 +40318,68 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-intel tags categories edit",
+			"name": "edit",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-intel",
+				"tags",
+				"categories",
+				"edit"
+			],
+			"description": "Updates the given fields of a tag category and leaves the other fields unchanged.",
+			"summary": "Update a tag category",
+			"usage": "cf cloudforce-one threat-intel tags categories edit <category-uuid> [options]",
+			"arguments": [
+				{
+					"name": "category-uuid",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Tag Category UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "The description field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				},
+				{
+					"name": "schema",
+					"type": "string",
+					"required": false,
+					"description": "Optional array of FieldDefinition objects. When provided, replaces the existing field schema. When omitted, the existing schema is preserved. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"key\": string, \"kind\": \"string\" | \"number\" | \"enum\" | ...more, \"allowedValues\"?: [string], \"annotations\"?: {...}, \"deprecated\"?: boolean, ...more}]. ? marks optional keys."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tag-categories/{category_uuid}",
+			"operationId": "cloudforce-one.threat-intel.tags.categories.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-intel tags categories get",
 			"name": "get",
 			"fullPath": [
@@ -40036,68 +40451,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/categories",
 			"operationId": "cloudforce-one.threat-intel.tags.categories.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel tags categories update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-intel",
-				"tags",
-				"categories",
-				"update"
-			],
-			"description": "Updates the given fields of a tag category and leaves the other fields unchanged.",
-			"summary": "Update a tag category",
-			"usage": "cf cloudforce-one threat-intel tags categories update <category-uuid> [options]",
-			"arguments": [
-				{
-					"name": "category-uuid",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Tag Category UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "description",
-					"type": "string",
-					"required": false,
-					"description": "The description field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				},
-				{
-					"name": "schema",
-					"type": "string",
-					"required": false,
-					"description": "Optional array of FieldDefinition objects. When provided, replaces the existing field schema. When omitted, the existing schema is preserved. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"key\": string, \"kind\": \"string\" | \"number\" | \"enum\" | ...more, \"allowedValues\"?: [string], \"annotations\"?: {...}, \"deprecated\"?: boolean, ...more}]. ? marks optional keys."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tag-categories/{category_uuid}",
-			"operationId": "cloudforce-one.threat-intel.tags.categories.update",
 			"hideCommand": false
 		},
 		{
@@ -40267,6 +40620,143 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}",
 			"operationId": "cloudforce-one.threat-intel.tags.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf cloudforce-one threat-intel tags edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-intel", "tags", "edit"],
+			"description": "Updates the given fields of a tag and returns the complete tag.",
+			"summary": "Update a tag",
+			"usage": "cf cloudforce-one threat-intel tags edit <tag-uuid> [options]",
+			"arguments": [
+				{
+					"name": "tag-uuid",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Tag UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "alias-group-names",
+					"type": "string",
+					"required": false,
+					"description": "The aliasGroupNames field"
+				},
+				{
+					"name": "alias-group-names-internal",
+					"type": "string",
+					"required": false,
+					"description": "The aliasGroupNamesInternal field"
+				},
+				{
+					"name": "aliases",
+					"type": "string",
+					"required": false,
+					"description": "Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
+				},
+				{
+					"name": "category-uuid",
+					"type": "string",
+					"required": false,
+					"description": "Tag type (category) UUID. When changed, existing `properties` are re-validated against the new category's schema (400 on mismatch). Set to null to unlink (typeless; properties stop being validated)."
+				},
+				{
+					"name": "confidence",
+					"type": "number",
+					"required": false,
+					"description": "Overall tag confidence (1-10). Omit to preserve existing."
+				},
+				{
+					"name": "date-of-discovery",
+					"type": "string",
+					"required": false,
+					"description": "Date of discovery (ISO YYYY-MM-DD). Omit to preserve existing."
+				},
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "The description field"
+				},
+				{
+					"name": "external-reference-links",
+					"type": "string",
+					"required": false,
+					"description": "The externalReferenceLinks field"
+				},
+				{
+					"name": "external-references",
+					"type": "string",
+					"required": false,
+					"description": "Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"url\": string, \"description\"?: (string | null)}]. ? marks optional keys."
+				},
+				{
+					"name": "internal-aliases",
+					"type": "string",
+					"required": false,
+					"description": "Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
+				},
+				{
+					"name": "internal-description",
+					"type": "string",
+					"required": false,
+					"description": "The internalDescription field"
+				},
+				{
+					"name": "last-seen",
+					"type": "string",
+					"required": false,
+					"description": "The lastSeen field"
+				},
+				{
+					"name": "properties",
+					"type": "string",
+					"required": false,
+					"description": "Custom field values blob. When omitted, the existing value is preserved. When provided, performs a shallow per-key merge over the stored value (unmentioned keys are retained). Setting an individual key to null deletes that key. Validation runs against the merged result, so a partial update may omit a schema-required key if the stored value supplies it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "tlp",
+					"type": "string",
+					"required": false,
+					"description": "Tag-level TLP marking. Omit to preserve existing. Cannot be cleared to null.",
+					"enum": [
+						"red",
+						"amber",
+						"amber-strict",
+						"green",
+						"clear",
+						"purple",
+						"amber+strict"
+					]
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"description": "The value field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}",
+			"operationId": "cloudforce-one.threat-intel.tags.edit",
 			"hideCommand": false
 		},
 		{
@@ -40574,6 +41064,80 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-intel tags relationships edit",
+			"name": "edit",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-intel",
+				"tags",
+				"relationships",
+				"edit"
+			],
+			"description": "Updates the given fields of a tag relationship and leaves the other fields unchanged. `datasetId` is required.",
+			"summary": "Update a tag relationship",
+			"usage": "cf cloudforce-one threat-intel tags relationships edit <rel-uuid> [options]",
+			"arguments": [
+				{
+					"name": "rel-uuid",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Relationship UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "tag-uuid",
+					"type": "string",
+					"required": true,
+					"description": "Tag UUID."
+				},
+				{
+					"name": "dataset-id",
+					"type": "string",
+					"required": true,
+					"description": "Dataset UUID containing the relationship."
+				},
+				{
+					"name": "confidence",
+					"type": "number",
+					"required": false,
+					"description": "Updated confidence. null clears it."
+				},
+				{
+					"name": "metadata",
+					"type": "string",
+					"required": false,
+					"description": "Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "type",
+					"type": "string",
+					"required": false,
+					"description": "Updated relationship type."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}/relationships/{rel_uuid}",
+			"operationId": "cloudforce-one.threat-intel.tags.relationships.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-intel tags relationships list",
 			"name": "list",
 			"fullPath": [
@@ -40637,217 +41201,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}/relationships",
 			"operationId": "cloudforce-one.threat-intel.tags.relationships.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel tags relationships update",
-			"name": "update",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-intel",
-				"tags",
-				"relationships",
-				"update"
-			],
-			"description": "Updates the given fields of a tag relationship and leaves the other fields unchanged. `datasetId` is required.",
-			"summary": "Update a tag relationship",
-			"usage": "cf cloudforce-one threat-intel tags relationships update <rel-uuid> [options]",
-			"arguments": [
-				{
-					"name": "rel-uuid",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Relationship UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "tag-uuid",
-					"type": "string",
-					"required": true,
-					"description": "Tag UUID."
-				},
-				{
-					"name": "dataset-id",
-					"type": "string",
-					"required": true,
-					"description": "Dataset UUID containing the relationship."
-				},
-				{
-					"name": "confidence",
-					"type": "number",
-					"required": false,
-					"description": "Updated confidence. null clears it."
-				},
-				{
-					"name": "metadata",
-					"type": "string",
-					"required": false,
-					"description": "Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "type",
-					"type": "string",
-					"required": false,
-					"description": "Updated relationship type."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}/relationships/{rel_uuid}",
-			"operationId": "cloudforce-one.threat-intel.tags.relationships.update",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-intel tags update",
-			"name": "update",
-			"fullPath": ["cloudforce-one", "threat-intel", "tags", "update"],
-			"description": "Updates the given fields of a tag and returns the complete tag.",
-			"summary": "Update a tag",
-			"usage": "cf cloudforce-one threat-intel tags update <tag-uuid> [options]",
-			"arguments": [
-				{
-					"name": "tag-uuid",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Tag UUID."
-				}
-			],
-			"options": [
-				{
-					"name": "alias-group-names",
-					"type": "string",
-					"required": false,
-					"description": "The aliasGroupNames field"
-				},
-				{
-					"name": "alias-group-names-internal",
-					"type": "string",
-					"required": false,
-					"description": "The aliasGroupNamesInternal field"
-				},
-				{
-					"name": "aliases",
-					"type": "string",
-					"required": false,
-					"description": "Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
-				},
-				{
-					"name": "category-uuid",
-					"type": "string",
-					"required": false,
-					"description": "Tag type (category) UUID. When changed, existing `properties` are re-validated against the new category's schema (400 on mismatch). Set to null to unlink (typeless; properties stop being validated)."
-				},
-				{
-					"name": "confidence",
-					"type": "number",
-					"required": false,
-					"description": "Overall tag confidence (1-10). Omit to preserve existing."
-				},
-				{
-					"name": "date-of-discovery",
-					"type": "string",
-					"required": false,
-					"description": "Date of discovery (ISO YYYY-MM-DD). Omit to preserve existing."
-				},
-				{
-					"name": "description",
-					"type": "string",
-					"required": false,
-					"description": "The description field"
-				},
-				{
-					"name": "external-reference-links",
-					"type": "string",
-					"required": false,
-					"description": "The externalReferenceLinks field"
-				},
-				{
-					"name": "external-references",
-					"type": "string",
-					"required": false,
-					"description": "Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"url\": string, \"description\"?: (string | null)}]. ? marks optional keys."
-				},
-				{
-					"name": "internal-aliases",
-					"type": "string",
-					"required": false,
-					"description": "Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
-				},
-				{
-					"name": "internal-description",
-					"type": "string",
-					"required": false,
-					"description": "The internalDescription field"
-				},
-				{
-					"name": "last-seen",
-					"type": "string",
-					"required": false,
-					"description": "The lastSeen field"
-				},
-				{
-					"name": "properties",
-					"type": "string",
-					"required": false,
-					"description": "Custom field values blob. When omitted, the existing value is preserved. When provided, performs a shallow per-key merge over the stored value (unmentioned keys are retained). Setting an individual key to null deletes that key. Validation runs against the merged result, so a partial update may omit a schema-required key if the stored value supplies it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "tlp",
-					"type": "string",
-					"required": false,
-					"description": "Tag-level TLP marking. Omit to preserve existing. Cannot be cleared to null.",
-					"enum": [
-						"red",
-						"amber",
-						"amber-strict",
-						"green",
-						"clear",
-						"purple",
-						"amber+strict"
-					]
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"required": false,
-					"description": "The value field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}",
-			"operationId": "cloudforce-one.threat-intel.tags.update",
 			"hideCommand": false
 		},
 		{
@@ -40958,17 +41311,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-signals articles bulk-mark-read",
-			"name": "bulk-mark-read",
-			"fullPath": [
-				"cloudforce-one",
-				"threat-signals",
-				"articles",
-				"bulk-mark-read"
-			],
+			"command": "cf cloudforce-one threat-signals articles bulk-edit",
+			"name": "bulk-edit",
+			"fullPath": ["cloudforce-one", "threat-signals", "articles", "bulk-edit"],
 			"description": "Marks up to 50 Threat Signals articles as read or unread.",
 			"summary": "Bulk update Threat Signals article read status",
-			"usage": "cf cloudforce-one threat-signals articles bulk-mark-read [options]",
+			"usage": "cf cloudforce-one threat-signals articles bulk-edit [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -41001,14 +41349,58 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles",
-			"operationId": "cloudforce-one.threat-signals.articles.bulk-mark-read",
+			"operationId": "cloudforce-one.threat-signals.articles.bulk-edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf cloudforce-one threat-signals articles edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-signals", "articles", "edit"],
+			"description": "Marks a Threat Signals article as read or unread.",
+			"summary": "Update Threat Signals article read status",
+			"usage": "cf cloudforce-one threat-signals articles edit <article-id> [options]",
+			"arguments": [
+				{
+					"name": "article-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Threat Signals article UUID"
+				}
+			],
+			"options": [
+				{
+					"name": "read",
+					"type": "boolean",
+					"required": true,
+					"description": "True to mark the article read, false to mark unread."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}",
+			"operationId": "cloudforce-one.threat-signals.articles.edit",
 			"hideCommand": false
 		},
 		{
 			"command": "cf cloudforce-one threat-signals articles get",
 			"name": "get",
 			"fullPath": ["cloudforce-one", "threat-signals", "articles", "get"],
-			"description": "Retrieves a Threat Signals article with its summary, tags, indicator status and relevance to the account's Priority Intelligence Requirements.",
+			"description": "Retrieves a Threat Signals article with its summary, tags, indicator status, processing status and relevance to the account's Priority Intelligence Requirements.",
 			"summary": "Get Threat Signals article",
 			"usage": "cf cloudforce-one threat-signals articles get <article-id>",
 			"arguments": [
@@ -41257,12 +41649,18 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-signals articles mark-read",
-			"name": "mark-read",
-			"fullPath": ["cloudforce-one", "threat-signals", "articles", "mark-read"],
-			"description": "Marks a Threat Signals article as read or unread.",
-			"summary": "Update Threat Signals article read status",
-			"usage": "cf cloudforce-one threat-signals articles mark-read <article-id> [options]",
+			"command": "cf cloudforce-one threat-signals articles processing get",
+			"name": "get",
+			"fullPath": [
+				"cloudforce-one",
+				"threat-signals",
+				"articles",
+				"processing",
+				"get"
+			],
+			"description": "Retrieves a Threat Signals article's processing: the status and times of each stage (content, indicators, enrichment), step counts, and every step. Free Threat Signals accounts do not see custom skill steps.",
+			"summary": "Get Threat Signals article processing",
+			"usage": "cf cloudforce-one threat-signals articles processing get <article-id>",
 			"arguments": [
 				{
 					"name": "article-id",
@@ -41274,30 +41672,18 @@
 			],
 			"options": [
 				{
-					"name": "read",
-					"type": "boolean",
-					"required": true,
-					"description": "True to mark the article read, false to mark unread."
-				},
-				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
 					"description": "Validate and show what would happen without executing",
 					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}",
-			"operationId": "cloudforce-one.threat-signals.articles.mark-read",
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}/processing",
+			"operationId": "cloudforce-one.threat-signals.articles.processing.get",
 			"hideCommand": false
 		},
 		{
@@ -41764,6 +42150,90 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-signals feeds edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-signals", "feeds", "edit"],
+			"description": "Updates a Threat Signals feed subscription.",
+			"summary": "Update Threat Signals feed",
+			"usage": "cf cloudforce-one threat-signals feeds edit <feed-id> [options]",
+			"arguments": [
+				{
+					"name": "feed-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the Threat Signals feed"
+				}
+			],
+			"options": [
+				{
+					"name": "category-id",
+					"type": "string",
+					"required": false,
+					"description": "One of the predefined Threat Signals feed categories; see GET /:account_id/v2/threat-signals/categories.",
+					"enum": [
+						"b12a0fd6-f7b9-5393-9ef3-f888d506c550",
+						"d5b70eaa-626f-5761-b55b-6d9590df49fb",
+						"3b572d2b-890d-5286-9433-f18c85079030",
+						"17f90d3b-37d3-5241-8ad4-7d6abbc2006c",
+						"c68f28e9-7e8f-5d4b-853b-f3076893a9ee",
+						"bb0e4a94-38ab-5c14-80a7-28cee9f4b139",
+						"b1ef66d9-a73c-58dc-b269-22d34dfd11f4",
+						"ab02a976-0a20-5c76-a553-7f6325afacfe"
+					]
+				},
+				{
+					"name": "display-name",
+					"type": "string",
+					"required": false,
+					"description": "Override the feed's display name. Null clears it; omit to keep existing or derived value."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to actively poll the feed. Omit to keep current value."
+				},
+				{
+					"name": "poll-interval-s",
+					"type": "number",
+					"required": false,
+					"description": "New polling interval in seconds (60-86400). Omit to keep current value."
+				},
+				{
+					"name": "tagging-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "When enabled, new articles from this feed are tagged automatically by AI. Changes apply to articles processed afterwards. Omit to keep current value."
+				},
+				{
+					"name": "title",
+					"type": "string",
+					"required": false,
+					"description": "Override the feed's title. Null clears it; omit to keep existing or derived value."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/feeds/{feed_id}",
+			"operationId": "cloudforce-one.threat-signals.feeds.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-signals feeds get-raw",
 			"name": "get-raw",
 			"fullPath": ["cloudforce-one", "threat-signals", "feeds", "get-raw"],
@@ -41994,90 +42464,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one threat-signals feeds update",
-			"name": "update",
-			"fullPath": ["cloudforce-one", "threat-signals", "feeds", "update"],
-			"description": "Updates a Threat Signals feed subscription.",
-			"summary": "Update Threat Signals feed",
-			"usage": "cf cloudforce-one threat-signals feeds update <feed-id> [options]",
-			"arguments": [
-				{
-					"name": "feed-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "UUID of the Threat Signals feed"
-				}
-			],
-			"options": [
-				{
-					"name": "category-id",
-					"type": "string",
-					"required": false,
-					"description": "One of the predefined Threat Signals feed categories; see GET /:account_id/v2/threat-signals/categories.",
-					"enum": [
-						"b12a0fd6-f7b9-5393-9ef3-f888d506c550",
-						"d5b70eaa-626f-5761-b55b-6d9590df49fb",
-						"3b572d2b-890d-5286-9433-f18c85079030",
-						"17f90d3b-37d3-5241-8ad4-7d6abbc2006c",
-						"c68f28e9-7e8f-5d4b-853b-f3076893a9ee",
-						"bb0e4a94-38ab-5c14-80a7-28cee9f4b139",
-						"b1ef66d9-a73c-58dc-b269-22d34dfd11f4",
-						"ab02a976-0a20-5c76-a553-7f6325afacfe"
-					]
-				},
-				{
-					"name": "display-name",
-					"type": "string",
-					"required": false,
-					"description": "Override the feed's display name. Null clears it; omit to keep existing or derived value."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether to actively poll the feed. Omit to keep current value."
-				},
-				{
-					"name": "poll-interval-s",
-					"type": "number",
-					"required": false,
-					"description": "New polling interval in seconds (60-86400). Omit to keep current value."
-				},
-				{
-					"name": "tagging-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "When enabled, new articles from this feed are tagged automatically by AI. Changes apply to articles processed afterwards. Omit to keep current value."
-				},
-				{
-					"name": "title",
-					"type": "string",
-					"required": false,
-					"description": "Override the feed's title. Null clears it; omit to keep existing or derived value."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/feeds/{feed_id}",
-			"operationId": "cloudforce-one.threat-signals.feeds.update",
-			"hideCommand": false
-		},
-		{
 			"command": "cf cloudforce-one threat-signals indicators list",
 			"name": "list",
 			"fullPath": ["cloudforce-one", "threat-signals", "indicators", "list"],
@@ -42282,6 +42668,74 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf cloudforce-one threat-signals skills edit",
+			"name": "edit",
+			"fullPath": ["cloudforce-one", "threat-signals", "skills", "edit"],
+			"description": "Updates a Custom Skill. Managed Default Skills cannot be updated. Free Threat Signals accounts cannot update Custom Skills. Activating an inactive skill (`is_active` true) returns 403 with `errors[0].reason` `threat_signals_skill_limit` when the account is at its active Custom Skill limit, or `threat_signals_feed_skill_limit` (with `errors[0].feed_id`, `errors[0].feed_custom_skill_limit`, and `errors[0].feed_custom_skill_count`) when a feed it is assigned to is at its per-feed limit.",
+			"summary": "Update Threat Signals skill",
+			"usage": "cf cloudforce-one threat-signals skills edit <skill-id> [options]",
+			"arguments": [
+				{
+					"name": "skill-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Custom Skill UUID or a Managed Default Skill ID"
+				}
+			],
+			"options": [
+				{
+					"name": "skill-config",
+					"type": "string",
+					"required": false,
+					"description": "Optional skill configuration (stored but not currently interpreted)."
+				},
+				{
+					"name": "is-active",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the skill is active and eligible for feed assignment."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Custom Skill name (1–100 characters)."
+				},
+				{
+					"name": "output-schema",
+					"type": "string",
+					"required": false,
+					"description": "JSON Schema serialized as a string (max 4096 characters)."
+				},
+				{
+					"name": "prompt",
+					"type": "string",
+					"required": false,
+					"description": "AI prompt (1–4000 characters) defining the skill's instructions."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/skills/{skill_id}",
+			"operationId": "cloudforce-one.threat-signals.skills.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf cloudforce-one threat-signals skills get",
 			"name": "get",
 			"fullPath": ["cloudforce-one", "threat-signals", "skills", "get"],
@@ -42435,74 +42889,6 @@
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/skills/{skill_id}/tag-categories",
 			"operationId": "cloudforce-one.threat-signals.skills.tag-categories.update",
-			"hideCommand": false
-		},
-		{
-			"command": "cf cloudforce-one threat-signals skills update",
-			"name": "update",
-			"fullPath": ["cloudforce-one", "threat-signals", "skills", "update"],
-			"description": "Updates a Custom Skill. Managed Default Skills cannot be updated. Free Threat Signals accounts cannot update Custom Skills. Activating an inactive skill (`is_active` true) returns 403 with `errors[0].reason` `threat_signals_skill_limit` when the account is at its active Custom Skill limit, or `threat_signals_feed_skill_limit` (with `errors[0].feed_id`, `errors[0].feed_custom_skill_limit`, and `errors[0].feed_custom_skill_count`) when a feed it is assigned to is at its per-feed limit.",
-			"summary": "Update Threat Signals skill",
-			"usage": "cf cloudforce-one threat-signals skills update <skill-id> [options]",
-			"arguments": [
-				{
-					"name": "skill-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Custom Skill UUID or a Managed Default Skill ID"
-				}
-			],
-			"options": [
-				{
-					"name": "skill-config",
-					"type": "string",
-					"required": false,
-					"description": "Optional skill configuration (stored but not currently interpreted)."
-				},
-				{
-					"name": "is-active",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether the skill is active and eligible for feed assignment."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "Custom Skill name (1–100 characters)."
-				},
-				{
-					"name": "output-schema",
-					"type": "string",
-					"required": false,
-					"description": "JSON Schema serialized as a string (max 4096 characters)."
-				},
-				{
-					"name": "prompt",
-					"type": "string",
-					"required": false,
-					"description": "AI prompt (1–4000 characters) defining the skill's instructions."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/skills/{skill_id}",
-			"operationId": "cloudforce-one.threat-signals.skills.update",
 			"hideCommand": false
 		},
 		{
@@ -44168,6 +44554,141 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/containers/registries",
 			"operationId": "containers.registries.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf containers snapshots delete",
+			"name": "delete",
+			"fullPath": ["containers", "snapshots", "delete"],
+			"description": "Deletes a snapshot and its data from the managed registry it was saved in. A snapshot can't be deleted while other snapshots are built on it, or while a container lazy loads it.",
+			"summary": "Delete a snapshot",
+			"usage": "cf containers snapshots delete <snapshot-id> [options]",
+			"arguments": [
+				{
+					"name": "snapshot-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The ID of a snapshot."
+				}
+			],
+			"options": [
+				{
+					"name": "jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "The jurisdiction of the managed registry that holds the snapshot. Without it, the snapshot is deleted from the default managed registry.",
+					"enum": ["eu", "fedramp", "us"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/containers/snapshots/{snapshot_id}",
+			"operationId": "containers.snapshots.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf containers snapshots get",
+			"name": "get",
+			"fullPath": ["containers", "snapshots", "get"],
+			"description": "Returns a snapshot from the managed registry it was saved in.",
+			"summary": "Get a snapshot",
+			"usage": "cf containers snapshots get <snapshot-id> [options]",
+			"arguments": [
+				{
+					"name": "snapshot-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The ID of a snapshot."
+				}
+			],
+			"options": [
+				{
+					"name": "jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "The jurisdiction of the managed registry that holds the snapshot. Without it, the default managed registry is read.",
+					"enum": ["eu", "fedramp", "us"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/containers/snapshots/{snapshot_id}",
+			"operationId": "containers.snapshots.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf containers snapshots list",
+			"name": "list",
+			"fullPath": ["containers", "snapshots", "list"],
+			"description": "Lists the account's snapshots in a managed registry, by application and newest first within each. A new snapshot can take up to a minute to appear, and a deleted one to disappear.",
+			"summary": "List snapshots",
+			"usage": "cf containers snapshots list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "application-id",
+					"type": "string",
+					"required": false,
+					"description": "Only list the snapshots of this application."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of snapshots to return. Defaults to 100."
+				},
+				{
+					"name": "page-token",
+					"type": "string",
+					"required": false,
+					"description": "Opaque token from a previous response to retrieve the next page."
+				},
+				{
+					"name": "jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "The jurisdiction of the managed registry to list. Without it, the default managed registry is listed.",
+					"enum": ["eu", "fedramp", "us"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/containers/snapshots",
+			"operationId": "containers.snapshots.list",
 			"hideCommand": false
 		},
 		{
@@ -68014,27 +68535,46 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 					"enum": ["random", "hash"]
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"enum": ["dynamic"]
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 					"enum": ["hash"]
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -68234,27 +68774,46 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 					"enum": ["random", "hash"]
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"enum": ["dynamic"]
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 					"enum": ["hash"]
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -68681,27 +69240,46 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 					"enum": ["random", "hash"]
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"enum": ["dynamic"]
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 					"enum": ["hash"]
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -79184,7 +79762,7 @@
 				"scans",
 				"create"
 			],
-			"description": "Submits repository intent for operator review. This endpoint does not immediately start execution. Worker-imported repositories must be ready; explicit repository host scopes must be authorized and explicit branch selections must exist before the request is persisted.",
+			"description": "Submits repository intent for operator review. This endpoint does not immediately start execution. Worker-imported repositories must be ready; explicit repository host scopes must be authorized and explicit branch selections must exist before the request is persisted. A request without `telemetry_window` is fixed to the 24 hours before it is accepted; the response, idempotent replays, and later reads return that window, and review timing never moves it.",
 			"summary": "Create scan",
 			"usage": "cf managed-defense vulnerability-discovery scans create [options]",
 			"arguments": [],
@@ -126333,7 +126911,7 @@
 					"name": "traffic-type",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- Determines how traffic is sent to the origin. If absent or empty, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.",
+					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- `direct`, `worker`: Determines how traffic is sent to the origin. If absent, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.",
 					"default": "direct",
 					"enum": ["direct", "http", "https", "worker"]
 				},
@@ -126615,7 +127193,7 @@
 					"name": "traffic-type",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- Determines how traffic is sent to the origin. If absent or empty, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.",
+					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- `direct`, `worker`: Determines how traffic is sent to the origin. If absent, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.",
 					"enum": ["direct", "http", "https", "worker"]
 				},
 				{
@@ -136454,27 +137032,46 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 					"enum": ["random", "hash"]
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"enum": ["dynamic"]
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 					"enum": ["hash"]
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -136674,27 +137271,46 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 					"enum": ["random", "hash"]
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"enum": ["dynamic"]
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 					"enum": ["hash"]
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -137121,27 +137737,46 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 					"enum": ["random", "hash"]
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"enum": ["dynamic"]
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 					"enum": ["hash"]
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -171477,7 +172112,7 @@
 			"command": "cf zones aegis edit",
 			"name": "edit",
 			"fullPath": ["zones", "aegis", "edit"],
-			"description": "Aegis provides dedicated egress IPs (from Cloudflare to your origin) for your layer 7 WAF and CDN services. The egress IPs are reserved exclusively for your account so that you can increase your origin security by only allowing traffic from a small list of IP addresses.",
+			"description": "Aegis provides dedicated egress IPs (from Cloudflare to your origin) for your layer 7 WAF and CDN services. The egress IPs are reserved exclusively for your account so that you can increase your origin security by only allowing traffic from a small list of IP addresses. Send a `value` with every request: - `enabled: false` turns Aegis off and removes its `pool_id`, whatever else the request sets. - A `pool_id` sets the pool, which must belong to your account. Send `enabled: true` with it. Currently a `pool_id` without `enabled` also turns Aegis on while it's off, but don't rely on that: it may be rejected in the future. - A request without `pool_id` is rejected unless it sends `enabled: false` to turn Aegis off.",
 			"summary": "Change aegis setting",
 			"usage": "cf zones aegis edit [options]",
 			"arguments": [],
@@ -173542,6 +174177,8 @@
 		"ai-gateway gateways providers": "Store and rotate upstream AI provider keys for a gateway",
 		"ai-gateway logs": "Inspect, annotate, and delete gateway request logs stored by Legacy Logs",
 		"ai-gateway model-aliases": "Map a custom model name to one or more provider models on a gateway",
+		"ai-gateway policies": "Control who can use which models through a gateway, and how much they can spend",
+		"ai-gateway policies usage": "See the spend and requests a policy matched, by each value of its actor",
 		"ai-search": "Managed search-as-a-service: crawl, index, and query content with AI-powered relevance and chat completions",
 		"ai-search items": "Content indexed by AI Search instances",
 		"ai-search jobs": "Indexing job lifecycle for AI Search instances",
@@ -173627,7 +174264,6 @@
 		"brand-protection matches": "Operations for matches",
 		"brand-protection queries": "Operations for queries",
 		"brand-protection trial": "Operations for trial",
-		"brand-protection urls": "Operations for urls",
 		"browser-run": "browser-run",
 		"browser-run crawl": "Operations for crawl",
 		"browser-run devtools": "Operations for devtools",
@@ -173734,6 +174370,7 @@
 		"cloudforce-one threat-intel tags relationships": "Operations for threat-intel.tags.relationships",
 		"cloudforce-one threat-signals": "Operations for threat-signals",
 		"cloudforce-one threat-signals articles": "Operations for threat-signals.articles",
+		"cloudforce-one threat-signals articles processing": "Operations for threat-signals.articles.processing",
 		"cloudforce-one threat-signals articles skills": "Operations for threat-signals.articles.skills",
 		"cloudforce-one threat-signals articles tags": "Operations for threat-signals.articles.tags",
 		"cloudforce-one threat-signals categories": "Operations for threat-signals.categories",
@@ -173754,6 +174391,7 @@
 		"containers images": "Operations for images",
 		"containers registries": "Manage Containers image registries",
 		"containers registries credentials": "Generate image registry credentials",
+		"containers snapshots": "Manage Containers snapshots",
 		"content-scan": "Malicious uploads detection, scan uploaded content in HTTP requests for malware and malicious payloads",
 		"content-scan expressions": "Custom expressions that tell the scanner how to reach content objects it cannot parse on its own",
 		"cps": "cps",

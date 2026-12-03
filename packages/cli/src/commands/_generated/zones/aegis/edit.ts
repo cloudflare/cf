@@ -17,7 +17,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 zones aegis edit\n\nAegis provides dedicated egress IPs (from Cloudflare to your origin) for your layer 7 WAF and CDN services. The egress IPs are reserved exclusively for your account so that you can increase your origin security by only allowing traffic from a small list of IP addresses."
+			"$0 zones aegis edit\n\nAegis provides dedicated egress IPs (from Cloudflare to your origin) for your layer 7 WAF and CDN services. The egress IPs are reserved exclusively for your account so that you can increase your origin security by only allowing traffic from a small list of IP addresses. Send a `value` with every request: - `enabled: false` turns Aegis off and removes its `pool_id`, whatever else the request sets. - A `pool_id` sets the pool, which must belong to your account. Send `enabled: true` with it. Currently a `pool_id` without `enabled` also turns Aegis on while it's off, but don't rely on that: it may be rejected in the future. - A request without `pool_id` is rejected unless it sends `enabled: false` to turn Aegis off."
 		)
 		.option("value-enabled", {
 			type: "boolean",

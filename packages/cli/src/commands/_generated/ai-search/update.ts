@@ -110,7 +110,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("indexing-options-keyword-tokenizer", {
 			type: "string",
 			description:
-				"Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this triggers a full re-index. Defaults to porter.",
+				"Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
 			choices: ["porter", "trigram"],
 		})
 		.coerce("indexing-options-keyword-tokenizer", (value) =>

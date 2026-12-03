@@ -1,10 +1,11 @@
 import $aggregaterelevance from "./aggregate-relevance.js";
 import $aggregateseverity from "./aggregate-severity.js";
-import $bulkmarkread from "./bulk-mark-read.js";
+import $bulkedit from "./bulk-edit.js";
+import $edit from "./edit.js";
 import $getcontent from "./get-content.js";
 import $get from "./get.js";
 import $list from "./list.js";
-import $markread from "./mark-read.js";
+import $processing from "./processing/index.js";
 import $reprocess from "./reprocess.js";
 import $skills from "./skills/index.js";
 import $tags from "./tags/index.js";
@@ -23,12 +24,13 @@ const command: CommandModule<CommonYargsOptions> = {
 		return yargs
 			.command($aggregaterelevance)
 			.command($aggregateseverity)
-			.command($bulkmarkread)
+			.command($bulkedit)
+			.command($edit)
 			.command($get)
 			.command($getcontent)
 			.command($list)
-			.command($markread)
 			.command($reprocess)
+			.command($processing)
 			.command($skills)
 			.command($tags)
 			.demandCommand(1, "Please specify a subcommand");

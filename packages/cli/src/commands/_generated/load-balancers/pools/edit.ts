@@ -58,31 +58,50 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("load-shedding-default-percent", {
 			type: "number",
 			description:
-				"The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity.",
+				"The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic.",
 		})
 		.option("load-shedding-default-policy", {
 			type: "string",
 			description:
-				"The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs.",
+				"The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 			choices: ["random", "hash"],
 		})
 		.coerce("load-shedding-default-policy", (value) =>
 			resolveFileToken(value, "load-shedding-default-policy", "text")
 		)
+		.option("load-shedding-mode", {
+			type: "string",
+			description:
+				"How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+			choices: ["dynamic"],
+		})
+		.coerce("load-shedding-mode", (value) =>
+			resolveFileToken(value, "load-shedding-mode", "text")
+		)
+		.option("load-shedding-scaling-factor", {
+			type: "number",
+			description:
+				"Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise.",
+		})
 		.option("load-shedding-session-percent", {
 			type: "number",
 			description:
-				"The percent of existing sessions to shed from the pool, according to the session policy.",
+				"The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic.",
 		})
 		.option("load-shedding-session-policy", {
 			type: "string",
 			description:
-				"Only the hash policy is supported for existing sessions (to avoid exponential decay).",
+				"Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 			choices: ["hash"],
 		})
 		.coerce("load-shedding-session-policy", (value) =>
 			resolveFileToken(value, "load-shedding-session-policy", "text")
 		)
+		.option("load-shedding-target-load", {
+			type: "number",
+			description:
+				"The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header.",
+		})
 		.option("longitude", {
 			type: "number",
 			description:
@@ -182,6 +201,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					safeFlags: [
 						"enabled",
 						"load-shedding-default-policy",
+						"load-shedding-mode",
 						"load-shedding-session-policy",
 						"notification-filter-origin-disable",
 						"notification-filter-origin-healthy",
@@ -218,8 +238,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										load_shedding: {
 											default_percent: argv["load-shedding-default-percent"],
 											default_policy: argv["load-shedding-default-policy"],
+											mode: argv["load-shedding-mode"],
+											scaling_factor: argv["load-shedding-scaling-factor"],
 											session_percent: argv["load-shedding-session-percent"],
 											session_policy: argv["load-shedding-session-policy"],
+											target_load: argv["load-shedding-target-load"],
 										},
 										longitude: argv["longitude"],
 										minimum_origins: argv["minimum-origins"],
@@ -295,8 +318,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					load_shedding: {
 						default_percent: argv["load-shedding-default-percent"],
 						default_policy: argv["load-shedding-default-policy"],
+						mode: argv["load-shedding-mode"],
+						scaling_factor: argv["load-shedding-scaling-factor"],
 						session_percent: argv["load-shedding-session-percent"],
 						session_policy: argv["load-shedding-session-policy"],
+						target_load: argv["load-shedding-target-load"],
 					},
 					longitude: argv["longitude"],
 					minimum_origins: argv["minimum-origins"],

@@ -14,6 +14,7 @@ export default {
 	],
 	body: "json",
 	errors: {
+		413: "ContentTooLargeError",
 		429: "TooManyRequestsError",
 	},
 } as const;

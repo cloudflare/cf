@@ -7792,6 +7792,345 @@
 				}
 			]
 		},
+		"ai-gateway policies create": {
+			"operationId": "ai-gateway.policies.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": true,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period."
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "string",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"percentage\": number}]."
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it."
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`."
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": true,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": true,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the policy applies to requests. Defaults to true."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "string",
+					"required": false,
+					"description": "The models to match. Omit to match every model."
+				},
+				{
+					"name": "resource-providers",
+					"type": "string",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+				}
+			]
+		},
+		"ai-gateway policies delete": {
+			"operationId": "ai-gateway.policies.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policies edit": {
+			"operationId": "ai-gateway.policies.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": false,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period."
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "string",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"percentage\": number}]."
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it."
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`."
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": false,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": false,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the policy applies to requests."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "string",
+					"required": false,
+					"description": "The models to match. Omit to match every model."
+				},
+				{
+					"name": "resource-providers",
+					"type": "string",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+				}
+			]
+		},
+		"ai-gateway policies get": {
+			"operationId": "ai-gateway.policies.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policies list": {
+			"operationId": "ai-gateway.policies.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policies usage get": {
+			"operationId": "ai-gateway.policies.usage.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}/usage",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "start",
+					"flag": "start",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "end",
+					"flag": "end",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"ai-search chat-completions": {
 			"operationId": "ai-search.chat-completions",
 			"httpMethod": "POST",
@@ -8067,7 +8406,7 @@
 					"name": "indexing-options-keyword-tokenizer",
 					"type": "string",
 					"required": false,
-					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this triggers a full re-index. Defaults to porter."
+					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer."
 				},
 				{
 					"name": "indexing-options-use-ocr",
@@ -10165,7 +10504,7 @@
 					"name": "indexing-options-keyword-tokenizer",
 					"type": "string",
 					"required": false,
-					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this triggers a full re-index. Defaults to porter."
+					"description": "Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer."
 				},
 				{
 					"name": "indexing-options-use-ocr",
@@ -17027,56 +17366,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"brand-protection urls get": {
-			"operationId": "brand-protection.urls.get",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/v2/brand-protection/url/info",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "url",
-					"flag": "url",
-					"type": "string",
-					"required": false
-				},
-				{
-					"name": "url_id",
-					"flag": "url-id",
-					"type": "string",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"brand-protection urls submit": {
-			"operationId": "brand-protection.urls.submit",
-			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/cloudforce-one/v2/brand-protection/url/submit",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "url",
-					"flag": "url",
-					"type": "string",
-					"required": true
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
 		"browser-run crawl create": {
 			"operationId": "browser-run.crawl.create",
 			"httpMethod": "POST",
@@ -17675,7 +17964,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "interesting-only",
@@ -17902,7 +18191,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -18123,7 +18412,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "prompt",
@@ -18362,7 +18651,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -18583,7 +18872,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -18798,7 +19087,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "pdf-options-display-header-footer",
@@ -19133,7 +19422,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -19348,7 +19637,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "reject-request-pattern",
@@ -19677,7 +19966,7 @@
 					"name": "html",
 					"type": "string",
 					"required": false,
-					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set."
+					"description": "Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB."
 				},
 				{
 					"name": "interesting-only",
@@ -23355,6 +23644,41 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one priority-intelligence interests edit": {
+			"operationId": "cloudforce-one.priority-intelligence.interests.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/interests/{interest_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "interest_id",
+					"flag": "interest-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"description": "The value field"
+				}
+			]
+		},
 		"cloudforce-one priority-intelligence interests evaluations create": {
 			"operationId": "cloudforce-one.priority-intelligence.interests.evaluations.create",
 			"httpMethod": "POST",
@@ -23474,41 +23798,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"cloudforce-one priority-intelligence interests update": {
-			"operationId": "cloudforce-one.priority-intelligence.interests.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/interests/{interest_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "interest_id",
-					"flag": "interest-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"required": false,
-					"description": "The value field"
-				}
-			]
 		},
 		"cloudforce-one priority-intelligence list": {
 			"operationId": "cloudforce-one.priority-intelligence.list",
@@ -23724,8 +24013,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one priority-intelligence matches update": {
-			"operationId": "cloudforce-one.priority-intelligence.matches.update",
+		"cloudforce-one priority-intelligence matches triage": {
+			"operationId": "cloudforce-one.priority-intelligence.matches.triage",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/{priority_id}/matches",
 			"pathParams": [
@@ -24936,13 +25225,13 @@
 				{
 					"name": "page",
 					"flag": "page",
-					"type": "string",
+					"type": "number",
 					"required": false
 				},
 				{
 					"name": "per_page",
 					"flag": "per-page",
-					"type": "string",
+					"type": "number",
 					"required": false
 				}
 			],
@@ -26956,6 +27245,41 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one threat-intel datasets edit": {
+			"operationId": "cloudforce-one.threat-intel.datasets.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset_id",
+					"flag": "dataset-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "is-public",
+					"type": "boolean",
+					"required": true,
+					"description": "If true, then anyone can search the dataset. If false, then its limited to the account."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Used to describe the dataset within the account context."
+				}
+			]
+		},
 		"cloudforce-one threat-intel datasets get": {
 			"operationId": "cloudforce-one.threat-intel.datasets.get",
 			"httpMethod": "GET",
@@ -27080,41 +27404,6 @@
 				}
 			]
 		},
-		"cloudforce-one threat-intel datasets update": {
-			"operationId": "cloudforce-one.threat-intel.datasets.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "dataset_id",
-					"flag": "dataset-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "is-public",
-					"type": "boolean",
-					"required": true,
-					"description": "If true, then anyone can search the dataset. If false, then its limited to the account."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": true,
-					"description": "Used to describe the dataset within the account context."
-				}
-			]
-		},
 		"cloudforce-one threat-intel events aggregate": {
 			"operationId": "cloudforce-one.threat-intel.events.aggregate",
 			"httpMethod": "GET",
@@ -27223,8 +27512,36 @@
 				}
 			]
 		},
-		"cloudforce-one threat-intel events bulk-update": {
-			"operationId": "cloudforce-one.threat-intel.events.bulk-update",
+		"cloudforce-one threat-intel events bulk-delete": {
+			"operationId": "cloudforce-one.threat-intel.events.bulk-delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/cloudforce-one/events/datasets/{dataset_id}/events",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset_id",
+					"flag": "dataset-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "eventIds",
+					"flag": "event-ids",
+					"type": "array",
+					"required": true
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"cloudforce-one threat-intel events bulk-edit": {
+			"operationId": "cloudforce-one.threat-intel.events.bulk-edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/events/update/bulk",
 			"pathParams": [
@@ -27418,52 +27735,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-intel events categories get": {
-			"operationId": "cloudforce-one.threat-intel.events.categories.get",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/events/event-categories/by-id/{category_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "category_id",
-					"flag": "category-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel events categories list": {
-			"operationId": "cloudforce-one.threat-intel.events.categories.list",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/events/categories",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "datasetIds",
-					"flag": "dataset-ids",
-					"type": "array",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel events categories update": {
-			"operationId": "cloudforce-one.threat-intel.events.categories.update",
+		"cloudforce-one threat-intel events categories edit": {
+			"operationId": "cloudforce-one.threat-intel.events.categories.edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/events/event-categories/by-id/{category_id}",
 			"pathParams": [
@@ -27514,6 +27787,50 @@
 					"description": "The shortname field"
 				}
 			]
+		},
+		"cloudforce-one threat-intel events categories get": {
+			"operationId": "cloudforce-one.threat-intel.events.categories.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/events/event-categories/by-id/{category_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "category_id",
+					"flag": "category-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"cloudforce-one threat-intel events categories list": {
+			"operationId": "cloudforce-one.threat-intel.events.categories.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/events/categories",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "datasetIds",
+					"flag": "dataset-ids",
+					"type": "array",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"cloudforce-one threat-intel events copy": {
 			"operationId": "cloudforce-one.threat-intel.events.copy",
@@ -27720,10 +28037,10 @@
 				}
 			]
 		},
-		"cloudforce-one threat-intel events delete": {
-			"operationId": "cloudforce-one.threat-intel.events.delete",
-			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/cloudforce-one/events/datasets/{dataset_id}/events",
+		"cloudforce-one threat-intel events edit": {
+			"operationId": "cloudforce-one.threat-intel.events.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/events/{event_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -27731,23 +28048,113 @@
 					"required": true
 				},
 				{
-					"name": "dataset_id",
-					"flag": "dataset-id",
+					"name": "event_id",
+					"flag": "event-id",
 					"positional": true,
 					"type": "string",
 					"required": true
 				}
 			],
-			"queryParams": [
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
 				{
-					"name": "eventIds",
-					"flag": "event-ids",
-					"type": "array",
-					"required": true
+					"name": "attacker",
+					"type": "string",
+					"required": false,
+					"description": "The attacker field"
+				},
+				{
+					"name": "attacker-country",
+					"type": "string",
+					"required": false,
+					"description": "The attackerCountry field"
+				},
+				{
+					"name": "category",
+					"type": "string",
+					"required": false,
+					"description": "The category field"
+				},
+				{
+					"name": "created-at",
+					"type": "string",
+					"required": false,
+					"description": "The createdAt field"
+				},
+				{
+					"name": "dataset-id",
+					"type": "string",
+					"required": true,
+					"description": "Dataset ID containing the event to update."
+				},
+				{
+					"name": "date",
+					"type": "string",
+					"required": false,
+					"description": "The date field"
+				},
+				{
+					"name": "event",
+					"type": "string",
+					"required": false,
+					"description": "The event field"
+				},
+				{
+					"name": "indicator",
+					"type": "string",
+					"required": false,
+					"description": "The indicator field"
+				},
+				{
+					"name": "indicator-type",
+					"type": "string",
+					"required": false,
+					"description": "The indicatorType field"
+				},
+				{
+					"name": "insight",
+					"type": "string",
+					"required": false,
+					"description": "The insight field"
+				},
+				{
+					"name": "raw-data",
+					"type": "string",
+					"required": false,
+					"description": "The raw.data field. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "raw-source",
+					"type": "string",
+					"required": false,
+					"description": "The raw.source field"
+				},
+				{
+					"name": "raw-tlp",
+					"type": "string",
+					"required": false,
+					"description": "The raw.tlp field"
+				},
+				{
+					"name": "target-country",
+					"type": "string",
+					"required": false,
+					"description": "The targetCountry field"
+				},
+				{
+					"name": "target-industry",
+					"type": "string",
+					"required": false,
+					"description": "The targetIndustry field"
+				},
+				{
+					"name": "tlp",
+					"type": "string",
+					"required": false,
+					"description": "The tlp field"
 				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
+			]
 		},
 		"cloudforce-one threat-intel events get": {
 			"operationId": "cloudforce-one.threat-intel.events.get",
@@ -27829,36 +28236,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-intel events legacy raw get": {
-			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.get",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/events/{event_id}/raw/{raw_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "event_id",
-					"flag": "event-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "raw_id",
-					"flag": "raw-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel events legacy raw update": {
-			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.update",
+		"cloudforce-one threat-intel events legacy raw edit": {
+			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/events/{event_id}/raw/{raw_id}",
 			"pathParams": [
@@ -27903,6 +28282,34 @@
 					"description": "The tlp field"
 				}
 			]
+		},
+		"cloudforce-one threat-intel events legacy raw get": {
+			"operationId": "cloudforce-one.threat-intel.events.legacy.raw.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/events/{event_id}/raw/{raw_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "event_id",
+					"flag": "event-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "raw_id",
+					"flag": "raw-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"cloudforce-one threat-intel events legacy references create": {
 			"operationId": "cloudforce-one.threat-intel.events.legacy.references.create",
@@ -28218,45 +28625,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-intel events queries get": {
-			"operationId": "cloudforce-one.threat-intel.events.queries.get",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/events/queries/{query_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "query_id",
-					"flag": "query-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel events queries list": {
-			"operationId": "cloudforce-one.threat-intel.events.queries.list",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/events/queries",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel events queries update": {
-			"operationId": "cloudforce-one.threat-intel.events.queries.update",
+		"cloudforce-one threat-intel events queries edit": {
+			"operationId": "cloudforce-one.threat-intel.events.queries.edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/events/queries/{query_id}",
 			"pathParams": [
@@ -28313,6 +28683,43 @@
 					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
 				}
 			]
+		},
+		"cloudforce-one threat-intel events queries get": {
+			"operationId": "cloudforce-one.threat-intel.events.queries.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/events/queries/{query_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "query_id",
+					"flag": "query-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"cloudforce-one threat-intel events queries list": {
+			"operationId": "cloudforce-one.threat-intel.events.queries.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/events/queries",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"cloudforce-one threat-intel events raw get": {
 			"operationId": "cloudforce-one.threat-intel.events.raw.get",
@@ -28572,125 +28979,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-intel events update": {
-			"operationId": "cloudforce-one.threat-intel.events.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/events/{event_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "event_id",
-					"flag": "event-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "attacker",
-					"type": "string",
-					"required": false,
-					"description": "The attacker field"
-				},
-				{
-					"name": "attacker-country",
-					"type": "string",
-					"required": false,
-					"description": "The attackerCountry field"
-				},
-				{
-					"name": "category",
-					"type": "string",
-					"required": false,
-					"description": "The category field"
-				},
-				{
-					"name": "created-at",
-					"type": "string",
-					"required": false,
-					"description": "The createdAt field"
-				},
-				{
-					"name": "dataset-id",
-					"type": "string",
-					"required": true,
-					"description": "Dataset ID containing the event to update."
-				},
-				{
-					"name": "date",
-					"type": "string",
-					"required": false,
-					"description": "The date field"
-				},
-				{
-					"name": "event",
-					"type": "string",
-					"required": false,
-					"description": "The event field"
-				},
-				{
-					"name": "indicator",
-					"type": "string",
-					"required": false,
-					"description": "The indicator field"
-				},
-				{
-					"name": "indicator-type",
-					"type": "string",
-					"required": false,
-					"description": "The indicatorType field"
-				},
-				{
-					"name": "insight",
-					"type": "string",
-					"required": false,
-					"description": "The insight field"
-				},
-				{
-					"name": "raw-data",
-					"type": "string",
-					"required": false,
-					"description": "The raw.data field. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "raw-source",
-					"type": "string",
-					"required": false,
-					"description": "The raw.source field"
-				},
-				{
-					"name": "raw-tlp",
-					"type": "string",
-					"required": false,
-					"description": "The raw.tlp field"
-				},
-				{
-					"name": "target-country",
-					"type": "string",
-					"required": false,
-					"description": "The targetCountry field"
-				},
-				{
-					"name": "target-industry",
-					"type": "string",
-					"required": false,
-					"description": "The targetIndustry field"
-				},
-				{
-					"name": "tlp",
-					"type": "string",
-					"required": false,
-					"description": "The tlp field"
-				}
-			]
-		},
 		"cloudforce-one threat-intel indicators bulk-create": {
 			"operationId": "cloudforce-one.threat-intel.indicators.bulk-create",
 			"httpMethod": "POST",
@@ -28833,6 +29121,59 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"cloudforce-one threat-intel indicators edit": {
+			"operationId": "cloudforce-one.threat-intel.indicators.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset_id",
+					"flag": "dataset-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "indicator_id",
+					"flag": "indicator-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "indicator-type",
+					"type": "string",
+					"required": false,
+					"description": "The indicatorType field"
+				},
+				{
+					"name": "related-events",
+					"type": "string",
+					"required": false,
+					"description": "The relatedEvents field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"datasetId\": string, \"eventId\": string}]."
+				},
+				{
+					"name": "tlp",
+					"type": "string",
+					"required": false,
+					"description": "Traffic Light Protocol designation. Case-insensitive on input, stored and returned as UPPERCASE. Allowed values: clear, green, amber, amber-strict, red, purple."
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"description": "The value field"
+				}
+			]
 		},
 		"cloudforce-one threat-intel indicators get": {
 			"operationId": "cloudforce-one.threat-intel.indicators.get",
@@ -29073,6 +29414,59 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one threat-intel indicators relationships edit": {
+			"operationId": "cloudforce-one.threat-intel.indicators.relationships.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}/relationships/{rel_uuid}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset_id",
+					"flag": "dataset-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "indicator_id",
+					"flag": "indicator-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "rel_uuid",
+					"flag": "rel-uuid",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "confidence",
+					"type": "number",
+					"required": false,
+					"description": "Updated confidence. null clears it."
+				},
+				{
+					"name": "metadata",
+					"type": "string",
+					"required": false,
+					"description": "Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "type",
+					"type": "string",
+					"required": false,
+					"description": "Updated relationship type."
+				}
+			]
+		},
 		"cloudforce-one threat-intel indicators relationships list": {
 			"operationId": "cloudforce-one.threat-intel.indicators.relationships.list",
 			"httpMethod": "GET",
@@ -29124,59 +29518,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel indicators relationships update": {
-			"operationId": "cloudforce-one.threat-intel.indicators.relationships.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}/relationships/{rel_uuid}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "dataset_id",
-					"flag": "dataset-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "indicator_id",
-					"flag": "indicator-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "rel_uuid",
-					"flag": "rel-uuid",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "confidence",
-					"type": "number",
-					"required": false,
-					"description": "Updated confidence. null clears it."
-				},
-				{
-					"name": "metadata",
-					"type": "string",
-					"required": false,
-					"description": "Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "type",
-					"type": "string",
-					"required": false,
-					"description": "Updated relationship type."
-				}
-			]
 		},
 		"cloudforce-one threat-intel indicators tags list": {
 			"operationId": "cloudforce-one.threat-intel.indicators.tags.list",
@@ -29255,59 +29596,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel indicators update": {
-			"operationId": "cloudforce-one.threat-intel.indicators.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/events/dataset/{dataset_id}/indicators/{indicator_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "dataset_id",
-					"flag": "dataset-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "indicator_id",
-					"flag": "indicator-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "indicator-type",
-					"type": "string",
-					"required": false,
-					"description": "The indicatorType field"
-				},
-				{
-					"name": "related-events",
-					"type": "string",
-					"required": false,
-					"description": "The relatedEvents field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"datasetId\": string, \"eventId\": string}]."
-				},
-				{
-					"name": "tlp",
-					"type": "string",
-					"required": false,
-					"description": "Traffic Light Protocol designation. Case-insensitive on input, stored and returned as UPPERCASE. Allowed values: clear, green, amber, amber-strict, red, purple."
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"required": false,
-					"description": "The value field"
-				}
-			]
 		},
 		"cloudforce-one threat-intel search": {
 			"operationId": "cloudforce-one.threat-intel.search",
@@ -29445,6 +29733,47 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one threat-intel tags categories edit": {
+			"operationId": "cloudforce-one.threat-intel.tags.categories.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/events/tag-categories/{category_uuid}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "category_uuid",
+					"flag": "category-uuid",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "The description field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				},
+				{
+					"name": "schema",
+					"type": "string",
+					"required": false,
+					"description": "Optional array of FieldDefinition objects. When provided, replaces the existing field schema. When omitted, the existing schema is preserved. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"key\": string, \"kind\": \"string\" | \"number\" | \"enum\" | ...more, \"allowedValues\"?: [string], \"annotations\"?: {...}, \"deprecated\"?: boolean, ...more}]. ? marks optional keys."
+				}
+			]
+		},
 		"cloudforce-one threat-intel tags categories get": {
 			"operationId": "cloudforce-one.threat-intel.tags.categories.get",
 			"httpMethod": "GET",
@@ -29488,47 +29817,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel tags categories update": {
-			"operationId": "cloudforce-one.threat-intel.tags.categories.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/events/tag-categories/{category_uuid}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "category_uuid",
-					"flag": "category-uuid",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "description",
-					"type": "string",
-					"required": false,
-					"description": "The description field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				},
-				{
-					"name": "schema",
-					"type": "string",
-					"required": false,
-					"description": "Optional array of FieldDefinition objects. When provided, replaces the existing field schema. When omitted, the existing schema is preserved. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"key\": string, \"kind\": \"string\" | \"number\" | \"enum\" | ...more, \"allowedValues\"?: [string], \"annotations\"?: {...}, \"deprecated\"?: boolean, ...more}]. ? marks optional keys."
-				}
-			]
 		},
 		"cloudforce-one threat-intel tags create": {
 			"operationId": "cloudforce-one.threat-intel.tags.create",
@@ -29657,6 +29945,119 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"cloudforce-one threat-intel tags edit": {
+			"operationId": "cloudforce-one.threat-intel.tags.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tag_uuid",
+					"flag": "tag-uuid",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "alias-group-names",
+					"type": "string",
+					"required": false,
+					"description": "The aliasGroupNames field"
+				},
+				{
+					"name": "alias-group-names-internal",
+					"type": "string",
+					"required": false,
+					"description": "The aliasGroupNamesInternal field"
+				},
+				{
+					"name": "aliases",
+					"type": "string",
+					"required": false,
+					"description": "Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
+				},
+				{
+					"name": "category-uuid",
+					"type": "string",
+					"required": false,
+					"description": "Tag type (category) UUID. When changed, existing `properties` are re-validated against the new category's schema (400 on mismatch). Set to null to unlink (typeless; properties stop being validated)."
+				},
+				{
+					"name": "confidence",
+					"type": "number",
+					"required": false,
+					"description": "Overall tag confidence (1-10). Omit to preserve existing."
+				},
+				{
+					"name": "date-of-discovery",
+					"type": "string",
+					"required": false,
+					"description": "Date of discovery (ISO YYYY-MM-DD). Omit to preserve existing."
+				},
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "The description field"
+				},
+				{
+					"name": "external-reference-links",
+					"type": "string",
+					"required": false,
+					"description": "The externalReferenceLinks field"
+				},
+				{
+					"name": "external-references",
+					"type": "string",
+					"required": false,
+					"description": "Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"url\": string, \"description\"?: (string | null)}]. ? marks optional keys."
+				},
+				{
+					"name": "internal-aliases",
+					"type": "string",
+					"required": false,
+					"description": "Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
+				},
+				{
+					"name": "internal-description",
+					"type": "string",
+					"required": false,
+					"description": "The internalDescription field"
+				},
+				{
+					"name": "last-seen",
+					"type": "string",
+					"required": false,
+					"description": "The lastSeen field"
+				},
+				{
+					"name": "properties",
+					"type": "string",
+					"required": false,
+					"description": "Custom field values blob. When omitted, the existing value is preserved. When provided, performs a shallow per-key merge over the stored value (unmentioned keys are retained). Setting an individual key to null deletes that key. Validation runs against the merged result, so a partial update may omit a schema-required key if the stored value supplies it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "tlp",
+					"type": "string",
+					"required": false,
+					"description": "Tag-level TLP marking. Omit to preserve existing. Cannot be cleared to null."
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"required": false,
+					"description": "The value field"
+				}
+			]
 		},
 		"cloudforce-one threat-intel tags get": {
 			"operationId": "cloudforce-one.threat-intel.tags.get",
@@ -29884,60 +30285,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-intel tags relationships list": {
-			"operationId": "cloudforce-one.threat-intel.tags.relationships.list",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}/relationships",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "tag_uuid",
-					"flag": "tag-uuid",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "datasets",
-					"flag": "datasets",
-					"type": "array",
-					"required": false
-				},
-				{
-					"name": "search",
-					"flag": "search",
-					"type": "array",
-					"required": false
-				},
-				{
-					"name": "expand",
-					"flag": "expand",
-					"type": "array",
-					"required": false
-				},
-				{
-					"name": "cursor",
-					"flag": "cursor",
-					"type": "string",
-					"required": false
-				},
-				{
-					"name": "pageSize",
-					"flag": "page-size",
-					"type": "number",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"cloudforce-one threat-intel tags relationships update": {
-			"operationId": "cloudforce-one.threat-intel.tags.relationships.update",
+		"cloudforce-one threat-intel tags relationships edit": {
+			"operationId": "cloudforce-one.threat-intel.tags.relationships.edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}/relationships/{rel_uuid}",
 			"pathParams": [
@@ -29990,10 +30339,10 @@
 				}
 			]
 		},
-		"cloudforce-one threat-intel tags update": {
-			"operationId": "cloudforce-one.threat-intel.tags.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}",
+		"cloudforce-one threat-intel tags relationships list": {
+			"operationId": "cloudforce-one.threat-intel.tags.relationships.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/events/tags/{tag_uuid}/relationships",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -30003,105 +30352,44 @@
 				{
 					"name": "tag_uuid",
 					"flag": "tag-uuid",
-					"positional": true,
 					"type": "string",
 					"required": true
 				}
 			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
+			"queryParams": [
 				{
-					"name": "alias-group-names",
-					"type": "string",
-					"required": false,
-					"description": "The aliasGroupNames field"
+					"name": "datasets",
+					"flag": "datasets",
+					"type": "array",
+					"required": false
 				},
 				{
-					"name": "alias-group-names-internal",
-					"type": "string",
-					"required": false,
-					"description": "The aliasGroupNamesInternal field"
+					"name": "search",
+					"flag": "search",
+					"type": "array",
+					"required": false
 				},
 				{
-					"name": "aliases",
-					"type": "string",
-					"required": false,
-					"description": "Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
+					"name": "expand",
+					"flag": "expand",
+					"type": "array",
+					"required": false
 				},
 				{
-					"name": "category-uuid",
+					"name": "cursor",
+					"flag": "cursor",
 					"type": "string",
-					"required": false,
-					"description": "Tag type (category) UUID. When changed, existing `properties` are re-validated against the new category's schema (400 on mismatch). Set to null to unlink (typeless; properties stop being validated)."
+					"required": false
 				},
 				{
-					"name": "confidence",
+					"name": "pageSize",
+					"flag": "page-size",
 					"type": "number",
-					"required": false,
-					"description": "Overall tag confidence (1-10). Omit to preserve existing."
-				},
-				{
-					"name": "date-of-discovery",
-					"type": "string",
-					"required": false,
-					"description": "Date of discovery (ISO YYYY-MM-DD). Omit to preserve existing."
-				},
-				{
-					"name": "description",
-					"type": "string",
-					"required": false,
-					"description": "The description field"
-				},
-				{
-					"name": "external-reference-links",
-					"type": "string",
-					"required": false,
-					"description": "The externalReferenceLinks field"
-				},
-				{
-					"name": "external-references",
-					"type": "string",
-					"required": false,
-					"description": "Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"url\": string, \"description\"?: (string | null)}]. ? marks optional keys."
-				},
-				{
-					"name": "internal-aliases",
-					"type": "string",
-					"required": false,
-					"description": "Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"value\": string, \"confidence\"?: (number | null), \"tlp\"?: (\"red\" | \"amber\" | \"amber-strict\" | ...more | null)}]. ? marks optional keys."
-				},
-				{
-					"name": "internal-description",
-					"type": "string",
-					"required": false,
-					"description": "The internalDescription field"
-				},
-				{
-					"name": "last-seen",
-					"type": "string",
-					"required": false,
-					"description": "The lastSeen field"
-				},
-				{
-					"name": "properties",
-					"type": "string",
-					"required": false,
-					"description": "Custom field values blob. When omitted, the existing value is preserved. When provided, performs a shallow per-key merge over the stored value (unmentioned keys are retained). Setting an individual key to null deletes that key. Validation runs against the merged result, so a partial update may omit a schema-required key if the stored value supplies it. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": unknown}."
-				},
-				{
-					"name": "tlp",
-					"type": "string",
-					"required": false,
-					"description": "Tag-level TLP marking. Omit to preserve existing. Cannot be cleared to null."
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"required": false,
-					"description": "The value field"
+					"required": false
 				}
-			]
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"cloudforce-one threat-signals articles aggregate-relevance": {
 			"operationId": "cloudforce-one.threat-signals.articles.aggregate-relevance",
@@ -30183,8 +30471,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-signals articles bulk-mark-read": {
-			"operationId": "cloudforce-one.threat-signals.articles.bulk-mark-read",
+		"cloudforce-one threat-signals articles bulk-edit": {
+			"operationId": "cloudforce-one.threat-signals.articles.bulk-edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles",
 			"pathParams": [
@@ -30208,6 +30496,35 @@
 					"type": "boolean",
 					"required": true,
 					"description": "True to mark read, false to mark unread."
+				}
+			]
+		},
+		"cloudforce-one threat-signals articles edit": {
+			"operationId": "cloudforce-one.threat-signals.articles.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "article_id",
+					"flag": "article-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "read",
+					"type": "boolean",
+					"required": true,
+					"description": "True to mark the article read, false to mark unread."
 				}
 			]
 		},
@@ -30416,10 +30733,10 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one threat-signals articles mark-read": {
-			"operationId": "cloudforce-one.threat-signals.articles.mark-read",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}",
+		"cloudforce-one threat-signals articles processing get": {
+			"operationId": "cloudforce-one.threat-signals.articles.processing.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/articles/{article_id}/processing",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -30435,15 +30752,8 @@
 				}
 			],
 			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "read",
-					"type": "boolean",
-					"required": true,
-					"description": "True to mark the article read, false to mark unread."
-				}
-			]
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"cloudforce-one threat-signals articles reprocess": {
 			"operationId": "cloudforce-one.threat-signals.articles.reprocess",
@@ -30724,6 +31034,65 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one threat-signals feeds edit": {
+			"operationId": "cloudforce-one.threat-signals.feeds.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/feeds/{feed_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "feed_id",
+					"flag": "feed-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "category-id",
+					"type": "string",
+					"required": false,
+					"description": "One of the predefined Threat Signals feed categories; see GET /:account_id/v2/threat-signals/categories."
+				},
+				{
+					"name": "display-name",
+					"type": "string",
+					"required": false,
+					"description": "Override the feed's display name. Null clears it; omit to keep existing or derived value."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to actively poll the feed. Omit to keep current value."
+				},
+				{
+					"name": "poll-interval-s",
+					"type": "number",
+					"required": false,
+					"description": "New polling interval in seconds (60-86400). Omit to keep current value."
+				},
+				{
+					"name": "tagging-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "When enabled, new articles from this feed are tagged automatically by AI. Changes apply to articles processed afterwards. Omit to keep current value."
+				},
+				{
+					"name": "title",
+					"type": "string",
+					"required": false,
+					"description": "Override the feed's title. Null clears it; omit to keep existing or derived value."
+				}
+			]
+		},
 		"cloudforce-one threat-signals feeds get-raw": {
 			"operationId": "cloudforce-one.threat-signals.feeds.get-raw",
 			"httpMethod": "GET",
@@ -30890,65 +31259,6 @@
 				}
 			]
 		},
-		"cloudforce-one threat-signals feeds update": {
-			"operationId": "cloudforce-one.threat-signals.feeds.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/feeds/{feed_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "feed_id",
-					"flag": "feed-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "category-id",
-					"type": "string",
-					"required": false,
-					"description": "One of the predefined Threat Signals feed categories; see GET /:account_id/v2/threat-signals/categories."
-				},
-				{
-					"name": "display-name",
-					"type": "string",
-					"required": false,
-					"description": "Override the feed's display name. Null clears it; omit to keep existing or derived value."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether to actively poll the feed. Omit to keep current value."
-				},
-				{
-					"name": "poll-interval-s",
-					"type": "number",
-					"required": false,
-					"description": "New polling interval in seconds (60-86400). Omit to keep current value."
-				},
-				{
-					"name": "tagging-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "When enabled, new articles from this feed are tagged automatically by AI. Changes apply to articles processed afterwards. Omit to keep current value."
-				},
-				{
-					"name": "title",
-					"type": "string",
-					"required": false,
-					"description": "Override the feed's title. Null clears it; omit to keep existing or derived value."
-				}
-			]
-		},
 		"cloudforce-one threat-signals indicators list": {
 			"operationId": "cloudforce-one.threat-signals.indicators.list",
 			"httpMethod": "GET",
@@ -31103,6 +31413,59 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one threat-signals skills edit": {
+			"operationId": "cloudforce-one.threat-signals.skills.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/skills/{skill_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "skill_id",
+					"flag": "skill-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "skill-config",
+					"type": "string",
+					"required": false,
+					"description": "Optional skill configuration (stored but not currently interpreted)."
+				},
+				{
+					"name": "is-active",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the skill is active and eligible for feed assignment."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Custom Skill name (1–100 characters)."
+				},
+				{
+					"name": "output-schema",
+					"type": "string",
+					"required": false,
+					"description": "JSON Schema serialized as a string (max 4096 characters)."
+				},
+				{
+					"name": "prompt",
+					"type": "string",
+					"required": false,
+					"description": "AI prompt (1–4000 characters) defining the skill's instructions."
+				}
+			]
+		},
 		"cloudforce-one threat-signals skills get": {
 			"operationId": "cloudforce-one.threat-signals.skills.get",
 			"httpMethod": "GET",
@@ -31201,59 +31564,6 @@
 					"type": "string",
 					"required": true,
 					"description": "Up to 100 unique tag category UUIDs that the managed default tagging skill may select tags from."
-				}
-			]
-		},
-		"cloudforce-one threat-signals skills update": {
-			"operationId": "cloudforce-one.threat-signals.skills.update",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/cloudforce-one/v2/threat-signals/skills/{skill_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "skill_id",
-					"flag": "skill-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "skill-config",
-					"type": "string",
-					"required": false,
-					"description": "Optional skill configuration (stored but not currently interpreted)."
-				},
-				{
-					"name": "is-active",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether the skill is active and eligible for feed assignment."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "Custom Skill name (1–100 characters)."
-				},
-				{
-					"name": "output-schema",
-					"type": "string",
-					"required": false,
-					"description": "JSON Schema serialized as a string (max 4096 characters)."
-				},
-				{
-					"name": "prompt",
-					"type": "string",
-					"required": false,
-					"description": "AI prompt (1–4000 characters) defining the skill's instructions."
 				}
 			]
 		},
@@ -32411,6 +32721,104 @@
 				}
 			],
 			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"containers snapshots delete": {
+			"operationId": "containers.snapshots.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/containers/snapshots/{snapshot_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "snapshot_id",
+					"flag": "snapshot-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "jurisdiction",
+					"flag": "jurisdiction",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"containers snapshots get": {
+			"operationId": "containers.snapshots.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/containers/snapshots/{snapshot_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "snapshot_id",
+					"flag": "snapshot-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "jurisdiction",
+					"flag": "jurisdiction",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"containers snapshots list": {
+			"operationId": "containers.snapshots.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/containers/snapshots",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "application_id",
+					"flag": "application-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_token",
+					"flag": "page-token",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "jurisdiction",
+					"flag": "jurisdiction",
+					"type": "string",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -49524,25 +49932,43 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs."
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported."
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability."
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay)."
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic."
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -49701,25 +50127,43 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs."
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported."
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability."
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay)."
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic."
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -50062,25 +50506,43 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs."
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported."
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability."
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay)."
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic."
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -91607,7 +92069,7 @@
 					"name": "traffic-type",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- Determines how traffic is sent to the origin. If absent or empty, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400."
+					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- `direct`, `worker`: Determines how traffic is sent to the origin. If absent, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400."
 				},
 				{
 					"name": "virtual-network-id",
@@ -91832,7 +92294,7 @@
 					"name": "traffic-type",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- Determines how traffic is sent to the origin. If absent or empty, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400."
+					"description": "Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to \"direct\", Spectrum will send traffic directly to your origin, and the application's type is derived from the `protocol`. When set to \"http\" or \"https\", Spectrum will apply Cloudflare's HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to \"worker\", traffic is sent to the Worker specified by `origin_worker_id`.\n- `direct`, `worker`: Determines how traffic is sent to the origin. If absent, defaults to \"direct\". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400."
 				},
 				{
 					"name": "virtual-network-id",
@@ -98168,25 +98630,43 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs."
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported."
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability."
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay)."
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic."
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -98335,25 +98815,43 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs."
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported."
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability."
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay)."
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic."
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",
@@ -98665,25 +99163,43 @@
 					"name": "load-shedding-default-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity."
+					"description": "The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-default-policy",
 					"type": "string",
 					"required": false,
-					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs."
+					"description": "The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported."
+				},
+				{
+					"name": "load-shedding-mode",
+					"type": "string",
+					"required": false,
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability."
+				},
+				{
+					"name": "load-shedding-scaling-factor",
+					"type": "number",
+					"required": false,
+					"description": "Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise."
 				},
 				{
 					"name": "load-shedding-session-percent",
 					"type": "number",
 					"required": false,
-					"description": "The percent of existing sessions to shed from the pool, according to the session policy."
+					"description": "The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic."
 				},
 				{
 					"name": "load-shedding-session-policy",
 					"type": "string",
 					"required": false,
-					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay)."
+					"description": "Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic."
+				},
+				{
+					"name": "load-shedding-target-load",
+					"type": "number",
+					"required": false,
+					"description": "The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header."
 				},
 				{
 					"name": "longitude",

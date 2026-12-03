@@ -40,7 +40,7 @@ overrides:
   "@cloudflare/autoconfig>@cloudflare/workers-utils": 0.60.0
   # #17329 adds getUncommittedChanges(), so cf and autoconfig share its cli-shared-helpers
   # preview, as one copy. Back to the release once it's published.
-  "@cloudflare/cli-shared-helpers": https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@5c3bbaf
+  "@cloudflare/cli-shared-helpers": https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@9db8341
 peerDependencyRules:
   allowAny:
     - vite

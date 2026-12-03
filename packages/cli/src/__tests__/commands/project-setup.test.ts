@@ -56,7 +56,16 @@ describe("existing project setup", () => {
 	});
 
 	it("scaffolds a static project without a manifest or TypeScript config", async () => {
-		await seed({ "site/index.html": "<h1>Hello</h1>" });
+		await seed({
+			"site/index.html": "<h1>Hello</h1>",
+			// Setup installs cf, which the generated config imports; the install is mocked here
+			"site/node_modules/cf/package.json": JSON.stringify({
+				name: "cf",
+				type: "module",
+				exports: { "./config": "./config.mjs" },
+			}),
+			"site/node_modules/cf/config.mjs": `export * from ${JSON.stringify(import.meta.resolve("@cloudflare/config/public"))};`,
+		});
 
 		process.chdir("site");
 		expect(await runCf(["migrate"], { CI: "true" })).toEqual({

@@ -58,9 +58,11 @@ describe("existing project setup", () => {
 	it("scaffolds a static project without a manifest or TypeScript config", async () => {
 		await seed({ "site/index.html": "<h1>Hello</h1>" });
 
-		expect(await runCf(["init", "site"], { CI: "true" })).toEqual({
+		process.chdir("site");
+		expect(await runCf(["migrate"], { CI: "true" })).toEqual({
 			exitCode: 0,
 		});
+		process.chdir("..");
 
 		const { result } = await loadAndParseConfig(
 			resolve("site/cloudflare.config.ts"),
@@ -113,14 +115,11 @@ describe("existing project setup", () => {
 			"site/tsconfig.json": tsconfig,
 		});
 
-		expect(
-			await runCf(
-				["init", "site", "--no-install", "--package-manager", "bun"],
-				{
-					CI: "true",
-				}
-			)
-		).toEqual({ exitCode: 0 });
+		process.chdir("site");
+		expect(await runCf(["migrate"], { CI: "true" })).toEqual({
+			exitCode: 0,
+		});
+		process.chdir("..");
 
 		expect(JSON.parse(readFileSync("site/package.json", "utf8"))).toMatchObject(
 			{

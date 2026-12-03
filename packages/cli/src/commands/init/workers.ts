@@ -12,11 +12,7 @@ import {
 	toValidWorkerName,
 } from "@cloudflare/workers-utils";
 import { CliExit } from "../../index.js";
-import {
-	analyzeProject,
-	configureProject,
-	runProjectCommand,
-} from "../../lib/autoconfig.js";
+import { runProjectCommand } from "../../lib/autoconfig.js";
 import { isEphemeralExecRun } from "../../lib/delegate.js";
 import { prompt, select } from "../../lib/dialog.js";
 import { withProgress } from "../../lib/progress.js";
@@ -76,8 +72,11 @@ export async function initWorkers(options: InitWorkersOptions): Promise<void> {
 	const target = resolve(options.directory ?? (await promptForDirectory()));
 	const state = await inspectTarget(target);
 	if (state === "not-empty") {
-		await setUpExistingProject(target, options);
-		return;
+		// cf init only creates projects; cf migrate sets up existing ones, with or without Wrangler
+		throw new Error(
+			`Cannot create a Worker in ${describeTarget(target)}, because it already has files.\n` +
+				`To set up this project for cf, run ${theme.code("cf migrate")}${relative(process.cwd(), target) === "" ? "" : ` in ${describeTarget(target)}`}. To create a new Worker, pass a new directory name (for example, ${theme.code("cf init my-worker")}).`
+		);
 	}
 	await createWorkerProject(target, options);
 }
@@ -234,45 +233,6 @@ async function resolvePackageManager(
 	});
 }
 
-async function setUpExistingProject(
-	target: string,
-	options: InitWorkersOptions
-): Promise<void> {
-	const description = describeTarget(target);
-	log.info(`Setting up the existing project in ${theme.bold(target)}`);
-	if (!options.install || options.packageManager) {
-		log.warn(
-			`${theme.code("--no-install")} and ${theme.code("--package-manager")} only apply when creating a new project. Setting up an existing project uses its own package manager.`
-		);
-	}
-
-	const previousCwd = process.cwd();
-	process.chdir(target);
-	let alreadyConfigured = false;
-	try {
-		const details = await analyzeProject(target);
-		if (!details) {
-			throw new Error(
-				`cf could not detect a project to set up in ${description}, and the directory is not empty.\n` +
-					`Run ${theme.code("cf init")} in an empty directory, or pass a new directory name (for example, ${theme.code("cf init my-worker")}).`
-			);
-		}
-		alreadyConfigured = details.configured;
-		if (!alreadyConfigured) {
-			await configureProject(details);
-		}
-	} finally {
-		process.chdir(previousCwd);
-	}
-
-	if (alreadyConfigured) {
-		log.info(`Found an existing Cloudflare configuration in ${description}.`);
-	} else {
-		log.success(`Set up ${description} for Cloudflare.`);
-	}
-	logNextSteps(target, projectSteps());
-}
-
 function cfInvocation(): string {
 	return isEphemeralExecRun() ? "npx cf" : "cf";
 }
@@ -338,7 +298,7 @@ const workersCommand: CommandModule<CommonYargsOptions, InitArgs> & {
 	describe: string;
 } = {
 	command: "workers [directory]",
-	describe: "Create a new Workers project or set up an existing one",
+	describe: "Create a new Workers project",
 	builder: initBuilder,
 	handler: async (argv) => {
 		await initWorkers(toInitWorkersOptions(argv));

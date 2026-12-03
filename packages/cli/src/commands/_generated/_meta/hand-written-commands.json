@@ -1304,7 +1304,7 @@
 			"name": "init",
 			"fullPath": ["init"],
 			"category": "create",
-			"description": "Create a new Cloudflare project or set up an existing one",
+			"description": "Create a new Cloudflare project",
 			"usage": "cf init [directory] [options]",
 			"arguments": [
 				{
@@ -1349,7 +1349,7 @@
 			"name": "workers",
 			"fullPath": ["init", "workers"],
 			"category": "create",
-			"description": "Create a new Workers project or set up an existing one",
+			"description": "Create a new Workers project",
 			"usage": "cf init workers [directory] [options]",
 			"arguments": [
 				{
@@ -1394,7 +1394,7 @@
 			"name": "migrate",
 			"fullPath": ["migrate"],
 			"category": "action",
-			"description": "Migrate a Wrangler project to cf",
+			"description": "Migrate an existing project to cf",
 			"usage": "cf migrate [path] [options]",
 			"arguments": [
 				{
@@ -1424,7 +1424,7 @@
 					"name": "force",
 					"type": "boolean",
 					"required": false,
-					"description": "Run even if the Git worktree is not clean",
+					"description": "No longer needed: cf migrate names uncommitted Git changes instead of stopping",
 					"default": false
 				},
 				{
@@ -2322,7 +2322,7 @@
 		"workers triggers": "Manage triggers (Routes, Workflows, Cron triggers etc.)",
 		"auth": "Manage authentication and profiles",
 		"docs": "Search live Cloudflare documentation",
-		"init": "Create a new Cloudflare project or set up an existing one",
+		"init": "Create a new Cloudflare project",
 		"cli": "Discover commands and configure the cf CLI"
 	}
 }

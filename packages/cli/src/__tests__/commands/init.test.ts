@@ -77,7 +77,7 @@ describe("cf init", () => {
 
 			expect(result.exitCode).toBe(0);
 			expect(std.out).toMatch(/Commands\n\s+cf init workers \[directory\]/);
-			expect(std.out).toMatch(/set up an\s+existing one \[default\]/);
+			expect(std.out).toMatch(/Create a new Workers\s+project\s+\[default\]/);
 			expect(std.out).toContain("--package-manager");
 			expect(std.out).toContain(
 				"Running cf init without a subcommand runs cf init workers."
@@ -522,90 +522,24 @@ describe("cf init", () => {
 	});
 
 	describe("existing projects", () => {
-		it("sets up a detected project with autoconfig from inside it", async () => {
+		it("points a folder with files to cf migrate, without changing it", async () => {
 			await seed({ "site/index.html": "<h1>Hello</h1>" });
-			const startingCwd = process.cwd();
-			let cwdDuringSetup: string | undefined;
-			vi.mocked(configureProject).mockImplementationOnce(async () => {
-				cwdDuringSetup = process.cwd();
-				return { scripts: {}, outputDir: "." };
-			});
 
-			const result = await runCf(["init", "site"]);
-
-			expect(result.exitCode).toBe(0);
-			expect(configureProject).toHaveBeenCalledOnce();
-			expect(vi.mocked(configureProject).mock.calls[0]?.[0]).toMatchObject({
-				configured: false,
-				projectPath: resolve("site"),
-			});
-			expect(cwdDuringSetup).toBe(resolve("site"));
-			expect(process.cwd()).toBe(startingCwd);
-			expect(existsSync("site/vite.config.ts")).toBe(false);
-			expect(runProjectCommand).not.toHaveBeenCalled();
-			expect(generateWorkerTypes).not.toHaveBeenCalled();
-			expect(select).not.toHaveBeenCalled();
-			expect(stderr()).toContain(
-				`Setting up the existing project in ${resolve("site")}`
+			await expect(runCf(["init", "site"])).rejects.toThrow(
+				/Cannot create a Worker in site, because it already has files\.\nTo set up this project for cf, run .*cf migrate.* in site\./
 			);
-			expect(stderr()).toContain("Set up site for Cloudflare");
-			expect(stderr()).toContain("cd site");
-			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
-		});
-
-		it("recognizes an existing Vite-plugin project before dependencies are installed", async () => {
-			await seed({
-				"configured/cloudflare.config.ts": "export default {};",
-				"configured/package.json": JSON.stringify({
-					name: "configured",
-					devDependencies: { "@cloudflare/vite-plugin": "beta" },
-				}),
-			});
-			const result = await runCf(["init", "configured"]);
-			expect(result.exitCode).toBe(0);
-			expect(stderr()).toContain("Found an existing Cloudflare configuration");
+			expect(readdirSync("site")).toEqual(["index.html"]);
 			expect(configureProject).not.toHaveBeenCalled();
 			expect(runProjectCommand).not.toHaveBeenCalled();
 		});
 
-		it("leaves an already configured project unchanged", async () => {
-			await seed({
-				"configured/cloudflare.config.ts": "export default {};",
-				"configured/package.json": JSON.stringify({ name: "configured" }),
-			});
-
-			const result = await runCf(["init", "configured"]);
-
-			expect(result.exitCode).toBe(0);
-			expect(configureProject).not.toHaveBeenCalled();
-			expect(readdirSync("configured").sort()).toEqual([
-				"cloudflare.config.ts",
-				"package.json",
-			]);
-			expect(stderr()).toContain("Found an existing Cloudflare configuration");
-			expect(stderr()).toContain("cd configured");
-			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
-		});
-
-		it("errors without writing when nothing can be detected", async () => {
+		it("treats any file other than .git as an existing project", async () => {
 			await seed({ "misc/.DS_Store": "" });
 
 			await expect(runCf(["init", "misc"])).rejects.toThrow(
-				"cf could not detect a project to set up in misc"
+				"already has files"
 			);
 			expect(readdirSync("misc")).toEqual([".DS_Store"]);
-			expect(configureProject).not.toHaveBeenCalled();
-			expect(stderr()).not.toContain("Next steps");
-		});
-
-		it("warns that new-project install flags do not apply", async () => {
-			await seed({ "site/index.html": "<h1>Hello</h1>" });
-
-			const result = await runCf(["init", "site", "--no-install"]);
-
-			expect(result.exitCode).toBe(0);
-			expect(stderr()).toContain("only apply when creating a new project");
-			expect(configureProject).toHaveBeenCalledOnce();
 		});
 	});
 });

@@ -6,7 +6,7 @@ export default [
 		name: "init",
 		fullPath: ["init"],
 		category: "create",
-		description: "Create a new Cloudflare project or set up an existing one",
+		description: "Create a new Cloudflare project",
 		usage: "cf init [directory] [options]",
 		arguments: [
 			{
@@ -50,7 +50,7 @@ export default [
 		name: "workers",
 		fullPath: ["init", "workers"],
 		category: "create",
-		description: "Create a new Workers project or set up an existing one",
+		description: "Create a new Workers project",
 		usage: "cf init workers [directory] [options]",
 		arguments: [
 			{

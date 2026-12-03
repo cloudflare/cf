@@ -107,7 +107,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("html", {
 			type: "string",
 			description:
-				"Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set.",
+				"Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB.",
 		})
 		.option("prompt", { type: "string", description: "The prompt field" })
 		.option("reject-request-pattern", {

@@ -1,6 +1,7 @@
 import $applications from "./applications/index.js";
 import $images from "./images/index.js";
 import $registries from "./registries/index.js";
+import $snapshots from "./snapshots/index.js";
 import $usage from "./usage.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
@@ -27,6 +28,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($applications)
 			.command($images)
 			.command($registries)
+			.command($snapshots)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

@@ -32,8 +32,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Request ID",
 			demandOption: true,
 		})
-		.option("page", { type: "string", description: "Page" })
-		.option("per-page", { type: "string", description: "Per page" })
+		.option("page", { type: "number", description: "Page" })
+		.option("per-page", { type: "number", description: "Per page" })
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

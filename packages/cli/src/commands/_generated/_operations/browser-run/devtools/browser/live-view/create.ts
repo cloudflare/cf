@@ -9,6 +9,7 @@ export default {
 	errors: {
 		400: "BadRequestError",
 		404: "NotFoundError",
+		413: "ContentTooLargeError",
 		500: "InternalServerError",
 	},
 } as const;

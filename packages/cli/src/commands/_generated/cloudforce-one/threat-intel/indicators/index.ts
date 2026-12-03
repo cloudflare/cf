@@ -2,12 +2,12 @@ import $bulkcreate from "./bulk-create.js";
 import $bulkdelete from "./bulk-delete.js";
 import $create from "./create.js";
 import $delete from "./delete.js";
+import $edit from "./edit.js";
 import $get from "./get.js";
 import $list from "./list.js";
 import $relationships from "./relationships/index.js";
 import $tags from "./tags/index.js";
 import $types from "./types/index.js";
-import $update from "./update.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * indicators command group
@@ -25,9 +25,9 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($bulkdelete)
 			.command($create)
 			.command($delete)
+			.command($edit)
 			.command($get)
 			.command($list)
-			.command($update)
 			.command($relationships)
 			.command($tags)
 			.command($types)

@@ -9,6 +9,7 @@ export default {
 	body: "json",
 	errors: {
 		400: "BadRequestError",
+		413: "ContentTooLargeError",
 		422: "UnprocessableEntityError",
 		429: "TooManyRequestsError",
 		500: "InternalServerError",

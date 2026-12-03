@@ -92,7 +92,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Serializer for v2 integration create requests.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Serializer for v2 integration create requests.",
 		})
 		.option("file", {
 			type: "string",

@@ -58,7 +58,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update zone tracing settings",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update zone tracing settings",
 		});
 }
 

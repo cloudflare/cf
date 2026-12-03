@@ -123,7 +123,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body to create a new rollout for a scheduler-backed application.",
+				"Raw JSON request body (bypasses individual flags). Request body to create a new rollout for a scheduler-backed application.",
 		});
 }
 

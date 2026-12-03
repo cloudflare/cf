@@ -42,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				'List of fully qualified domain names (FQDNs) to check. Each domain must include the extension (e.g., "example.com", not "example").',
+				'Raw JSON request body (bypasses individual flags). List of fully qualified domain names (FQDNs) to check. Each domain must include the extension (e.g., "example.com", not "example").',
 		});
 }
 

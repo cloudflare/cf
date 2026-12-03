@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request payload for create and PUT credentials operations. Provided keys define the complete stored key set. Key identities (\`{alg,kid}\`) must be unique.",
+				"Raw JSON request body (bypasses individual flags). Request payload for create and PUT credentials operations. Provided keys define the complete stored key set. Key identities (\`{alg,kid}\`) must be unique.",
 		});
 }
 

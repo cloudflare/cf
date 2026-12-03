@@ -43,7 +43,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Pay-per-use operator proposal decision",
+			description:
+				"Raw JSON request body (bypasses individual flags). Pay-per-use operator proposal decision",
 		});
 }
 

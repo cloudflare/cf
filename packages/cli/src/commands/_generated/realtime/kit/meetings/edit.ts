@@ -232,7 +232,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update meeting body",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update meeting body",
 		});
 }
 

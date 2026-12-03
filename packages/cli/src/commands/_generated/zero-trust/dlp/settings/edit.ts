@@ -54,7 +54,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "DLP settings fields to update.",
+			description:
+				"Raw JSON request body (bypasses individual flags). DLP settings fields to update.",
 		});
 }
 

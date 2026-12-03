@@ -68,7 +68,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating content exports.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating content exports.",
 		});
 }
 

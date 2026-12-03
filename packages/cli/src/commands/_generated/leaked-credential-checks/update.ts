@@ -37,7 +37,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Defines the overall status for Leaked Credential Checks.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Defines the overall status for Leaked Credential Checks.",
 		});
 }
 

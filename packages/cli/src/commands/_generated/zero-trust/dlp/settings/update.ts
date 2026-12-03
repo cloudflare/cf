@@ -54,7 +54,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "New DLP settings.",
+			description:
+				"Raw JSON request body (bypasses individual flags). New DLP settings.",
 		});
 }
 

@@ -91,7 +91,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update an allow policy.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update an allow policy.",
 		});
 }
 

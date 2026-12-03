@@ -44,7 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for \`PUT /accounts/{account_id}/shares/{share_id}\`. The share's display \`name\` and \`tags\` can be updated via this endpoint. To modify recipients, use the \`/accounts/{account_id}/shares/{share_id}/recipients\` subresource endpoints (POST, PUT, DELETE). ",
+				"Raw JSON request body (bypasses individual flags). Request body for \`PUT /accounts/{account_id}/shares/{share_id}\`. The share's display \`name\` and \`tags\` can be updated via this endpoint. To modify recipients, use the \`/accounts/{account_id}/shares/{share_id}/recipients\` subresource endpoints (POST, PUT, DELETE). ",
 		});
 }
 

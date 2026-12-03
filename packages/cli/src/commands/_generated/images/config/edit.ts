@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Settings to change. Settings omitted from the request are left unchanged.",
+				"Raw JSON request body (bypasses individual flags). Settings to change. Settings omitted from the request are left unchanged.",
 		});
 }
 

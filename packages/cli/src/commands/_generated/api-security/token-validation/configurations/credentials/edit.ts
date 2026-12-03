@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request payload for PATCH credentials. Provided keys define the complete stored key set, and stored keys omitted from payload are removed. For each provided key identity (\`{alg,kid}\`), payload fields overwrite the stored key before validation and omitted fields inherit from the stored key. Key identities must be unique.",
+				"Raw JSON request body (bypasses individual flags). Request payload for PATCH credentials. Provided keys define the complete stored key set, and stored keys omitted from payload are removed. For each provided key identity (\`{alg,kid}\`), payload fields overwrite the stored key before validation and omitted fields inherit from the stored key. Key identities must be unique.",
 		});
 }
 

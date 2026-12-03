@@ -47,7 +47,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Interrupt action for a connector.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Interrupt action for a connector.",
 		});
 }
 

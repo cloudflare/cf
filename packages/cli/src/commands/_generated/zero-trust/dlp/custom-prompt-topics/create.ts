@@ -43,7 +43,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A new custom prompt topic to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). A new custom prompt topic to create.",
 		});
 }
 

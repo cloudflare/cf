@@ -45,7 +45,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Query for findings timeseries.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Query for findings timeseries.",
 		});
 }
 

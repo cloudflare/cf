@@ -43,7 +43,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Pay-per-use publisher price action",
+			description:
+				"Raw JSON request body (bypasses individual flags). Pay-per-use publisher price action",
 		});
 }
 

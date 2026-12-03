@@ -41,7 +41,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The Organization fields to update or verify.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The Organization fields to update or verify.",
 		});
 }
 

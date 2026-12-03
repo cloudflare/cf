@@ -48,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for creating or replacing an origin cloud region mapping.",
+				"Raw JSON request body (bypasses individual flags). Request body for creating or replacing an origin cloud region mapping.",
 		});
 }
 

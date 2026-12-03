@@ -56,7 +56,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The new TCP Flow Protection rule.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The new TCP Flow Protection rule.",
 		});
 }
 

@@ -46,7 +46,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Attributes of the sensitivity group to update.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Attributes of the sensitivity group to update.",
 		});
 }
 

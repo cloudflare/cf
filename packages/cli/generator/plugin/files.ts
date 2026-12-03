@@ -19,12 +19,7 @@ import {
 	WORKER_ALIASES,
 } from "./args.js";
 import { requiresConfirmation } from "./confirmation.js";
-import {
-	bodyOptionDescription,
-	builderLines,
-	isPlainTextBody,
-	JSON_BODY_DESCRIPTION,
-} from "./emit/builder.js";
+import { bodyOptionDescription, builderLines } from "./emit/builder.js";
 import { ACCOUNT_OR_ZONE_HELP, handler, imports } from "./emit/handler.js";
 import { context, escapeSingle } from "./emit/index.js";
 import { operationLiteral, operationPath, usesPathTag } from "./emit/sdk.js";
@@ -328,13 +323,7 @@ class Walk {
 					["name", "body"],
 					["type", "string"],
 					["required", false],
-					[
-						"description",
-						// `cf tools` schemas must not tell callers to send JSON here.
-						isPlainTextBody(op)
-							? bodyOptionDescription(op)
-							: JSON_BODY_DESCRIPTION,
-					],
+					["description", bodyOptionDescription(op)],
 				])
 			);
 		}

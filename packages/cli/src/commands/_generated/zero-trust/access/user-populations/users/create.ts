@@ -106,7 +106,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A SCIM User resource. Additional SCIM extension attributes are supported.",
+				"Raw JSON request body (bypasses individual flags). A SCIM User resource. Additional SCIM extension attributes are supported.",
 		})
 		.option("file", {
 			type: "string",

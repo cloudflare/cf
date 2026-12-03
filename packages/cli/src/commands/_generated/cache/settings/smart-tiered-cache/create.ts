@@ -33,7 +33,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update enablement of Smart Tiered Cache.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update enablement of Smart Tiered Cache.",
 		});
 }
 

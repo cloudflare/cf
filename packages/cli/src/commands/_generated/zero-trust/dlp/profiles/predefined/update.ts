@@ -67,7 +67,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The updated parameters for the predefined profile.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The updated parameters for the predefined profile.",
 		})
 		.check((argv) => {
 			const groupSet = [

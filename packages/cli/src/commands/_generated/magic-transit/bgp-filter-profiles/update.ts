@@ -60,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				'Partial update for a BGP filter profile. At least one property must be provided; omitted properties are left unchanged. To clear an existing description send \`description: ""\`.',
+				'Raw JSON request body (bypasses individual flags). Partial update for a BGP filter profile. At least one property must be provided; omitted properties are left unchanged. To clear an existing description send \`description: ""\`.',
 		});
 }
 

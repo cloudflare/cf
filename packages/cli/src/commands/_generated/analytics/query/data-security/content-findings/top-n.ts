@@ -49,7 +49,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Returns the top N integrations for content findings.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Returns the top N integrations for content findings.",
 		});
 }
 

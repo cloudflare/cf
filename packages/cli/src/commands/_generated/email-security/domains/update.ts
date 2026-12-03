@@ -89,7 +89,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for replacing an email domain. The \`domain\` field is intentionally absent — the domain name is immutable after creation. ",
+				"Raw JSON request body (bypasses individual flags). Request body for replacing an email domain. The \`domain\` field is intentionally absent — the domain name is immutable after creation. ",
 		});
 }
 

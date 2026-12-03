@@ -57,7 +57,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Create a trusted domain.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Create a trusted domain.",
 		});
 }
 

@@ -36,7 +36,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "AI Security for Apps enablement status for a zone.",
+			description:
+				"Raw JSON request body (bypasses individual flags). AI Security for Apps enablement status for a zone.",
 		});
 }
 

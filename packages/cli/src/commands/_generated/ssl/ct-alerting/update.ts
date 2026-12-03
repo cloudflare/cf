@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for updating CT alerting subscription settings.",
+				"Raw JSON request body (bypasses individual flags). Request body for updating CT alerting subscription settings.",
 		});
 }
 

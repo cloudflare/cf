@@ -41,7 +41,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Pay-per-use agreement",
+			description:
+				"Raw JSON request body (bypasses individual flags). Pay-per-use agreement",
 		});
 }
 

@@ -57,7 +57,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Filter specification for remediation jobs export.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Filter specification for remediation jobs export.",
 		});
 }
 

@@ -58,7 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A JSON array of 1 to 1000 object keys to delete. Required unless the deprecated \`prefix\` parameter is present.",
+				"Raw JSON request body (bypasses individual flags). A JSON array of 1 to 1000 object keys to delete. Required unless the deprecated \`prefix\` parameter is present.",
 		});
 }
 

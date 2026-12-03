@@ -39,7 +39,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Content Scanning settings to update.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Content Scanning settings to update.",
 		});
 }
 

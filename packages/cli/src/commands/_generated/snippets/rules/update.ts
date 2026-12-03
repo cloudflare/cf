@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Define a snippet rules object.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Define a snippet rules object.",
 		});
 }
 

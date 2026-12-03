@@ -25,7 +25,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Array of Content Scanning custom expressions to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Array of Content Scanning custom expressions to create.",
 		});
 }
 

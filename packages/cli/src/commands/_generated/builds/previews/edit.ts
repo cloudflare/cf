@@ -97,7 +97,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for updating a Preview. At least one field must be provided, and omitted fields are left unchanged.",
+				"Raw JSON request body (bypasses individual flags). Request body for updating a Preview. At least one field must be provided, and omitted fields are left unchanged.",
 		});
 }
 

@@ -73,7 +73,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Filter specification for findings export jobs.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Filter specification for findings export jobs.",
 		});
 }
 

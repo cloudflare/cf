@@ -149,7 +149,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A request to create a Hyperdrive configuration using exactly one of caller-supplied origin credentials or a managed integration.",
+				"Raw JSON request body (bypasses individual flags). A request to create a Hyperdrive configuration using exactly one of caller-supplied origin credentials or a managed integration.",
 		})
 		.conflicts("integration-custom-database-name", [
 			"origin-database",

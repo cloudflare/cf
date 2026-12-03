@@ -58,7 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Partial update payload for a CF1 Site. All properties are optional; only fields supplied in the request body are modified.",
+				"Raw JSON request body (bypasses individual flags). Partial update payload for a CF1 Site. All properties are optional; only fields supplied in the request body are modified.",
 		});
 }
 

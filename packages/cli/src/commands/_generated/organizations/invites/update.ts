@@ -44,7 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"The invitation action. Use \`accept\` to join the organization or \`reject\` to decline the invitation.",
+				"Raw JSON request body (bypasses individual flags). The invitation action. Use \`accept\` to join the organization or \`reject\` to decline the invitation.",
 		});
 }
 

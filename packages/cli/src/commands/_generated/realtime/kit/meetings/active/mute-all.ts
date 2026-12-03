@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for muting all participants in an active session.",
+				"Raw JSON request body (bypasses individual flags). Request body for muting all participants in an active session.",
 		});
 }
 

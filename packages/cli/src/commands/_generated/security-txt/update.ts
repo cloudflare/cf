@@ -76,7 +76,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Configuration of the zone security.txt file",
+			description:
+				"Raw JSON request body (bypasses individual flags). Configuration of the zone security.txt file",
 		});
 }
 

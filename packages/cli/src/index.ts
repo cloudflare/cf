@@ -520,7 +520,7 @@ function maybeShowSplash(update?: UpdateNotice): boolean {
 		`  ${theme.code("cf auth login")}               ${theme.muted("Authenticate with Cloudflare")}`,
 		`  ${theme.code("cf --help")}                   ${theme.muted("Browse all commands")}`,
 		`  ${theme.code("cf <command> --help")}         ${theme.muted("Per-command help")}`,
-		`  ${theme.code("cf migrate")}                  ${theme.muted("Migrate a Wrangler project to cf")}`,
+		`  ${theme.code("cf migrate")}                  ${theme.muted("Migrate an existing project to cf")}`,
 		`  ${theme.code("cf complete bash --install")}  ${theme.muted("Install shell completions")}`,
 		"",
 		`${theme.bold("Docs:")}      ${theme.brand("https://developers.cloudflare.com/")}`,

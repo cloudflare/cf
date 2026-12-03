@@ -136,14 +136,14 @@ const registry = [
 		kind: "root",
 		dryRun: "preview",
 		command: "init [directory]",
-		describe: "Create a new Cloudflare project or set up an existing one",
+		describe: "Create a new Cloudflare project",
 		dir: "init",
 	},
 	{
 		kind: "root",
 		dryRun: "native",
 		command: "migrate [path]",
-		describe: "Migrate a Wrangler project to cf",
+		describe: "Migrate an existing project to cf",
 		dir: "migrate",
 	},
 	{

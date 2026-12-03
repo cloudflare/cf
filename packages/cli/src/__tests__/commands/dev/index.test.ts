@@ -14,6 +14,7 @@ import {
 	shouldRelayProjectCommandSignal,
 } from "../../../lib/autoconfig.js";
 import * as dialog from "../../../lib/dialog.js";
+import * as interactive from "../../../lib/interactive.js";
 import { makeExecutable, nodeScript } from "../../helpers/executable.js";
 import { runCf } from "../../helpers/run-cf.js";
 
@@ -61,7 +62,7 @@ describe("cf dev", () => {
 		}
 	);
 
-	it("does not start the Wrangler delegate when migration is declined", async () => {
+	it("does not start the Wrangler delegate when setup is cancelled", async () => {
 		await seed({
 			"package.json": JSON.stringify({
 				devDependencies: { wrangler: "^4.168.0" },
@@ -79,15 +80,14 @@ describe("cf dev", () => {
 			"node_modules/wrangler/bin/cf-wrangler.js": nodeScript(""),
 		});
 		makeExecutable("node_modules/wrangler/bin/cf-wrangler.js");
+		vi.spyOn(interactive, "isNonInteractiveOrCI").mockReturnValue(false);
 		const confirm = vi.spyOn(dialog, "confirm").mockResolvedValue(false);
 		vi.mocked(x).mockClear();
 
-		await expect(runCf(["dev"])).rejects.toThrow(
-			"Wrangler migration did not run"
-		);
-		expect(confirm).toHaveBeenCalledWith(
-			expect.stringContaining("A Wrangler config was found"),
-			expect.objectContaining({ fallbackValue: false })
+		await expect(runCf(["dev"])).rejects.toThrow("Setup cancelled");
+		expect(confirm).toHaveBeenLastCalledWith(
+			"Proceed with setup?",
+			expect.anything()
 		);
 		expect(x).not.toHaveBeenCalled();
 	});

@@ -6,7 +6,7 @@ export default [
 		name: "migrate",
 		fullPath: ["migrate"],
 		category: "action",
-		description: "Migrate a Wrangler project to cf",
+		description: "Migrate an existing project to cf",
 		usage: "cf migrate [path] [options]",
 		arguments: [
 			{
@@ -37,7 +37,8 @@ export default [
 				name: "force",
 				type: "boolean",
 				required: false,
-				description: "Run even if the Git worktree is not clean",
+				description:
+					"No longer needed: cf migrate names uncommitted Git changes instead of stopping",
 				default: false,
 			},
 			{

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { constants } from "node:os";
-import { delimiter, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 import {
 	AutoConfigDetectionError,
 	getDetailsForAutoConfig,
@@ -16,10 +16,11 @@ import { resolveNpmLauncher } from "./npm-launcher.js";
 import { createChildProcessController } from "./process.js";
 import { log } from "./ui/log.js";
 import { maybeApplyVinextCommandOverrides } from "./vinext.js";
-import { maybeMigrateWranglerProject } from "./wrangler-migration.js";
+import { findWranglerConfig, setUpProject } from "./wrangler-migration.js";
 import type {
 	AutoConfigContext,
 	AutoConfigDetails,
+	AutoConfigOptions,
 	AutoConfigSummary,
 } from "@cloudflare/autoconfig";
 
@@ -140,7 +141,8 @@ function withBuildOutputV1Compatibility(
  */
 export async function configureProject(
 	details: AutoConfigDetails,
-	options: ProjectPreparationOptions = {}
+	options: ProjectPreparationOptions &
+		Pick<AutoConfigOptions, "bundler" | "enableTargetCliInstallation"> = {}
 ): Promise<AutoConfigSummary> {
 	return runAutoConfig(details, {
 		target: "cf",
@@ -151,16 +153,19 @@ export async function configureProject(
 		}),
 		dryRun: options.dryRun,
 		runBuild: false,
+		bundler: options.bundler,
+		enableTargetCliInstallation: options.enableTargetCliInstallation,
 	});
 }
 
 /**
- * Choose project setup before a build: an accepted Wrangler config conversion
- * takes precedence over framework setup. After either route is applied, the
+ * Set up a project before a build, the same way `cf migrate` does: setup
+ * migrates a Wrangler config in the same pass and asks before it writes
+ * anything, except without a terminal, where it goes ahead. After setup, the
  * returned details describe the configured project. In a dry run,
- * `setupNeeded` means a setup route was selected but not applied, so callers
- * must skip the build. Callers validate command availability after setup has
- * had a chance to install missing tools.
+ * `setupNeeded` means setup was previewed but not applied, so callers must
+ * skip the build. Callers validate command availability after setup has had a
+ * chance to install missing tools.
  */
 export async function prepareProject(
 	cwd: string,
@@ -170,30 +175,26 @@ export async function prepareProject(
 	configuration?: AutoConfigSummary;
 	setupNeeded?: true;
 }> {
-	let details = await analyzeProject(cwd, options);
+	const details = await analyzeProject(cwd, options);
 	if (details?.configured) {
 		return { details };
 	}
-	const context = createAutoConfigContext(options);
-	const migrationRan = await maybeMigrateWranglerProject(
-		cwd,
-		(text, confirmOptions) => context.dialogs.confirm(text, confirmOptions),
-		options.output === "silent" ? "silent" : "stderr",
-		options.dryRun
-	);
-	if (migrationRan) {
-		if (options.dryRun) {
-			return { details, setupNeeded: true };
-		}
-		details = await analyzeProject(cwd, options);
-		return { details };
-	}
-
+	// Setup migrates a Wrangler config in the same pass, the same as `cf migrate`, but several
+	// root configs need the user to choose one first
+	const wranglerConfigPath = await findWranglerConfig(cwd);
 	if (!details) {
+		if (wranglerConfigPath !== undefined) {
+			throw new Error(
+				`cf could not detect the project that ${basename(wranglerConfigPath)} belongs to.`
+			);
+		}
 		return { details };
 	}
 
-	const configuration = await configureProject(details, options);
+	const configuration = await setUpProject(details, {
+		dryRun: options.dryRun,
+		output: options.output === "silent" ? "silent" : "stderr",
+	});
 	if (options.dryRun) {
 		return { details, configuration, setupNeeded: true };
 	}

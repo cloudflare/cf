@@ -4,18 +4,18 @@ import type { AutoConfigDetails } from "@cloudflare/autoconfig";
 
 const mocks = vi.hoisted(() => ({
 	getDetailsForAutoConfig: vi.fn(),
-	maybeMigrateWranglerProject: vi.fn(),
-	runAutoConfig: vi.fn(),
+	findWranglerConfig: vi.fn(),
+	setUpProject: vi.fn(),
 }));
 
 vi.mock("@cloudflare/autoconfig", () => ({
 	AutoConfigDetectionError: class AutoConfigDetectionError extends Error {},
 	getDetailsForAutoConfig: mocks.getDetailsForAutoConfig,
-	runAutoConfig: mocks.runAutoConfig,
 }));
 
 vi.mock("../../lib/wrangler-migration.js", () => ({
-	maybeMigrateWranglerProject: mocks.maybeMigrateWranglerProject,
+	findWranglerConfig: mocks.findWranglerConfig,
+	setUpProject: mocks.setUpProject,
 }));
 
 const unconfiguredDetails = {
@@ -27,81 +27,38 @@ const unconfiguredDetails = {
 	packageManager: {},
 } as AutoConfigDetails;
 
+const configuredDetails = { ...unconfiguredDetails, configured: true };
+
+async function detectionError(): Promise<Error> {
+	const { AutoConfigDetectionError } = await import("@cloudflare/autoconfig");
+	return new AutoConfigDetectionError("not detected", {
+		telemetryMessage: "not detected",
+		configured: false,
+	});
+}
+
 describe("project preparation", () => {
 	afterEach(() => vi.resetAllMocks());
 
-	it("does not offer migration for a project already configured for cf", async () => {
-		mocks.getDetailsForAutoConfig.mockResolvedValue({
-			...unconfiguredDetails,
-			configured: true,
-		});
+	it("does not set up a project already configured for cf", async () => {
+		mocks.getDetailsForAutoConfig.mockResolvedValue(configuredDetails);
 
 		await expect(prepareProject("/project")).resolves.toEqual({
-			details: { ...unconfiguredDetails, configured: true },
+			details: configuredDetails,
 		});
-		expect(mocks.maybeMigrateWranglerProject).not.toHaveBeenCalled();
+		expect(mocks.setUpProject).not.toHaveBeenCalled();
 	});
 
-	it("does not run setup for a configured project during a dry run", async () => {
-		const configuredDetails = { ...unconfiguredDetails, configured: true };
+	it("does not set up a configured project during a dry run", async () => {
 		mocks.getDetailsForAutoConfig.mockResolvedValue(configuredDetails);
 
 		await expect(prepareProject("/project", { dryRun: true })).resolves.toEqual(
-			{
-				details: configuredDetails,
-			}
+			{ details: configuredDetails }
 		);
-		expect(mocks.maybeMigrateWranglerProject).not.toHaveBeenCalled();
-		expect(mocks.runAutoConfig).not.toHaveBeenCalled();
+		expect(mocks.setUpProject).not.toHaveBeenCalled();
 	});
 
-	it("offers migration even when autoconfig cannot analyze the legacy project", async () => {
-		const configuredDetails = {
-			...unconfiguredDetails,
-			configured: true,
-		};
-		mocks.getDetailsForAutoConfig
-			.mockRejectedValueOnce(
-				new (await import("@cloudflare/autoconfig")).AutoConfigDetectionError(
-					"not detected",
-					{
-						telemetryMessage: "not detected",
-						configured: false,
-					}
-				)
-			)
-			.mockResolvedValueOnce(configuredDetails);
-		mocks.maybeMigrateWranglerProject.mockResolvedValue(true);
-
-		await expect(prepareProject("/project")).resolves.toEqual({
-			details: configuredDetails,
-		});
-		expect(mocks.getDetailsForAutoConfig).toHaveBeenCalledTimes(2);
-		expect(mocks.runAutoConfig).not.toHaveBeenCalled();
-	});
-
-	it("offers Wrangler migration before validating missing project commands", async () => {
-		const details: AutoConfigDetails = {
-			...unconfiguredDetails,
-			commandError: {
-				code: "vite-tool-not-installed",
-				message: "vite executable could not be found",
-			},
-		};
-		const configuredDetails = { ...unconfiguredDetails, configured: true };
-		mocks.getDetailsForAutoConfig
-			.mockResolvedValueOnce(details)
-			.mockResolvedValueOnce(configuredDetails);
-		mocks.maybeMigrateWranglerProject.mockResolvedValue(true);
-
-		await expect(prepareProject("/project")).resolves.toEqual({
-			details: configuredDetails,
-		});
-		expect(mocks.maybeMigrateWranglerProject).toHaveBeenCalledOnce();
-		expect(mocks.runAutoConfig).not.toHaveBeenCalled();
-	});
-
-	it("lets framework setup install missing commands before reanalyzing", async () => {
+	it("sets up the project the same way as cf migrate, then reanalyzes it", async () => {
 		const details: AutoConfigDetails = {
 			...unconfiguredDetails,
 			commandError: {
@@ -114,26 +71,20 @@ describe("project preparation", () => {
 			outputDir: "dist",
 			buildCommand: "npm run build",
 		};
-		const configuredDetails = {
-			...unconfiguredDetails,
-			configured: true,
-			devCommand: "npx vite dev",
-			env: { CONFIGURED: "true" },
-		};
 		mocks.getDetailsForAutoConfig
 			.mockResolvedValueOnce(details)
 			.mockResolvedValueOnce(configuredDetails);
-		mocks.maybeMigrateWranglerProject.mockResolvedValue(false);
-		mocks.runAutoConfig.mockResolvedValue(configuration);
+		mocks.findWranglerConfig.mockResolvedValue("/project/wrangler.jsonc");
+		mocks.setUpProject.mockResolvedValue(configuration);
 
 		await expect(prepareProject("/project")).resolves.toEqual({
 			details: configuredDetails,
 			configuration,
 		});
-		expect(mocks.runAutoConfig).toHaveBeenCalledWith(
-			details,
-			expect.objectContaining({ runBuild: false })
-		);
+		expect(mocks.setUpProject).toHaveBeenCalledWith(details, {
+			dryRun: undefined,
+			output: "stderr",
+		});
 		expect(mocks.getDetailsForAutoConfig).toHaveBeenCalledTimes(2);
 	});
 
@@ -141,17 +92,8 @@ describe("project preparation", () => {
 		const configuration = { scripts: {}, outputDir: "dist" };
 		mocks.getDetailsForAutoConfig
 			.mockResolvedValueOnce(unconfiguredDetails)
-			.mockRejectedValueOnce(
-				new (await import("@cloudflare/autoconfig")).AutoConfigDetectionError(
-					"not detected",
-					{
-						telemetryMessage: "not detected",
-						configured: false,
-					}
-				)
-			);
-		mocks.maybeMigrateWranglerProject.mockResolvedValue(false);
-		mocks.runAutoConfig.mockResolvedValue(configuration);
+			.mockRejectedValueOnce(await detectionError());
+		mocks.setUpProject.mockResolvedValue(configuration);
 
 		await expect(prepareProject("/project")).resolves.toEqual({
 			details: unconfiguredDetails,
@@ -159,54 +101,50 @@ describe("project preparation", () => {
 		});
 	});
 
-	it("dry-runs framework setup when Wrangler config conversion did not run", async () => {
-		const details: AutoConfigDetails = {
-			...unconfiguredDetails,
-			commandError: {
-				code: "vite-plugin-incompatible",
-				message: "@cloudflare/vite-plugin needs to be upgraded",
-			},
-		};
-		mocks.getDetailsForAutoConfig.mockResolvedValue(details);
-		mocks.maybeMigrateWranglerProject.mockResolvedValue(false);
-		mocks.runAutoConfig.mockResolvedValue({ buildCommand: "npm run build" });
-
-		await expect(
-			prepareProject("/project", { dryRun: true })
-		).resolves.toMatchObject({
-			details,
-			setupNeeded: true,
-		});
-		expect(mocks.runAutoConfig).toHaveBeenCalledWith(
-			details,
-			expect.objectContaining({ dryRun: true, runBuild: false })
-		);
-		expect(mocks.getDetailsForAutoConfig).toHaveBeenCalledOnce();
-		expect(mocks.maybeMigrateWranglerProject).toHaveBeenCalledWith(
-			"/project",
-			expect.any(Function),
-			"stderr",
-			true
-		);
-	});
-
-	it("stops after an accepted Wrangler config conversion dry run", async () => {
+	it("previews setup during a dry run", async () => {
+		const configuration = { buildCommand: "npm run build" };
 		mocks.getDetailsForAutoConfig.mockResolvedValue(unconfiguredDetails);
-		mocks.maybeMigrateWranglerProject.mockResolvedValue(true);
+		mocks.setUpProject.mockResolvedValue(configuration);
 
 		await expect(prepareProject("/project", { dryRun: true })).resolves.toEqual(
-			{
-				details: unconfiguredDetails,
-				setupNeeded: true,
-			}
+			{ details: unconfiguredDetails, configuration, setupNeeded: true }
 		);
-		expect(mocks.maybeMigrateWranglerProject).toHaveBeenCalledWith(
-			"/project",
-			expect.any(Function),
-			"stderr",
-			true
-		);
+		expect(mocks.setUpProject).toHaveBeenCalledWith(unconfiguredDetails, {
+			dryRun: true,
+			output: "stderr",
+		});
 		expect(mocks.getDetailsForAutoConfig).toHaveBeenCalledOnce();
-		expect(mocks.runAutoConfig).not.toHaveBeenCalled();
+	});
+
+	it("stops before setup when several Wrangler configs are found", async () => {
+		mocks.getDetailsForAutoConfig.mockResolvedValue(unconfiguredDetails);
+		mocks.findWranglerConfig.mockRejectedValue(
+			new Error("Multiple Wrangler configs found in /project.")
+		);
+
+		await expect(prepareProject("/project")).rejects.toThrow(
+			"Multiple Wrangler configs found"
+		);
+		expect(mocks.setUpProject).not.toHaveBeenCalled();
+	});
+
+	it("stops when a Wrangler project can't be detected", async () => {
+		mocks.getDetailsForAutoConfig.mockRejectedValue(await detectionError());
+		mocks.findWranglerConfig.mockResolvedValue("/project/wrangler.jsonc");
+
+		await expect(prepareProject("/project")).rejects.toThrow(
+			"cf could not detect the project that wrangler.jsonc belongs to."
+		);
+		expect(mocks.setUpProject).not.toHaveBeenCalled();
+	});
+
+	it("leaves a project it can't detect, without a Wrangler config, to the build", async () => {
+		mocks.getDetailsForAutoConfig.mockRejectedValue(await detectionError());
+		mocks.findWranglerConfig.mockResolvedValue(undefined);
+
+		await expect(prepareProject("/project")).resolves.toEqual({
+			details: undefined,
+		});
+		expect(mocks.setUpProject).not.toHaveBeenCalled();
 	});
 });

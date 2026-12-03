@@ -13,7 +13,7 @@ const initCommand: CommandModule<CommonYargsOptions, InitArgs> & {
 	describe: string;
 } = {
 	command: "init [directory]",
-	describe: "Create a new Cloudflare project or set up an existing one",
+	describe: "Create a new Cloudflare project",
 
 	builder: (yargs: Argv<CommonYargsOptions>) =>
 		initBuilder(yargs)
@@ -32,7 +32,7 @@ const initCommand: CommandModule<CommonYargsOptions, InitArgs> & {
 			.epilogue(
 				"Running cf init without a subcommand runs cf init workers. " +
 					"An empty directory, or one containing only .git, receives a new hello-world Worker. " +
-					"A directory with other files is set up with autoconfig instead. " +
+					"A directory with other files isn't changed; set it up with cf migrate instead. " +
 					"When no directory is given, cf asks for one; non-interactive runs must pass it. " +
 					"Use ./workers to initialize a directory named workers."
 			),

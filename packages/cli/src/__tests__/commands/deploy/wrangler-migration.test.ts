@@ -60,60 +60,67 @@ describe("deploying a legacy Wrangler project", () => {
 	const std = mockOutputStreams();
 	beforeEach(() => vi.stubEnv("CF_SEND_TELEMETRY", "false"));
 
+	function setStdinTTY(isTTY: boolean): () => void {
+		const original = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
+		Object.defineProperty(process.stdin, "isTTY", {
+			configurable: true,
+			value: isTTY,
+		});
+		return () => {
+			if (original) {
+				Object.defineProperty(process.stdin, "isTTY", original);
+			} else {
+				Reflect.deleteProperty(process.stdin, "isTTY");
+			}
+		};
+	}
+
+	it("writes nothing when setup is cancelled in a terminal", async () => {
+		await seed(legacyProject);
+		const requests = recordRequests();
+		const before = projectFiles();
+		const restoreStdin = setStdinTTY(true);
+		std.setStderrTTY(true);
+		confirm.mockClear();
+		try {
+			await expect(runCf(["deploy"])).rejects.toThrow("Setup cancelled");
+			expect(confirm).toHaveBeenCalled();
+			expect(projectFiles()).toEqual(before);
+			for (const [file, contents] of Object.entries(legacyProject)) {
+				expect(readFileSync(file, "utf8")).toBe(contents);
+			}
+			expect(requests).toEqual([]);
+		} finally {
+			restoreStdin();
+		}
+	});
+
 	it.each([
-		{
-			scenario: "declined in a TTY",
-			stdinTTY: true,
-			isCI: false,
-			prompted: true,
-		},
-		{
-			scenario: "unavailable in CI",
-			stdinTTY: true,
-			isCI: true,
-			prompted: false,
-		},
-		{
-			scenario: "unavailable with piped stdin",
-			stdinTTY: false,
-			isCI: false,
-			prompted: false,
-		},
+		{ scenario: "in CI", stdinTTY: true, isCI: true },
+		{ scenario: "with piped stdin", stdinTTY: false, isCI: false },
 	])(
-		"stops before setup when migration is $scenario",
-		async ({ stdinTTY, isCI, prompted }) => {
+		"previews the migration without asking $scenario",
+		async ({ stdinTTY, isCI }) => {
 			await seed(legacyProject);
 			const requests = recordRequests();
 			const before = projectFiles();
-			const originalStdinTTY = Object.getOwnPropertyDescriptor(
-				process.stdin,
-				"isTTY"
-			);
-			Object.defineProperty(process.stdin, "isTTY", {
-				configurable: true,
-				value: stdinTTY,
-			});
+			const restoreStdin = setStdinTTY(stdinTTY);
 			std.setStderrTTY(true);
 			ciInfo.isCI = isCI;
 			confirm.mockClear();
 			try {
-				await expect(runCf(["deploy"])).rejects.toThrow(
-					"Wrangler migration did not run"
+				await expect(runCf(["deploy", "--dry-run"])).resolves.toEqual({
+					exitCode: 0,
+				});
+				expect(std.err).toContain(
+					"Migrate wrangler.jsonc to cloudflare.config.ts"
 				);
-				expect(std.err).toContain("cf migrate wrangler.jsonc");
-				expect(confirm).toHaveBeenCalledTimes(prompted ? 1 : 0);
+				expect(confirm).not.toHaveBeenCalled();
 				expect(projectFiles()).toEqual(before);
-				for (const [file, contents] of Object.entries(legacyProject)) {
-					expect(readFileSync(file, "utf8")).toBe(contents);
-				}
 				expect(requests).toEqual([]);
 			} finally {
 				ciInfo.isCI = false;
-				if (originalStdinTTY) {
-					Object.defineProperty(process.stdin, "isTTY", originalStdinTTY);
-				} else {
-					Reflect.deleteProperty(process.stdin, "isTTY");
-				}
+				restoreStdin();
 			}
 		}
 	);

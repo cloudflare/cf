@@ -59823,10 +59823,16 @@
 					"description": "Specifies the endpoint path for proxying Google Tag Manager requests. Use an absolute path starting with '/', with no nested paths and alphanumeric characters only (e.g. /metrics)."
 				},
 				{
+					"name": "forward-client-ip-headers",
+					"type": "boolean",
+					"required": false,
+					"description": "Requests forwarding of client IP-related headers when enabled. Forwarding occurs only when the deployed Google Tag Gateway worker supports this setting; otherwise, the headers are stripped. When disabled, client IP-related headers are stripped. If omitted, the previously stored value is kept; new configurations default to true."
+				},
+				{
 					"name": "hide-original-ip",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated. This value is stored but has no effect on traffic. Optional in requests: if omitted, the previously stored value is kept. Responses always include it."
+					"description": "Deprecated. This value is stored but has no effect on traffic. Use `forwardClientIpHeaders` to request forwarding of client IP-related headers to Google. Optional in requests: if omitted, the previously stored value is kept. Responses always include it."
 				},
 				{
 					"name": "measurement-id",
@@ -64298,12 +64304,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf intel attack-surface-report issue-types get",
-			"name": "get",
-			"fullPath": ["intel", "attack-surface-report", "issue-types", "get"],
+			"command": "cf intel attack-surface-report issue-types list",
+			"name": "list",
+			"fullPath": ["intel", "attack-surface-report", "issue-types", "list"],
 			"description": "Lists all available issue types in Security Center, describing categories of security issues.",
 			"summary": "Retrieves Security Center Issues Types",
-			"usage": "cf intel attack-surface-report issue-types get",
+			"usage": "cf intel attack-surface-report issue-types list",
 			"arguments": [],
 			"options": [
 				{
@@ -64318,7 +64324,7 @@
 			"hasRequestBody": false,
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/intel/attack-surface-report/issue-types",
-			"operationId": "intel.attack-surface-report.issue-types.get",
+			"operationId": "intel.attack-surface-report.issue-types.list",
 			"hideCommand": false
 		},
 		{

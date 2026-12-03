@@ -1,4 +1,4 @@
-/** @generated from intel.attack-surface-report.issue-types.get */
+/** @generated from intel.attack-surface-report.issue-types.list */
 import { path } from "#api";
 
 export default {

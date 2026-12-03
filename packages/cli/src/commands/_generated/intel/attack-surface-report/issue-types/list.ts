@@ -1,8 +1,8 @@
-import operation from "../../../_operations/intel/attack-surface-report/issue-types/get.js";
+import operation from "../../../_operations/intel/attack-surface-report/issue-types/list.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * get command
+ * list command
  * @generated from apis/overlays/intel.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -20,7 +20,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 intel attack-surface-report issue-types get\n\nLists all available issue types in Security Center, describing categories of security issues."
+			"$0 intel attack-surface-report issue-types list\n\nLists all available issue types in Security Center, describing categories of security issues."
 		)
 		.option("dry-run", {
 			type: "boolean",
@@ -32,13 +32,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "get",
+	command: "list",
 	describe: "Retrieves Security Center Issues Types",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "intel attack-surface-report issue-types get",
+				command: "intel attack-surface-report issue-types list",
 				classification: {
 					safeFlags: ["dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -48,7 +48,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf intel attack-surface-report issue-types get",
+						command: "cf intel attack-surface-report issue-types list",
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/intel/attack-surface-report/issue-types`,
 						pathParams: {},

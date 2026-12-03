@@ -6,13 +6,13 @@ import $list from "./list.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * hostnames command group
- * @generated from apis/overlays/tunnels.ts
+ * @generated from apis/overlays/mesh.ts
  */
 import type { CommandModule } from "yargs";
 
 const command: CommandModule<CommonYargsOptions> = {
 	command: "hostnames",
-	describe: "Operations for hostnames",
+	describe: "Operations for nodes.hostnames",
 
 	builder: (yargs) => {
 		return yargs

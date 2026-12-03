@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description:
-				"Maximum number of steps that may concurrently hold this key.",
+				"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
 		})
 		.option("dry-run", {
 			type: "boolean",

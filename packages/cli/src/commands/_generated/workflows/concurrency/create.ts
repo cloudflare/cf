@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 workflows concurrency create\n\nCreates an account-scoped concurrency key. Limits count steps still in flight from a previously deleted key of the same name."
 		)
+		.option("grouped", {
+			type: "boolean",
+			description:
+				"Whether the limit applies to each group value separately. A step names a grouped key as `{ key, group }`. Set on creation and never changes.",
+		})
 		.option("limit", {
 			type: "number",
 			description:
-				"Maximum number of steps that may concurrently hold this key.",
+				"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
 		})
 		.option("name", {
 			type: "string",
@@ -57,7 +62,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "workflows concurrency create",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["grouped", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -90,6 +95,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
+										grouped: argv["grouped"],
 										limit: argv["limit"],
 										name: resolveFileToken(
 											argv["name"] as string | undefined,
@@ -118,6 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
+					grouped: argv["grouped"],
 					limit: argv["limit"],
 					name: resolveFileToken(
 						argv["name"] as string | undefined,

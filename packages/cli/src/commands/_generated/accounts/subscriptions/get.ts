@@ -23,6 +23,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 accounts subscriptions get\n\nLists all of an account or zone's subscriptions.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
 		)
+		.option("page", {
+			type: "number",
+			description: "Page number of paginated results.",
+		})
+		.option("per-page", {
+			type: "number",
+			description: "Number of items per page.",
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -46,6 +54,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const queryParams: Record<string, unknown> = {
+					page: argv["page"],
+					per_page: argv["per-page"],
+				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId =
 						argv.zone === undefined
@@ -62,6 +74,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"account-or-zone": String(accountOrZone),
 							"account-or-zone-id": String(accountOrZoneId),
 						},
+						query: queryParams,
 						bodyKind: "none",
 					});
 					return;
@@ -86,6 +99,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					client.send(operation, {
 						account_or_zone: accountOrZone,
 						account_or_zone_id: accountOrZoneId,
+						...queryParams,
 					})
 				);
 				formatOutput(result, { successLabel: `Loaded` });

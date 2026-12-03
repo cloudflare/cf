@@ -1624,7 +1624,7 @@
 					"name": "per-page",
 					"type": "number",
 					"required": false,
-					"description": "Number of items per page."
+					"description": "Number of items per page. Values above 50 are capped at 50."
 				},
 				{
 					"name": "status",
@@ -3539,9 +3539,21 @@
 			"fullPath": ["accounts", "subscriptions", "get"],
 			"description": "Lists all of an account or zone's subscriptions.",
 			"summary": "List Subscriptions",
-			"usage": "cf accounts subscriptions get",
+			"usage": "cf accounts subscriptions get [options]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number of paginated results."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of items per page."
+				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
@@ -23039,12 +23051,6 @@
 					"description": "Whether to use JavaScript Detection results submitted through the API for this zone."
 				},
 				{
-					"name": "site-insights-sharing-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether Cloudflare can collect and share site and page insights for this zone to help search and AI services discover your pages and keep up as they change. Omitted when no explicit choice is stored."
-				},
-				{
 					"name": "fight-mode",
 					"type": "boolean",
 					"required": false,
@@ -41575,7 +41581,7 @@
 					"name": "feed-category",
 					"type": "string",
 					"required": false,
-					"description": "Exact match on a feed's legacy free-form category after trimming. Omit to include every category; to filter by the categories shown on feeds, use feed_category_id."
+					"description": "Exact match, after trimming, on a feed's `category_id` or the legacy free-form category of an older feed. Omit to include every category. To filter by several categories, use feed_category_id."
 				},
 				{
 					"name": "feed-category-id",
@@ -42303,13 +42309,13 @@
 					"name": "sort",
 					"type": "string",
 					"required": false,
-					"description": "Sort by created_at, title, category, or url. Prefix the field with - for descending order; defaults to -created_at."
+					"description": "Sort by created_at, title, category (the category's display name), or url. Prefix the field with - for descending order; defaults to -created_at."
 				},
 				{
 					"name": "category",
 					"type": "string",
 					"required": false,
-					"description": "Exact feed-category filter, up to 100 characters. Omit to include all categories."
+					"description": "Exact feed-category filter, up to 100 characters: a feed's `category_id` from the feed categories list, or the legacy free-form category of an older feed. Omit to include all categories."
 				},
 				{
 					"name": "source-type",
@@ -44560,7 +44566,7 @@
 			"command": "cf containers snapshots delete",
 			"name": "delete",
 			"fullPath": ["containers", "snapshots", "delete"],
-			"description": "Deletes a snapshot and its data from the managed registry it was saved in. A snapshot can't be deleted while other snapshots are built on it, or while a container lazy loads it.",
+			"description": "Deletes a snapshot and its data from the managed registry it was saved in. Some snapshots can't be deleted while other snapshots are built on them, and no snapshot can be deleted while a container lazy loads it. A large snapshot may take longer than one request to delete. The request then answers 202 and the deletion continues on its own; repeating the request reports its progress and can speed it up. A 404 after a 202 means the deletion finished.",
 			"summary": "Delete a snapshot",
 			"usage": "cf containers snapshots delete <snapshot-id> [options]",
 			"arguments": [
@@ -74702,13 +74708,13 @@
 					"name": "cloudflare-asn",
 					"type": "number",
 					"required": false,
-					"description": "Route advertisements from Cloudflare to ramps in this account will use this ASN."
+					"description": "The ASN Cloudflare uses for BGP sessions with all of the account's BGP-enabled GRE tunnels, IPsec tunnels, and interconnects. Route advertisements from Cloudflare to these on-ramps use this ASN. Defaults to 13335 if never set. It must not equal the customer ASN of any BGP-enabled tunnel or interconnect in the account, and cannot be 23456 (AS_TRANS), 65535, or 4294967295."
 				},
 				{
 					"name": "redistribute-static:wan",
 					"type": "boolean",
 					"required": false,
-					"description": "Redistribute static WAN routes into BGP"
+					"description": "Whether the account's static WAN routes are redistributed into BGP and advertised to BGP peers. Defaults to true if never set."
 				},
 				{
 					"name": "dry-run",
@@ -76103,44 +76109,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf magic-transit ipsec-tunnels psk-generate",
-			"name": "psk-generate",
-			"fullPath": ["magic-transit", "ipsec-tunnels", "psk-generate"],
-			"description": "Generates a Pre-Shared Key for a specific IPsec tunnel used in the IKE session. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes. After a PSK is generated, the PSK is immediately persisted to Cloudflare's edge and cannot be retrieved later. Store the PSK in a safe place.",
-			"summary": "Generate Pre-Shared Key (PSK) for IPsec tunnels",
-			"usage": "cf magic-transit ipsec-tunnels psk-generate <ipsec-tunnel-id>",
-			"arguments": [
-				{
-					"name": "ipsec-tunnel-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Identifier"
-				}
-			],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/magic/ipsec_tunnels/{ipsec_tunnel_id}/psk_generate",
-			"operationId": "magic-transit.ipsec-tunnels.psk-generate",
-			"hideCommand": false
-		},
-		{
-			"command": "cf magic-transit ipsec-tunnels psk-set",
-			"name": "psk-set",
-			"fullPath": ["magic-transit", "ipsec-tunnels", "psk-set"],
+			"command": "cf magic-transit ipsec-tunnels psk bulk-set",
+			"name": "bulk-set",
+			"fullPath": ["magic-transit", "ipsec-tunnels", "psk", "bulk-set"],
 			"description": "Sets Pre-Shared Keys for multiple IPsec tunnels associated with an account. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes. After PSKs are applied, they are immediately persisted to Cloudflare's edge and cannot be retrieved later. Store the PSKs in a safe place.",
 			"summary": "Set Pre-Shared Keys (PSK) for IPsec tunnels",
-			"usage": "cf magic-transit ipsec-tunnels psk-set [options]",
+			"usage": "cf magic-transit ipsec-tunnels psk bulk-set [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -76173,7 +76147,39 @@
 			"hasRequestBody": true,
 			"httpMethod": "POST",
 			"apiPath": "/accounts/{account_id}/magic/ipsec_tunnels/psk",
-			"operationId": "magic-transit.ipsec-tunnels.psk-set",
+			"operationId": "magic-transit.ipsec-tunnels.psk.bulk-set",
+			"hideCommand": false
+		},
+		{
+			"command": "cf magic-transit ipsec-tunnels psk generate",
+			"name": "generate",
+			"fullPath": ["magic-transit", "ipsec-tunnels", "psk", "generate"],
+			"description": "Generates a Pre-Shared Key for a specific IPsec tunnel used in the IKE session. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes. After a PSK is generated, the PSK is immediately persisted to Cloudflare's edge and cannot be retrieved later. Store the PSK in a safe place.",
+			"summary": "Generate Pre-Shared Key (PSK) for IPsec tunnels",
+			"usage": "cf magic-transit ipsec-tunnels psk generate <ipsec-tunnel-id>",
+			"arguments": [
+				{
+					"name": "ipsec-tunnel-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identifier"
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/magic/ipsec_tunnels/{ipsec_tunnel_id}/psk_generate",
+			"operationId": "magic-transit.ipsec-tunnels.psk.generate",
 			"hideCommand": false
 		},
 		{
@@ -76852,6 +76858,50 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf magic-transit routes bulk-delete",
+			"name": "bulk-delete",
+			"fullPath": ["magic-transit", "routes", "bulk-delete"],
+			"description": "Delete multiple Magic static routes.",
+			"summary": "Delete Many Routes",
+			"usage": "cf magic-transit routes bulk-delete [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "routes",
+					"type": "string",
+					"required": true,
+					"description": "The routes field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{}]."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/magic/routes",
+			"operationId": "magic-transit.routes.bulk-delete",
+			"hideCommand": false
+		},
+		{
 			"command": "cf magic-transit routes bulk-update",
 			"name": "bulk-update",
 			"fullPath": ["magic-transit", "routes", "bulk-update"],
@@ -76997,50 +77047,6 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/accounts/{account_id}/magic/routes/{route_id}",
 			"operationId": "magic-transit.routes.delete",
-			"hideCommand": false
-		},
-		{
-			"command": "cf magic-transit routes empty",
-			"name": "empty",
-			"fullPath": ["magic-transit", "routes", "empty"],
-			"description": "Delete multiple Magic static routes.",
-			"summary": "Delete Many Routes",
-			"usage": "cf magic-transit routes empty [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "routes",
-					"type": "string",
-					"required": true,
-					"description": "The routes field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{}]."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "force",
-					"type": "boolean",
-					"alias": "f",
-					"required": false,
-					"description": "Skip confirmation (useful in scripts and CI)",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "DELETE",
-			"apiPath": "/accounts/{account_id}/magic/routes",
-			"operationId": "magic-transit.routes.empty",
 			"hideCommand": false
 		},
 		{
@@ -81213,6 +81219,256 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}",
 			"operationId": "mesh.nodes.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf mesh nodes hostnames create",
+			"name": "create",
+			"fullPath": ["mesh", "nodes", "hostnames", "create"],
+			"description": "Assigns a hostname to a Mesh node tunnel. If the tunnel has no active hostnames, the new hostname is always canonical.",
+			"summary": "Create a Mesh node hostname",
+			"usage": "cf mesh nodes hostnames create <tunnel-id> [options]",
+			"arguments": [
+				{
+					"name": "tunnel-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				}
+			],
+			"options": [
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n"
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": true,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames",
+			"operationId": "mesh.nodes.hostnames.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf mesh nodes hostnames delete",
+			"name": "delete",
+			"fullPath": ["mesh", "nodes", "hostnames", "delete"],
+			"description": "Deletes a hostname assigned to a Mesh node tunnel.",
+			"summary": "Delete a Mesh node hostname",
+			"usage": "cf mesh nodes hostnames delete <hostname-id> [options]",
+			"arguments": [
+				{
+					"name": "hostname-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel hostname."
+				}
+			],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames/{hostname_id}",
+			"operationId": "mesh.nodes.hostnames.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf mesh nodes hostnames edit",
+			"name": "edit",
+			"fullPath": ["mesh", "nodes", "hostnames", "edit"],
+			"description": "Updates the hostname value or makes it canonical. To unset a canonical hostname, make a different hostname canonical instead.",
+			"summary": "Update a Mesh node hostname",
+			"usage": "cf mesh nodes hostnames edit <hostname-id> [options]",
+			"arguments": [
+				{
+					"name": "hostname-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel hostname."
+				}
+			],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one."
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": false,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames/{hostname_id}",
+			"operationId": "mesh.nodes.hostnames.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf mesh nodes hostnames get",
+			"name": "get",
+			"fullPath": ["mesh", "nodes", "hostnames", "get"],
+			"description": "Fetches a hostname assigned to a Mesh node tunnel.",
+			"summary": "Get a Mesh node hostname",
+			"usage": "cf mesh nodes hostnames get <hostname-id> [options]",
+			"arguments": [
+				{
+					"name": "hostname-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel hostname."
+				}
+			],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames/{hostname_id}",
+			"operationId": "mesh.nodes.hostnames.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf mesh nodes hostnames list",
+			"name": "list",
+			"fullPath": ["mesh", "nodes", "hostnames", "list"],
+			"description": "Lists and filters the hostnames assigned to a Mesh node tunnel.",
+			"summary": "List Mesh node hostnames",
+			"usage": "cf mesh nodes hostnames list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": false,
+					"description": "If set, only list tunnel hostnames that contain this value. The filter is case-insensitive."
+				},
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "If set, only list tunnel hostnames with the specified canonical status."
+				},
+				{
+					"name": "is-deleted",
+					"type": "boolean",
+					"required": false,
+					"description": "If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of results to display, up to 1000. The server caps larger values at 1000."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number to return."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames",
+			"operationId": "mesh.nodes.hostnames.list",
 			"hideCommand": false
 		},
 		{
@@ -124389,6 +124645,12 @@
 					"enum": ["name", "created", "modified"]
 				},
 				{
+					"name": "search",
+					"type": "string",
+					"required": false,
+					"description": "Search stores using a filter string, filtering across name."
+				},
+				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
@@ -134090,256 +134352,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf tunnels hostnames create",
-			"name": "create",
-			"fullPath": ["tunnels", "hostnames", "create"],
-			"description": "Assigns a hostname to a tunnel. If the tunnel has no active hostnames, the new hostname is always canonical.",
-			"summary": "Create a tunnel hostname",
-			"usage": "cf tunnels hostnames create <tunnel-id> [options]",
-			"arguments": [
-				{
-					"name": "tunnel-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel."
-				}
-			],
-			"options": [
-				{
-					"name": "canonical",
-					"type": "boolean",
-					"required": false,
-					"description": "Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n"
-				},
-				{
-					"name": "hostname",
-					"type": "string",
-					"required": true,
-					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "create",
-			"hasRequestBody": true,
-			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames",
-			"operationId": "tunnels.hostnames.create",
-			"hideCommand": false
-		},
-		{
-			"command": "cf tunnels hostnames delete",
-			"name": "delete",
-			"fullPath": ["tunnels", "hostnames", "delete"],
-			"description": "Deletes a hostname assigned to a tunnel.",
-			"summary": "Delete a tunnel hostname",
-			"usage": "cf tunnels hostnames delete <hostname-id> [options]",
-			"arguments": [
-				{
-					"name": "hostname-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel hostname."
-				}
-			],
-			"options": [
-				{
-					"name": "tunnel-id",
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "force",
-					"type": "boolean",
-					"alias": "f",
-					"required": false,
-					"description": "Skip confirmation (useful in scripts and CI)",
-					"default": false
-				}
-			],
-			"category": "delete",
-			"hasRequestBody": false,
-			"httpMethod": "DELETE",
-			"apiPath": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames/{hostname_id}",
-			"operationId": "tunnels.hostnames.delete",
-			"hideCommand": false
-		},
-		{
-			"command": "cf tunnels hostnames edit",
-			"name": "edit",
-			"fullPath": ["tunnels", "hostnames", "edit"],
-			"description": "Updates the hostname value or makes it canonical. To unset a canonical hostname, make a different hostname canonical instead.",
-			"summary": "Update a tunnel hostname",
-			"usage": "cf tunnels hostnames edit <hostname-id> [options]",
-			"arguments": [
-				{
-					"name": "hostname-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel hostname."
-				}
-			],
-			"options": [
-				{
-					"name": "tunnel-id",
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel."
-				},
-				{
-					"name": "canonical",
-					"type": "boolean",
-					"required": false,
-					"description": "Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one."
-				},
-				{
-					"name": "hostname",
-					"type": "string",
-					"required": false,
-					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames/{hostname_id}",
-			"operationId": "tunnels.hostnames.edit",
-			"hideCommand": false
-		},
-		{
-			"command": "cf tunnels hostnames get",
-			"name": "get",
-			"fullPath": ["tunnels", "hostnames", "get"],
-			"description": "Fetches a hostname assigned to a tunnel.",
-			"summary": "Get a tunnel hostname",
-			"usage": "cf tunnels hostnames get <hostname-id> [options]",
-			"arguments": [
-				{
-					"name": "hostname-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel hostname."
-				}
-			],
-			"options": [
-				{
-					"name": "tunnel-id",
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "read",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames/{hostname_id}",
-			"operationId": "tunnels.hostnames.get",
-			"hideCommand": false
-		},
-		{
-			"command": "cf tunnels hostnames list",
-			"name": "list",
-			"fullPath": ["tunnels", "hostnames", "list"],
-			"description": "Lists and filters the hostnames assigned to a tunnel.",
-			"summary": "List tunnel hostnames",
-			"usage": "cf tunnels hostnames list [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "tunnel-id",
-					"type": "string",
-					"required": true,
-					"description": "UUID of the tunnel."
-				},
-				{
-					"name": "hostname",
-					"type": "string",
-					"required": false,
-					"description": "If set, only list tunnel hostnames that contain this value. The filter is case-insensitive."
-				},
-				{
-					"name": "canonical",
-					"type": "boolean",
-					"required": false,
-					"description": "If set, only list tunnel hostnames with the specified canonical status."
-				},
-				{
-					"name": "is-deleted",
-					"type": "boolean",
-					"required": false,
-					"description": "If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames."
-				},
-				{
-					"name": "per-page",
-					"type": "number",
-					"required": false,
-					"description": "Number of results to display, up to 1000. The server caps larger values at 1000."
-				},
-				{
-					"name": "page",
-					"type": "number",
-					"required": false,
-					"description": "Page number to return."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "read",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames",
-			"operationId": "tunnels.hostnames.list",
-			"hideCommand": false
-		},
-		{
 			"command": "cf tunnels list",
 			"name": "list",
 			"fullPath": ["tunnels", "list"],
@@ -138287,9 +138299,21 @@
 			"fullPath": ["user", "subscriptions", "list"],
 			"description": "Lists all of a user's subscriptions.",
 			"summary": "Get User Subscriptions",
-			"usage": "cf user subscriptions list",
+			"usage": "cf user subscriptions list [options]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number of paginated results."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of items per page."
+				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
@@ -145516,10 +145540,16 @@
 			"arguments": [],
 			"options": [
 				{
+					"name": "grouped",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the limit applies to each group value separately. A step names a grouped key as `{ key, group }`. Set on creation and never changes."
+				},
+				{
 					"name": "limit",
 					"type": "number",
 					"required": true,
-					"description": "Maximum number of steps that may concurrently hold this key."
+					"description": "Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately."
 				},
 				{
 					"name": "name",
@@ -145609,7 +145639,7 @@
 					"name": "limit",
 					"type": "number",
 					"required": true,
-					"description": "Maximum number of steps that may concurrently hold this key."
+					"description": "Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately."
 				},
 				{
 					"name": "dry-run",
@@ -158505,6 +158535,256 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/devices/physical-devices/{device_id}",
 			"operationId": "zero-trust.devices.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust devices hostnames create",
+			"name": "create",
+			"fullPath": ["zero-trust", "devices", "hostnames", "create"],
+			"description": "Assigns a hostname to a device tunnel. If the tunnel has no active hostnames, the new hostname is always canonical.",
+			"summary": "Create a device hostname",
+			"usage": "cf zero-trust devices hostnames create <tunnel-id> [options]",
+			"arguments": [
+				{
+					"name": "tunnel-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				}
+			],
+			"options": [
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n"
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": true,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/warp/{tunnel_id}/hostnames",
+			"operationId": "zero-trust.devices.hostnames.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust devices hostnames delete",
+			"name": "delete",
+			"fullPath": ["zero-trust", "devices", "hostnames", "delete"],
+			"description": "Deletes a hostname assigned to a device tunnel.",
+			"summary": "Delete a device hostname",
+			"usage": "cf zero-trust devices hostnames delete <hostname-id> [options]",
+			"arguments": [
+				{
+					"name": "hostname-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel hostname."
+				}
+			],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/warp/{tunnel_id}/hostnames/{hostname_id}",
+			"operationId": "zero-trust.devices.hostnames.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust devices hostnames edit",
+			"name": "edit",
+			"fullPath": ["zero-trust", "devices", "hostnames", "edit"],
+			"description": "Updates the hostname value or makes it canonical. To unset a canonical hostname, make a different hostname canonical instead.",
+			"summary": "Update a device hostname",
+			"usage": "cf zero-trust devices hostnames edit <hostname-id> [options]",
+			"arguments": [
+				{
+					"name": "hostname-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel hostname."
+				}
+			],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one."
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": false,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/warp/{tunnel_id}/hostnames/{hostname_id}",
+			"operationId": "zero-trust.devices.hostnames.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust devices hostnames get",
+			"name": "get",
+			"fullPath": ["zero-trust", "devices", "hostnames", "get"],
+			"description": "Fetches a hostname assigned to a device tunnel.",
+			"summary": "Get a device hostname",
+			"usage": "cf zero-trust devices hostnames get <hostname-id> [options]",
+			"arguments": [
+				{
+					"name": "hostname-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel hostname."
+				}
+			],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/warp/{tunnel_id}/hostnames/{hostname_id}",
+			"operationId": "zero-trust.devices.hostnames.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust devices hostnames list",
+			"name": "list",
+			"fullPath": ["zero-trust", "devices", "hostnames", "list"],
+			"description": "Lists and filters the hostnames assigned to a device tunnel.",
+			"summary": "List device hostnames",
+			"usage": "cf zero-trust devices hostnames list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "tunnel-id",
+					"type": "string",
+					"required": true,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": false,
+					"description": "If set, only list tunnel hostnames that contain this value. The filter is case-insensitive."
+				},
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "If set, only list tunnel hostnames with the specified canonical status."
+				},
+				{
+					"name": "is-deleted",
+					"type": "boolean",
+					"required": false,
+					"description": "If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of results to display, up to 1000. The server caps larger values at 1000."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number to return."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/warp/{tunnel_id}/hostnames",
+			"operationId": "zero-trust.devices.hostnames.list",
 			"hideCommand": false
 		},
 		{
@@ -171571,7 +171851,7 @@
 			"command": "cf zero-trust risk-scoring get",
 			"name": "get",
 			"fullPath": ["zero-trust", "risk-scoring", "get"],
-			"description": "Gets the risk level, the last reset time, and the risk events of one user. The server reads risk events from at most 180 days before the current time, and after the last reset of the user. Returns 404 when the request reaches a server outside of the configured region of the account.",
+			"description": "Gets the highest recorded risk level after the user's last reset, the reset time, and the user's event history. History can include events before the reset, up to 180 days ago. Returns 404 when the request reaches a server outside of the configured region of the account.",
 			"summary": "Get risk event/score information for a specific user",
 			"usage": "cf zero-trust risk-scoring get <user-id> [options]",
 			"arguments": [
@@ -171920,7 +172200,7 @@
 			"command": "cf zero-trust risk-scoring summary get",
 			"name": "get",
 			"fullPath": ["zero-trust", "risk-scoring", "summary", "get"],
-			"description": "Gets the users in an account that have risk events, with the highest risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account.",
+			"description": "Gets the users in an account that have risk events, with the highest recorded risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account.",
 			"summary": "Get risk score info for all users in the account",
 			"usage": "cf zero-trust risk-scoring summary get [options]",
 			"arguments": [],
@@ -174628,6 +174908,7 @@
 		"magic-transit cf1-sites ramps": "Operations for cf1-sites.ramps",
 		"magic-transit gre-tunnels": "GRE tunnel endpoints that connect your network to Cloudflare for Magic Transit",
 		"magic-transit ipsec-tunnels": "IPsec tunnel endpoints with pre-shared key management for encrypted transit",
+		"magic-transit ipsec-tunnels psk": "Generate a pre-shared key for one IPsec tunnel or set pre-shared keys for many",
 		"magic-transit pcaps": "Packet capture requests for debugging traffic flowing through Magic Transit tunnels",
 		"magic-transit pcaps download": "Operations for pcaps.download",
 		"magic-transit pcaps ownership": "Operations for pcaps.ownership",
@@ -174653,6 +174934,7 @@
 		"mesh nodes configurations": "Operations for nodes.configurations",
 		"mesh nodes connections": "Operations for nodes.connections",
 		"mesh nodes connectors": "Operations for nodes.connectors",
+		"mesh nodes hostnames": "Operations for nodes.hostnames",
 		"mesh nodes token": "Operations for nodes.token",
 		"monetization": "monetization",
 		"monetization account-eligibility": "Operations for account-eligibility",
@@ -175020,7 +175302,6 @@
 		"tunnels config": "Operations for config",
 		"tunnels connections": "Operations for connections",
 		"tunnels connectors": "Operations for connectors",
-		"tunnels hostnames": "Operations for hostnames",
 		"tunnels management-token": "Operations for management-token",
 		"tunnels token": "Operations for token",
 		"turnstile": "CAPTCHA-free bot verification widgets that protect forms and APIs without degrading user experience",
@@ -175183,6 +175464,7 @@
 		"zero-trust devices client-versions target-environments": "Operations for devices.client-versions.target-environments",
 		"zero-trust devices deployment-groups": "Operations for devices.deployment-groups",
 		"zero-trust devices emergency-disconnect": "Operations for devices.emergency-disconnect",
+		"zero-trust devices hostnames": "Operations for devices.hostnames",
 		"zero-trust devices ip-profiles": "Operations for devices.ip-profiles",
 		"zero-trust devices networks": "Operations for devices.networks",
 		"zero-trust devices override-codes": "Operations for devices.override-codes",

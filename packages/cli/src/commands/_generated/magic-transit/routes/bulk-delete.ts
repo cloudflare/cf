@@ -1,8 +1,8 @@
-import operation from "../../_operations/magic-transit/routes/empty.js";
+import operation from "../../_operations/magic-transit/routes/bulk-delete.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * empty command
+ * bulk-delete command
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -22,7 +22,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 magic-transit routes empty\n\nDelete multiple Magic static routes."
+			"$0 magic-transit routes bulk-delete\n\nDelete multiple Magic static routes."
 		)
 		.option("routes", {
 			type: "string",
@@ -49,13 +49,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "empty",
+	command: "bulk-delete",
 	describe: "Delete Many Routes",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "magic-transit routes empty",
+				command: "magic-transit routes bulk-delete",
 				classification: {
 					safeFlags: ["dry-run", "force"],
 					shortFlagAliases: { f: { canonical: "force", type: "boolean" } },
@@ -76,7 +76,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf magic-transit routes empty",
+						command: "cf magic-transit routes bulk-delete",
 						method: "DELETE",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/routes`,
 						pathParams: {},

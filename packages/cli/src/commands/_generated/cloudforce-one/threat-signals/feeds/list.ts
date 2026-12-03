@@ -38,12 +38,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("sort", {
 			type: "string",
 			description:
-				"Sort by created_at, title, category, or url. Prefix the field with - for descending order; defaults to -created_at.",
+				"Sort by created_at, title, category (the category's display name), or url. Prefix the field with - for descending order; defaults to -created_at.",
 		})
 		.option("category", {
 			type: "string",
 			description:
-				"Exact feed-category filter, up to 100 characters. Omit to include all categories.",
+				"Exact feed-category filter, up to 100 characters: a feed's `category_id` from the feed categories list, or the legacy free-form category of an older feed. Omit to include all categories.",
 		})
 		.option("source-type", {
 			type: "string",

@@ -37,6 +37,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Order stores by values in the given field.",
 			choices: ["name", "created", "modified"],
 		})
+		.option("search", {
+			type: "string",
+			description:
+				"Search stores using a filter string, filtering across name.",
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -65,6 +70,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page: argv["page"],
 					per_page: argv["per-page"],
 					order: argv["order"],
+					search: argv["search"],
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();

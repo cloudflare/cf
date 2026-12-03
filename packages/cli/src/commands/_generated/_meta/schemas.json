@@ -2584,7 +2584,20 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -16753,12 +16766,6 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Whether to use JavaScript Detection results submitted through the API for this zone."
-				},
-				{
-					"name": "site-insights-sharing-enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether Cloudflare can collect and share site and page insights for this zone to help search and AI services discover your pages and keep up as they change. Omitted when no explicit choice is stored."
 				},
 				{
 					"name": "fight-mode",
@@ -54192,13 +54199,13 @@
 					"name": "cloudflare-asn",
 					"type": "number",
 					"required": false,
-					"description": "Route advertisements from Cloudflare to ramps in this account will use this ASN."
+					"description": "The ASN Cloudflare uses for BGP sessions with all of the account's BGP-enabled GRE tunnels, IPsec tunnels, and interconnects. Route advertisements from Cloudflare to these on-ramps use this ASN. Defaults to 13335 if never set. It must not equal the customer ASN of any BGP-enabled tunnel or interconnect in the account, and cannot be 23456 (AS_TRANS), 65535, or 4294967295."
 				},
 				{
 					"name": "redistribute-static:wan",
 					"type": "boolean",
 					"required": false,
-					"description": "Redistribute static WAN routes into BGP"
+					"description": "Whether the account's static WAN routes are redistributed into BGP and advertised to BGP peers. Defaults to true if never set."
 				}
 			]
 		},
@@ -55150,30 +55157,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"magic-transit ipsec-tunnels psk-generate": {
-			"operationId": "magic-transit.ipsec-tunnels.psk-generate",
-			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/magic/ipsec_tunnels/{ipsec_tunnel_id}/psk_generate",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "ipsec_tunnel_id",
-					"flag": "ipsec-tunnel-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"magic-transit ipsec-tunnels psk-set": {
-			"operationId": "magic-transit.ipsec-tunnels.psk-set",
+		"magic-transit ipsec-tunnels psk bulk-set": {
+			"operationId": "magic-transit.ipsec-tunnels.psk.bulk-set",
 			"httpMethod": "POST",
 			"path": "/accounts/{account_id}/magic/ipsec_tunnels/psk",
 			"pathParams": [
@@ -55200,6 +55185,28 @@
 					"description": "List of tunnel ID and PSK pairs. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"psk\": string}]."
 				}
 			]
+		},
+		"magic-transit ipsec-tunnels psk generate": {
+			"operationId": "magic-transit.ipsec-tunnels.psk.generate",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/magic/ipsec_tunnels/{ipsec_tunnel_id}/psk_generate",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "ipsec_tunnel_id",
+					"flag": "ipsec-tunnel-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"magic-transit ipsec-tunnels update": {
 			"operationId": "magic-transit.ipsec-tunnels.update",
@@ -55661,6 +55668,28 @@
 				}
 			]
 		},
+		"magic-transit routes bulk-delete": {
+			"operationId": "magic-transit.routes.bulk-delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/magic/routes",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "routes",
+					"type": "string",
+					"required": true,
+					"description": "The routes field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{}]."
+				}
+			]
+		},
 		"magic-transit routes bulk-update": {
 			"operationId": "magic-transit.routes.bulk-update",
 			"httpMethod": "PUT",
@@ -55762,28 +55791,6 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"magic-transit routes empty": {
-			"operationId": "magic-transit.routes.empty",
-			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/magic/routes",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "routes",
-					"type": "string",
-					"required": true,
-					"description": "The routes field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{}]."
-				}
-			]
 		},
 		"magic-transit routes get": {
 			"operationId": "magic-transit.routes.get",
@@ -58960,6 +58967,190 @@
 				}
 			],
 			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"mesh nodes hostnames create": {
+			"operationId": "mesh.nodes.hostnames.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n"
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": true,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				}
+			]
+		},
+		"mesh nodes hostnames delete": {
+			"operationId": "mesh.nodes.hostnames.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames/{hostname_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname_id",
+					"flag": "hostname-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"mesh nodes hostnames edit": {
+			"operationId": "mesh.nodes.hostnames.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames/{hostname_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname_id",
+					"flag": "hostname-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one."
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": false,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				}
+			]
+		},
+		"mesh nodes hostnames get": {
+			"operationId": "mesh.nodes.hostnames.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames/{hostname_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname_id",
+					"flag": "hostname-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"mesh nodes hostnames list": {
+			"operationId": "mesh.nodes.hostnames.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/warp_connector/{tunnel_id}/hostnames",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "hostname",
+					"flag": "hostname",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "canonical",
+					"flag": "canonical",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "is_deleted",
+					"flag": "is-deleted",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -90006,6 +90197,12 @@
 					"flag": "order",
 					"type": "string",
 					"required": false
+				},
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
 				}
 			],
 			"hasRequestBody": false,
@@ -96817,190 +97014,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"tunnels hostnames create": {
-			"operationId": "tunnels.hostnames.create",
-			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "tunnel_id",
-					"flag": "tunnel-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "canonical",
-					"type": "boolean",
-					"required": false,
-					"description": "Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n"
-				},
-				{
-					"name": "hostname",
-					"type": "string",
-					"required": true,
-					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
-				}
-			]
-		},
-		"tunnels hostnames delete": {
-			"operationId": "tunnels.hostnames.delete",
-			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames/{hostname_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "tunnel_id",
-					"flag": "tunnel-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "hostname_id",
-					"flag": "hostname-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"tunnels hostnames edit": {
-			"operationId": "tunnels.hostnames.edit",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames/{hostname_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "tunnel_id",
-					"flag": "tunnel-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "hostname_id",
-					"flag": "hostname-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "canonical",
-					"type": "boolean",
-					"required": false,
-					"description": "Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one."
-				},
-				{
-					"name": "hostname",
-					"type": "string",
-					"required": false,
-					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
-				}
-			]
-		},
-		"tunnels hostnames get": {
-			"operationId": "tunnels.hostnames.get",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames/{hostname_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "tunnel_id",
-					"flag": "tunnel-id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "hostname_id",
-					"flag": "hostname-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"tunnels hostnames list": {
-			"operationId": "tunnels.hostnames.list",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/tunnels/{tunnel_id}/hostnames",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "tunnel_id",
-					"flag": "tunnel-id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "hostname",
-					"flag": "hostname",
-					"type": "string",
-					"required": false
-				},
-				{
-					"name": "canonical",
-					"flag": "canonical",
-					"type": "boolean",
-					"required": false
-				},
-				{
-					"name": "is_deleted",
-					"flag": "is-deleted",
-					"type": "boolean",
-					"required": false
-				},
-				{
-					"name": "per_page",
-					"flag": "per-page",
-					"type": "number",
-					"required": false
-				},
-				{
-					"name": "page",
-					"flag": "page",
-					"type": "number",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
 		"tunnels list": {
 			"operationId": "tunnels.list",
 			"httpMethod": "GET",
@@ -99527,7 +99540,20 @@
 			"httpMethod": "GET",
 			"path": "/user/subscriptions",
 			"pathParams": [],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -104399,10 +104425,16 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
+					"name": "grouped",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the limit applies to each group value separately. A step names a grouped key as `{ key, group }`. Set on creation and never changes."
+				},
+				{
 					"name": "limit",
 					"type": "number",
 					"required": true,
-					"description": "Maximum number of steps that may concurrently hold this key."
+					"description": "Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately."
 				},
 				{
 					"name": "name",
@@ -104459,7 +104491,7 @@
 					"name": "limit",
 					"type": "number",
 					"required": true,
-					"description": "Maximum number of steps that may concurrently hold this key."
+					"description": "Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately."
 				}
 			]
 		},
@@ -113843,6 +113875,190 @@
 					"name": "include",
 					"flag": "include",
 					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust devices hostnames create": {
+			"operationId": "zero-trust.devices.hostnames.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/warp/{tunnel_id}/hostnames",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n"
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": true,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				}
+			]
+		},
+		"zero-trust devices hostnames delete": {
+			"operationId": "zero-trust.devices.hostnames.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/warp/{tunnel_id}/hostnames/{hostname_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname_id",
+					"flag": "hostname-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust devices hostnames edit": {
+			"operationId": "zero-trust.devices.hostnames.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/warp/{tunnel_id}/hostnames/{hostname_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname_id",
+					"flag": "hostname-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "canonical",
+					"type": "boolean",
+					"required": false,
+					"description": "Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one."
+				},
+				{
+					"name": "hostname",
+					"type": "string",
+					"required": false,
+					"description": "A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
+				}
+			]
+		},
+		"zero-trust devices hostnames get": {
+			"operationId": "zero-trust.devices.hostnames.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/warp/{tunnel_id}/hostnames/{hostname_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname_id",
+					"flag": "hostname-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust devices hostnames list": {
+			"operationId": "zero-trust.devices.hostnames.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/warp/{tunnel_id}/hostnames",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tunnel_id",
+					"flag": "tunnel-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "hostname",
+					"flag": "hostname",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "canonical",
+					"flag": "canonical",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "is_deleted",
+					"flag": "is-deleted",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
 					"required": false
 				}
 			],

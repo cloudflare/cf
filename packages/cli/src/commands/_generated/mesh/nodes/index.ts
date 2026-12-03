@@ -6,6 +6,7 @@ import $delete from "./delete.js";
 import $edit from "./edit.js";
 import $failover from "./failover.js";
 import $get from "./get.js";
+import $hostnames from "./hostnames/index.js";
 import $list from "./list.js";
 import $token from "./token/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
@@ -30,6 +31,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($configurations)
 			.command($connections)
 			.command($connectors)
+			.command($hostnames)
 			.command($token)
 			.demandCommand(1, "Please specify a subcommand");
 	},

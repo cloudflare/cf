@@ -1,9 +1,9 @@
-import operation from "../../_operations/tunnels/hostnames/create.js";
+import operation from "../../../_operations/mesh/nodes/hostnames/edit.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * create command
- * @generated from apis/overlays/tunnels.ts
+ * edit command
+ * @generated from apis/overlays/mesh.ts
  */
 import type { Argv, CommandModule } from "yargs";
 import {
@@ -17,15 +17,19 @@ import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 tunnels hostnames create <tunnel-id>\n\nAssigns a hostname to a tunnel. If the tunnel has no active hostnames, the new hostname is always canonical."
+			"$0 mesh nodes hostnames edit <hostname-id>\n\nUpdates the hostname value or makes it canonical. To unset a canonical hostname, make a different hostname canonical instead."
 		)
-		.positional("tunnel-id", {
+		.positional("hostname-id", {
+			type: "string",
+			description: "UUID of the tunnel hostname.",
+			demandOption: true,
+		})
+		.option("tunnel-id", {
 			type: "string",
 			description: "UUID of the tunnel.",
 			demandOption: true,
@@ -33,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("canonical", {
 			type: "boolean",
 			description:
-				"Set to `true` to make the new hostname canonical, replacing any existing canonical hostname.\nIf `false` or omitted, the new hostname is canonical only if the tunnel has no active hostnames.\n",
+				"Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one.",
 		})
 		.option("hostname", {
 			type: "string",
@@ -54,37 +58,29 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "create <tunnel-id>",
-	describe: "Create a tunnel hostname",
+	command: "edit <hostname-id>",
+	describe: "Update a Mesh node hostname",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "tunnels hostnames create",
+				command: "mesh nodes hostnames edit",
 				classification: {
 					safeFlags: ["canonical", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				const resolveRequiredFields = async (): Promise<void> => {
-					if (argv["hostname"] === undefined) {
-						argv["hostname"] = await promptForRequiredField(
-							"hostname",
-							"A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens."
-						);
-					}
-				};
 				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf tunnels hostnames create",
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/tunnels/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames`,
-						pathParams: { "tunnel-id": String(argv["tunnel-id"] ?? "") },
+						command: "cf mesh nodes hostnames edit",
+						method: "PATCH",
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/warp_connector/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames/${argv["hostname-id"] == null ? "<hostname-id>" : encodeURIComponent(String(argv["hostname-id"]))}`,
+						pathParams: {
+							"tunnel-id": String(argv["tunnel-id"] ?? ""),
+							"hostname-id": String(argv["hostname-id"] ?? ""),
+						},
 						bodyKind: "json",
 						body:
 							argv.body !== undefined
@@ -108,17 +104,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
-					const result = await withProgress(`Creating`, async () =>
+					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
 							account_id: accountId,
 							tunnel_id: argv["tunnel-id"],
+							hostname_id: argv["hostname-id"],
 						})
 					);
-					formatOutput(result, { successLabel: `Created` });
+					formatOutput(result, { successLabel: `Updated` });
 					return;
 				}
-				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
@@ -129,14 +125,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"text"
 					),
 				});
-				const result = await withProgress(`Creating`, async () =>
+				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,
 						account_id: accountId,
 						tunnel_id: argv["tunnel-id"],
+						hostname_id: argv["hostname-id"],
 					})
 				);
-				formatOutput(result, { successLabel: `Created` });
+				formatOutput(result, { successLabel: `Updated` });
 			}
 		),
 };

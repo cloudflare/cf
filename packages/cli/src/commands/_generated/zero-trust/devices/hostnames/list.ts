@@ -1,9 +1,9 @@
-import operation from "../../_operations/tunnels/hostnames/list.js";
+import operation from "../../../_operations/zero-trust/devices/hostnames/list.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
  * list command
- * @generated from apis/overlays/tunnels.ts
+ * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
 import {
@@ -20,7 +20,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 tunnels hostnames list\n\nLists and filters the hostnames assigned to a tunnel."
+			"$0 zero-trust devices hostnames list\n\nLists and filters the hostnames assigned to a device tunnel."
 		)
 		.option("tunnel-id", {
 			type: "string",
@@ -59,12 +59,12 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "list",
-	describe: "List tunnel hostnames",
+	describe: "List device hostnames",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "tunnels hostnames list",
+				command: "zero-trust devices hostnames list",
 				classification: {
 					safeFlags: ["canonical", "is-deleted", "dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -81,9 +81,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf tunnels hostnames list",
+						command: "cf zero-trust devices hostnames list",
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/tunnels/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/warp/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames`,
 						pathParams: { "tunnel-id": String(argv["tunnel-id"] ?? "") },
 						query: queryParams,
 						bodyKind: "none",

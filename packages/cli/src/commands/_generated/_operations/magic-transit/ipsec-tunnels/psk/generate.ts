@@ -1,4 +1,4 @@
-/** @generated from magic-transit.ipsec-tunnels.psk-generate */
+/** @generated from magic-transit.ipsec-tunnels.psk.generate */
 import { path } from "#api";
 
 export default {

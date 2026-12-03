@@ -1,8 +1,8 @@
-import operation from "../../_operations/magic-transit/ipsec-tunnels/psk-set.js";
+import operation from "../../../_operations/magic-transit/ipsec-tunnels/psk/bulk-set.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * psk-set command
+ * bulk-set command
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 magic-transit ipsec-tunnels psk-set\n\nSets Pre-Shared Keys for multiple IPsec tunnels associated with an account. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes. After PSKs are applied, they are immediately persisted to Cloudflare's edge and cannot be retrieved later. Store the PSKs in a safe place."
+			"$0 magic-transit ipsec-tunnels psk bulk-set\n\nSets Pre-Shared Keys for multiple IPsec tunnels associated with an account. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes. After PSKs are applied, they are immediately persisted to Cloudflare's edge and cannot be retrieved later. Store the PSKs in a safe place."
 		)
 		.option("validate-only", {
 			type: "boolean",
@@ -46,13 +46,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "psk-set",
+	command: "bulk-set",
 	describe: "Set Pre-Shared Keys (PSK) for IPsec tunnels",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "magic-transit ipsec-tunnels psk-set",
+				command: "magic-transit ipsec-tunnels psk bulk-set",
 				classification: {
 					safeFlags: ["validate-only", "dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -75,7 +75,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf magic-transit ipsec-tunnels psk-set",
+						command: "cf magic-transit ipsec-tunnels psk bulk-set",
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/ipsec_tunnels/psk`,
 						pathParams: {},

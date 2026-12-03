@@ -1,7 +1,7 @@
+import $bulkdelete from "./bulk-delete.js";
 import $bulkupdate from "./bulk-update.js";
 import $create from "./create.js";
 import $delete from "./delete.js";
-import $empty from "./empty.js";
 import $get from "./get.js";
 import $list from "./list.js";
 import $update from "./update.js";
@@ -19,10 +19,10 @@ const command: CommandModule<CommonYargsOptions> = {
 
 	builder: (yargs) => {
 		return yargs
+			.command($bulkdelete)
 			.command($bulkupdate)
 			.command($create)
 			.command($delete)
-			.command($empty)
 			.command($get)
 			.command($list)
 			.command($update)

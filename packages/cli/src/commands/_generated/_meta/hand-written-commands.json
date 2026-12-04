@@ -1415,51 +1415,6 @@
 			}
 		},
 		{
-			"command": "cf init workers",
-			"name": "workers",
-			"fullPath": ["init", "workers"],
-			"category": "create",
-			"description": "Create a new Workers project or set up an existing one",
-			"usage": "cf init workers [directory] [options]",
-			"arguments": [
-				{
-					"name": "directory",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Directory to initialize; created when missing (prompts when omitted; use . for the current directory)"
-				}
-			],
-			"options": [
-				{
-					"name": "install",
-					"type": "boolean",
-					"required": false,
-					"description": "Install dependencies after creating a new project (use --no-install to skip)",
-					"default": true
-				},
-				{
-					"name": "package-manager",
-					"type": "string",
-					"required": false,
-					"description": "Package manager for a new project (prompts when interactive)",
-					"enum": ["npm", "pnpm", "yarn", "bun"]
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Parse arguments and show the command without executing it",
-					"default": false
-				}
-			],
-			"handWritten": {
-				"kind": "root",
-				"overrides": false,
-				"dir": "init"
-			}
-		},
-		{
 			"command": "cf migrate",
 			"name": "migrate",
 			"fullPath": ["migrate"],
@@ -2393,7 +2348,6 @@
 		"workers triggers": "Manage triggers (Routes, Workflows, Cron triggers etc.)",
 		"auth": "Manage authentication and profiles",
 		"docs": "Search live Cloudflare documentation",
-		"init": "Create a new Cloudflare project or set up an existing one",
 		"cli": "Discover commands and configure the cf CLI"
 	}
 }

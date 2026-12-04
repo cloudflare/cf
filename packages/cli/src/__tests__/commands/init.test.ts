@@ -72,16 +72,12 @@ describe("cf init", () => {
 	}
 
 	describe("help", () => {
-		it("lists cf init workers as the default initializer", async () => {
+		it("documents the directory positional and options", async () => {
 			const result = await runCf(["init", "--help"]);
 
 			expect(result.exitCode).toBe(0);
-			expect(std.out).toMatch(/Commands\n\s+cf init workers \[directory\]/);
-			expect(std.out).toMatch(/set up an\s+existing one \[default\]/);
+			expect(std.out).toContain("cf init [directory]");
 			expect(std.out).toContain("--package-manager");
-			expect(std.out).toContain(
-				"Running cf init without a subcommand runs cf init workers."
-			);
 		});
 	});
 
@@ -206,24 +202,11 @@ describe("cf init", () => {
 			);
 		});
 
-		it("treats cf init workers as the same initializer", async () => {
-			const result = await runCf([
-				"init",
-				"workers",
-				"other-app",
-				"--no-install",
-			]);
-
-			expect(result.exitCode).toBe(0);
-			expect(readdirSync("other-app").sort()).toEqual(TEMPLATE_FILES);
-			expect(existsSync("workers")).toBe(false);
-		});
-
 		it("requires a directory when it cannot ask for one", async () => {
 			mkdirSync("hello");
 			process.chdir("hello");
 
-			await expect(runCf(["init", "workers", "--no-install"])).rejects.toThrow(
+			await expect(runCf(["init", "--no-install"])).rejects.toThrow(
 				/Pass the directory to initialize.*cf init \./
 			);
 			expect(readdirSync(".")).toEqual([]);

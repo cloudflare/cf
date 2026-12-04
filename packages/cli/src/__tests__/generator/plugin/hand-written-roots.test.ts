@@ -11,6 +11,7 @@ import {
 } from "../../../commands/hand-written.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { Config } from "../../../../generator/plugin/index.js";
+import type { CommandMeta } from "../../../lib/command-meta.js";
 
 /** A document with an operation for each of `operations`. */
 function doc(operations: { group: string; name: string; hidden?: boolean }[]) {
@@ -145,4 +146,92 @@ describe("parent presentation overrides", () => {
 			).toMatchObject({ fixture: "Local description" });
 		}
 	);
+});
+
+describe("positional parents", () => {
+	/** cf's metadata for `cf <fullPath>`, with the positional `args`. */
+	function meta(fullPath: string[], args: string[] = []): CommandMeta {
+		const command = `cf ${fullPath.join(" ")}`;
+		return {
+			command,
+			name: fullPath.at(-1) ?? "",
+			fullPath,
+			description: "Example command",
+			usage: `${command} [options]`,
+			arguments: args.map((name, position) => ({
+				name,
+				position,
+				type: "string",
+				required: false,
+				description: `The ${name}`,
+			})),
+			options: [
+				{
+					name: "dry-run",
+					type: "boolean",
+					required: false,
+					description: "Show the command without executing it",
+					default: false,
+				},
+			],
+		};
+	}
+
+	/** A root registered as `command`, described by `metas`. */
+	function root(command: string, metas: CommandMeta[]): Config {
+		return {
+			handWritten: [
+				{
+					kind: "root",
+					dryRun: "preview",
+					command,
+					describe: "Example root",
+					dir: "example",
+				},
+			],
+			sidecars: {
+				roots: { example: metas },
+				subgroups: {},
+				leaves: {},
+				leafOverrides: {},
+			},
+		};
+	}
+
+	const error =
+		"cf example takes positional arguments and has subcommands, so a positional value that matches a subcommand name runs the subcommand instead.";
+
+	it("rejects a command whose metadata has positionals and subcommands", () => {
+		expect(() =>
+			generateFiles(
+				doc([]),
+				root("example [directory]", [
+					meta(["example"], ["directory"]),
+					meta(["example", "child"]),
+				])
+			)
+		).toThrow(error);
+	});
+
+	it("rejects a root whose registry command declares positionals over subcommands", () => {
+		expect(() =>
+			generateFiles(
+				doc([]),
+				root("example [directory]", [meta(["example", "child"])])
+			)
+		).toThrow(error);
+	});
+
+	it("allows subcommands under a root without positionals", () => {
+		const files = generateFiles(
+			doc([]),
+			root("example", [meta(["example"]), meta(["example", "child"], ["name"])])
+		);
+		const commands = JSON.parse(read(files, "_meta/commands.json")) as {
+			commands: { command: string }[];
+		};
+		expect(commands.commands.map((c) => c.command)).toEqual(
+			expect.arrayContaining(["cf example", "cf example child"])
+		);
+	});
 });

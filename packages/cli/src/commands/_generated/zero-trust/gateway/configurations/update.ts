@@ -217,7 +217,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Specify account settings.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Specify account settings.",
 		})
 		.check((argv) => {
 			const groupSet = [

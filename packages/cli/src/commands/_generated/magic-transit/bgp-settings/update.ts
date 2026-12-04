@@ -40,7 +40,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Fields that are omitted or null keep their current values.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Fields that are omitted or null keep their current values.",
 		});
 }
 

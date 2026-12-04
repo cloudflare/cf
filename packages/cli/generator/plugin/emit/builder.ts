@@ -24,24 +24,18 @@ function option(name: string, fields: [string, Value | undefined][]): string {
 
 const quoted = (v: readonly string[]) => v.map((c) => `'${c}'`).join(", ");
 
-export const JSON_BODY_DESCRIPTION =
-	"Raw JSON request body (bypasses individual flags)";
-
 /** Matches the plain-text body classification in `wire()`. */
-export const isPlainTextBody = (op: Ctx["op"]) =>
+const isPlainTextBody = (op: Ctx["op"]) =>
 	op.requestContentTypes.length > 0 &&
 	op.requestContentTypes.every((type) => type.startsWith("text/plain"));
 
 export function bodyOptionDescription(op: Ctx["op"]): string {
-	if (
-		op.requestBodyDescription !== undefined &&
-		op.requestBodyDescription !== ""
-	) {
-		return op.requestBodyDescription;
+	if (!isPlainTextBody(op)) {
+		return "Raw JSON request body (bypasses individual flags)";
 	}
-	return isPlainTextBody(op)
-		? "Plain-text request body (without JSON quotes)"
-		: JSON_BODY_DESCRIPTION;
+	return (
+		op.requestBodyDescription || "Plain-text request body (without JSON quotes)"
+	);
 }
 
 /** `generateBuilderLines`. */
@@ -126,7 +120,14 @@ export function builderLines(ctx: Ctx): string[] {
 		);
 	}
 	if (d.hasBody) {
-		const desc = bodyOptionDescription(op);
+		const baseDescription = bodyOptionDescription(op);
+		const apiDescription = op.requestBodyDescription;
+		const desc =
+			!apiDescription || isPlainTextBody(op)
+				? baseDescription
+				: op.requestContentTypes.includes("application/json")
+					? `${baseDescription}. ${apiDescription}`
+					: apiDescription;
 		lines.push("      .option('body', {");
 		lines.push("        type: 'string',");
 		lines.push(`        description: '${escapeSingle(desc)}',`);

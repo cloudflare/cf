@@ -51,7 +51,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Attributes of the new data class.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Attributes of the new data class.",
 		});
 }
 

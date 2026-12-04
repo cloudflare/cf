@@ -38,7 +38,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Validation query.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Validation query.",
 		});
 }
 

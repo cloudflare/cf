@@ -100,7 +100,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Bidirectional ACL policy for local network traffic within a site.",
+				"Raw JSON request body (bypasses individual flags). Bidirectional ACL policy for local network traffic within a site.",
 		});
 }
 

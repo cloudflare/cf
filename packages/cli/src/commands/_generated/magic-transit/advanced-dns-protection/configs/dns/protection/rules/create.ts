@@ -67,7 +67,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The new DNS Protection rule to add.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The new DNS Protection rule to add.",
 		});
 }
 

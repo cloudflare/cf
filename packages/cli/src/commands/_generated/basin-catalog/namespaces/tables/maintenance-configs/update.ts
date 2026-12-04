@@ -82,7 +82,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Contains request to update table maintenance configuration.",
+				"Raw JSON request body (bypasses individual flags). Contains request to update table maintenance configuration.",
 		});
 }
 

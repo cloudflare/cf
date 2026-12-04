@@ -114,7 +114,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Partial update request for an OAuth client. Only include fields you want to update.",
+				"Raw JSON request body (bypasses individual flags). Partial update request for an OAuth client. Only include fields you want to update.",
 		});
 }
 

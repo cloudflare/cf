@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Data for setting flag on zones",
+			description:
+				"Raw JSON request body (bypasses individual flags). Data for setting flag on zones",
 		});
 }
 

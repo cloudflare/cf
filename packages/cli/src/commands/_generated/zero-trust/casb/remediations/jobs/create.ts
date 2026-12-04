@@ -41,7 +41,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating remediation jobs.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating remediation jobs.",
 		});
 }
 

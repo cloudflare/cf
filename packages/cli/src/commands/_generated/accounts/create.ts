@@ -49,7 +49,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Parameters for account creation",
+			description:
+				"Raw JSON request body (bypasses individual flags). Parameters for account creation",
 		});
 }
 

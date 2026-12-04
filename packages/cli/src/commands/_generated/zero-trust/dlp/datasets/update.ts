@@ -49,7 +49,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Dataset description.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Dataset description.",
 		});
 }
 

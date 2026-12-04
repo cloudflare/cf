@@ -34,7 +34,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The update to apply to the protection status.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The update to apply to the protection status.",
 		});
 }
 

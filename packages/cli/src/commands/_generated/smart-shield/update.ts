@@ -56,7 +56,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The patch body for Smart Shield.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The patch body for Smart Shield.",
 		});
 }
 

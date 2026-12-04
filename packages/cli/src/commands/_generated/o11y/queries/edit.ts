@@ -100,7 +100,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Specify the new contents of the query.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Specify the new contents of the query.",
 		})
 		.check((argv) => {
 			const groupSet = [

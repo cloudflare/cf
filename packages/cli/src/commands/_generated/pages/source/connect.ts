@@ -119,7 +119,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Repository and deployment settings for connecting a Git repository to a Pages project.",
+				"Raw JSON request body (bypasses individual flags). Repository and deployment settings for connecting a Git repository to a Pages project.",
 		});
 }
 

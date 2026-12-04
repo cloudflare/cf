@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"At least one of \`preview_enabled\` or \`drop_suppressed_recipients\` must be provided. A field omitted from the request body is left unchanged. ",
+				"Raw JSON request body (bypasses individual flags). At least one of \`preview_enabled\` or \`drop_suppressed_recipients\` must be provided. A field omitted from the request body is left unchanged. ",
 		});
 }
 

@@ -42,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Defines a custom set of username/password expressions to match Leaked Credential Checks on.",
+				"Raw JSON request body (bypasses individual flags). Defines a custom set of username/password expressions to match Leaked Credential Checks on.",
 		});
 }
 

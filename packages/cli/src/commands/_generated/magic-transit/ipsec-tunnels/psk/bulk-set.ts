@@ -39,7 +39,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for setting PSKs for multiple IPsec tunnels.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for setting PSKs for multiple IPsec tunnels.",
 		});
 }
 

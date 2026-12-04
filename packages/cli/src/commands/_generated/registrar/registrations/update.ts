@@ -46,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request to update an existing domain registration.  This endpoint currently supports updating \`auto_renew\` only. ",
+				"Raw JSON request body (bypasses individual flags). Request to update an existing domain registration.  This endpoint currently supports updating \`auto_renew\` only. ",
 		});
 }
 

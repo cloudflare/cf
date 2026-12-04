@@ -42,7 +42,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Create a sending domain restriction.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Create a sending domain restriction.",
 		});
 }
 

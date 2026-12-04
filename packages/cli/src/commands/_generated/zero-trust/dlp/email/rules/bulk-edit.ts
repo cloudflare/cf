@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Rule priorities.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Rule priorities.",
 		});
 }
 

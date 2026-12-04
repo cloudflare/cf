@@ -68,7 +68,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Find keys in your telemetry events matching a specific filter or needle.",
+				"Raw JSON request body (bypasses individual flags). Find keys in your telemetry events matching a specific filter or needle.",
 		});
 }
 

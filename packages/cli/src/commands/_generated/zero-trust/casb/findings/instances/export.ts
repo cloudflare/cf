@@ -62,7 +62,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Filter specification for finding instance exports.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Filter specification for finding instance exports.",
 		});
 }
 

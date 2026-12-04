@@ -101,7 +101,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Copy upload request. Provide \`input\` (preferred) or \`url\` (deprecated).",
+				"Raw JSON request body (bypasses individual flags). Copy upload request. Provide \`input\` (preferred) or \`url\` (deprecated).",
 		});
 }
 

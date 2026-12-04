@@ -49,7 +49,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A template to validate without persisting it.",
+			description:
+				"Raw JSON request body (bypasses individual flags). A template to validate without persisting it.",
 		});
 }
 

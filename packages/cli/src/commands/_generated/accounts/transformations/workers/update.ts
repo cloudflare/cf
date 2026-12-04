@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Controls \`/cdn-cgi/image/\` URL transformations for requests served by a Worker.",
+				"Raw JSON request body (bypasses individual flags). Controls \`/cdn-cgi/image/\` URL transformations for requests served by a Worker.",
 		});
 }
 

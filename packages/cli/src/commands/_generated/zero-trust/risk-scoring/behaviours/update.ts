@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Settings for one or more risk behaviors, keyed by behavior ID.",
+				"Raw JSON request body (bypasses individual flags). Settings for one or more risk behaviors, keyed by behavior ID.",
 		});
 }
 

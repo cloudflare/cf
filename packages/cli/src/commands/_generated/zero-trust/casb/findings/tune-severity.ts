@@ -40,7 +40,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for updating a finding's severity.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for updating a finding's severity.",
 		});
 }
 

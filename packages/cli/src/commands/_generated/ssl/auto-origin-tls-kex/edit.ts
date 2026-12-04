@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update enablement of Auto-Origin TLS KEX selection.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update enablement of Auto-Origin TLS KEX selection.",
 		});
 }
 

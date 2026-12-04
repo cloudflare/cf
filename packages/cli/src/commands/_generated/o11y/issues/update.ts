@@ -43,7 +43,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Modify an issue status or group title.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Modify an issue status or group title.",
 		});
 }
 

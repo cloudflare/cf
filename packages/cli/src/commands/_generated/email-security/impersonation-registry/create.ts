@@ -76,7 +76,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Create an impersonation registry entry.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Create an impersonation registry entry.",
 		});
 }
 

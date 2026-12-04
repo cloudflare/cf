@@ -61,7 +61,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update a blocked sender pattern.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update a blocked sender pattern.",
 		});
 }
 

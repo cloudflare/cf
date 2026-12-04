@@ -25,7 +25,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "ID of the Zaraz configuration to restore.",
+			description:
+				"Raw JSON request body (bypasses individual flags). ID of the Zaraz configuration to restore.",
 		});
 }
 

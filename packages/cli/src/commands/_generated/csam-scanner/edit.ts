@@ -51,7 +51,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for updating CSAM Scanner configuration. ",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for updating CSAM Scanner configuration. ",
 		});
 }
 

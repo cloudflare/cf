@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "List of transferable domain objects to check.",
+			description:
+				"Raw JSON request body (bypasses individual flags). List of transferable domain objects to check.",
 		});
 }
 

@@ -37,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Data for fully replacing a pay-per-crawl zone configuration",
+				"Raw JSON request body (bypasses individual flags). Data for fully replacing a pay-per-crawl zone configuration",
 		});
 }
 

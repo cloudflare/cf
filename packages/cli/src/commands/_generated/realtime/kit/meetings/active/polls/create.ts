@@ -56,7 +56,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating a new poll",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating a new poll",
 		});
 }
 

@@ -40,7 +40,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Desired ordered list of level IDs.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Desired ordered list of level IDs.",
 		});
 }
 

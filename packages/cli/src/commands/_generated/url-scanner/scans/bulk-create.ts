@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "List of urls to scan (up to a 100).",
+			description:
+				"Raw JSON request body (bypasses individual flags). List of urls to scan (up to a 100).",
 		});
 }
 

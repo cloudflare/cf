@@ -39,7 +39,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A URL Normalization object.",
+			description:
+				"Raw JSON request body (bypasses individual flags). A URL Normalization object.",
 		});
 }
 

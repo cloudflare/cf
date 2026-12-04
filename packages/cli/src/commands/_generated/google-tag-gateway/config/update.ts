@@ -56,7 +56,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Google Tag Gateway configuration for a zone.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Google Tag Gateway configuration for a zone.",
 		});
 }
 

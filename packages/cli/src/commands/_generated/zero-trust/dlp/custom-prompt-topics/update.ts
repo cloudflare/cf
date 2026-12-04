@@ -44,7 +44,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update to be applied to the custom prompt topic.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update to be applied to the custom prompt topic.",
 		});
 }
 

@@ -23,7 +23,7 @@ export default [
 				type: "string",
 				required: false,
 				description:
-					"Bundler to use in the migrated project (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)",
+					"Fallback bundler, used when project setup doesn't require one (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)",
 				enum: ["vite", "wrangler"],
 			},
 			{
@@ -45,7 +45,7 @@ export default [
 				type: "boolean",
 				required: false,
 				description:
-					"Install cf as a project dependency (use --no-install to skip)",
+					"Install the packages the migrated project needs and run project setup (use --no-install to skip both)",
 				default: true,
 			},
 		],

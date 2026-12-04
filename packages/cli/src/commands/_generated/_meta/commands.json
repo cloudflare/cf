@@ -730,6 +730,7 @@
 						"account",
 						"zone",
 						"domain",
+						"workers_script",
 						"custom_expression"
 					]
 				},
@@ -11681,7 +11682,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
 					"enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"]
 				},
 				{
@@ -14335,7 +14336,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
 					"enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"]
 				},
 				{
@@ -58655,12 +58656,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf firewall payload-logging update",
-			"name": "update",
-			"fullPath": ["firewall", "payload-logging", "update"],
+			"command": "cf firewall payload-logging replace",
+			"name": "replace",
+			"fullPath": ["firewall", "payload-logging", "replace"],
 			"description": "Creates or replaces the public key that payload logging uses to encrypt matched payloads for the account or zone. It applies to every zone in the account or zone that has no zone key. Requires a plan that includes payload logging (Enterprise); otherwise it returns 403.",
 			"summary": "Set the payload logging key",
-			"usage": "cf firewall payload-logging update [options]",
+			"usage": "cf firewall payload-logging replace [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -58683,11 +58684,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
-			"operationId": "firewall.payload-logging.update",
+			"operationId": "firewall.payload-logging.replace",
 			"hideCommand": false
 		},
 		{

@@ -1,4 +1,4 @@
-/** @generated from firewall.payload-logging.update */
+/** @generated from firewall.payload-logging.replace */
 import { path } from "#api";
 
 export default {

@@ -65,6 +65,9 @@ describe("D1 SQL transfers", () => {
 			http.put(TRANSFER_URL, async ({ request }) => {
 				expect(request.url).toBe(SIGNED_URL);
 				expect(request.headers.get("authorization")).toBeNull();
+				expect(request.headers.get("content-length")).toBe(
+					String(Buffer.byteLength(SQL))
+				);
 				calls.push(Buffer.from(await request.arrayBuffer()));
 				return new HttpResponse(null, { headers: { ETag: `"${ETAG}"` } });
 			})

@@ -109,7 +109,7 @@ export async function pollTransfer(
 export async function fetchSignedTransfer(
 	url: string,
 	action: "upload" | "download",
-	init?: RequestInit
+	init?: RequestInit & { duplex?: "half" }
 ): Promise<Response> {
 	let response: Response;
 	try {

@@ -6,7 +6,7 @@ export default {
 	fullPath: ["d1", "import"],
 	category: "action",
 	description:
-		"Import a SQL dump into D1. Use --local to import into local development state. Remote imports accept up to 5 GiB and make the database unavailable during ingestion.",
+		"Import a SQL dump into D1. Use --local to import into local development state. Remote imports accept up to 5 GiB minus 5 MiB and make the database unavailable during ingestion.",
 	usage:
 		"cf d1 import <database-id> --file <file> [--local [--persist-to <dir>]] [--force]",
 	arguments: [

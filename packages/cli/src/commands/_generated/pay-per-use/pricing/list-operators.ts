@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 pay-per-use pricing list-operators\n\nLists a paginated set of enabled pay-per-use operators with verified names, matching billing classification, and their prices for a zone."
+			"$0 pay-per-use pricing list-operators\n\nLists a paginated set of enabled pay-per-use operators with verified names and their prices for a zone."
 		)
 		.option("page", { type: "number", description: "Page number." })
 		.option("per-page", { type: "number", description: "Results per page." })

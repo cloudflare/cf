@@ -1,0 +1,6 @@
+---
+"cf": minor
+---
+
+Update the generated command surface for Cloudflare API schemas revision
+`07fcde7a436f7bbdd9acf8f4afd39ff74674c803`.

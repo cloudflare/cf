@@ -65803,46 +65803,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"pay-per-crawl zones get-can-be-enabled": {
-			"operationId": "pay-per-crawl.zones.get-can-be-enabled",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-crawl zones query-can-be-enabled": {
-			"operationId": "pay-per-crawl.zones.query-can-be-enabled",
-			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "zones",
-					"type": "string",
-					"required": false,
-					"description": "The zones field"
-				}
-			]
-		},
-		"pay-per-crawl zones set-can-be-enabled": {
-			"operationId": "pay-per-crawl.zones.set-can-be-enabled",
+		"pay-per-crawl zones eligibility bulk-edit": {
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled",
 			"pathParams": [
@@ -65863,10 +65825,10 @@
 				}
 			]
 		},
-		"pay-per-use agreements create": {
-			"operationId": "pay-per-use.agreements.create",
+		"pay-per-crawl zones eligibility bulk-get": {
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-get",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/pay-per-use/agreements",
+			"path": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -65878,23 +65840,247 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
-					"name": "price-usd-microcents",
+					"name": "zones",
+					"type": "string",
+					"required": false,
+					"description": "The zones field"
+				}
+			]
+		},
+		"pay-per-crawl zones eligibility get": {
+			"operationId": "pay-per-crawl.zones.eligibility.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use buyer configuration edit": {
+			"operationId": "pay-per-use.buyer.configuration.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "default-price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Offered price per use in USD microcents. Omit it or send null when no price is agreed yet."
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				}
+			]
+		},
+		"pay-per-use buyer configuration get": {
+			"operationId": "pay-per-use.buyer.configuration.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use buyer configuration replace": {
+			"operationId": "pay-per-use.buyer.configuration.replace",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "default-price-usd-microcents",
+					"type": "number",
+					"required": false,
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Optional: when omitted or null the operator is disabled."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "The name field"
+				}
+			]
+		},
+		"pay-per-use buyer usage-stats get": {
+			"operationId": "pay-per-use.buyer.usage-stats.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/usage-stats",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "since",
+					"flag": "since",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "until",
+					"flag": "until",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "publisher_id",
+					"flag": "publisher-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use deals accept": {
+			"operationId": "pay-per-use.deals.accept",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "deal_id",
+					"flag": "deal-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action",
+					"type": "string",
+					"required": true,
+					"description": "Publisher decision to accept the deal and all of its price agreements."
+				}
+			]
+		},
+		"pay-per-use deals create": {
+			"operationId": "pay-per-use.deals.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/pay-per-use/deals",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "labels",
+					"type": "string",
+					"required": false,
+					"description": "Labels that describe the deal. Each must be known to Cloudflare and listed once. The terms labels are refused, because they record an acceptance that only Cloudflare sets."
+				},
+				{
+					"name": "prices",
+					"type": "string",
+					"required": false,
+					"description": "0 to 20 price agreements. A deal with none, or with a price left empty, stays awaiting_cf until Cloudflare sets its prices, because Cloudflare cannot approve a deal before its price agreements each have a price and a label. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"description\"?: string, \"labels\"?: [string], \"price_usd_microcents\"?: (number | null), \"suggested_unit\"?: string}]. ? marks optional keys."
 				},
 				{
 					"name": "publisher-id",
 					"type": "string",
 					"required": true,
-					"description": "Identifier of the publisher the offer is made to."
+					"description": "Identifier of the publisher the deal is proposed to."
 				}
 			]
 		},
-		"pay-per-use agreements list": {
-			"operationId": "pay-per-use.agreements.list",
+		"pay-per-use deals get": {
+			"operationId": "pay-per-use.deals.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/pay-per-use/agreements",
+			"path": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "deal_id",
+					"flag": "deal-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use deals list": {
+			"operationId": "pay-per-use.deals.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/deals",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -65974,89 +66160,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"pay-per-use operator get-configuration": {
-			"operationId": "pay-per-use.operator.get-configuration",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use operator set-configuration": {
-			"operationId": "pay-per-use.operator.set-configuration",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": true,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": true,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": true,
-					"description": "The name field"
-				}
-			]
-		},
-		"pay-per-use operator update-configuration": {
-			"operationId": "pay-per-use.operator.update-configuration",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				}
-			]
 		},
 		"pay-per-use pricing list-operators": {
 			"operationId": "pay-per-use.pricing.list-operators",
@@ -66142,7 +66245,7 @@
 					"name": "price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Price in microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
+					"description": "Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
 				}
 			]
 		},
@@ -66190,6 +66293,166 @@
 					"name": "page",
 					"flag": "page",
 					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher balance get": {
+			"operationId": "pay-per-use.publisher.balance.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/balance",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "billable",
+					"flag": "billable",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher configuration get": {
+			"operationId": "pay-per-use.publisher.configuration.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher suggested-pricing get": {
+			"operationId": "pay-per-use.publisher.suggested-pricing.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher suggested-pricing replace": {
+			"operationId": "pay-per-use.publisher.suggested-pricing.replace",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "prices",
+					"type": "string",
+					"required": true,
+					"description": "Complete ordered suggested-price list. An empty list clears all suggestions. Content type and unit pairs must be unique. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"content_type\": string, \"price_usd_microcents\": number, \"unit\": string, \"description\"?: string}]. ? marks optional keys."
+				}
+			]
+		},
+		"pay-per-use publisher usage-stats get": {
+			"operationId": "pay-per-use.publisher.usage-stats.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/usage-stats",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "since",
+					"flag": "since",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "until",
+					"flag": "until",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "buyer_id",
+					"flag": "buyer-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publishers list": {
+			"operationId": "pay-per-use.publishers.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publishers",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
 					"required": false
 				},
 				{
@@ -66262,62 +66525,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"pay-per-use zones get-can-be-enabled": {
-			"operationId": "pay-per-use.zones.get-can-be-enabled",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/can_be_enabled",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use zones get-configuration": {
-			"operationId": "pay-per-use.zones.get-configuration",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/configuration",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use zones set-can-be-enabled": {
-			"operationId": "pay-per-use.zones.set-can-be-enabled",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "zones",
-					"type": "string",
-					"required": true,
-					"description": "The zones field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"id\": string, \"can_be_enabled\"?: boolean}]. ? marks optional keys."
-				}
-			]
-		},
-		"pay-per-use zones update-configuration": {
-			"operationId": "pay-per-use.zones.update-configuration",
+		"pay-per-use zones configuration edit": {
+			"operationId": "pay-per-use.zones.configuration.edit",
 			"httpMethod": "PATCH",
 			"path": "/zones/{zone_id}/pay-per-use/configuration",
 			"pathParams": [
@@ -66338,6 +66547,60 @@
 					"description": "The enabled field"
 				}
 			]
+		},
+		"pay-per-use zones configuration get": {
+			"operationId": "pay-per-use.zones.configuration.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/pay-per-use/configuration",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use zones eligibility bulk-edit": {
+			"operationId": "pay-per-use.zones.eligibility.bulk-edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "zones",
+					"type": "string",
+					"required": true,
+					"description": "The zones field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"id\": string, \"can_be_enabled\"?: boolean}]. ? marks optional keys."
+				}
+			]
+		},
+		"pay-per-use zones eligibility get": {
+			"operationId": "pay-per-use.zones.eligibility.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/pay-per-use/can_be_enabled",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"pipelines create": {
 			"operationId": "pipelines.create",
@@ -67553,8 +67816,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"queues consumers update": {
-			"operationId": "queues.consumers.update",
+		"queues consumers replace": {
+			"operationId": "queues.consumers.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/queues/{queue_id}/consumers/{consumer_id}",
 			"pathParams": [
@@ -69273,7 +69536,7 @@
 					"name": "source-bucket",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- Name of the AWS S3 bucket.\n- Name of the GCS bucket."
+					"description": "Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters."
 				},
 				{
 					"name": "source-provider",
@@ -69285,7 +69548,7 @@
 					"name": "source-region",
 					"type": "string",
 					"required": false,
-					"description": "AWS region containing the source S3 bucket."
+					"description": "AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`)."
 				},
 				{
 					"name": "source-secret-access-key",
@@ -69309,7 +69572,7 @@
 					"name": "source-bucket-url",
 					"type": "string",
 					"required": false,
-					"description": "URL to the S3-compatible API of the bucket."
+					"description": "URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n"
 				},
 				{
 					"name": "source-account-key",
@@ -69321,13 +69584,13 @@
 					"name": "source-account-name",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Storage account."
+					"description": "Name of the Azure Storage account. 3-24 lowercase letters and digits."
 				},
 				{
 					"name": "source-container",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Blob Storage container."
+					"description": "Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`."
 				},
 				{
 					"name": "source-sas-token",

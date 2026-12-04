@@ -12,6 +12,7 @@ import { CliExit } from "../../lib/cli-exit.js";
 import { theme } from "../../lib/ui/index.js";
 import { resolveProjectImpl } from "./impl.js";
 import { spawnImpl } from "./spawn.js";
+import { parseUsageFlags, runWithUsage } from "./usage/run.js";
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
 
@@ -25,6 +26,8 @@ interface DevArgs extends CommonYargsOptions {
 	 */
 	implArgs?: string[];
 	"--"?: string[];
+	usage: boolean;
+	"usage-report"?: string;
 }
 
 const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
@@ -34,6 +37,17 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 	builder: (yargs: Argv): Argv<DevArgs> => {
 		return (
 			yargs
+				.option("usage", {
+					type: "boolean",
+					default: false,
+					describe:
+						"Experimental: count what your Workers do locally: requests, binding calls, rows and keys",
+				})
+				.option("usage-report", {
+					type: "string",
+					describe:
+						"Experimental: write the usage as JSON to this path when the dev server stops",
+				})
 				.positional("implArgs", {
 					type: "string",
 					array: true,
@@ -76,19 +90,26 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 			argv.profile !== undefined
 				? { CLOUDFLARE_AUTH_PROFILE: argv.profile }
 				: {};
+		const usage = parseUsageFlags({
+			usage: argv.usage,
+			reportPath: argv["usage-report"],
+		});
 		if (details?.devCommand) {
 			if (argv.mode && !details.framework?.supportsMode) {
 				throw new Error(
 					`The detected command \`${details.devCommand}\` does not currently support \`--mode\`.`
 				);
 			}
-			const result = await runProjectCommand(details.devCommand, cwd, {
-				preferLocal: true,
-				nodeModulesPaths: details.nodeModulesPaths,
-				env: { ...details.env, ...profileEnv },
-				args: [...modeArgs, ...implArgs],
-				output: "inherit",
-			});
+			const { devCommand: command, env, nodeModulesPaths } = details;
+			const result = await runWithUsage(usage, (usageEnv) =>
+				runProjectCommand(command, cwd, {
+					preferLocal: true,
+					nodeModulesPaths,
+					env: { ...env, ...profileEnv, ...usageEnv },
+					args: [...modeArgs, ...implArgs],
+					output: "inherit",
+				})
+			);
 			throw new CliExit(result.exitCode, { signal: result.signal });
 		}
 
@@ -96,10 +117,12 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 
 		// Spawn and propagate the impl's exit code and termination signal.
 		// CliExit flows up to main() which lets bin/cf map to process.exit(code).
-		const result = await spawnImpl(picked, "dev", [...modeArgs, ...implArgs], {
-			env: profileEnv,
-			output: "inherit",
-		});
+		const result = await runWithUsage(usage, (usageEnv) =>
+			spawnImpl(picked, "dev", [...modeArgs, ...implArgs], {
+				env: { ...profileEnv, ...usageEnv },
+				output: "inherit",
+			})
+		);
 		throw new CliExit(result.exitCode, { signal: result.signal });
 	},
 };

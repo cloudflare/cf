@@ -1,9 +1,9 @@
-import operation from "../../_operations/magic-transit/ipsec-tunnels/psk-generate.js";
+import operation from "../../../_operations/mesh/nodes/hostnames/get.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * psk-generate command
- * @generated from apis/overlays/magic-transit.ts
+ * get command
+ * @generated from apis/overlays/mesh.ts
  */
 import type { Argv, CommandModule } from "yargs";
 import {
@@ -20,11 +20,16 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 magic-transit ipsec-tunnels psk-generate <ipsec-tunnel-id>\n\nGenerates a Pre-Shared Key for a specific IPsec tunnel used in the IKE session. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes. After a PSK is generated, the PSK is immediately persisted to Cloudflare's edge and cannot be retrieved later. Store the PSK in a safe place."
+			"$0 mesh nodes hostnames get <hostname-id>\n\nFetches a hostname assigned to a Mesh node tunnel."
 		)
-		.positional("ipsec-tunnel-id", {
+		.positional("hostname-id", {
 			type: "string",
-			description: "Identifier",
+			description: "UUID of the tunnel hostname.",
+			demandOption: true,
+		})
+		.option("tunnel-id", {
+			type: "string",
+			description: "UUID of the tunnel.",
 			demandOption: true,
 		})
 		.option("dry-run", {
@@ -37,13 +42,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "psk-generate <ipsec-tunnel-id>",
-	describe: "Generate Pre-Shared Key (PSK) for IPsec tunnels",
+	command: "get <hostname-id>",
+	describe: "Get a Mesh node hostname",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "magic-transit ipsec-tunnels psk-generate",
+				command: "mesh nodes hostnames get",
 				classification: {
 					safeFlags: ["dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -53,11 +58,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf magic-transit ipsec-tunnels psk-generate",
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/ipsec_tunnels/${argv["ipsec-tunnel-id"] == null ? "<ipsec-tunnel-id>" : encodeURIComponent(String(argv["ipsec-tunnel-id"]))}/psk_generate`,
+						command: "cf mesh nodes hostnames get",
+						method: "GET",
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/warp_connector/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames/${argv["hostname-id"] == null ? "<hostname-id>" : encodeURIComponent(String(argv["hostname-id"]))}`,
 						pathParams: {
-							"ipsec-tunnel-id": String(argv["ipsec-tunnel-id"] ?? ""),
+							"tunnel-id": String(argv["tunnel-id"] ?? ""),
+							"hostname-id": String(argv["hostname-id"] ?? ""),
 						},
 						bodyKind: "none",
 					});
@@ -67,13 +73,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
 				argv.accountId = accountId;
 
-				const result = await withProgress(`Creating`, async () =>
+				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,
-						ipsec_tunnel_id: argv["ipsec-tunnel-id"],
+						tunnel_id: argv["tunnel-id"],
+						hostname_id: argv["hostname-id"],
 					})
 				);
-				formatOutput(result, { successLabel: `Created` });
+				formatOutput(result, { successLabel: `Loaded` });
 			}
 		),
 };

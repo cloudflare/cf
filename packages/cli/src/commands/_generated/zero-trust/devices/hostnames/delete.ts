@@ -1,9 +1,9 @@
-import operation from "../../_operations/tunnels/hostnames/delete.js";
+import operation from "../../../_operations/zero-trust/devices/hostnames/delete.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
  * delete command
- * @generated from apis/overlays/tunnels.ts
+ * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
 import {
@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 tunnels hostnames delete <hostname-id>\n\nDeletes a hostname assigned to a tunnel."
+			"$0 zero-trust devices hostnames delete <hostname-id>\n\nDeletes a hostname assigned to a device tunnel."
 		)
 		.positional("hostname-id", {
 			type: "string",
@@ -50,12 +50,12 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "delete <hostname-id>",
-	describe: "Delete a tunnel hostname",
+	describe: "Delete a device hostname",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "tunnels hostnames delete",
+				command: "zero-trust devices hostnames delete",
 				classification: {
 					safeFlags: ["dry-run", "force"],
 					shortFlagAliases: { f: { canonical: "force", type: "boolean" } },
@@ -66,9 +66,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf tunnels hostnames delete",
+						command: "cf zero-trust devices hostnames delete",
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/tunnels/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames/${argv["hostname-id"] == null ? "<hostname-id>" : encodeURIComponent(String(argv["hostname-id"]))}`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/warp/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/hostnames/${argv["hostname-id"] == null ? "<hostname-id>" : encodeURIComponent(String(argv["hostname-id"]))}`,
 						pathParams: {
 							"tunnel-id": String(argv["tunnel-id"] ?? ""),
 							"hostname-id": String(argv["hostname-id"] ?? ""),

@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 containers snapshots delete <snapshot-id>\n\nDeletes a snapshot and its data from the managed registry it was saved in. A snapshot can't be deleted while other snapshots are built on it, or while a container lazy loads it."
+			"$0 containers snapshots delete <snapshot-id>\n\nDeletes a snapshot and its data from the managed registry it was saved in. Some snapshots can't be deleted while other snapshots are built on them, and no snapshot can be deleted while a container lazy loads it. A large snapshot may take longer than one request to delete. The request then answers 202 and the deletion continues on its own; repeating the request reports its progress and can speed it up. A 404 after a 202 means the deletion finished."
 		)
 		.positional("snapshot-id", {
 			type: "string",

@@ -15,6 +15,14 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage("$0 user subscriptions list\n\nLists all of a user's subscriptions.")
+		.option("page", {
+			type: "number",
+			description: "Page number of paginated results.",
+		})
+		.option("per-page", {
+			type: "number",
+			description: "Number of items per page.",
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -38,12 +46,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const queryParams: Record<string, unknown> = {
+					page: argv["page"],
+					per_page: argv["per-page"],
+				};
 				if (argv.dryRun) {
 					formatDryRun({
 						command: "cf user subscriptions list",
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/user/subscriptions`,
 						pathParams: {},
+						query: queryParams,
 						bodyKind: "none",
 					});
 					return;
@@ -51,7 +64,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const client = await createCommandClient(argv);
 
 				const result = await withProgress(`Loading`, async () =>
-					client.send(operation)
+					client.send(operation, queryParams)
 				);
 				formatOutput(result, { successLabel: `Loaded` });
 			}

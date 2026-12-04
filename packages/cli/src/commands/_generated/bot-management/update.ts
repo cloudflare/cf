@@ -142,11 +142,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Whether to use JavaScript Detection results submitted through the API for this zone.",
 		})
-		.option("site-insights-sharing-enabled", {
-			type: "boolean",
-			description:
-				"Whether Cloudflare can collect and share site and page insights for this zone to help search and AI services discover your pages and keep up as they change. Omitted when no explicit choice is stored.",
-		})
 		.option("fight-mode", {
 			type: "boolean",
 			description: "Whether to enable Bot Fight Mode.",
@@ -277,7 +272,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"enable-js",
 						"is-robots-txt-managed",
 						"jsd-api-results-enabled",
-						"site-insights-sharing-enabled",
 						"fight-mode",
 						"stale-zone-configuration-optimize-wordpress",
 						"stale-zone-configuration-suppress-session-score",
@@ -330,8 +324,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										enable_js: argv["enable-js"],
 										is_robots_txt_managed: argv["is-robots-txt-managed"],
 										jsd_api_results_enabled: argv["jsd-api-results-enabled"],
-										site_insights_sharing_enabled:
-											argv["site-insights-sharing-enabled"],
 										fight_mode: argv["fight-mode"],
 										stale_zone_configuration: {
 											optimize_wordpress:
@@ -420,7 +412,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					enable_js: argv["enable-js"],
 					is_robots_txt_managed: argv["is-robots-txt-managed"],
 					jsd_api_results_enabled: argv["jsd-api-results-enabled"],
-					site_insights_sharing_enabled: argv["site-insights-sharing-enabled"],
 					fight_mode: argv["fight-mode"],
 					stale_zone_configuration: {
 						optimize_wordpress:

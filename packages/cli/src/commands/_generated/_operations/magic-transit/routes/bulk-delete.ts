@@ -1,4 +1,4 @@
-/** @generated from magic-transit.routes.empty */
+/** @generated from magic-transit.routes.bulk-delete */
 import { path } from "#api";
 
 export default {

@@ -28,7 +28,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("per-page", {
 			type: "number",
-			description: "Number of items per page.",
+			description:
+				"Number of items per page. Values above 50 are capped at 50.",
 		})
 		.option("status", {
 			type: "string",

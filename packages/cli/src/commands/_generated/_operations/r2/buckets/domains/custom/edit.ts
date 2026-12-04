@@ -1,4 +1,4 @@
-/** @generated from r2.buckets.domains.custom.update */
+/** @generated from r2.buckets.domains.custom.edit */
 import { path } from "#api";
 
 export default {

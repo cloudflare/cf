@@ -19,7 +19,7 @@ import { runWrangler } from "../helpers/run-wrangler";
 //
 // cf has generic forge-generated commands for these endpoints —
 // `cf r2 buckets {create,get,delete,list}`, plus subgroups for
-// `cors`, `lifecycle` (only get/update), `locks`, `sippy`,
+// `cors`, `lifecycle` (only get/replace), `locks`, `sippy`,
 // `event-notifications`, `domains custom`, and `domains managed`.
 // There is NO `r2 bucket update storage-class` (forge surface is
 // `cf r2 buckets edit` with `--cf-r2-storage-class` header), no
@@ -560,7 +560,7 @@ describe("r2", () => {
 			});
 
 			describe("create", () => {
-				// cf's `r2 buckets event-notifications update` is a PUT
+				// cf's `r2 buckets event-notifications create` is a PUT
 				// against `/event_notifications/r2/:bucket/configuration/queues/:queueId`
 				// — i.e. it expects the QUEUE UUID, not a queue NAME.
 				// wrangler's `r2 bucket notification create` did:
@@ -577,14 +577,14 @@ describe("r2", () => {
 				it.skip("follows happy path as expected with description", async () => {});
 
 				it("errors if required options are not provided", async () => {
-					// cf's `r2 buckets event-notifications update` requires
+					// cf's `r2 buckets event-notifications create` requires
 					// `--bucket-name`; with only the queue-id positional it
 					// errors. (Different shape from wrangler's `Missing
 					// required arguments: event-types, queue` but same
 					// intent.)
 					await expect(
 						runWrangler(
-							"r2 buckets event-notifications update notification-test-001"
+							"r2 buckets event-notifications create notification-test-001"
 						)
 					).rejects.toThrowErrorMatchingInlineSnapshot(
 						`[Error: Missing required argument: bucket-name]`
@@ -822,7 +822,7 @@ describe("r2", () => {
 								expect(bucketParam).toEqual(bucketName);
 								expect(domainParam).toEqual(domainName);
 								const requestBody = await request.json();
-								// cf's update sends camel-case `minTLS` per
+								// cf's edit sends camel-case `minTLS` per
 								// the OpenAPI body shape. `--enabled` is not
 								// passed and is correctly omitted from the
 								// wire body (see test_bugs/
@@ -838,7 +838,7 @@ describe("r2", () => {
 					// cf: positional is `<domain>`; bucketName is
 					// `--bucket-name`.
 					await runWrangler(
-						`r2 buckets domains custom update ${domainName} --bucket-name ${bucketName} --min-tls 1.3`
+						`r2 buckets domains custom edit ${domainName} --bucket-name ${bucketName} --min-tls 1.3`
 					);
 				});
 			});
@@ -934,9 +934,9 @@ describe("r2", () => {
 							{ once: true }
 						)
 					);
-					// cf: `r2 buckets domains managed update <bucketName> --enabled` (PUT)
+					// cf: `r2 buckets domains managed replace <bucketName> --enabled` (PUT)
 					await runWrangler(
-						`r2 buckets domains managed update ${bucketName} --enabled --force`
+						`r2 buckets domains managed replace ${bucketName} --enabled --force`
 					);
 					expect(JSON.parse(std.out)).toEqual(domainInfo);
 				});
@@ -968,7 +968,7 @@ describe("r2", () => {
 					);
 					// yargs supports `--no-<bool>` negation natively.
 					await runWrangler(
-						`r2 buckets domains managed update ${bucketName} --no-enabled --force`
+						`r2 buckets domains managed replace ${bucketName} --no-enabled --force`
 					);
 					expect(JSON.parse(std.out)).toEqual(domainInfo);
 				});
@@ -1011,7 +1011,7 @@ describe("r2", () => {
 							{ once: true }
 						)
 					);
-					// cf: `r2 buckets lifecycle get <bucketName>` (only get + update;
+					// cf: `r2 buckets lifecycle get <bucketName>` (only get + replace;
 					// no add/remove/list — those were wrangler-side helpers).
 					await runWrangler(`r2 buckets lifecycle get ${bucketName}`);
 					const json = JSON.parse(std.out);
@@ -1021,7 +1021,7 @@ describe("r2", () => {
 
 			// `r2 bucket lifecycle add` (and `remove`) are wrangler-side
 			// helpers: GET existing rules → mutate in-memory → PUT. cf
-			// only exposes `get` and `update` — the entire rules array
+			// only exposes `get` and `replace` — the entire rules array
 			// must be sent via `--body`. Translation needed (and a JSON
 			// file → --body @path conversion) is out of scope here.
 			describe.skip("add", () => {
@@ -1070,7 +1070,7 @@ describe("r2", () => {
 						)
 					);
 
-					// cf: `r2 buckets lifecycle update <bucketName> --body '<json>'`
+					// cf: `r2 buckets lifecycle replace <bucketName> --body '<json>'`
 					// (JSON string must be single-quoted so shell-quote
 					// preserves the braces and quotes.)
 					writeFileSync(
@@ -1078,7 +1078,7 @@ describe("r2", () => {
 						JSON.stringify(lifecycleRules)
 					);
 					await runWrangler(
-						`r2 buckets lifecycle update ${bucketName} --body @lifecycle-configuration.json --force`
+						`r2 buckets lifecycle replace ${bucketName} --body @lifecycle-configuration.json --force`
 					);
 					expect(JSON.parse(std.out)).toEqual({});
 				});
@@ -1168,10 +1168,10 @@ describe("r2", () => {
 						)
 					);
 
-					// cf: `r2 buckets cors update <bucketName> --body '<json>'`
+					// cf: `r2 buckets cors replace <bucketName> --body '<json>'`
 					writeFileSync("cors-configuration.json", JSON.stringify(corsRules));
 					await runWrangler(
-						`r2 buckets cors update ${bucketName} --body @cors-configuration.json --force`
+						`r2 buckets cors replace ${bucketName} --body @cors-configuration.json --force`
 					);
 					expect(JSON.parse(std.out)).toEqual({});
 				});
@@ -1252,7 +1252,7 @@ describe("r2", () => {
 						)
 					);
 					// cf: `r2 buckets locks get <bucketName>` (note plural
-					// `locks` — the only commands are get + update)
+					// `locks` — the only commands are get + replace)
 					await runWrangler(`r2 buckets locks get ${bucketName}`);
 					const json = JSON.parse(std.out);
 					expect(json.rules).toEqual(lockRules);
@@ -1264,7 +1264,7 @@ describe("r2", () => {
 			// `--retention-days/--retention-date/--retention-indefinite`
 			// flags, prefix prompting, and confirmation dialogs around
 			// "lock all objects without a prefix". cf only exposes
-			// `locks get` and `locks update` (the latter takes the full
+			// `locks get` and `locks replace` (the latter takes the full
 			// rules array via `--body`).
 			describe.skip("add", () => {
 				it("it should add a lock rule without prefix using command-line arguments", async () => {});
@@ -1329,10 +1329,10 @@ describe("r2", () => {
 						)
 					);
 
-					// cf: `r2 buckets locks update <bucketName> --body '<json>'`
+					// cf: `r2 buckets locks replace <bucketName> --body '<json>'`
 					writeFileSync("lock-configuration.json", JSON.stringify(lockRules));
 					await runWrangler(
-						`r2 buckets locks update ${bucketName} --body @lock-configuration.json --force`
+						`r2 buckets locks replace ${bucketName} --body @lock-configuration.json --force`
 					);
 					expect(JSON.parse(std.out)).toEqual({});
 				});

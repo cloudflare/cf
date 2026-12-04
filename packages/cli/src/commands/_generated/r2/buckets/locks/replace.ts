@@ -1,7 +1,7 @@
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * update command
+ * replace command
  * @generated from apis/overlays/r2.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -11,25 +11,25 @@ import {
 	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
+import {
+	compactBody,
+	parseBody,
+	parseObjectArray,
+	setNestedValue,
+} from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
+import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 r2 buckets domains custom update <domain>\n\nEdit the configuration for a custom domain on an existing R2 bucket."
+			"$0 r2 buckets locks replace <bucket-name>\n\nReplaces the lock rules for an R2 bucket. Enabled rules prevent matching objects from being overwritten or deleted for a duration, until a date, or indefinitely. Rules apply to existing and newly uploaded objects."
 		)
-		.positional("domain", {
-			type: "string",
-			description: "Name of the custom domain.",
-			demandOption: true,
-		})
-		.option("bucket-name", {
+		.positional("bucket-name", {
 			type: "string",
 			description: "Name of the bucket.",
 			demandOption: true,
@@ -39,27 +39,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
 		})
-		.option("ciphers", {
-			type: "string",
-			array: true,
-			description:
-				"An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether to enable public bucket access at the specified custom domain.",
-		})
-		.option("min-tls", {
+		.option("rules", {
 			type: "string",
 			description:
-				"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
-			choices: ["1.0", "1.1", "1.2", "1.3"],
+				'The rules field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"condition": {...}, "enabled": boolean, "id": string, "prefix"?: string}]. ? marks optional keys.',
 		})
-		.coerce("min-tls", (value) => resolveFileToken(value, "min-tls", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
+			default: false,
+		})
+		.option("force", {
+			type: "boolean",
+			alias: "f",
+			description: "Skip confirmation (useful in scripts and CI)",
 			default: false,
 		})
 		.option("body", {
@@ -71,15 +64,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "update <domain>",
-	describe: "Configure Custom Domain Settings",
+	command: "replace <bucket-name>",
+	describe: "Set Bucket Lock Rules",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "r2 buckets domains custom update",
+				command: "r2 buckets locks replace",
 				classification: {
-					safeFlags: ["enabled", "min-tls", "dry-run"],
+					safeFlags: ["dry-run", "force"],
+					shortFlagAliases: { f: { canonical: "force", type: "boolean" } },
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -90,21 +84,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf r2 buckets domains custom update",
+						command: "cf r2 buckets locks replace",
 						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/domains/custom/${argv["domain"] == null ? "<domain>" : encodeURIComponent(String(argv["domain"]))}`,
-						pathParams: {
-							"bucket-name": String(argv["bucket-name"] ?? ""),
-							domain: String(argv["domain"] ?? ""),
-						},
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/lock`,
+						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
 						bodyKind: "json",
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										ciphers: argv["ciphers"],
-										enabled: argv["enabled"],
-										minTLS: argv["min-tls"],
+										rules: parseObjectArray(argv["rules"], "rules"),
 									}),
 					});
 					return;
@@ -115,13 +104,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
 				argv.accountId = accountId;
 
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This replaces the R2 bucket's lock rules. Removing or shortening retention can allow objects to be overwritten or deleted.`,
+					}))
+				) {
+					return;
+				}
+
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
 							"PUT",
-							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/custom/${encodeURIComponent(String(argv["domain"]))}`,
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/lock`,
 							{
 								body: bodyData,
 								headers: Object.keys(headers).length > 0 ? headers : undefined,
@@ -134,17 +132,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
-				if (argv["ciphers"] !== undefined)
-					setNestedValue(bodyData, ["ciphers"], argv["ciphers"]);
-				if (argv["enabled"] !== undefined)
-					setNestedValue(bodyData, ["enabled"], argv["enabled"]);
-				if (argv["min-tls"] !== undefined)
-					setNestedValue(bodyData, ["minTLS"], argv["min-tls"]);
+				if (argv["rules"] !== undefined)
+					setNestedValue(
+						bodyData,
+						["rules"],
+						parseObjectArray(argv["rules"], "rules")
+					);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,
 						"PUT",
-						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/custom/${encodeURIComponent(String(argv["domain"]))}`,
+						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/lock`,
 						{
 							body: bodyData,
 							headers: Object.keys(headers).length > 0 ? headers : undefined,

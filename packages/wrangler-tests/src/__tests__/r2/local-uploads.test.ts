@@ -76,7 +76,7 @@ describe("r2 bucket local-uploads", () => {
 				)
 			);
 
-			await runWrangler("r2 buckets local-uploads update my-bucket --enabled");
+			await runWrangler("r2 buckets local-uploads replace my-bucket --enabled");
 			expect(JSON.parse(std.out)).toEqual({ enabled: true });
 		});
 
@@ -97,14 +97,14 @@ describe("r2 bucket local-uploads", () => {
 			);
 
 			await runWrangler(
-				"r2 buckets local-uploads update my-bucket --no-enabled"
+				"r2 buckets local-uploads replace my-bucket --no-enabled"
 			);
 			expect(JSON.parse(std.out)).toEqual({ enabled: false });
 		});
 
 		it("should error if bucket name is not provided", async () => {
 			await expect(() =>
-				runWrangler("r2 buckets local-uploads update")
+				runWrangler("r2 buckets local-uploads replace")
 			).rejects.toThrowErrorMatchingInlineSnapshot(
 				`[Error: Not enough non-option arguments: got 0, need at least 1]`
 			);

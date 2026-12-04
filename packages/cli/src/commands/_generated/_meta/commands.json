@@ -94076,12 +94076,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets cors update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "cors", "update"],
+			"command": "cf r2 buckets cors replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "cors", "replace"],
 			"description": "Replaces the Cross-Origin Resource Sharing (CORS) rules for an R2 bucket. Rules specify which origins, methods, and headers are allowed for browser requests to objects in the bucket.",
 			"summary": "Set Bucket CORS Policy",
-			"usage": "cf r2 buckets cors update <bucket-name> [options]",
+			"usage": "cf r2 buckets cors replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -94126,11 +94126,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/cors",
-			"operationId": "r2.buckets.cors.update",
+			"operationId": "r2.buckets.cors.replace",
 			"hideCommand": false
 		},
 		{
@@ -94364,6 +94364,75 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf r2 buckets domains custom edit",
+			"name": "edit",
+			"fullPath": ["r2", "buckets", "domains", "custom", "edit"],
+			"description": "Edit the configuration for a custom domain on an existing R2 bucket.",
+			"summary": "Configure Custom Domain Settings",
+			"usage": "cf r2 buckets domains custom edit <domain> [options]",
+			"arguments": [
+				{
+					"name": "domain",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Name of the custom domain."
+				}
+			],
+			"options": [
+				{
+					"name": "bucket-name",
+					"type": "string",
+					"required": true,
+					"description": "Name of the bucket."
+				},
+				{
+					"name": "cf-r2-jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
+				},
+				{
+					"name": "ciphers",
+					"type": "string",
+					"required": false,
+					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to enable public bucket access at the specified custom domain."
+				},
+				{
+					"name": "min-tls",
+					"type": "string",
+					"required": false,
+					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
+					"enum": ["1.0", "1.1", "1.2", "1.3"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
+			"operationId": "r2.buckets.domains.custom.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf r2 buckets domains custom get",
 			"name": "get",
 			"fullPath": ["r2", "buckets", "domains", "custom", "get"],
@@ -94444,75 +94513,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets domains custom update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "domains", "custom", "update"],
-			"description": "Edit the configuration for a custom domain on an existing R2 bucket.",
-			"summary": "Configure Custom Domain Settings",
-			"usage": "cf r2 buckets domains custom update <domain> [options]",
-			"arguments": [
-				{
-					"name": "domain",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Name of the custom domain."
-				}
-			],
-			"options": [
-				{
-					"name": "bucket-name",
-					"type": "string",
-					"required": true,
-					"description": "Name of the bucket."
-				},
-				{
-					"name": "cf-r2-jurisdiction",
-					"type": "string",
-					"required": false,
-					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
-				},
-				{
-					"name": "ciphers",
-					"type": "string",
-					"required": false,
-					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether to enable public bucket access at the specified custom domain."
-				},
-				{
-					"name": "min-tls",
-					"type": "string",
-					"required": false,
-					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
-					"enum": ["1.0", "1.1", "1.2", "1.3"]
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
-			"operationId": "r2.buckets.domains.custom.update",
-			"hideCommand": false
-		},
-		{
 			"command": "cf r2 buckets domains managed get",
 			"name": "get",
 			"fullPath": ["r2", "buckets", "domains", "managed", "get"],
@@ -94551,12 +94551,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets domains managed update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "domains", "managed", "update"],
+			"command": "cf r2 buckets domains managed replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "domains", "managed", "replace"],
 			"description": "Enables or disables public access to the R2 bucket through its managed r2.dev domain. Custom domain access is unaffected. The r2.dev domain is rate-limited and intended for development use.",
 			"summary": "Update r2.dev Domain of Bucket",
-			"usage": "cf r2 buckets domains managed update <bucket-name> [options]",
+			"usage": "cf r2 buckets domains managed replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -94601,11 +94601,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/managed",
-			"operationId": "r2.buckets.domains.managed.update",
+			"operationId": "r2.buckets.domains.managed.replace",
 			"hideCommand": false
 		},
 		{
@@ -94650,6 +94650,62 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}",
 			"operationId": "r2.buckets.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf r2 buckets event-notifications create",
+			"name": "create",
+			"fullPath": ["r2", "buckets", "event-notifications", "create"],
+			"description": "Creates rules that send notifications for matching R2 object events to the specified Cloudflare Queue. Rules can filter objects by key prefix and suffix. New rules are added to any existing rules for the queue; a rule that overlaps an existing rule is rejected.",
+			"summary": "Create Event Notification Rules",
+			"usage": "cf r2 buckets event-notifications create <queue-id> [options]",
+			"arguments": [
+				{
+					"name": "queue-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "ID of the Cloudflare Queue that receives notifications for matching R2 object events."
+				}
+			],
+			"options": [
+				{
+					"name": "bucket-name",
+					"type": "string",
+					"required": true,
+					"description": "Name of the bucket."
+				},
+				{
+					"name": "cf-r2-jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
+				},
+				{
+					"name": "rules",
+					"type": "string",
+					"required": true,
+					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
+			"operationId": "r2.buckets.event-notifications.create",
 			"hideCommand": false
 		},
 		{
@@ -94794,62 +94850,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration",
 			"operationId": "r2.buckets.event-notifications.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf r2 buckets event-notifications update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "event-notifications", "update"],
-			"description": "Creates rules that send notifications for matching R2 object events to the specified Cloudflare Queue. Rules can filter objects by key prefix and suffix. New rules are added to any existing rules for the queue; a rule that overlaps an existing rule is rejected.",
-			"summary": "Create Event Notification Rules",
-			"usage": "cf r2 buckets event-notifications update <queue-id> [options]",
-			"arguments": [
-				{
-					"name": "queue-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "ID of the Cloudflare Queue that receives notifications for matching R2 object events."
-				}
-			],
-			"options": [
-				{
-					"name": "bucket-name",
-					"type": "string",
-					"required": true,
-					"description": "Name of the bucket."
-				},
-				{
-					"name": "cf-r2-jurisdiction",
-					"type": "string",
-					"required": false,
-					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
-				},
-				{
-					"name": "rules",
-					"type": "string",
-					"required": true,
-					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
-			"operationId": "r2.buckets.event-notifications.update",
 			"hideCommand": false
 		},
 		{
@@ -95120,12 +95120,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets lifecycle update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "lifecycle", "update"],
+			"command": "cf r2 buckets lifecycle replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "lifecycle", "replace"],
 			"description": "Replaces the object lifecycle rules for an R2 bucket. Rules match object-key prefixes and can expire objects, abort incomplete multipart uploads, or transition objects to Infrequent Access storage.",
 			"summary": "Set Object Lifecycle Rules",
-			"usage": "cf r2 buckets lifecycle update <bucket-name> [options]",
+			"usage": "cf r2 buckets lifecycle replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -95170,11 +95170,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/lifecycle",
-			"operationId": "r2.buckets.lifecycle.update",
+			"operationId": "r2.buckets.lifecycle.replace",
 			"hideCommand": false
 		},
 		{
@@ -95278,12 +95278,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets local-uploads update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "local-uploads", "update"],
+			"command": "cf r2 buckets local-uploads replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "local-uploads", "replace"],
 			"description": "Enables or disables Local Uploads for an R2 bucket in the default jurisdiction. When enabled, object data is written near the client before being asynchronously copied to the bucket's primary region. Disabling Local Uploads allows existing replication to finish.",
 			"summary": "Set Local Uploads Configuration",
-			"usage": "cf r2 buckets local-uploads update <bucket-name> [options]",
+			"usage": "cf r2 buckets local-uploads replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -95314,11 +95314,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/local-uploads",
-			"operationId": "r2.buckets.local-uploads.update",
+			"operationId": "r2.buckets.local-uploads.replace",
 			"hideCommand": false
 		},
 		{
@@ -95406,12 +95406,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets locks update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "locks", "update"],
+			"command": "cf r2 buckets locks replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "locks", "replace"],
 			"description": "Replaces the lock rules for an R2 bucket. Enabled rules prevent matching objects from being overwritten or deleted for a duration, until a date, or indefinitely. Rules apply to existing and newly uploaded objects.",
 			"summary": "Set Bucket Lock Rules",
-			"usage": "cf r2 buckets locks update <bucket-name> [options]",
+			"usage": "cf r2 buckets locks replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -95456,11 +95456,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/lock",
-			"operationId": "r2.buckets.locks.update",
+			"operationId": "r2.buckets.locks.replace",
 			"hideCommand": false
 		},
 		{

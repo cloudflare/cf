@@ -3,6 +3,7 @@ import { constants } from "node:os";
 import { delimiter, join } from "node:path";
 import {
 	AutoConfigDetectionError,
+	assertCfBuildSupported,
 	getDetailsForAutoConfig,
 	runAutoConfig,
 } from "@cloudflare/autoconfig";
@@ -163,13 +164,21 @@ export async function configureProject(
  */
 export async function prepareProject(
 	cwd: string,
-	options: ProjectPreparationOptions = {}
+	{
+		forDev = false,
+		...options
+	}: ProjectPreparationOptions & {
+		forDev?: boolean;
+	} = {}
 ): Promise<{
 	details: AutoConfigDetails | undefined;
 	configuration?: AutoConfigSummary;
 	setupNeeded?: true;
 }> {
 	let details = await analyzeProject(cwd, options);
+	if (details && (!forDev || !details.configured)) {
+		assertCfBuildSupported(details);
+	}
 	if (details?.configured) {
 		return { details };
 	}
@@ -185,6 +194,9 @@ export async function prepareProject(
 			return { details, setupNeeded: true };
 		}
 		details = await analyzeProject(cwd, options);
+		if (details && (!forDev || !details.configured)) {
+			assertCfBuildSupported(details);
+		}
 		return { details };
 	}
 
@@ -199,10 +211,11 @@ export async function prepareProject(
 
 	// Setup can change which tools the project uses, so callers need the
 	// details of the configured project rather than the pre-setup analysis.
-	return {
-		details: (await analyzeProject(cwd, options)) ?? details,
-		configuration,
-	};
+	const configuredDetails = (await analyzeProject(cwd, options)) ?? details;
+	if (!forDev || !configuredDetails.configured) {
+		assertCfBuildSupported(configuredDetails);
+	}
+	return { details: configuredDetails, configuration };
 }
 
 function projectCommandEnvironment(

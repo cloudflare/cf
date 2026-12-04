@@ -7,6 +7,7 @@ import {
 	relative,
 	resolve,
 } from "node:path";
+import { assertCfBuildSupported } from "@cloudflare/autoconfig";
 import {
 	DEFAULT_COMPAT_DATE,
 	toValidWorkerName,
@@ -257,6 +258,7 @@ async function setUpExistingProject(
 					`Run ${theme.code("cf init")} in an empty directory, or pass a new directory name (for example, ${theme.code("cf init my-worker")}).`
 			);
 		}
+		assertCfBuildSupported(details);
 		alreadyConfigured = details.configured;
 		if (!alreadyConfigured) {
 			await configureProject(details);

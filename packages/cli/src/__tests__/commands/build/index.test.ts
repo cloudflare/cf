@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import {
 	mockConsoleMethods,
 	runInTempDir,
@@ -451,6 +452,152 @@ describe("cf build", () => {
 			"true"
 		);
 	});
+
+	it("builds a configured vinext project that retains OpenNext metadata", async () => {
+		await seed({
+			"cloudflare.config.ts": "export default {};",
+			"wrangler.jsonc":
+				'{"name":"vinext-project","main":".open-next/worker.js"}',
+			"package.json": JSON.stringify({
+				name: "vinext-project",
+				dependencies: {
+					next: "^16.0.0",
+					vinext: "^1.4.6",
+					"@opennextjs/cloudflare": "^1.0.0",
+				},
+				scripts: { build: "opennextjs-cloudflare build" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/vinext/package.json": JSON.stringify({
+				name: "vinext",
+				version: "1.4.6",
+			}),
+			"node_modules/.bin/vite": buildScript("vinext-worker"),
+		});
+		chmod("node_modules/.bin/vite", true);
+
+		await expect(runCf(["build"])).resolves.toEqual({ exitCode: 0 });
+
+		expect(vi.mocked(x).mock.lastCall?.[0]).toBe("vite");
+		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
+	it("rejects the standard OpenNext template before build or migration writes files", async () => {
+		const files = {
+			"package.json": JSON.stringify({
+				name: "opennext-project",
+				dependencies: { next: "16.4.5", "@opennextjs/cloudflare": "^1.20.3" },
+				scripts: { build: "next build" },
+			}),
+			"package-lock.json": "{}",
+			"wrangler.jsonc":
+				'{"name":"opennext-project","main":".open-next/worker.js"}',
+		};
+		await seed(files);
+
+		for (const command of [["build"], ["migrate", "wrangler.jsonc"]]) {
+			vi.mocked(x).mockClear();
+			await expect(runCf(command)).rejects.toThrow(
+				/migrate this project to vinext/
+			);
+			expect(x).not.toHaveBeenCalled();
+		}
+		expect(existsSync("cloudflare.config.ts")).toBe(false);
+		expect(existsSync("wrangler.config.ts")).toBe(false);
+		for (const [path, contents] of Object.entries(files)) {
+			expect(readFileSync(path, "utf8")).toBe(contents);
+		}
+	});
+
+	it.each([
+		{
+			configured: false,
+			wrangler: false,
+			commands: [
+				["init", "."],
+				["dev"],
+				["build"],
+				["deploy"],
+				["deploy", "--dry-run"],
+			],
+		},
+		{
+			configured: false,
+			wrangler: true,
+			commands: [["init", "."], ["dev"], ["build"], ["deploy"]],
+		},
+		{
+			configured: true,
+			wrangler: true,
+			commands: [["init", "."], ["build"], ["deploy"], ["deploy", "--dry-run"]],
+		},
+	])(
+		"rejects OpenNext before setup or build on first and repeat runs (configured=$configured, wrangler=$wrangler)",
+		async ({ configured, wrangler, commands }) => {
+			const files = {
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: {
+						next: "^15.5.0",
+						...(wrangler ? { "@opennextjs/cloudflare": "^1.0.0" } : {}),
+					},
+					scripts: {
+						build: wrangler ? "opennextjs-cloudflare build" : "next build",
+					},
+				}),
+				"package-lock.json": "{}",
+				"node_modules/.bin/opennextjs-cloudflare": nodeScript(
+					'const fs = require("node:fs"); fs.mkdirSync(".open-next", { recursive: true }); fs.writeFileSync(".open-next/worker.js", "export default {};");'
+				),
+				...(wrangler
+					? {
+							"wrangler.jsonc":
+								'{"name":"opennext-project","main":".open-next/worker.js"}',
+						}
+					: {}),
+				...(configured
+					? {
+							"cloudflare.config.ts": "export default {};",
+							"node_modules/.bin/next": nodeScript(
+								'require("node:fs").writeFileSync("dev.out", "started");'
+							),
+						}
+					: {}),
+			};
+			await seed(files);
+			chmod("node_modules/.bin/opennextjs-cloudflare", true);
+			if (configured) {
+				chmod("node_modules/.bin/next", true);
+				await expect(runCf(["dev"])).resolves.toEqual({ exitCode: 0 });
+				expect(readFileSync("dev.out", "utf8")).toBe("started");
+			}
+			const projectPaths = () =>
+				readdirSync(".", { recursive: true, encoding: "utf8" })
+					.filter((path) => path !== "home" && !path.startsWith(`home${sep}`))
+					.sort();
+			const initialPaths = projectPaths();
+			for (const argv of [...commands, ...commands]) {
+				vi.mocked(x).mockClear();
+				await expect(runCf(argv)).rejects.toThrow(
+					/OpenNext builds are not supported by cf/
+				);
+				expect(x).not.toHaveBeenCalled();
+			}
+			expect(projectPaths()).toEqual(initialPaths);
+			for (const [path, contents] of Object.entries(files)) {
+				expect(readFileSync(path, "utf8")).toBe(contents);
+			}
+			if (configured) {
+				execFileSync(process.execPath, [
+					"node_modules/.bin/opennextjs-cloudflare",
+				]);
+				expect(existsSync(".open-next/worker.js")).toBe(true);
+				await expect(runCf(["deploy", "--prebuilt"])).rejects.toThrow(
+					BuildOutputError
+				);
+			}
+		}
+	);
 
 	it("rejects mode when the detected framework does not support it", async () => {
 		await seed({

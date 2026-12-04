@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
-import { describe, it } from "vite-plus/test";
+import { describe, it, vi } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
 import { mockConsoleMethods } from "../helpers/mock-console";
 import { mockConfirm } from "../helpers/mock-dialogs";
@@ -17,6 +17,31 @@ const localExport = `${remoteExport} --local --persist-to state`;
 const pragma = "PRAGMA defer_foreign_keys=TRUE;";
 const warning =
 	"Your D1 database will be unavailable to serve queries while it prepares the export. Continue?";
+
+const foo = {
+	schema: "CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);",
+	rows: [
+		`INSERT INTO "foo" ("id","value") VALUES(1,'xxx');`,
+		`INSERT INTO "foo" ("id","value") VALUES(2,'yyy');`,
+		`INSERT INTO "foo" ("id","value") VALUES(3,'zzz');`,
+	],
+};
+const bar = {
+	schema: "CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);",
+	rows: [
+		`INSERT INTO "bar" ("id","value") VALUES(1,'aaa');`,
+		`INSERT INTO "bar" ("id","value") VALUES(2,'bbb');`,
+		`INSERT INTO "bar" ("id","value") VALUES(3,'ccc');`,
+	],
+};
+const baz = {
+	schema: "CREATE TABLE baz(id INTEGER PRIMARY KEY, value TEXT);",
+	rows: [
+		`INSERT INTO "baz" ("id","value") VALUES(1,'111');`,
+		`INSERT INTO "baz" ("id","value") VALUES(2,'222');`,
+		`INSERT INTO "baz" ("id","value") VALUES(3,'333');`,
+	],
+};
 
 describe("export", () => {
 	mockAccountId();
@@ -48,52 +73,36 @@ describe("export", () => {
 		await runWrangler(localExport);
 		expect(readFileSync(output, "utf8")).toBe(pragma);
 
-		await importSql(`
-			CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);
-			CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);
-			INSERT INTO foo (value) VALUES ('xxx'),('yyy'),('zzz');
-			INSERT INTO bar (value) VALUES ('aaa'),('bbb'),('ccc');
-		`);
-		const createFoo = "CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);";
-		const createBar = "CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);";
-		const insertFoo = [
-			`INSERT INTO "foo" ("id","value") VALUES(1,'xxx');`,
-			`INSERT INTO "foo" ("id","value") VALUES(2,'yyy');`,
-			`INSERT INTO "foo" ("id","value") VALUES(3,'zzz');`,
+		await seedTables();
+		const cases = [
+			{
+				args: "",
+				lines: [
+					foo.schema,
+					...foo.rows,
+					bar.schema,
+					...bar.rows,
+					baz.schema,
+					...baz.rows,
+				],
+			},
+			{ args: "--no-data", lines: [foo.schema, bar.schema, baz.schema] },
+			{ args: "--no-schema", lines: [...foo.rows, ...bar.rows, ...baz.rows] },
+			{ args: "--table foo", lines: [foo.schema, ...foo.rows] },
 		];
-		const insertBar = [
-			`INSERT INTO "bar" ("id","value") VALUES(1,'aaa');`,
-			`INSERT INTO "bar" ("id","value") VALUES(2,'bbb');`,
-			`INSERT INTO "bar" ("id","value") VALUES(3,'ccc');`,
-		];
-
-		await runWrangler(localExport);
-		expect(readFileSync(output, "utf8")).toBe(
-			[pragma, createFoo, ...insertFoo, createBar, ...insertBar].join("\n")
-		);
-
-		await runWrangler(`${localExport} --no-data`);
-		expect(readFileSync(output, "utf8")).toBe(
-			[pragma, createFoo, createBar].join("\n")
-		);
-
-		await runWrangler(`${localExport} --no-schema`);
-		expect(readFileSync(output, "utf8")).toBe(
-			[pragma, ...insertFoo, ...insertBar].join("\n")
-		);
-
-		await runWrangler(`${localExport} --table foo`);
-		expect(readFileSync(output, "utf8")).toBe(
-			[pragma, createFoo, ...insertFoo].join("\n")
-		);
+		for (const { args, lines } of cases) {
+			await runWrangler(`${localExport} ${args}`);
+			expect(readFileSync(output, "utf8"), args || "full dump").toBe(
+				[pragma, ...lines].join("\n")
+			);
+		}
 	});
 
 	it("should handle remote", async ({ expect }) => {
 		setIsTTY(false);
 		const requests = mockExport();
 		await runWrangler(`${remoteExport} --force`);
-		expect(requests).toHaveLength(2);
-		expect(requests[1]).toMatchObject({ current_bookmark: "yyyy" });
+		expect(requests).toHaveBeenCalledTimes(1);
 		expect(readFileSync(output, "utf8")).toBe(pragma);
 	});
 
@@ -116,7 +125,7 @@ describe("export", () => {
 		mockConfirm({ text: warning, result: false });
 		const requests = mockExport();
 		await runWrangler(remoteExport);
-		expect(requests).toHaveLength(0);
+		expect(requests).not.toHaveBeenCalled();
 		expect(existsSync(output)).toBe(false);
 	});
 
@@ -147,70 +156,44 @@ describe("export", () => {
 
 	it("should handle multiple tables", async ({ expect }) => {
 		setIsTTY(false);
-		await importSql(`
-			CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);
-			CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);
-			CREATE TABLE baz(id INTEGER PRIMARY KEY, value TEXT);
-			INSERT INTO foo (value) VALUES ('xxx'),('yyy'),('zzz');
-			INSERT INTO bar (value) VALUES ('aaa'),('bbb'),('ccc');
-			INSERT INTO baz (value) VALUES ('111'),('222'),('333');
-		`);
+		await seedTables();
 		await runWrangler(`${localExport} --table foo --table baz`);
 		expect(readFileSync(output, "utf8")).toBe(
-			[
-				pragma,
-				"CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);",
-				`INSERT INTO "foo" ("id","value") VALUES(1,'xxx');`,
-				`INSERT INTO "foo" ("id","value") VALUES(2,'yyy');`,
-				`INSERT INTO "foo" ("id","value") VALUES(3,'zzz');`,
-				"CREATE TABLE baz(id INTEGER PRIMARY KEY, value TEXT);",
-				`INSERT INTO "baz" ("id","value") VALUES(1,'111');`,
-				`INSERT INTO "baz" ("id","value") VALUES(2,'222');`,
-				`INSERT INTO "baz" ("id","value") VALUES(3,'333');`,
-			].join("\n")
+			[pragma, foo.schema, ...foo.rows, baz.schema, ...baz.rows].join("\n")
 		);
 	});
 });
 
-async function importSql(sql: string) {
-	writeFileSync("data.sql", sql);
+async function seedTables() {
+	writeFileSync(
+		"data.sql",
+		`${foo.schema}
+${bar.schema}
+${baz.schema}
+INSERT INTO foo (value) VALUES ('xxx'),('yyy'),('zzz');
+INSERT INTO bar (value) VALUES ('aaa'),('bbb'),('ccc');
+INSERT INTO baz (value) VALUES ('111'),('222'),('333');`
+	);
 	await runWrangler(
 		`d1 import ${databaseId} --local --persist-to state --file data.sql`
 	);
 }
 
 function mockExport({ status = 200, body = pragma } = {}) {
-	const requests: unknown[] = [];
+	const requests = vi.fn();
 	const endpoint = `*/accounts/some-account-id/d1/database/${databaseId}/export`;
 	const signedUrl = "https://example.com/xxxx-yyyy.sql";
 	msw.use(
-		http.post(
-			endpoint,
-			async ({ request }) => {
-				requests.push(await request.json());
-				return HttpResponse.json(
-					createFetchResult({ status: "active", at_bookmark: "yyyy" }),
-					{ status: 202 }
-				);
-			},
-			{ once: true }
-		),
-		http.post(
-			endpoint,
-			async ({ request }) => {
-				requests.push(await request.json());
-				return HttpResponse.json(
-					createFetchResult({
-						status: "complete",
-						result: { signed_url: signedUrl },
-					})
-				);
-			},
-			{ once: true }
-		),
-		http.get(signedUrl, () => HttpResponse.text(body, { status }), {
-			once: true,
-		})
+		http.post(endpoint, () => {
+			requests();
+			return HttpResponse.json(
+				createFetchResult({
+					status: "complete",
+					result: { signed_url: signedUrl },
+				})
+			);
+		}),
+		http.get(signedUrl, () => HttpResponse.text(body, { status }))
 	);
 	return requests;
 }

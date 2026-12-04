@@ -8,39 +8,15 @@ import { createFetchResult, msw } from "../helpers/msw";
 import { runInTempDir } from "../helpers/run-in-tmp";
 import { runWrangler } from "../helpers/run-wrangler";
 
-// The wrangler corpus for `d1 execute` is almost entirely wrangler-shaped:
-//   - `--local` exercises a configured binding name, while cf's local
-//     D1 raw command addresses a database id directly and does not read
-//     project Worker config.
-//   - `--remote` is wrangler's opt-in to hit the API; cf reserves that
-//     spelling and uses the API unless `--local` is present.
-//   - The `<db>` positional resolves a binding name → id via the
-//     wrangler.toml `d1_databases` block plus a list-then-match call.
-//     cf's equivalents (`d1 query <databaseId>` / `d1 raw <databaseId>`)
-//     take the UUID directly.
-//   - Wrangler's `--command` maps to `d1 query` or `d1 raw` with `--sql`.
-//     SQL files can be executed with `--sql @path` or loaded with `d1 import`.
-//   - The "🚣 Executed N command(s) in Xms" banner / duration line
-//     and the wrangler version banner are wrangler-only output.
-//
-// Almost every test below either depends on `--local`, on the
-// binding-name lookup, on wrangler's CLI flag names, or on
-// wrangler-only output. The two duration tests do exercise a real
-// API call against `/d1/database/:databaseId/query`, so they're
-// re-pointed at `cf d1 query <id> --sql ...` and the assertion is
-// rewritten to match cf's JSON-result output instead of wrangler's
-// duration banner.
+// cf takes D1 database UUIDs. Wrangler's `--command` maps to `d1 query` or
+// `d1 raw` with `--sql`, and SQL dumps can be loaded with `d1 import --file`.
 
 describe("execute", () => {
 	const std = mockConsoleMethods();
 	runInTempDir();
 	const { setIsTTY } = useMockIsTTY();
 
-	// These remain wrangler-only: they exercise `--command`/`--file`
-	// flag names, the `--remote`/`--preview`/`--local` flag matrix, or
-	// wrangler's binding-name lookup. cf uses `d1 raw <databaseId>`
-	// --sql ...` for local execution, but cannot satisfy the canonical
-	// config-without-database-id situation below by design.
+	// Wrangler-specific flags, version banner, and binding resolution.
 	it.skip("should expect either --command or --file", async () => {});
 	it.skip("should reject use of both --command and --file", async () => {});
 	it.skip("should reject the use of --remote with --local", async () => {});

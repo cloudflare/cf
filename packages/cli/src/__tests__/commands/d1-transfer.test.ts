@@ -178,19 +178,11 @@ describe("D1 SQL transfers", () => {
 				complete({ signed_url: SIGNED_URL })
 			)
 		);
-		let sentChunk = false;
-		const body = new ReadableStream(
-			{
-				pull(controller) {
-					if (sentChunk) {
-						throw new Error("Connection closed during download");
-					}
-					sentChunk = true;
-					controller.enqueue(Buffer.from(SQL));
-				},
-			},
-			{ highWaterMark: 0 }
-		);
+		function* interruptedDownload() {
+			yield Buffer.from(SQL);
+			throw new Error("Connection closed during download");
+		}
+		const body = ReadableStream.from(interruptedDownload());
 		const fetch = globalThis.fetch;
 		using fetchMock = vi
 			.spyOn(globalThis, "fetch")

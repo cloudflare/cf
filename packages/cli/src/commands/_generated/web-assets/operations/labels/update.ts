@@ -63,8 +63,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf web-assets operations labels update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/operations/${argv["operation-id"] == null ? "<operation-id>" : encodeURIComponent(String(argv["operation-id"]))}/labels`,
 						pathParams: {

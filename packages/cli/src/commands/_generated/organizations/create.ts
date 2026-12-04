@@ -84,8 +84,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf organizations create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/organizations`,
 						pathParams: {},

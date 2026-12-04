@@ -78,8 +78,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar bgp routes upstreams timeseries",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/bgp/routes/upstreams/${argv["asn"] == null ? "<asn>" : encodeURIComponent(String(argv["asn"]))}/timeseries`,
 						pathParams: { asn: String(argv["asn"] ?? "") },

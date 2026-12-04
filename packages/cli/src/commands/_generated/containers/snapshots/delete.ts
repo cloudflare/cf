@@ -69,8 +69,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf containers snapshots delete",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "DELETE",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/containers/snapshots/${argv["snapshot-id"] == null ? "<snapshot-id>" : encodeURIComponent(String(argv["snapshot-id"]))}`,
 						pathParams: { "snapshot-id": String(argv["snapshot-id"] ?? "") },

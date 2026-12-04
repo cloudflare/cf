@@ -49,8 +49,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					normalize: argv["normalize"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf api-security session-identifiers get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/configuration`,
 						pathParams: {

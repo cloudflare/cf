@@ -53,8 +53,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf load-balancers regions get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/load_balancers/regions/${argv["region-id"] == null ? "<region-id>" : encodeURIComponent(String(argv["region-id"]))}`,
 						pathParams: { "region-id": String(argv["region-id"] ?? "") },

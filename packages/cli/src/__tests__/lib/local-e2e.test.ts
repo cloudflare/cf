@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { Miniflare } from "miniflare";
 import {
@@ -296,6 +296,99 @@ describe("cf --local end to end", () => {
 
 		expect(existsSync("state/v3")).toBe(true);
 		expect(existsSync(".cloudflare/state")).toBe(false);
+	}, 60_000);
+
+	it("previews a supported local command without the remote API URL", async () => {
+		writeFileSync("cloudflare.config.ts", "export default {};");
+
+		const result = await runCf(["workflows", "list", "--local", "--dry-run"], {
+			CLOUDFLARE_API_TOKEN: undefined,
+		});
+
+		expect(result.exitCode).toBe(0);
+		const preview = JSON.parse(
+			log.mock.calls.map((call: unknown[]) => String(call[0])).join("\n")
+		) as Record<string, unknown>;
+		expect(preview).toEqual({
+			command: "cf workflows list",
+			local: true,
+			persistTo: join(".cloudflare", "state"),
+			method: "GET",
+			path: "/workflows",
+			pathParams: {},
+			query: {},
+			bodyKind: "none",
+		});
+		expect(preview).not.toHaveProperty("url");
+		expect(existsSync(".cloudflare")).toBe(false);
+
+		log.mockClear();
+		await runCf(
+			["workflows", "list", "--local", "--persist-to", "state", "--dry-run"],
+			{ CLOUDFLARE_API_TOKEN: undefined }
+		);
+		expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+			local: true,
+			persistTo: "state",
+			path: "/workflows",
+		});
+		expect(existsSync("state")).toBe(false);
+	}, 60_000);
+
+	it("rejects a local dry run for a command with no local equivalent", async () => {
+		writeFileSync("cloudflare.config.ts", "export default {};");
+		const databaseId = "00000000-0000-0000-0000-000000000000";
+
+		await expect(
+			runCf(
+				[
+					"d1",
+					"query",
+					databaseId,
+					"--sql",
+					"SELECT 1",
+					"--local",
+					"--dry-run",
+				],
+				{ CLOUDFLARE_API_TOKEN: undefined }
+			)
+		).rejects.toThrow(
+			`This command has no local equivalent. Re-run without --local to use the Cloudflare API. The local explorer API does not implement POST /d1/database/${databaseId}/query.`
+		);
+		expect(log).not.toHaveBeenCalled();
+		expect(out).not.toHaveBeenCalled();
+	}, 60_000);
+
+	it("checks hand-written local dry runs against the local runtime too", async () => {
+		writeFileSync("cloudflare.config.ts", "export default {};");
+
+		await expect(
+			runCf(["workers", "delete", "my-worker", "--local", "--dry-run"], {
+				CLOUDFLARE_API_TOKEN: undefined,
+			})
+		).rejects.toThrow(
+			"This command has no local equivalent. Re-run without --local to use the Cloudflare API. The local explorer API does not implement DELETE /workers/workers/my-worker."
+		);
+		expect(log).not.toHaveBeenCalled();
+		expect(out).not.toHaveBeenCalled();
+	}, 60_000);
+
+	it("agrees with the real local run when the explorer does not implement a documented route", async () => {
+		writeFileSync("cloudflare.config.ts", "export default {};");
+		const env = { CLOUDFLARE_API_TOKEN: undefined };
+		const noLocal =
+			/no local equivalent.*re-run without --local.*implement GET \/r2\/buckets\/b\./i;
+
+		await expect(
+			runCf(["r2", "buckets", "get", "b", "--local"], env)
+		).rejects.toThrow(noLocal);
+
+		log.mockClear();
+		out.mockClear();
+		await expect(
+			runCf(["r2", "buckets", "get", "b", "--local", "--dry-run"], env)
+		).rejects.toThrow(noLocal);
+		expect(log).not.toHaveBeenCalled();
 	}, 60_000);
 
 	it("requires --persist-to outside a project", async () => {

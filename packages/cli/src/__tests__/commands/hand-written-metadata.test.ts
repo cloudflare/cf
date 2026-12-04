@@ -235,7 +235,7 @@ describe("hand-written-only command metadata", () => {
 	);
 
 	it("contains only hand-written commands", () => {
-		expect(commands.size).toBe(54);
+		expect(commands.size).toBe(56);
 		expect(commands.get("cf update")?.handWritten).toEqual({
 			kind: "root",
 			overrides: false,
@@ -268,6 +268,8 @@ describe("hand-written-only command metadata", () => {
 				"cf init",
 				"cf migrate",
 				"cf d1 migrations create",
+				"cf d1 import",
+				"cf d1 export",
 				"cf observability tail",
 				"cf workers triggers deploy",
 				"cf workers delete",

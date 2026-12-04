@@ -374,6 +374,20 @@ const registry = [
 		dir: "tunnels/tail",
 	},
 	{
+		kind: "leaf",
+		dryRun: "native",
+		parent: "d1",
+		name: "export",
+		dir: "d1/export",
+	},
+	{
+		kind: "leaf",
+		dryRun: "native",
+		parent: "d1",
+		name: "import",
+		dir: "d1/import",
+	},
+	{
 		kind: "subgroup",
 		dryRun: "preview",
 		parent: "d1",

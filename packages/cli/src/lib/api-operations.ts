@@ -27,6 +27,20 @@ export const listTunnels: Operation = {
 	],
 };
 
+export const importD1 = {
+	method: "POST",
+	path: (request) =>
+		path`/accounts/${request.account_id}/d1/database/${request.database_id}/import`,
+	body: "json",
+} as const satisfies Operation;
+
+export const exportD1 = {
+	method: "POST",
+	path: (request) =>
+		path`/accounts/${request.account_id}/d1/database/${request.database_id}/export`,
+	body: "json",
+} as const satisfies Operation;
+
 export const prepareLiveTail = {
 	method: "POST",
 	path: (request) =>

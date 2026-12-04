@@ -517,21 +517,16 @@ describe("cf init", () => {
 			configuration: { scripts: {}, outputDir: "." },
 		});
 
-		it("sets up a detected project from inside it, as cf dev and cf build do", async () => {
+		it("sets up a detected project as cf dev and cf build do", async () => {
 			await seed({ "site/index.html": "<h1>Hello</h1>" });
-			const startingCwd = process.cwd();
-			let cwdDuringSetup: string | undefined;
-			vi.mocked(prepareProject).mockImplementationOnce(async (cwd) => {
-				cwdDuringSetup = process.cwd();
-				return setUpProject(cwd);
-			});
+			vi.mocked(prepareProject).mockImplementationOnce(async (cwd) =>
+				setUpProject(cwd)
+			);
 
 			const result = await runCf(["init", "site"]);
 
 			expect(result.exitCode).toBe(0);
 			expect(prepareProject).toHaveBeenCalledExactlyOnceWith(resolve("site"));
-			expect(cwdDuringSetup).toBe(resolve("site"));
-			expect(process.cwd()).toBe(startingCwd);
 			expect(existsSync("site/vite.config.ts")).toBe(false);
 			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(generateWorkerTypes).not.toHaveBeenCalled();
@@ -553,9 +548,13 @@ describe("cf init", () => {
 				"worker/src/index.ts": "export default {};",
 			});
 
+			const startingCwd = process.cwd();
+
+			// The suggested command names the config from where cf init ran
 			await expect(runCf(["init", "worker"])).rejects.toThrow(
-				"Wrangler migration did not run"
+				`Wrangler migration did not run. Run cf migrate ${join("worker", "wrangler.jsonc")} before trying again`
 			);
+			expect(process.cwd()).toBe(startingCwd);
 			expect(readdirSync("worker").sort()).toEqual(["src", "wrangler.jsonc"]);
 			expect(stderr()).not.toContain("Next steps");
 		});

@@ -240,15 +240,8 @@ async function setUpExistingProject(
 		);
 	}
 
-	const previousCwd = process.cwd();
-	process.chdir(target);
-	let setUp: Awaited<ReturnType<typeof prepareProject>>;
-	try {
-		// The same setup cf dev and cf build run, which offers to migrate a Wrangler config first
-		setUp = await prepareProject(target);
-	} finally {
-		process.chdir(previousCwd);
-	}
+	// The same setup cf dev and cf build run, which offers to migrate a Wrangler config first
+	const setUp = await prepareProject(target);
 
 	if (!setUp.details) {
 		throw new Error(

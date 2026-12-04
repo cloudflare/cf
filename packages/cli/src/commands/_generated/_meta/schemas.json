@@ -68363,8 +68363,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets cors update": {
-			"operationId": "r2.buckets.cors.update",
+		"r2 buckets cors replace": {
+			"operationId": "r2.buckets.cors.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/cors",
 			"pathParams": [
@@ -68529,6 +68529,53 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"r2 buckets domains custom edit": {
+			"operationId": "r2.buckets.domains.custom.edit",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "bucket_name",
+					"flag": "bucket-name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain",
+					"flag": "domain",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "ciphers",
+					"type": "string",
+					"required": false,
+					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to enable public bucket access at the specified custom domain."
+				},
+				{
+					"name": "min-tls",
+					"type": "string",
+					"required": false,
+					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value."
+				}
+			]
+		},
 		"r2 buckets domains custom get": {
 			"operationId": "r2.buckets.domains.custom.get",
 			"httpMethod": "GET",
@@ -68578,53 +68625,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets domains custom update": {
-			"operationId": "r2.buckets.domains.custom.update",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "bucket_name",
-					"flag": "bucket-name",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "domain",
-					"flag": "domain",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "ciphers",
-					"type": "string",
-					"required": false,
-					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether to enable public bucket access at the specified custom domain."
-				},
-				{
-					"name": "min-tls",
-					"type": "string",
-					"required": false,
-					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value."
-				}
-			]
-		},
 		"r2 buckets domains managed get": {
 			"operationId": "r2.buckets.domains.managed.get",
 			"httpMethod": "GET",
@@ -68647,8 +68647,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets domains managed update": {
-			"operationId": "r2.buckets.domains.managed.update",
+		"r2 buckets domains managed replace": {
+			"operationId": "r2.buckets.domains.managed.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/managed",
 			"pathParams": [
@@ -68697,6 +68697,41 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"r2 buckets event-notifications create": {
+			"operationId": "r2.buckets.event-notifications.create",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "bucket_name",
+					"flag": "bucket-name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "queue_id",
+					"flag": "queue-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "rules",
+					"type": "string",
+					"required": true,
+					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
+				}
+			]
 		},
 		"r2 buckets event-notifications delete": {
 			"operationId": "r2.buckets.event-notifications.delete",
@@ -68781,41 +68816,6 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"r2 buckets event-notifications update": {
-			"operationId": "r2.buckets.event-notifications.update",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "bucket_name",
-					"flag": "bucket-name",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "queue_id",
-					"flag": "queue-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "rules",
-					"type": "string",
-					"required": true,
-					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
-				}
-			]
 		},
 		"r2 buckets get": {
 			"operationId": "r2.buckets.get",
@@ -68982,8 +68982,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets lifecycle update": {
-			"operationId": "r2.buckets.lifecycle.update",
+		"r2 buckets lifecycle replace": {
+			"operationId": "r2.buckets.lifecycle.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/lifecycle",
 			"pathParams": [
@@ -69085,8 +69085,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets local-uploads update": {
-			"operationId": "r2.buckets.local-uploads.update",
+		"r2 buckets local-uploads replace": {
+			"operationId": "r2.buckets.local-uploads.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/local-uploads",
 			"pathParams": [
@@ -69158,8 +69158,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets locks update": {
-			"operationId": "r2.buckets.locks.update",
+		"r2 buckets locks replace": {
+			"operationId": "r2.buckets.locks.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/lock",
 			"pathParams": [

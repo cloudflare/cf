@@ -1,4 +1,4 @@
-/** @generated from r2.buckets.local-uploads.update */
+/** @generated from r2.buckets.local-uploads.replace */
 import { path } from "#api";
 
 export default {

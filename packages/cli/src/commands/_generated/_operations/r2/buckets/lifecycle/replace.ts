@@ -1,4 +1,4 @@
-/** @generated from r2.buckets.lifecycle.update */
+/** @generated from r2.buckets.lifecycle.replace */
 import { path } from "#api";
 
 export default {

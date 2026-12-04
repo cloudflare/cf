@@ -1,8 +1,8 @@
-import operation from "../../../_operations/r2/buckets/local-uploads/update.js";
+import operation from "../../../_operations/r2/buckets/local-uploads/replace.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * update command
+ * replace command
  * @generated from apis/overlays/r2.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 r2 buckets local-uploads update <bucket-name>\n\nEnables or disables Local Uploads for an R2 bucket in the default jurisdiction. When enabled, object data is written near the client before being asynchronously copied to the bucket's primary region. Disabling Local Uploads allows existing replication to finish."
+			"$0 r2 buckets local-uploads replace <bucket-name>\n\nEnables or disables Local Uploads for an R2 bucket in the default jurisdiction. When enabled, object data is written near the client before being asynchronously copied to the bucket's primary region. Disabling Local Uploads allows existing replication to finish."
 		)
 		.positional("bucket-name", {
 			type: "string",
@@ -46,13 +46,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "update <bucket-name>",
+	command: "replace <bucket-name>",
 	describe: "Set Local Uploads Configuration",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "r2 buckets local-uploads update",
+				command: "r2 buckets local-uploads replace",
 				classification: {
 					safeFlags: ["enabled", "dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -72,7 +72,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf r2 buckets local-uploads update",
+						command: "cf r2 buckets local-uploads replace",
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/local-uploads`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },

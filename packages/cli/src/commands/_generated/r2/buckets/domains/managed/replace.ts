@@ -1,7 +1,7 @@
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * update command
+ * replace command
  * @generated from apis/overlays/r2.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -11,12 +11,7 @@ import {
 	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import {
-	compactBody,
-	parseBody,
-	parseObjectArray,
-	setNestedValue,
-} from "#lib/body-parser.js";
+import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -27,7 +22,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 r2 buckets lifecycle update <bucket-name>\n\nReplaces the object lifecycle rules for an R2 bucket. Rules match object-key prefixes and can expire objects, abort incomplete multipart uploads, or transition objects to Infrequent Access storage."
+			"$0 r2 buckets domains managed replace <bucket-name>\n\nEnables or disables public access to the R2 bucket through its managed r2.dev domain. Custom domain access is unaffected. The r2.dev domain is rate-limited and intended for development use."
 		)
 		.positional("bucket-name", {
 			type: "string",
@@ -39,10 +34,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
 		})
-		.option("rules", {
-			type: "string",
+		.option("enabled", {
+			type: "boolean",
 			description:
-				'The rules field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"conditions": {...}, "enabled": boolean, "id": string, "abortMultipartUploadsTransition"?: {...}, "deleteObjectsTransition"?: {...}, ...more}]. ? marks optional keys.',
+				"Whether to enable public bucket access at the r2.dev domain.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -64,15 +59,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "update <bucket-name>",
-	describe: "Set Object Lifecycle Rules",
+	command: "replace <bucket-name>",
+	describe: "Update r2.dev Domain of Bucket",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "r2 buckets lifecycle update",
+				command: "r2 buckets domains managed replace",
 				classification: {
-					safeFlags: ["dry-run", "force"],
+					safeFlags: ["enabled", "dry-run", "force"],
 					shortFlagAliases: { f: { canonical: "force", type: "boolean" } },
 				} satisfies ArgClassification<Args>,
 			},
@@ -81,19 +76,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["cf-r2-jurisdiction"] !== undefined)
 					headers["cf-r2-jurisdiction"] = String(argv["cf-r2-jurisdiction"]);
+				const resolveRequiredFields = async (): Promise<void> => {
+					if (argv["enabled"] === undefined) {
+						throw new Error(
+							"--enabled is required (or pass --body with this field set)."
+						);
+					}
+				};
 				if (argv.dryRun) {
+					if (argv.body === undefined) {
+						await resolveRequiredFields();
+					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf r2 buckets lifecycle update",
+						command: "cf r2 buckets domains managed replace",
 						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/lifecycle`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/domains/managed`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
 						bodyKind: "json",
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										rules: parseObjectArray(argv["rules"], "rules"),
+										enabled: argv["enabled"],
 									}),
 					});
 					return;
@@ -107,7 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (
 					!(await confirmDelete({
 						force: Boolean(argv.force),
-						message: `This operation replaces all of the R2 bucket's object lifecycle rules. Rules left out of the request are removed, including the Default Multipart Abort Rule that aborts incomplete multipart uploads after 7 days, and the new rules can schedule object deletion.`,
+						message: `This changes public access to the R2 bucket through its r2.dev domain.`,
 					}))
 				) {
 					return;
@@ -119,7 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						requestApi<unknown>(
 							client,
 							"PUT",
-							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/lifecycle`,
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/managed`,
 							{
 								body: bodyData,
 								headers: Object.keys(headers).length > 0 ? headers : undefined,
@@ -129,20 +134,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Updated` });
 					return;
 				}
+				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
-				if (argv["rules"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["rules"],
-						parseObjectArray(argv["rules"], "rules")
-					);
+				if (argv["enabled"] !== undefined)
+					setNestedValue(bodyData, ["enabled"], argv["enabled"]);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,
 						"PUT",
-						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/lifecycle`,
+						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/managed`,
 						{
 							body: bodyData,
 							headers: Object.keys(headers).length > 0 ? headers : undefined,

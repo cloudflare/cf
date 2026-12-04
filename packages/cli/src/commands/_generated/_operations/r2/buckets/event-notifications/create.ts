@@ -1,4 +1,4 @@
-/** @generated from r2.buckets.event-notifications.update */
+/** @generated from r2.buckets.event-notifications.create */
 import { path } from "#api";
 
 export default {

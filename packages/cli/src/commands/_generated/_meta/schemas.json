@@ -8647,7 +8647,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
 				},
 				{
 					"name": "source-params-web-crawler-parse-options-content-selector",
@@ -10751,7 +10751,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
 				},
 				{
 					"name": "source-params-web-crawler-parse-options-content-selector",
@@ -42777,8 +42777,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"firewall payload-logging update": {
-			"operationId": "firewall.payload-logging.update",
+		"firewall payload-logging replace": {
+			"operationId": "firewall.payload-logging.replace",
 			"httpMethod": "PUT",
 			"path": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
 			"pathParams": [

@@ -77,6 +77,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"account",
 				"zone",
 				"domain",
+				"workers_script",
 				"custom_expression",
 			],
 		})

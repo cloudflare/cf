@@ -12,7 +12,7 @@ const initCommand: CommandModule<CommonYargsOptions, InitArgs> & {
 	builder: (yargs: Argv<CommonYargsOptions>) =>
 		initBuilder(yargs).epilogue(
 			"An empty directory, or one containing only .git, receives a new hello-world Worker. " +
-				"A directory with other files gets the same setup as cf dev and cf build, which offers to migrate a Wrangler config first. " +
+				"A directory with an existing project is set up for Cloudflare instead; if it has a Wrangler config, cf offers to migrate it first. " +
 				"When no directory is given, cf asks for one; non-interactive runs must pass it."
 		),
 

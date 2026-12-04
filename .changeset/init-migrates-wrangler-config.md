@@ -4,4 +4,4 @@
 
 Migrate a Wrangler config when `cf init` sets up an existing project
 
-`cf init` in a directory that already has files now runs the same setup as `cf dev` and `cf build`. In a Wrangler project it offers to migrate the Wrangler config first, instead of replacing the project's settings with defaults. When it can't go ahead, for example without a terminal or with several Wrangler configs, it stops and says which `cf migrate` command to run.
+When `cf init` sets up an existing Wrangler project, it now offers to migrate the project's Wrangler config to `cloudflare.config.ts` first, so the project keeps its bindings and settings instead of getting defaults. When it can't go ahead, for example without a terminal or with several Wrangler configs, it stops and says which `cf migrate` command to run.

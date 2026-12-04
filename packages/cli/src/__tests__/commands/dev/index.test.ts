@@ -83,7 +83,7 @@ describe("cf dev", () => {
 		vi.mocked(x).mockClear();
 
 		await expect(runCf(["dev"])).rejects.toThrow(
-			"Wrangler migration did not run"
+			"cf can't run this project until its Wrangler config is migrated"
 		);
 		expect(confirm).toHaveBeenCalledWith(
 			expect.stringContaining("A Wrangler config was found"),

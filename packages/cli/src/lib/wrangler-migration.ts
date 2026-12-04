@@ -19,7 +19,8 @@ const DEFAULT_CONFIG_FILES = [
 type MigrationOutput = "stderr" | "silent";
 type MigrationBundler = NonNullable<BundlerMigrationOptions["bundler"]>;
 
-interface RunWranglerMigrationOptions extends BundlerMigrationOptions {
+interface RunWranglerMigrationOptions {
+	dryRun?: boolean;
 	/** Whether to migrate even if the Git worktree is not clean */
 	force?: boolean;
 	output?: MigrationOutput;
@@ -70,7 +71,7 @@ export async function findWranglerConfig(
 		return existingCandidate;
 	}
 	throw new Error(
-		`Multiple Wrangler configs found in ${cwd}. Pass the exact path to cf migrate, or continue using Wrangler with your chosen config.`
+		`Multiple Wrangler configs found in ${cwd}. Choose one with cf migrate --wrangler-config <file>.`
 	);
 }
 
@@ -88,7 +89,7 @@ export async function resolveWranglerConfigPath(
 	}
 
 	throw new Error(
-		`No Wrangler config found in ${cwd}. Pass its path to cf migrate.`
+		`No Wrangler config found in ${cwd}. Pass its path with cf migrate --wrangler-config <file>.`
 	);
 }
 
@@ -171,10 +172,6 @@ function printResult(
 	log(`\n${success(`Migration${dryRun ? " preview" : ""} complete.`)}`);
 }
 
-function getBundlerName(bundler: MigrationBundler): string {
-	return bundler === "vite" ? "Vite" : "Wrangler";
-}
-
 /**
  * Migrate a Wrangler config in four steps: detect the project, migrate its Worker settings to
  * `cloudflare.config.ts`, run project setup, then migrate its build settings for the
@@ -185,7 +182,6 @@ export async function runWranglerMigration(
 	options: RunWranglerMigrationOptions = {}
 ): Promise<void> {
 	const dryRun = options.dryRun ?? false;
-	const installDependencies = options.installDependencies ?? true;
 	const output = options.output ?? "stderr";
 	const log = createLogger(output);
 	const projectPath = path.dirname(configPath);
@@ -201,39 +197,28 @@ export async function runWranglerMigration(
 		force: options.force,
 	});
 
-	let bundler = options.bundler;
+	let bundler: MigrationBundler | undefined;
 	let outputDir = details?.outputDir;
-	// Project setup installs packages, and there is nothing to set up when detection finds no framework
-	if (installDependencies && details && details.framework?.id !== "static") {
+	// There is nothing to set up when detection finds no framework
+	if (details && details.framework?.id !== "static") {
 		const summary = await configureProject(details, { dryRun, output });
 		// Includes a directory changed at setup's "modify these settings?" prompt
 		outputDir = summary.outputDir;
-		const { buildTool } = summary;
-		if (buildTool !== undefined) {
-			if (bundler !== undefined && bundler !== buildTool) {
-				log(
-					warning(
-						`Ignoring --bundler ${bundler}: ${details.framework ? `${details.framework.name} projects require` : "this project requires"} the ${getBundlerName(buildTool)} bundler.`
-					)
-				);
-			}
-			bundler = buildTool;
-		}
+		bundler = summary.buildTool;
 	}
 	if (bundler === undefined) {
 		bundler = await detectWranglerMigrationBundler(configPath);
 		log(
 			theme.muted(
 				bundler === "vite"
-					? "Using the Vite bundler because @cloudflare/vite-plugin is declared. Run cf migrate with --bundler wrangler to choose another."
-					: "Using the Wrangler bundler because @cloudflare/vite-plugin is not declared. Run cf migrate with --bundler vite to choose another."
+					? "Using the Vite bundler because @cloudflare/vite-plugin is declared."
+					: "Using the Wrangler bundler because @cloudflare/vite-plugin is not declared."
 			)
 		);
 	}
 	const build = await migrateBundler(configPath, {
 		bundler,
 		dryRun,
-		installDependencies,
 		outputDir,
 	});
 
@@ -278,7 +263,7 @@ export async function maybeMigrateWranglerProject(
 	);
 	if (!accepted) {
 		throw new Error(
-			`Wrangler migration did not run. Run ${theme.code(`cf migrate ${displayPath}`)} before trying again, or continue using Wrangler with your existing config.`
+			`cf can't run this project until its Wrangler config is migrated. Run this command again and accept the migration, or run ${theme.code("cf migrate")} first. If migrating the config doesn't work, please open an issue at https://github.com/cloudflare/cf.`
 		);
 	}
 

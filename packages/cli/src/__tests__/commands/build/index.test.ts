@@ -482,6 +482,33 @@ describe("cf build", () => {
 		expect(readArgv("argv.out")).toEqual(["build"]);
 	});
 
+	it("rejects the standard OpenNext template before build or migration writes files", async () => {
+		const files = {
+			"package.json": JSON.stringify({
+				name: "opennext-project",
+				dependencies: { next: "16.4.5", "@opennextjs/cloudflare": "^1.20.3" },
+				scripts: { build: "next build" },
+			}),
+			"package-lock.json": "{}",
+			"wrangler.jsonc":
+				'{"name":"opennext-project","main":".open-next/worker.js"}',
+		};
+		await seed(files);
+
+		for (const command of [["build"], ["migrate", "wrangler.jsonc"]]) {
+			vi.mocked(x).mockClear();
+			await expect(runCf(command)).rejects.toThrow(
+				/migrate this project to vinext/
+			);
+			expect(x).not.toHaveBeenCalled();
+		}
+		expect(existsSync("cloudflare.config.ts")).toBe(false);
+		expect(existsSync("wrangler.config.ts")).toBe(false);
+		for (const [path, contents] of Object.entries(files)) {
+			expect(readFileSync(path, "utf8")).toBe(contents);
+		}
+	});
+
 	it.each([
 		{
 			configured: false,

@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Updates a URL rewrite ignore pattern; modifies only the provided fields.",
+				"Raw JSON request body (bypasses individual flags). Updates a URL rewrite ignore pattern; modifies only the provided fields.",
 		});
 }
 

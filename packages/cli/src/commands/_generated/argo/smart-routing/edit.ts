@@ -33,7 +33,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Configures the enablement of Argo Smart Routing.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Configures the enablement of Argo Smart Routing.",
 		});
 }
 

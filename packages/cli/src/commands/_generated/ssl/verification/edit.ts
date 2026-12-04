@@ -40,7 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"SSL validation settings. Omit validation_method to use the current or default method.",
+				"Raw JSON request body (bypasses individual flags). SSL validation settings. Omit validation_method to use the current or default method.",
 		});
 }
 

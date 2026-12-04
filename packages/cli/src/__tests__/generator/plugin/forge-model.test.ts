@@ -1185,7 +1185,7 @@ describe("the forge model", () => {
 		expect(code).toContain(".option('body'");
 	});
 
-	it("describes a body by its schema, never its title", () => {
+	it("adds the schema description to raw JSON help but ignores the title", () => {
 		expect(
 			file(
 				create({
@@ -1195,7 +1195,9 @@ describe("the forge model", () => {
 				}),
 				"things/create.ts"
 			)
-		).toContain("description: 'Some names.',");
+		).toContain(
+			"description: 'Raw JSON request body (bypasses individual flags). Some names.',"
+		);
 
 		const code = file(
 			create(

@@ -56,7 +56,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The fields to update on the SYN Protection rule.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The fields to update on the SYN Protection rule.",
 		});
 }
 

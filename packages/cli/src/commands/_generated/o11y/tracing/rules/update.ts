@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Replace the ordered trace rules",
+			description:
+				"Raw JSON request body (bypasses individual flags). Replace the ordered trace rules",
 		});
 }
 

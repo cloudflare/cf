@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A Managed Transforms patch object. Both fields are optional; only the sections provided will be updated.",
+				"Raw JSON request body (bypasses individual flags). A Managed Transforms patch object. Both fields are optional; only the sections provided will be updated.",
 		});
 }
 

@@ -71,7 +71,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for updating an existing policy configuration.",
+				"Raw JSON request body (bypasses individual flags). Request body for updating an existing policy configuration.",
 		});
 }
 

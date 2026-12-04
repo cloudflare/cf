@@ -101,7 +101,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating or updating a billing profile.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating or updating a billing profile.",
 		});
 }
 

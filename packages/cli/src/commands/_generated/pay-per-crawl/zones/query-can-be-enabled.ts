@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Zone IDs to check for pay-per-crawl eligibility",
+			description:
+				"Raw JSON request body (bypasses individual flags). Zone IDs to check for pay-per-crawl eligibility",
 		});
 }
 

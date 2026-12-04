@@ -96,7 +96,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body schema for setting tags on account-level resources.",
+				"Raw JSON request body (bypasses individual flags). Request body schema for setting tags on account-level resources.",
 		});
 }
 

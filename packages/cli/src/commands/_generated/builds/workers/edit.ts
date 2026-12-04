@@ -131,7 +131,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for updating a Worker build configuration. At least one field must be provided.",
+				"Raw JSON request body (bypasses individual flags). Request body for updating a Worker build configuration. At least one field must be provided.",
 		});
 }
 

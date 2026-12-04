@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"The messages to release, identified by their investigate IDs.",
+				"Raw JSON request body (bypasses individual flags). The messages to release, identified by their investigate IDs.",
 		});
 }
 

@@ -33,7 +33,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update enablement of Automatic SSL/TLS.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update enablement of Automatic SSL/TLS.",
 		});
 }
 

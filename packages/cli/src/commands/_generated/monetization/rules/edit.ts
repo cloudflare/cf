@@ -59,7 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Partial update to a single payment rule. Only the fields present are modified; omitted fields keep their existing values.",
+				"Raw JSON request body (bypasses individual flags). Partial update to a single payment rule. Only the fields present are modified; omitted fields keep their existing values.",
 		});
 }
 

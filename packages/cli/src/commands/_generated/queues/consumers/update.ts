@@ -84,7 +84,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating or updating a consumer",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating or updating a consumer",
 		})
 		.conflicts("script-name", ["settings-visibility-timeout-ms"])
 		.conflicts("settings-max-concurrency", ["settings-visibility-timeout-ms"])

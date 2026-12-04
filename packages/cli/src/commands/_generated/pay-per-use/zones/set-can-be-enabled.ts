@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Pay-per-use zone eligibility updates",
+			description:
+				"Raw JSON request body (bypasses individual flags). Pay-per-use zone eligibility updates",
 		});
 }
 

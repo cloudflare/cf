@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The list of new prefixes to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The list of new prefixes to create.",
 		});
 }
 

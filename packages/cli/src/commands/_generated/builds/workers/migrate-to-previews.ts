@@ -49,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for migrating a Worker's legacy non-production trigger to Previews.",
+				"Raw JSON request body (bypasses individual flags). Request body for migrating a Worker's legacy non-production trigger to Previews.",
 		});
 }
 

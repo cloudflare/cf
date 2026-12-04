@@ -196,7 +196,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Create a sharable link to a query result.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Create a sharable link to a query result.",
 		})
 		.check((argv) => {
 			const groupSet = [

@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Set/Replace members to a user group.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Set/Replace members to a user group.",
 		});
 }
 

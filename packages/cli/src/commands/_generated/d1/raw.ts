@@ -51,7 +51,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A single query object or a batch query object",
+			description:
+				"Raw JSON request body (bypasses individual flags). A single query object or a batch query object",
 		})
 		.conflicts("params", ["batch"])
 		.implies("params", ["sql"])

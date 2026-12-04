@@ -40,7 +40,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Tags associated with the Worker.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Tags associated with the Worker.",
 		});
 }
 

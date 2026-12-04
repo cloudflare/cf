@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Desired-state replacement of all rules for this extractor type.",
+				"Raw JSON request body (bypasses individual flags). Desired-state replacement of all rules for this extractor type.",
 		});
 }
 

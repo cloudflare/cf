@@ -26,7 +26,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Pay-per-use zone configuration update",
+			description:
+				"Raw JSON request body (bypasses individual flags). Pay-per-use zone configuration update",
 		});
 }
 

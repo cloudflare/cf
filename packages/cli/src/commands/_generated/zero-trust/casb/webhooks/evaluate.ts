@@ -65,7 +65,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for testing a webhook configuration before creating it.",
+				"Raw JSON request body (bypasses individual flags). Request body for testing a webhook configuration before creating it.",
 		});
 }
 

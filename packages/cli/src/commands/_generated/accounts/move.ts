@@ -37,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"The destination organization ID is where the account is to be moved.",
+				"Raw JSON request body (bypasses individual flags). The destination organization ID is where the account is to be moved.",
 		});
 }
 

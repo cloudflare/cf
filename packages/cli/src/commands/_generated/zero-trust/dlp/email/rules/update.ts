@@ -63,7 +63,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Rule description.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Rule description.",
 		});
 }
 

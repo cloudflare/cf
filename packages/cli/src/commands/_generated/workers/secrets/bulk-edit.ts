@@ -53,7 +53,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
+				"Raw JSON request body (bypasses individual flags). JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
 		})
 		.option("file", {
 			type: "string",

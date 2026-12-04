@@ -86,7 +86,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A secret value accessible through a binding.",
+			description:
+				"Raw JSON request body (bypasses individual flags). A secret value accessible through a binding.",
 		})
 		.conflicts("text", [
 			"algorithm",

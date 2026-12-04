@@ -58,7 +58,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A new entry to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). A new entry to create.",
 		});
 }
 

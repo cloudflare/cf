@@ -56,7 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Optional configuration for the test notification. When omitted, a default INFO-severity test alert is sent.",
+				"Raw JSON request body (bypasses individual flags). Optional configuration for the test notification. When omitted, a default INFO-severity test alert is sent.",
 		});
 }
 

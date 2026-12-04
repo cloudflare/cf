@@ -43,7 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Creates a URL ignore pattern that exempts matching URLs from rewriting.",
+				"Raw JSON request body (bypasses individual flags). Creates a URL ignore pattern that exempts matching URLs from rewriting.",
 		});
 }
 

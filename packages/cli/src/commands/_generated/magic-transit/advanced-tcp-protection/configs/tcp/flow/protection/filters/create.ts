@@ -41,7 +41,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The new filter to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The new filter to create.",
 		});
 }
 

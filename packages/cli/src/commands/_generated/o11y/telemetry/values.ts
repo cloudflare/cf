@@ -75,7 +75,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Retrieve values from your telemetry events.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Retrieve values from your telemetry events.",
 		});
 }
 

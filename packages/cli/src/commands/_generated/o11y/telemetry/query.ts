@@ -195,7 +195,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Query your observability events, requests, and traces to build visualizations and identify insights.",
+				"Raw JSON request body (bypasses individual flags). Query your observability events, requests, and traces to build visualizations and identify insights.",
 		})
 		.check((argv) => {
 			const groupSet = [

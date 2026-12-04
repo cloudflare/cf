@@ -44,7 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A tag",
+			description: "Raw JSON request body (bypasses individual flags). A tag",
 		});
 }
 

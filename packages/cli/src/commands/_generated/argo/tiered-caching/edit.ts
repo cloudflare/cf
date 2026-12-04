@@ -33,7 +33,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Updates whether Tiered Cache is enabled for a zone.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Updates whether Tiered Cache is enabled for a zone.",
 		});
 }
 

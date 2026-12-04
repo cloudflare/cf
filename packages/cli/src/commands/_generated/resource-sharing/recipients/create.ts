@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Specify the account receiving the share using \`recipient_account_id\`. The legacy field \`account_id\` is accepted as a synonym during the deprecation period (see \`x-sunset\` on that field). ",
+				"Raw JSON request body (bypasses individual flags). Specify the account receiving the share using \`recipient_account_id\`. The legacy field \`account_id\` is accepted as a synonym during the deprecation period (see \`x-sunset\` on that field). ",
 		});
 }
 

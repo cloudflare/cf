@@ -6,6 +6,7 @@ import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 const JSON_BODY = "Raw JSON request body (bypasses individual flags)";
+const API_BODY = "Omitted fields keep their current values.";
 const PLAIN = "Send the workflow name as plain text, without JSON quotes.";
 const PLAIN_BODY = "Plain-text request body (without JSON quotes)";
 
@@ -42,7 +43,14 @@ const cases = [
 			name: "json-then-text",
 			contentTypes: ["application/json", "text/plain"],
 		},
-	].map((variant) => ({ ...variant, description: PLAIN, expected: JSON_BODY })),
+	].map((variant) => ({
+		...variant,
+		description: API_BODY,
+		expected: JSON_BODY,
+		expectedHelp: variant.contentTypes.includes("application/json")
+			? `${JSON_BODY}. ${API_BODY}`
+			: API_BODY,
+	})),
 	{
 		name: "no-content-types",
 		contentTypes: [],
@@ -88,17 +96,14 @@ beforeAll(() => {
 
 it.each(cases)(
 	"emits the expected --body description for $name",
-	async ({ name, expected }) => {
+	async (testCase) => {
+		const { name, expected } = testCase;
 		const metadata = commands.find(
 			(command) => command.command === `cf things ${name}`
 		);
 		expect(metadata).toBeDefined();
 		const body = metadata?.options.find((option) => option.name === "body");
 		expect(body?.description).toBe(expected);
-		if (expected === JSON_BODY) {
-			return;
-		}
-
 		const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 			.replace(/^import[\s\S]*?;\n/gm, "")
 			.replace("export default command;", "command;");
@@ -108,7 +113,9 @@ it.each(cases)(
 			expect(body).toBeUndefined();
 			expect(help).not.toContain("--body");
 		} else {
-			expect(help).toContain(expected);
+			expect(help).toContain(
+				"expectedHelp" in testCase ? testCase.expectedHelp : expected
+			);
 			if (expected === PLAIN_BODY) {
 				expect(help).not.toContain(JSON_BODY);
 			}

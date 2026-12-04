@@ -44,7 +44,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The new prefix to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The new prefix to create.",
 		});
 }
 

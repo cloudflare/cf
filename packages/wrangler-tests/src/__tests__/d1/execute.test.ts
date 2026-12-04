@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { describe, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
@@ -17,9 +18,8 @@ import { runWrangler } from "../helpers/run-wrangler";
 //     wrangler.toml `d1_databases` block plus a list-then-match call.
 //     cf's equivalents (`d1 query <databaseId>` / `d1 raw <databaseId>`)
 //     take the UUID directly.
-//   - `--command "SQL"` and `--file path.sql` are both wrangler flag
-//     names. cf uses `--sql` (which already accepts `@path` via
-//     `paramOverride.fromFile`).
+//   - Wrangler's `--command` maps to `d1 query` or `d1 raw` with `--sql`.
+//     SQL files can be executed with `--sql @path` or loaded with `d1 import`.
 //   - The "🚣 Executed N command(s) in Xms" banner / duration line
 //     and the wrangler version banner are wrangler-only output.
 //
@@ -63,21 +63,24 @@ describe("execute", () => {
 		).rejects.toThrow(/No authentication token found/i);
 	});
 
+	it("should reject a binary SQLite DB", async ({ expect }) => {
+		setIsTTY(false);
+		copyFileSync(
+			new URL("./fixtures/db.sqlite3", import.meta.url),
+			"db.sqlite3"
+		);
+		await expect(
+			runWrangler(
+				"d1 import 51e7c314-456e-4167-b6c3-869ad188fc23 --file db.sqlite3 --local --persist-to state"
+			)
+		).rejects.toThrow(
+			"The input is a SQLite database. Pass a SQL dump file to --file."
+		);
+	});
+
 	describe("with credentials", () => {
 		mockAccountId({ accountId: "some-account-id" });
 		mockApiToken();
-
-		// Wrangler-only: wrangler sniffed the SQLite magic header and
-		// refused a binary DB before sending it. cf deliberately dropped
-		// all client-side input hardening (commit b91b74cf
-		// "refactor(cli): drop client-side input hardening") — there is no
-		// trust boundary on a client-side CLI driving the user's own
-		// credentials, so `--sql @<path>` now reads the file verbatim
-		// (control chars / NUL bytes included; see
-		// `lib/input-validation.test.ts` "reads a text @file verbatim,
-		// including control chars") and forwards it to the API, which
-		// decides. cf therefore has no equivalent binary-DB rejection.
-		it.skip("should reject a binary SQLite DB", async () => {});
 
 		// Ported (assertion loosened): cf's `--sql @<path>` ingestion
 		// wraps the `node:fs` read failure in a friendly message rather

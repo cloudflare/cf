@@ -1,128 +1,216 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { describe, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
 import { mockConsoleMethods } from "../helpers/mock-console";
+import { mockConfirm } from "../helpers/mock-dialogs";
 import { useMockIsTTY } from "../helpers/mock-istty";
-import { msw } from "../helpers/msw";
+import { createFetchResult, msw } from "../helpers/msw";
 import { runInTempDir } from "../helpers/run-in-tmp";
 import { runWrangler } from "../helpers/run-wrangler";
+
+const databaseId = "51e7c314-456e-4167-b6c3-869ad188fc23";
+const output = "dump.sql";
+const exportCommand = `d1 export ${databaseId}`;
+const remoteExport = `${exportCommand} --output ${output}`;
+const localExport = `${remoteExport} --local --persist-to state`;
+const pragma = "PRAGMA defer_foreign_keys=TRUE;";
+const warning =
+	"Your D1 database will be unavailable to serve queries while it prepares the export. Continue?";
 
 describe("export", () => {
 	mockAccountId();
 	mockApiToken();
-	const std = mockConsoleMethods();
+	mockConsoleMethods();
 	runInTempDir();
 	const { setIsTTY } = useMockIsTTY();
-	// TODO_TEST(most of this file should be .todo(), waiting on proper d1 polling support in forge/cf)
 
-	// All assertions in this file rely on wrangler-only behaviour:
-	//
-	//   - `--output <file>` writes the SQL response body to disk. cf has
-	//     no `--output` flag — the export handler just prints the API
-	//     response (containing a signed_url) to stdout. The
-	//     "missing --output" / "directory --output" / per-file-content
-	//     assertions therefore have no cf equivalent.
-	//
-	//   - `--local` runs against a local SQLite DB and `--remote` is the
-	//     opt-in for the API path. cf now has local routing, but Miniflare's
-	//     explorer has no D1 export route yet.
-	//
-	//   - The remote flow polls the export endpoint repeatedly (first
-	//     POST kicks off, subsequent POSTs with `current_bookmark` poll
-	//     until `status: "complete"`, then the SQL is downloaded from
-	//     the returned signed_url). cf does a single POST and prints the
-	//     response — no polling, no signed-URL fetch.
-	//
-	//   - The interactive `⚠️ This process may take some time...`
-	//     confirmation prompt is wrangler-side; cf has no such
-	//     destructive-confirm wrapper on `d1 export`.
-	//
-	//   - `--skip-confirmation` is wrangler's spelling of
-	//     `--force` (cf's), but it's moot here since cf has no
-	//     confirmation to skip.
-	//
-	//   - The "without database_id" error comes from
-	//     wrangler resolving a name → id via the configured
-	//     `d1_databases` block; cf doesn't read worker config (see
-	//     AGENTS.md "cf does NOT read project worker config"), so this
-	//     branch is unreachable.
-	//
-	//   - `--no-data` / `--no-schema` / `--table foo` map onto cf's
-	//     `--dump-options-no-data` / `--dump-options-no-schema` /
-	//     `--dump-options-tables`, but the test bodies that exercise
-	//     them all assert on the SQL file contents written via
-	//     `--output`, so they go away with the `--output` removal.
-	it.skip("should throw if output is missing", async () => {});
-	it.skip("should throw if output is a directory", async () => {});
-	it.skip("should throw if local and remote are both set", async () => {});
-	it.todo("should handle local");
-	it.skip("should handle remote", async () => {});
-	it.skip("should prompt for confirmation when exporting remotely in interactive mode", async () => {});
-	it.skip("should not export when confirmation is rejected", async () => {});
-	it.skip("should skip confirmation when --skip-confirmation flag is used", async () => {});
-	it.skip("should handle remote presigned URL errors", async () => {});
-	it.skip("should export locally without database_id", async () => {});
-	it.skip("should fail when database_id absent from config and not found in API", async () => {});
-	it.skip("should handle multiple tables", async () => {});
+	it("should throw if output is missing", async ({ expect }) => {
+		setIsTTY(false);
+		await expect(runWrangler(exportCommand)).rejects.toThrow(
+			"Missing required argument: output"
+		);
+	});
 
-	// cf-native coverage: a single POST against the export endpoint
-	// returning the polling-task envelope. Verifies argument shape
-	// (positional databaseId, --output-format=polling, body assembled
-	// from --dump-options-* flags) and that the response is printed
-	// verbatim.
-	// Forge now explicitly ignores the D1 import/export operations, so cf no
-	// longer exposes this API-only approximation of Wrangler's polling flow.
-	it.skip("should POST to the export endpoint and print the polling response", async ({
+	it("should throw if output is a directory", async ({ expect }) => {
+		setIsTTY(false);
+		mkdirSync(output);
+		await expect(runWrangler(remoteExport)).rejects.toThrow(
+			"Provide a file path for --output."
+		);
+	});
+
+	// cf uses remote mode by default and has no --remote flag.
+	it.skip("should throw if local and remote are both set");
+
+	it("should handle local", async ({ expect }) => {
+		setIsTTY(false);
+		await runWrangler(localExport);
+		expect(readFileSync(output, "utf8")).toBe(pragma);
+
+		await importSql(`
+			CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);
+			CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);
+			INSERT INTO foo (value) VALUES ('xxx'),('yyy'),('zzz');
+			INSERT INTO bar (value) VALUES ('aaa'),('bbb'),('ccc');
+		`);
+		const createFoo = "CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);";
+		const createBar = "CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);";
+		const insertFoo = [
+			`INSERT INTO "foo" ("id","value") VALUES(1,'xxx');`,
+			`INSERT INTO "foo" ("id","value") VALUES(2,'yyy');`,
+			`INSERT INTO "foo" ("id","value") VALUES(3,'zzz');`,
+		];
+		const insertBar = [
+			`INSERT INTO "bar" ("id","value") VALUES(1,'aaa');`,
+			`INSERT INTO "bar" ("id","value") VALUES(2,'bbb');`,
+			`INSERT INTO "bar" ("id","value") VALUES(3,'ccc');`,
+		];
+
+		await runWrangler(localExport);
+		expect(readFileSync(output, "utf8")).toBe(
+			[pragma, createFoo, ...insertFoo, createBar, ...insertBar].join("\n")
+		);
+
+		await runWrangler(`${localExport} --no-data`);
+		expect(readFileSync(output, "utf8")).toBe(
+			[pragma, createFoo, createBar].join("\n")
+		);
+
+		await runWrangler(`${localExport} --no-schema`);
+		expect(readFileSync(output, "utf8")).toBe(
+			[pragma, ...insertFoo, ...insertBar].join("\n")
+		);
+
+		await runWrangler(`${localExport} --table foo`);
+		expect(readFileSync(output, "utf8")).toBe(
+			[pragma, createFoo, ...insertFoo].join("\n")
+		);
+	});
+
+	it("should handle remote", async ({ expect }) => {
+		setIsTTY(false);
+		const requests = mockExport();
+		await runWrangler(`${remoteExport} --force`);
+		expect(requests).toHaveLength(2);
+		expect(requests[1]).toMatchObject({ current_bookmark: "yyyy" });
+		expect(readFileSync(output, "utf8")).toBe(pragma);
+	});
+
+	it("should prompt for confirmation when exporting remotely in interactive mode", async ({
 		expect,
 	}) => {
-		setIsTTY(false);
-		const requests = { count: 0 };
-		msw.use(
-			http.post(
-				"*/accounts/:accountId/d1/database/:databaseId/export",
-				async ({ request, params }) => {
-					requests.count++;
-					expect(params.accountId).toEqual("some-account-id");
-					expect(params.databaseId).toEqual("xxxx");
-					const body = (await request.json()) as Record<string, unknown>;
-					// Optional boolean flags (--dump-options-no-data /
-					// --dump-options-no-schema) that the caller did not pass
-					// are correctly omitted from the wire body (see
-					// test_bugs/generator-fabricates-default-false-on-optional-booleans.md).
-					expect(body).toEqual({
-						output_format: "polling",
-						dump_options: {
-							tables: ["foo"],
-						},
-					});
-					return HttpResponse.json(
-						{
-							success: true,
-							errors: [],
-							messages: [],
-							result: {
-								success: true,
-								type: "export",
-								at_bookmark: "yyyy",
-								status: "active",
-								messages: ["Generating xxxx-yyyy.sql"],
-							},
-						},
-						{ status: 202 }
-					);
-				}
-			)
-		);
-
-		await runWrangler(
-			"d1 export xxxx --output-format polling --dump-options-tables foo"
-		);
-		expect(requests.count).toEqual(1);
-		const parsed = JSON.parse(std.out);
-		expect(parsed).toMatchObject({
-			type: "export",
-			at_bookmark: "yyyy",
-			status: "active",
+		setIsTTY(true);
+		mockConfirm({
+			text: warning,
+			options: { defaultValue: false },
+			result: true,
 		});
+		mockExport();
+		await runWrangler(remoteExport);
+		expect(readFileSync(output, "utf8")).toBe(pragma);
+	});
+
+	it("should not export when confirmation is rejected", async ({ expect }) => {
+		setIsTTY(true);
+		mockConfirm({ text: warning, result: false });
+		const requests = mockExport();
+		await runWrangler(remoteExport);
+		expect(requests).toHaveLength(0);
+		expect(existsSync(output)).toBe(false);
+	});
+
+	it("should skip confirmation when --skip-confirmation flag is used", async ({
+		expect,
+	}) => {
+		setIsTTY(true);
+		mockExport();
+		// cf calls Wrangler's confirmation bypass --force.
+		await runWrangler(`${remoteExport} --force`);
+		expect(readFileSync(output, "utf8")).toBe(pragma);
+	});
+
+	it("should handle remote presigned URL errors", async ({ expect }) => {
+		setIsTTY(false);
+		mockExport({ status: 403, body: "Access Denied" });
+		await expect(runWrangler(`${remoteExport} --force`)).rejects.toThrow(
+			"Could not download the D1 SQL file (HTTP 403)."
+		);
+		expect(existsSync(output)).toBe(false);
+	});
+
+	// cf takes a database UUID directly in both local and remote mode.
+	it.skip("should export locally without database_id");
+	it.skip(
+		"should fail when database_id absent from config and not found in API"
+	);
+
+	it("should handle multiple tables", async ({ expect }) => {
+		setIsTTY(false);
+		await importSql(`
+			CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);
+			CREATE TABLE bar(id INTEGER PRIMARY KEY, value TEXT);
+			CREATE TABLE baz(id INTEGER PRIMARY KEY, value TEXT);
+			INSERT INTO foo (value) VALUES ('xxx'),('yyy'),('zzz');
+			INSERT INTO bar (value) VALUES ('aaa'),('bbb'),('ccc');
+			INSERT INTO baz (value) VALUES ('111'),('222'),('333');
+		`);
+		await runWrangler(`${localExport} --table foo --table baz`);
+		expect(readFileSync(output, "utf8")).toBe(
+			[
+				pragma,
+				"CREATE TABLE foo(id INTEGER PRIMARY KEY, value TEXT);",
+				`INSERT INTO "foo" ("id","value") VALUES(1,'xxx');`,
+				`INSERT INTO "foo" ("id","value") VALUES(2,'yyy');`,
+				`INSERT INTO "foo" ("id","value") VALUES(3,'zzz');`,
+				"CREATE TABLE baz(id INTEGER PRIMARY KEY, value TEXT);",
+				`INSERT INTO "baz" ("id","value") VALUES(1,'111');`,
+				`INSERT INTO "baz" ("id","value") VALUES(2,'222');`,
+				`INSERT INTO "baz" ("id","value") VALUES(3,'333');`,
+			].join("\n")
+		);
 	});
 });
+
+async function importSql(sql: string) {
+	writeFileSync("data.sql", sql);
+	await runWrangler(
+		`d1 import ${databaseId} --local --persist-to state --file data.sql`
+	);
+}
+
+function mockExport({ status = 200, body = pragma } = {}) {
+	const requests: unknown[] = [];
+	const endpoint = `*/accounts/some-account-id/d1/database/${databaseId}/export`;
+	const signedUrl = "https://example.com/xxxx-yyyy.sql";
+	msw.use(
+		http.post(
+			endpoint,
+			async ({ request }) => {
+				requests.push(await request.json());
+				return HttpResponse.json(
+					createFetchResult({ status: "active", at_bookmark: "yyyy" }),
+					{ status: 202 }
+				);
+			},
+			{ once: true }
+		),
+		http.post(
+			endpoint,
+			async ({ request }) => {
+				requests.push(await request.json());
+				return HttpResponse.json(
+					createFetchResult({
+						status: "complete",
+						result: { signed_url: signedUrl },
+					})
+				);
+			},
+			{ once: true }
+		),
+		http.get(signedUrl, () => HttpResponse.text(body, { status }), {
+			once: true,
+		})
+	);
+	return requests;
+}

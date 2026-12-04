@@ -1263,6 +1263,97 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 			}
 		);
 	});
+
+	describe("--usage", () => {
+		afterEach(() => vi.unstubAllEnvs());
+
+		const seedReportingImpl = async () => {
+			// A dev server that reports one batch of DO SQLite writes through the
+			// usage protocol and records the arguments cf forwarded to it.
+			await seed({
+				"package.json": JSON.stringify({
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+				}),
+				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
+					name: "@cloudflare/vite-plugin",
+					version: "2.0.0-rc.0",
+				}),
+				"cloudflare.config.ts": "export default {};",
+				"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
+				"node_modules/vite/package.json": JSON.stringify({
+					name: "vite",
+					version: "8.1.0",
+					bin: { vite: "bin/vite.js" },
+				}),
+				"node_modules/vite/bin/vite.js": nodeScript(
+					[
+						'const { appendFileSync, writeFileSync } = require("node:fs");',
+						'const { join } = require("node:path");',
+						'writeFileSync("argv.out", process.argv.slice(2).join("\\n") + "\\n");',
+						"const dir = process.env.CLOUDFLARE_USAGE_PATH;",
+						"if (dir) {",
+						'	const event = { v: 1, worker: "chat", meter: "durable_objects.sql_rows_written", quantity: 250000 };',
+						'	appendFileSync(join(dir, `${process.pid}.ndjson`), JSON.stringify(event) + "\\n");',
+						"}",
+					].join("\n")
+				),
+			});
+			makeExecutable("node_modules/vite/bin/vite.js");
+		};
+
+		it("prints the usage the dev server reported", async () => {
+			vi.stubEnv("CLOUDFLARE_USAGE_PATH", resolve(process.cwd(), "usage"));
+			await seedReportingImpl();
+
+			const result = await runCf(["dev", "--usage", "--port", "3000"]);
+
+			expect(result.exitCode).toBe(0);
+			expect(
+				readFileSync(resolve(process.cwd(), "argv.out"), "utf8")
+					.trim()
+					.split("\n")
+			).toEqual(["dev", "--port", "3000"]);
+			expect(std.err).toMatch(
+				/chat\s+Durable Objects\s+SQLite rows written\s+250,000\s+~15M/
+			);
+		});
+
+		it("writes the usage report when the dev server stops", async () => {
+			vi.stubEnv("CLOUDFLARE_USAGE_PATH", resolve(process.cwd(), "usage"));
+			await seedReportingImpl();
+
+			const result = await runCf(["dev", "--usage-report", "usage.json"]);
+
+			expect(result.exitCode).toBe(0);
+			expect(
+				JSON.parse(readFileSync(resolve(process.cwd(), "usage.json"), "utf8"))
+			).toMatchObject({
+				version: 1,
+				workers: [
+					{
+						worker: "chat",
+						operations: [
+							{
+								meter: "durable_objects.sql_rows_written",
+								unit: "rows",
+								quantity: 250_000,
+							},
+						],
+					},
+				],
+			});
+		});
+
+		it("does not ask the dev server for usage without the flag", async () => {
+			vi.stubEnv("CLOUDFLARE_USAGE_PATH", "");
+			await seedReportingImpl();
+
+			const result = await runCf(["dev"]);
+
+			expect(result.exitCode).toBe(0);
+			expect(std.err).not.toMatch(/cf dev · usage/);
+		});
+	});
 });
 
 /** Join the lines an error frame wrapped, so a long path can't split a phrase. */

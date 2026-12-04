@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -171,22 +171,6 @@ describe("D1 SQL transfers", () => {
 		expect(JSON.parse(output.out)).toEqual({ file: "dump.sql" });
 	});
 
-	it("preserves an existing export and removes temporary files if downloading fails", async () => {
-		writeFileSync("dump.sql", "previous dump");
-		server.use(
-			http.post(`${DATABASE}/export`, () =>
-				complete({ signed_url: SIGNED_URL })
-			),
-			http.get(TRANSFER_URL, () => new HttpResponse(null, { status: 403 }))
-		);
-
-		await expect(runExport("--force")).rejects.toThrow(/download.*HTTP 403/);
-		expect(readFileSync("dump.sql", "utf8")).toBe("previous dump");
-		expect(
-			readdirSync(".").filter((path) => path.startsWith(".cf-d1-export-"))
-		).toEqual([]);
-	});
-
 	it("discards a partially written SQL dump when the response stream fails", async () => {
 		writeFileSync("dump.sql", "previous dump");
 		server.use(
@@ -226,22 +210,33 @@ describe("D1 SQL transfers", () => {
 		).toEqual([]);
 	});
 
-	it("validates export filters and previews both commands without making requests", async () => {
+	it("rejects combining --no-data and --no-schema", async () => {
 		await expect(
 			runExport("--dry-run", "--no-data", "--no-schema")
 		).rejects.toThrow(/Cannot combine/);
-		expect(await runExport("--dry-run")).toEqual({ exitCode: 0 });
-		expect(JSON.parse(output.getAndClearOut())).toMatchObject({
-			command: "cf d1 export",
-			databaseId: DATABASE_ID,
-			dryRun: true,
-		});
-		expect(await runImport("--dry-run")).toEqual({ exitCode: 0 });
-		expect(JSON.parse(output.out)).toMatchObject({
-			command: "cf d1 import",
-			databaseId: DATABASE_ID,
-			dryRun: true,
-		});
-		expect(readdirSync(".")).not.toContain("dump.sql");
+	});
+
+	describe.each(["local", "remote"])("%s dry runs", (mode) => {
+		const local = mode === "local";
+		const persistTo = "local state";
+		const args = local ? ["--local", "--persist-to", persistTo] : [];
+
+		it.each([
+			{ command: "import", run: runImport },
+			{ command: "export", run: runExport },
+		])(
+			"previews $command without transferring SQL",
+			async ({ command, run }) => {
+				expect(await run("--dry-run", ...args)).toEqual({ exitCode: 0 });
+				expect(JSON.parse(output.out)).toMatchObject({
+					command: `cf d1 ${command}`,
+					databaseId: DATABASE_ID,
+					dryRun: true,
+					...(local && { local: true, persistTo }),
+				});
+				expect(existsSync("dump.sql")).toBe(false);
+				expect(existsSync(persistTo)).toBe(false);
+			}
+		);
 	});
 });

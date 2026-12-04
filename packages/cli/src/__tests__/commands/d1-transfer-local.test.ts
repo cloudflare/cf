@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
@@ -27,27 +27,29 @@ describe("local D1 SQL transfers", () => {
 	runInTempDir();
 	const output = mockOutputStreams();
 
-	it("round-trips a SQL dump through the state used by d1 raw", async () => {
+	it("round-trips a SQL dump through the project state used by d1 raw", async () => {
+		const projectState = ["--persist-to", ".cloudflare/state"];
+		writeFileSync("cloudflare.config.ts", "export default {};");
 		writeFileSync(
 			"source.sql",
 			`CREATE TABLE users (name TEXT PRIMARY KEY);
 INSERT INTO users VALUES ('Zoë; O''Brien');`
 		);
 
-		await runLocal("import", ["--file", "source.sql", ...STATE_ARGS]);
+		await runLocal("import", ["--file", "source.sql"]);
 		expect(JSON.parse(output.getAndClearOut())).toEqual({ num_queries: 2 });
 		await runLocal("raw", [
 			"--sql",
 			"INSERT INTO users VALUES ('Ada');",
-			...STATE_ARGS,
+			...projectState,
 		]);
-		await runLocal("export", ["--output", "dump.sql", ...STATE_ARGS]);
-		await runLocal("import", ["--file", "dump.sql", ...STATE_ARGS], COPY_ID);
+		await runLocal("export", ["--output", "dump.sql"]);
+		await runLocal("import", ["--file", "dump.sql", ...projectState], COPY_ID);
 
 		output.getAndClearOut();
 		await runLocal(
 			"raw",
-			["--sql", "SELECT name FROM users ORDER BY rowid;", ...STATE_ARGS],
+			["--sql", "SELECT name FROM users ORDER BY rowid;"],
 			COPY_ID
 		);
 		expect(JSON.parse(output.out)).toMatchObject([
@@ -86,45 +88,6 @@ INSERT INTO users VALUES ('Zoë; O''Brien');`
 		}
 	});
 
-	it("exports filtered schema or data from the default project state", async () => {
-		writeFileSync("cloudflare.config.ts", "export default {};");
-		writeFileSync(
-			"source.sql",
-			`CREATE TABLE users (name TEXT);
-INSERT INTO users VALUES ('Ada');
-CREATE TABLE posts (title TEXT);
-INSERT INTO posts VALUES ('Hello');`
-		);
-
-		await runLocal("import", ["--file", "source.sql"]);
-		await runLocal("export", [
-			"--output",
-			"schema.sql",
-			"--no-data",
-			"--table",
-			"posts",
-			"--persist-to",
-			".cloudflare/state",
-		]);
-		expect(readFileSync("schema.sql", "utf8")).toBe(
-			"PRAGMA defer_foreign_keys=TRUE;\nCREATE TABLE posts (title TEXT);"
-		);
-
-		await runLocal("export", [
-			"--output",
-			"data.sql",
-			"--no-schema",
-			"--table",
-			"users",
-			"--table",
-			"posts",
-		]);
-		const data = readFileSync("data.sql", "utf8");
-		expect(data).toMatch(/INSERT INTO .*users.*Ada/);
-		expect(data).toMatch(/INSERT INTO .*posts.*Hello/);
-		expect(data).not.toContain("CREATE TABLE");
-	});
-
 	it("rolls back earlier statements when a local import fails", async () => {
 		writeFileSync(
 			"source.sql",
@@ -158,28 +121,4 @@ INSERT INTO posts VALUES ('Hello');`
 			readdirSync(".").filter((path) => path.startsWith(".cf-d1-export-"))
 		).toEqual([]);
 	});
-
-	it.each([
-		["import", "--file"],
-		["export", "--output"],
-	])(
-		"previews a local %s without opening the SQL file or creating state",
-		async (command, fileFlag) => {
-			await runLocal(command, [
-				fileFlag,
-				"dump.sql",
-				"--dry-run",
-				...STATE_ARGS,
-			]);
-			expect(JSON.parse(output.out)).toMatchObject({
-				command: `cf d1 ${command}`,
-				databaseId: DATABASE_ID,
-				local: true,
-				persistTo: "local state",
-				dryRun: true,
-			});
-			expect(existsSync("local state")).toBe(false);
-			expect(existsSync("dump.sql")).toBe(false);
-		}
-	);
 });

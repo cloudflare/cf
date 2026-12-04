@@ -146,6 +146,45 @@ describe("cf deploy", () => {
 			}
 		);
 
+		it.each([
+			{ command: "deploy", args: ["deploy"] },
+			{ command: "versions create", args: ["workers", "versions", "create"] },
+		])(
+			"shows the full R2 provisioning conflict during $command",
+			async ({ args }) => {
+				msw.use(
+					http.get("*/accounts/:accountId/r2/buckets", () =>
+						HttpResponse.json(createFetchResult({ buckets: [] }))
+					),
+					http.post("*/accounts/:accountId/r2/buckets", () =>
+						HttpResponse.json(
+							createFetchResult(null, false, [
+								{ code: 10004, message: "Bucket already exists." },
+							]),
+							{ status: 409 }
+						)
+					)
+				);
+				await seed({
+					".cloudflare/output/v1/config.json": buildOutputRootConfig(),
+					".cloudflare/output/v1/workers/default/worker.config.json":
+						workerConfig({ env: { FILES: { type: "r2" } } }),
+					".cloudflare/output/v1/workers/default/bundle/index.js":
+						"export default {}",
+				});
+
+				await expect(runCf([...args, "--prebuilt"])).rejects
+					.toMatchInlineSnapshot(`
+			[Error: Couldn't provision R2 Bucket binding "FILES" for Worker "test-worker".
+			The R2 Bucket "test-worker-files" already exists. A previous deploy may have created it before the Worker upload failed.
+
+			Look for it with \`cf r2 buckets get test-worker-files\`
+
+			If this is the R2 Bucket you want, set 'name' to "test-worker-files" on the "FILES" binding in your project config. Otherwise, set a valid, unused name. Then retry your command.]
+		`);
+			}
+		);
+
 		it("deploys a configured binding with --no-provision", async () => {
 			const requests = recordRequests();
 			const upload = mockWorkerUpload();

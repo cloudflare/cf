@@ -199,9 +199,13 @@ export async function runWranglerMigration(
 	});
 
 	let bundler = options.bundler;
+	let outputDir = details?.outputDir;
 	// Project setup installs packages, and there is nothing to set up when detection finds no framework
 	if (installDependencies && details && details.framework?.id !== "static") {
-		const { buildTool } = await configureProject(details, { dryRun, output });
+		const summary = await configureProject(details, { dryRun, output });
+		// Includes a directory changed at setup's "modify these settings?" prompt
+		outputDir = summary.outputDir;
+		const { buildTool } = summary;
 		if (buildTool !== undefined) {
 			if (bundler !== undefined && bundler !== buildTool) {
 				log(
@@ -227,7 +231,7 @@ export async function runWranglerMigration(
 		bundler,
 		dryRun,
 		installDependencies,
-		outputDir: details?.outputDir,
+		outputDir,
 	});
 
 	const result: MigrationResult = {

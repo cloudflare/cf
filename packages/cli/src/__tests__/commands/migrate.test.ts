@@ -186,7 +186,11 @@ describe("cf migrate", () => {
 			outputDir: "dist",
 		};
 		mocks.analyzeProject.mockResolvedValue(details);
-		mocks.configureProject.mockResolvedValue({ buildTool: "vite" });
+		// Setup reports the output directory, including one changed at its prompt
+		mocks.configureProject.mockResolvedValue({
+			buildTool: "vite",
+			outputDir: "build",
+		});
 
 		await runCf(["migrate", "--bundler", "wrangler"]);
 
@@ -205,7 +209,7 @@ describe("cf migrate", () => {
 		// Vite deploys the build output, so the migration doesn't ask about an assets directory there
 		expect(mocks.migrateBundler).toHaveBeenCalledWith(
 			configPath,
-			expect.objectContaining({ bundler: "vite", outputDir: "dist" })
+			expect.objectContaining({ bundler: "vite", outputDir: "build" })
 		);
 		expect(std.err).toContain(
 			"Ignoring --bundler wrangler: Astro projects require the Vite bundler."

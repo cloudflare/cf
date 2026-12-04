@@ -151,7 +151,10 @@ describe("cf deploy", () => {
 			{ command: "versions create", args: ["workers", "versions", "create"] },
 		])(
 			"shows the full R2 provisioning conflict during $command",
-			async ({ args }) => {
+			async ({ args, command }) => {
+				if (command === "versions create") {
+					mockExistingWorker();
+				}
 				msw.use(
 					http.get("*/accounts/:accountId/r2/buckets", () =>
 						HttpResponse.json(createFetchResult({ buckets: [] }))

@@ -60,8 +60,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("jurisdiction", {
 			type: "string",
 			description:
-				"The jurisdiction of an object selected by name: eu, fedramp or none (default).",
-			choices: ["fedramp", "eu", "none"],
+				"The jurisdiction of an object selected by name: eu, fedramp, us or none (default).",
+			choices: ["fedramp", "eu", "us", "none"],
 		})
 		.option("namespace-id", {
 			type: "string",

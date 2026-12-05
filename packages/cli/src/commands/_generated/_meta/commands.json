@@ -90469,72 +90469,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-crawl zones get-can-be-enabled",
-			"name": "get-can-be-enabled",
-			"fullPath": ["pay-per-crawl", "zones", "get-can-be-enabled"],
-			"description": "Gets whether pay-per-crawl can be enabled for a zone.",
-			"summary": "Get pay-per-crawl zone eligibility",
-			"usage": "cf pay-per-crawl zones get-can-be-enabled",
-			"arguments": [],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
-			"operationId": "pay-per-crawl.zones.get-can-be-enabled",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-crawl zones query-can-be-enabled",
-			"name": "query-can-be-enabled",
-			"fullPath": ["pay-per-crawl", "zones", "query-can-be-enabled"],
-			"description": "Provided a list of pay-per-crawl configured zones this method will return whether they can enable PPC or not.",
-			"summary": "Gets the can_be_enabled zone setting",
-			"usage": "cf pay-per-crawl zones query-can-be-enabled [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "zones",
-					"type": "string",
-					"required": false,
-					"description": "The zones field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
-			"operationId": "pay-per-crawl.zones.query-can-be-enabled",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-crawl zones set-can-be-enabled",
-			"name": "set-can-be-enabled",
-			"fullPath": ["pay-per-crawl", "zones", "set-can-be-enabled"],
+			"command": "cf pay-per-crawl zones eligibility bulk-edit",
+			"name": "bulk-edit",
+			"fullPath": ["pay-per-crawl", "zones", "eligibility", "bulk-edit"],
 			"description": "Allows an account admin to set the can_be_enabled setting on a list of zones. An omitted can_be_enabled value leaves that zone unchanged.",
 			"summary": "Set can_be_enabled setting on zones",
-			"usage": "cf pay-per-crawl zones set-can-be-enabled [options]",
+			"usage": "cf pay-per-crawl zones eligibility bulk-edit [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -90561,29 +90501,314 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled",
-			"operationId": "pay-per-crawl.zones.set-can-be-enabled",
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-edit",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use agreements create",
-			"name": "create",
-			"fullPath": ["pay-per-use", "agreements", "create"],
-			"description": "Submits the requesting buyer's offer to a publisher. A buyer has one open offer per publisher; a second returns 409. A missing or null price means no price is agreed yet. The account needs a pay-per-use operator configuration, but neither side needs to be enabled or Cloudflare verified.",
-			"summary": "Propose a pay-per-use agreement",
-			"usage": "cf pay-per-use agreements create [options]",
+			"command": "cf pay-per-crawl zones eligibility bulk-get",
+			"name": "bulk-get",
+			"fullPath": ["pay-per-crawl", "zones", "eligibility", "bulk-get"],
+			"description": "Provided a list of pay-per-crawl configured zones this method will return whether they can enable PPC or not.",
+			"summary": "Gets the can_be_enabled zone setting",
+			"usage": "cf pay-per-crawl zones eligibility bulk-get [options]",
 			"arguments": [],
 			"options": [
 				{
-					"name": "price-usd-microcents",
+					"name": "zones",
+					"type": "string",
+					"required": false,
+					"description": "The zones field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-crawl zones eligibility get",
+			"name": "get",
+			"fullPath": ["pay-per-crawl", "zones", "eligibility", "get"],
+			"description": "Gets whether pay-per-crawl can be enabled for a zone.",
+			"summary": "Get pay-per-crawl zone eligibility",
+			"usage": "cf pay-per-crawl zones eligibility get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
+			"operationId": "pay-per-crawl.zones.eligibility.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer configuration edit",
+			"name": "edit",
+			"fullPath": ["pay-per-use", "buyer", "configuration", "edit"],
+			"description": "Updates one or more fields of an existing pay-per-use operator configuration. Re-enabling a disabled operator billed through Stripe requires completed Stripe onboarding, while an operator billed manually does not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name cannot be changed, but its default price can.",
+			"summary": "Update pay-per-use operator configuration",
+			"usage": "cf pay-per-use buyer configuration edit [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "default-price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Offered price per use in USD microcents. Omit it or send null when no price is agreed yet."
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"operationId": "pay-per-use.buyer.configuration.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer configuration get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "buyer", "configuration", "get"],
+			"description": "Gets the pay-per-use operator configuration for an account, including the buyer's stable ID, the one deals and the publisher's usage stats name, whether Cloudflare has verified it, and its read-only billing method: manual until the account's Stripe onboarding is OK, then stripe.",
+			"summary": "Get pay-per-use operator configuration",
+			"usage": "cf pay-per-use buyer configuration get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"operationId": "pay-per-use.buyer.configuration.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer configuration replace",
+			"name": "replace",
+			"fullPath": ["pay-per-use", "buyer", "configuration", "replace"],
+			"description": "Creates or updates the pay-per-use operator configuration for an account. The request replaces the whole configuration and only name is required: enabled is false and default_price_usd_microcents is unset when they are omitted or null, for an existing operator too. Re-enabling a disabled operator billed through Stripe requires completed Stripe onboarding, while an operator billed manually does not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name cannot be changed, but its default price can.",
+			"summary": "Set pay-per-use operator configuration",
+			"usage": "cf pay-per-use buyer configuration replace [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "default-price-usd-microcents",
+					"type": "number",
+					"required": false,
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Optional: when omitted or null the operator is disabled."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "The name field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"operationId": "pay-per-use.buyer.configuration.replace",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer usage-stats get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "buyer", "usage-stats", "get"],
+			"description": "Returns the usage the requesting buyer reported against its deals with publishers, and its full gross value, over an explicit UTC range of at most 90 days, grouped by publisher and price agreement. Usage of domains returned by the enabled domains endpoint is not included. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Because source data is aggregated hourly, both requested bounds are rounded down to the selected UTC interval and the resolved bounds are returned in the response. The resolved range must contain at least one complete interval. Empty periods are omitted. usage_count counts reported events and unit_count the units they report, which is what they are charged for. Publishers and their data points are paginated, while totals cover every publisher in the range. The account needs the pay-per-use operator entitlement; a buyer without usage gets empty lists.",
+			"summary": "Get pay-per-use usage statistics for a buyer",
+			"usage": "cf pay-per-use buyer usage-stats get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "since",
+					"type": "string",
+					"required": true,
+					"description": "Requested inclusive beginning of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval."
+				},
+				{
+					"name": "until",
+					"type": "string",
+					"required": true,
+					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days."
+				},
+				{
+					"name": "publisher-id",
+					"type": "string",
+					"required": false,
+					"description": "Reports only this publisher, totals included. A publisher the buyer has no usage of gives an empty result."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Results per page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/usage-stats",
+			"operationId": "pay-per-use.buyer.usage-stats.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use deals accept",
+			"name": "accept",
+			"fullPath": ["pay-per-use", "deals", "accept"],
+			"description": "Accepts a deal that awaits the requesting publisher. The account must hold the publisher entitlement and be the account attached to the deal's publisher. Acceptance atomically accepts the deal and every price agreement at the same effective date.",
+			"summary": "Act on a pay-per-use deal",
+			"usage": "cf pay-per-use deals accept <deal-id> [options]",
+			"arguments": [
+				{
+					"name": "deal-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Stable pay-per-use deal identifier."
+				}
+			],
+			"options": [
+				{
+					"name": "action",
+					"type": "string",
+					"required": true,
+					"description": "Publisher decision to accept the deal and all of its price agreements.",
+					"enum": ["accept"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"operationId": "pay-per-use.deals.accept",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use deals create",
+			"name": "create",
+			"fullPath": ["pay-per-use", "deals", "create"],
+			"description": "Proposes the requesting buyer's deal with a publisher: up to 20 price agreements and the labels that describe it. Each price agreement says what it prices with labels, such as its content type and its unit, with a suggested_unit of the buyer's own and the description that says what it is, or with both. A buyer that doesn't know what to offer may propose no price agreements, or leave a price empty, and Cloudflare works the prices out with it: the deal stays awaiting_cf until it has price agreements that each have a price and a label, because Cloudflare cannot approve it before then. Labels must be known to Cloudflare, and the terms labels are refused, because they record an acceptance that only Cloudflare sets. A buyer has one open deal per publisher, even one with no prices; a second returns 409. The account needs a pay-per-use operator configuration, but neither side needs to be enabled or Cloudflare verified.",
+			"summary": "Propose a pay-per-use deal",
+			"usage": "cf pay-per-use deals create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "labels",
+					"type": "string",
+					"required": false,
+					"description": "Labels that describe the deal. Each must be known to Cloudflare and listed once. The terms labels are refused, because they record an acceptance that only Cloudflare sets."
+				},
+				{
+					"name": "prices",
+					"type": "string",
+					"required": false,
+					"description": "0 to 20 price agreements. A deal with none, or with a price left empty, stays awaiting_cf until Cloudflare sets its prices, because Cloudflare cannot approve a deal before its price agreements each have a price and a label. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"description\"?: string, \"labels\"?: [string], \"price_usd_microcents\"?: (number | null), \"suggested_unit\"?: string}]. ? marks optional keys."
 				},
 				{
 					"name": "publisher-id",
 					"type": "string",
 					"required": true,
-					"description": "Identifier of the publisher the offer is made to."
+					"description": "Identifier of the publisher the deal is proposed to."
 				},
 				{
 					"name": "dry-run",
@@ -90602,17 +90827,49 @@
 			"category": "create",
 			"hasRequestBody": true,
 			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/pay-per-use/agreements",
-			"operationId": "pay-per-use.agreements.create",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals",
+			"operationId": "pay-per-use.deals.create",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use agreements list",
+			"command": "cf pay-per-use deals get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "deals", "get"],
+			"description": "Returns a pay-per-use deal the requesting account is the buyer or the publisher of, with its price agreements. Any other deal is not found. cf_percentage_cut is shown only to the publisher.",
+			"summary": "Get a pay-per-use deal",
+			"usage": "cf pay-per-use deals get <deal-id>",
+			"arguments": [
+				{
+					"name": "deal-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Stable pay-per-use deal identifier."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"operationId": "pay-per-use.deals.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use deals list",
 			"name": "list",
-			"fullPath": ["pay-per-use", "agreements", "list"],
-			"description": "Lists the requesting buyer's open pay-per-use offers to publishers, newest first.",
-			"summary": "List pay-per-use agreements",
-			"usage": "cf pay-per-use agreements list [options]",
+			"fullPath": ["pay-per-use", "deals", "list"],
+			"description": "Lists the pay-per-use deals the requesting account is the buyer or the publisher of, in every status, newest first. Both parties see the same deal, except that cf_percentage_cut is shown only to the publisher, and proposer says which of them proposed it. Each deal lists its price agreements; usage reports name a price agreement by its agreement_id. A price agreement has a status of its own, and usage is charged against it only while it and its deal are both accepted: its effective_at and expires_at report that window, and are null while it charges nothing. The account needs the pay-per-use operator or publisher entitlement.",
+			"summary": "List pay-per-use deals",
+			"usage": "cf pay-per-use deals list [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -90638,15 +90895,15 @@
 			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/pay-per-use/agreements",
-			"operationId": "pay-per-use.agreements.list",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals",
+			"operationId": "pay-per-use.deals.list",
 			"hideCommand": false
 		},
 		{
 			"command": "cf pay-per-use enabled-domains list",
 			"name": "list",
 			"fullPath": ["pay-per-use", "enabled-domains", "list"],
-			"description": "Returns publisher domains associated with the requesting Pay Per Use operator through an accepted price agreement. License expiration is the earlier non-null boundary from the price agreement and publisher zone lifecycles. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted; an active agreement for the same domain takes precedence. Report usage for these domains with url. Publisher offers are listed by the enabled publishers endpoint instead. The requesting account must be an active Pay Per Use operator.",
+			"description": "Returns publisher domains associated with the requesting Pay Per Use operator through an accepted price agreement. License expiration is the earlier non-null boundary from the price agreement and publisher zone lifecycles. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted; an active agreement for the same domain takes precedence. Report usage for these domains with uri. Publisher offers are listed by the enabled publishers endpoint instead. The requesting account must be an active Pay Per Use operator.",
 			"summary": "List enabled Pay Per Use domains",
 			"usage": "cf pay-per-use enabled-domains list [options]",
 			"arguments": [],
@@ -90682,7 +90939,7 @@
 			"command": "cf pay-per-use enabled-publishers list",
 			"name": "list",
 			"fullPath": ["pay-per-use", "enabled-publishers", "list"],
-			"description": "Returns the publishers whose offers the requesting Pay Per Use operator has accepted, one item per publisher with the domains it covers. Licensing is per publisher, and the domains are informational and do not restrict usage. Report usage with the item's publisher_id. Each item shows one accepted offer; an active offer takes precedence over an expired one. License expiration is the earlier non-null boundary from the offer and the publisher lifecycle. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted. Zone agreements are listed by the enabled domains endpoint instead. Items are ordered alphabetically by publisher_name, ignoring case and accents, then by publisher_id; a publisher renamed while you paginate can be skipped or listed twice. The requesting account must be an active Pay Per Use operator.",
+			"description": "Returns the publishers the requesting Pay Per Use operator has an accepted deal with, one item per publisher with the domains it covers. Licensing is per publisher, and the domains are informational and do not restrict usage. Each item shows one accepted deal and its accepted price agreements; report usage with the item's publisher_id and, as agreement_id, the id of the price agreement the use is charged against, within the window its effective_at and expires_at report. An active deal takes precedence over an expired one. License expiration is the earlier non-null boundary from the deal and the publisher lifecycle. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted. Zone agreements are listed by the enabled domains endpoint instead. Items are ordered alphabetically by publisher_name, ignoring case and accents, then by publisher_id; a publisher renamed while you paginate can be skipped or listed twice. The requesting account must be an active Pay Per Use operator.",
 			"summary": "List enabled Pay Per Use publishers",
 			"usage": "cf pay-per-use enabled-publishers list [options]",
 			"arguments": [],
@@ -90715,130 +90972,10 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use operator get-configuration",
-			"name": "get-configuration",
-			"fullPath": ["pay-per-use", "operator", "get-configuration"],
-			"description": "Gets the pay-per-use operator configuration for an account, including its read-only non-billable classification timestamp.",
-			"summary": "Get pay-per-use operator configuration",
-			"usage": "cf pay-per-use operator get-configuration",
-			"arguments": [],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"operationId": "pay-per-use.operator.get-configuration",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-use operator set-configuration",
-			"name": "set-configuration",
-			"fullPath": ["pay-per-use", "operator", "set-configuration"],
-			"description": "Creates or updates the pay-per-use operator configuration for an account. Creating an enabled configuration or re-enabling a disabled billable operator requires completed Stripe onboarding, while non-billable operators do not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name and default price cannot be changed.",
-			"summary": "Set pay-per-use operator configuration",
-			"usage": "cf pay-per-use operator set-configuration [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": true,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": true,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": true,
-					"description": "The name field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"operationId": "pay-per-use.operator.set-configuration",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-use operator update-configuration",
-			"name": "update-configuration",
-			"fullPath": ["pay-per-use", "operator", "update-configuration"],
-			"description": "Updates one or more fields of an existing pay-per-use operator configuration. Re-enabling a disabled billable operator requires completed Stripe onboarding, while non-billable operators do not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name and default price cannot be changed.",
-			"summary": "Update pay-per-use operator configuration",
-			"usage": "cf pay-per-use operator update-configuration [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"operationId": "pay-per-use.operator.update-configuration",
-			"hideCommand": false
-		},
-		{
 			"command": "cf pay-per-use pricing list-operators",
 			"name": "list-operators",
 			"fullPath": ["pay-per-use", "pricing", "list-operators"],
-			"description": "Lists a paginated set of enabled pay-per-use operators with verified names, matching billing classification, and their prices for a zone.",
+			"description": "Lists a paginated set of enabled pay-per-use operators with verified names and their prices for a zone.",
 			"summary": "List pay-per-use operators",
 			"usage": "cf pay-per-use pricing list-operators [options]",
 			"arguments": [],
@@ -90914,7 +91051,7 @@
 			"command": "cf pay-per-use pricing set-operator-price",
 			"name": "set-operator-price",
 			"fullPath": ["pay-per-use", "pricing", "set-operator-price"],
-			"description": "Proposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, an enabled publisher zone, and matching billing classifications.",
+			"description": "Proposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, and an enabled publisher zone.",
 			"summary": "Set a pay-per-use operator price",
 			"usage": "cf pay-per-use pricing set-operator-price <operator-id> [options]",
 			"arguments": [
@@ -90938,7 +91075,7 @@
 					"name": "price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Price in microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
+					"description": "Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
 				},
 				{
 					"name": "dry-run",
@@ -90965,7 +91102,7 @@
 			"command": "cf pay-per-use proposals decide",
 			"name": "decide",
 			"fullPath": ["pay-per-use", "proposals", "decide"],
-			"description": "Accepts or rejects the pending pay-per-use price proposal identified by price_id in the request body. Acceptance requires an enabled operator with a verified name, an enabled publisher zone, and matching billing classifications; rejection remains available for cleanup.",
+			"description": "Accepts or rejects the pending pay-per-use price proposal identified by price_id in the request body. Acceptance requires an enabled operator with a verified name, and an enabled publisher zone; rejection remains available for cleanup.",
 			"summary": "Decide a pay-per-use price proposal",
 			"usage": "cf pay-per-use proposals decide [options]",
 			"arguments": [],
@@ -91041,6 +91178,222 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf pay-per-use publisher balance get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "balance", "get"],
+			"description": "Returns accumulated earnings from closed UTC months, incoming earnings from the current month, newest-first complete UTC-month statements, and the payouts linked to the current statement page. billable defaults to true; false selects the non-billable test flow. Incoming earnings trail usage statistics because daily billing processes aggregates only after a 24-hour safety window. At the start of a month the previous month's earnings are already accumulated, including before the next payout run. Statements appear only after the billing checkpoint passes the end of their month.",
+			"summary": "Get a pay-per-use publisher balance",
+			"usage": "cf pay-per-use publisher balance get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "billable",
+					"type": "boolean",
+					"required": false,
+					"description": "Select billable earnings or the non-billable test flow."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of monthly statements to return."
+				},
+				{
+					"name": "cursor",
+					"type": "string",
+					"required": false,
+					"description": "Opaque cursor returned by the previous page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/balance",
+			"operationId": "pay-per-use.publisher.balance.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher configuration get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "configuration", "get"],
+			"description": "Returns the publisher's own configuration, including its stable publisher ID, the one deals and usage reports name, plus its display name and enabled state. The account needs the pay-per-use publisher entitlement.",
+			"summary": "Get pay-per-use publisher configuration",
+			"usage": "cf pay-per-use publisher configuration get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/configuration",
+			"operationId": "pay-per-use.publisher.configuration.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher suggested-pricing get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "suggested-pricing", "get"],
+			"description": "Returns ordered non-binding prices keyed by content type and unit. Each dimension may be a known label slug or free text.",
+			"summary": "Get pay-per-use publisher suggested pricing",
+			"usage": "cf pay-per-use publisher suggested-pricing get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"operationId": "pay-per-use.publisher.suggested-pricing.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher suggested-pricing replace",
+			"name": "replace",
+			"fullPath": ["pay-per-use", "publisher", "suggested-pricing", "replace"],
+			"description": "Replaces the publisher's complete ordered suggested-price list. Each row names a content type and unit, either of which may be a known label slug or free text, and may explain custom values with a description. An empty prices list clears all suggestions.",
+			"summary": "Replace pay-per-use publisher suggested pricing",
+			"usage": "cf pay-per-use publisher suggested-pricing replace [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "prices",
+					"type": "string",
+					"required": true,
+					"description": "Complete ordered suggested-price list. An empty list clears all suggestions. Content type and unit pairs must be unique. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"content_type\": string, \"price_usd_microcents\": number, \"unit\": string, \"description\"?: string}]. ? marks optional keys."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"operationId": "pay-per-use.publisher.suggested-pricing.replace",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher usage-stats get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "usage-stats", "get"],
+			"description": "Returns publisher usage reported by buyers under deals over an explicit UTC range of at most 90 days, grouped by buyer and price agreement, plus the publisher's account-wide billable accumulated and incoming earnings. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Buyers and their data points are paginated, while totals cover every buyer in the range. The balance buckets are not affected by the range or buyer filter.",
+			"summary": "Get pay-per-use usage statistics for a publisher",
+			"usage": "cf pay-per-use publisher usage-stats get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "since",
+					"type": "string",
+					"required": true,
+					"description": "Requested inclusive beginning of the statistics range as an RFC3339 timestamp."
+				},
+				{
+					"name": "until",
+					"type": "string",
+					"required": true,
+					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp."
+				},
+				{
+					"name": "buyer-id",
+					"type": "string",
+					"required": false,
+					"description": "Reports only this buyer, totals included."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Results per page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/usage-stats",
+			"operationId": "pay-per-use.publisher.usage-stats.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publishers list",
+			"name": "list",
+			"fullPath": ["pay-per-use", "publishers", "list"],
+			"description": "Returns every pay-per-use publisher a buyer can propose a deal to, with the description, covered domains, suggested prices and labels the publisher shows every buyer. Suggested prices are guidance only and do not constrain deal prices. Items are ordered alphabetically by publisher_name, ignoring case and accents, then by publisher_id; a publisher renamed while you paginate can be skipped or listed twice. The requesting account must have the pay-per-use operator entitlement.",
+			"summary": "List the pay-per-use publisher catalog",
+			"usage": "cf pay-per-use publishers list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "cursor",
+					"type": "string",
+					"required": false,
+					"description": "Opaque, account-bound cursor returned by the previous page. Cursors expire after one hour; restart pagination without a cursor after receiving a 400 response for an expired cursor."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of publishers to return"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publishers",
+			"operationId": "pay-per-use.publishers.list",
+			"hideCommand": false
+		},
+		{
 			"command": "cf pay-per-use usage-reports submit",
 			"name": "submit",
 			"fullPath": ["pay-per-use", "usage-reports", "submit"],
@@ -91080,7 +91433,7 @@
 			"command": "cf pay-per-use usage-stats get-account",
 			"name": "get-account",
 			"fullPath": ["pay-per-use", "usage-stats", "get-account"],
-			"description": "Returns reported usage and the full gross value across all Pay Per Use zones and the publisher of a publisher account or zone over an explicit UTC range of at most 31 days. Usage from every domain and snapshotted price is summed by buyer. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Because source data is aggregated hourly, both requested bounds are rounded down to the selected UTC interval and the resolved bounds are returned in the response. The resolved range must contain at least one complete interval. Empty periods are omitted. Buyers and their data points are paginated, while totals cover every buyer in the range. Values are raw usage counts and USD microcents; total_price_usd_microcents is the full value before the publisher revenue share.",
+			"description": "Returns reported usage and the full gross value across all Pay Per Use zones and publisher usage for a publisher account or zone over an explicit UTC range of at most 90 days, summed by buyer. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Both bounds are rounded down to the selected UTC interval. Empty periods are omitted. Buyers and their data points are paginated, while totals cover every buyer in the range.",
 			"summary": "Get pay-per-use usage statistics",
 			"usage": "cf pay-per-use usage-stats get-account [options]",
 			"arguments": [],
@@ -91095,7 +91448,7 @@
 					"name": "until",
 					"type": "string",
 					"required": true,
-					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 31 days."
+					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days."
 				},
 				{
 					"name": "page",
@@ -91125,36 +91478,48 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones get-can-be-enabled",
-			"name": "get-can-be-enabled",
-			"fullPath": ["pay-per-use", "zones", "get-can-be-enabled"],
-			"description": "Gets whether pay-per-use can be enabled for a zone and the current zone-level grace period.",
-			"summary": "Get pay-per-use zone eligibility",
-			"usage": "cf pay-per-use zones get-can-be-enabled",
+			"command": "cf pay-per-use zones configuration edit",
+			"name": "edit",
+			"fullPath": ["pay-per-use", "zones", "configuration", "edit"],
+			"description": "Enables or disables an existing pay-per-use zone configuration. Omitting enabled leaves the zone unchanged. Enabling a disabled billable zone requires completed publisher Stripe onboarding, while non-billable zones do not; an already-enabled zone is not affected by later Stripe status changes. Disabling starts a disabled period immediately while existing accepted licenses remain active until the start of the next UTC month; re-enabling before expiry clears the schedule and restores those licenses.",
+			"summary": "Update pay-per-use zone configuration",
+			"usage": "cf pay-per-use zones configuration edit [options]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
 					"description": "Validate and show what would happen without executing",
 					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/zones/{zone_id}/pay-per-use/can_be_enabled",
-			"operationId": "pay-per-use.zones.get-can-be-enabled",
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
+			"operationId": "pay-per-use.zones.configuration.edit",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones get-configuration",
-			"name": "get-configuration",
-			"fullPath": ["pay-per-use", "zones", "get-configuration"],
+			"command": "cf pay-per-use zones configuration get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "zones", "configuration", "get"],
 			"description": "Gets the pay-per-use configuration, zone-level grace period, and read-only non-billable classification timestamp for a zone.",
 			"summary": "Get pay-per-use zone configuration",
-			"usage": "cf pay-per-use zones get-configuration",
+			"usage": "cf pay-per-use zones configuration get",
 			"arguments": [],
 			"options": [
 				{
@@ -91165,20 +91530,20 @@
 					"default": false
 				}
 			],
-			"category": "action",
+			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
-			"operationId": "pay-per-use.zones.get-configuration",
+			"operationId": "pay-per-use.zones.configuration.get",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones set-can-be-enabled",
-			"name": "set-can-be-enabled",
-			"fullPath": ["pay-per-use", "zones", "set-can-be-enabled"],
+			"command": "cf pay-per-use zones eligibility bulk-edit",
+			"name": "bulk-edit",
+			"fullPath": ["pay-per-use", "zones", "eligibility", "bulk-edit"],
 			"description": "Sets pay-per-use eligibility for a list of account zones. An omitted can_be_enabled value leaves that zone unchanged. Revoking eligibility disables the zone immediately while existing accepted licenses remain active until the start of the next UTC month.",
 			"summary": "Set pay-per-use zone eligibility",
-			"usage": "cf pay-per-use zones set-can-be-enabled [options]",
+			"usage": "cf pay-per-use zones eligibility bulk-edit [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -91205,43 +91570,31 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
-			"operationId": "pay-per-use.zones.set-can-be-enabled",
+			"operationId": "pay-per-use.zones.eligibility.bulk-edit",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones update-configuration",
-			"name": "update-configuration",
-			"fullPath": ["pay-per-use", "zones", "update-configuration"],
-			"description": "Enables or disables an existing pay-per-use zone configuration. Omitting enabled leaves the zone unchanged. Enabling a disabled billable zone requires completed publisher Stripe onboarding, while non-billable zones do not; an already-enabled zone is not affected by later Stripe status changes. Disabling starts a disabled period immediately while existing accepted licenses remain active until the start of the next UTC month; re-enabling before expiry clears the schedule and restores those licenses.",
-			"summary": "Update pay-per-use zone configuration",
-			"usage": "cf pay-per-use zones update-configuration [options]",
+			"command": "cf pay-per-use zones eligibility get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "zones", "eligibility", "get"],
+			"description": "Gets whether pay-per-use can be enabled for a zone and the current zone-level grace period.",
+			"summary": "Get pay-per-use zone eligibility",
+			"usage": "cf pay-per-use zones eligibility get",
 			"arguments": [],
 			"options": [
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
 					"description": "Validate and show what would happen without executing",
 					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
-			"operationId": "pay-per-use.zones.update-configuration",
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/zones/{zone_id}/pay-per-use/can_be_enabled",
+			"operationId": "pay-per-use.zones.eligibility.get",
 			"hideCommand": false
 		},
 		{
@@ -92908,12 +93261,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf queues consumers update",
-			"name": "update",
-			"fullPath": ["queues", "consumers", "update"],
+			"command": "cf queues consumers replace",
+			"name": "replace",
+			"fullPath": ["queues", "consumers", "replace"],
 			"description": "Replaces a Queue consumer, or creates it if it does not exist.",
 			"summary": "Update Queue Consumer",
-			"usage": "cf queues consumers update <consumer-id> [options]",
+			"usage": "cf queues consumers replace <consumer-id> [options]",
 			"arguments": [
 				{
 					"name": "consumer-id",
@@ -92999,11 +93352,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/queues/{queue_id}/consumers/{consumer_id}",
-			"operationId": "queues.consumers.update",
+			"operationId": "queues.consumers.replace",
 			"hideCommand": false
 		},
 		{
@@ -95585,7 +95938,7 @@
 					"name": "source-bucket",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- Name of the AWS S3 bucket.\n- Name of the GCS bucket."
+					"description": "Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters."
 				},
 				{
 					"name": "source-provider",
@@ -95598,7 +95951,7 @@
 					"name": "source-region",
 					"type": "string",
 					"required": false,
-					"description": "AWS region containing the source S3 bucket."
+					"description": "AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`)."
 				},
 				{
 					"name": "source-secret-access-key",
@@ -95622,7 +95975,7 @@
 					"name": "source-bucket-url",
 					"type": "string",
 					"required": false,
-					"description": "URL to the S3-compatible API of the bucket."
+					"description": "URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n"
 				},
 				{
 					"name": "source-account-key",
@@ -95634,13 +95987,13 @@
 					"name": "source-account-name",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Storage account."
+					"description": "Name of the Azure Storage account. 3-24 lowercase letters and digits."
 				},
 				{
 					"name": "source-container",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Blob Storage container."
+					"description": "Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`."
 				},
 				{
 					"name": "source-sas-token",
@@ -174962,16 +175315,27 @@
 		"pay-per-crawl publisher stripe": "Operations for publisher.stripe",
 		"pay-per-crawl terms": "Operations for terms",
 		"pay-per-crawl zones": "Operations for zones",
+		"pay-per-crawl zones eligibility": "Operations for zones.eligibility",
 		"pay-per-use": "pay-per-use",
-		"pay-per-use agreements": "Operations for agreements",
+		"pay-per-use buyer": "Operations for buyer",
+		"pay-per-use buyer configuration": "Operations for buyer.configuration",
+		"pay-per-use buyer usage-stats": "Operations for buyer.usage-stats",
+		"pay-per-use deals": "Operations for deals",
 		"pay-per-use enabled-domains": "Operations for enabled-domains",
 		"pay-per-use enabled-publishers": "Operations for enabled-publishers",
-		"pay-per-use operator": "Operations for operator",
 		"pay-per-use pricing": "Operations for pricing",
 		"pay-per-use proposals": "Operations for proposals",
+		"pay-per-use publisher": "Operations for publisher",
+		"pay-per-use publisher balance": "Operations for publisher.balance",
+		"pay-per-use publisher configuration": "Operations for publisher.configuration",
+		"pay-per-use publisher suggested-pricing": "Operations for publisher.suggested-pricing",
+		"pay-per-use publisher usage-stats": "Operations for publisher.usage-stats",
+		"pay-per-use publishers": "Operations for publishers",
 		"pay-per-use usage-reports": "Operations for usage-reports",
 		"pay-per-use usage-stats": "Operations for usage-stats",
 		"pay-per-use zones": "Operations for zones",
+		"pay-per-use zones configuration": "Operations for zones.configuration",
+		"pay-per-use zones eligibility": "Operations for zones.eligibility",
 		"pipelines": "Ingest, transform, and route event streams into R2, analytics, or other destinations in real time",
 		"pipelines sinks": "Destinations where pipeline data is written — R2 buckets, HTTP endpoints, or other storage",
 		"pipelines streams": "Inbound data streams that feed events into a pipeline for processing",

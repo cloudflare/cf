@@ -60,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("source-bucket", {
 			type: "string",
 			description:
-				"Variant descriptions:\n- Name of the AWS S3 bucket.\n- Name of the GCS bucket.",
+				"Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters.",
 		})
 		.option("source-provider", {
 			type: "string",
@@ -72,7 +72,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		)
 		.option("source-region", {
 			type: "string",
-			description: "AWS region containing the source S3 bucket.",
+			description:
+				"AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`).",
 		})
 		.option("source-secret-access-key", {
 			type: "string",
@@ -91,7 +92,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("source-bucket-url", {
 			type: "string",
-			description: "URL to the S3-compatible API of the bucket.",
+			description:
+				"URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n",
 		})
 		.option("source-account-key", {
 			type: "string",
@@ -100,11 +102,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("source-account-name", {
 			type: "string",
-			description: "Name of the Azure Storage account.",
+			description:
+				"Name of the Azure Storage account. 3-24 lowercase letters and digits.",
 		})
 		.option("source-container", {
 			type: "string",
-			description: "Name of the Azure Blob Storage container.",
+			description:
+				"Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`.",
 		})
 		.option("source-sas-token", {
 			type: "string",

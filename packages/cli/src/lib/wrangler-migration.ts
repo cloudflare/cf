@@ -23,6 +23,8 @@ interface RunWranglerMigrationOptions extends BundlerMigrationOptions {
 	/** Whether to migrate even if the Git worktree is not clean */
 	force?: boolean;
 	output?: MigrationOutput;
+	/** The directory the reported paths are relative to, when it isn't the current one */
+	cwd?: string;
 }
 
 interface ConfirmMigrationOptions {
@@ -140,7 +142,8 @@ function printResult(
 	result: MigrationResult,
 	dryRun: boolean,
 	configDirectory: string,
-	log: (message: string) => void
+	log: (message: string) => void,
+	cwd: string
 ): void {
 	if (result.changedFiles.length > 0) {
 		log(
@@ -151,7 +154,7 @@ function printResult(
 		for (const [index, changedFile] of result.changedFiles.entries()) {
 			const connector = index === result.changedFiles.length - 1 ? "└─" : "├─";
 			const displayPath = path.relative(
-				process.cwd(),
+				cwd,
 				path.resolve(configDirectory, changedFile)
 			);
 			log(`${theme.muted(connector)} ${theme.code(displayPath)}`);
@@ -242,7 +245,7 @@ export async function runWranglerMigration(
 		followUps: [...settings.followUps, ...build.followUps],
 		status: settings.status === "complete" ? build.status : settings.status,
 	};
-	printResult(result, dryRun, projectPath, log);
+	printResult(result, dryRun, projectPath, log, options.cwd ?? process.cwd());
 	if (result.status === "needs-intervention") {
 		throw new CliExit(1);
 	}
@@ -256,7 +259,8 @@ export async function maybeMigrateWranglerProject(
 	projectPath: string,
 	confirmMigration: ConfirmMigration,
 	output: MigrationOutput = "stderr",
-	dryRun = false
+	dryRun = false,
+	cwd = process.cwd()
 ): Promise<boolean> {
 	const configPath = await findWranglerConfig(projectPath);
 	if (configPath === undefined) {
@@ -264,7 +268,7 @@ export async function maybeMigrateWranglerProject(
 	}
 
 	const displayPath =
-		path.relative(process.cwd(), configPath) || path.basename(configPath);
+		path.relative(cwd, configPath) || path.basename(configPath);
 	const accepted = await confirmMigration(
 		`A Wrangler config was found at ${theme.code(displayPath)}. Run cf migrate before continuing?`,
 		{
@@ -278,6 +282,6 @@ export async function maybeMigrateWranglerProject(
 		);
 	}
 
-	await runWranglerMigration(configPath, { output, dryRun });
+	await runWranglerMigration(configPath, { output, dryRun, cwd });
 	return true;
 }

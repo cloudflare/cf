@@ -1,4 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vite-plus/test";
 import { prepareProject } from "../../lib/autoconfig.js";
 import type { AutoConfigDetails } from "@cloudflare/autoconfig";
 
@@ -28,7 +35,41 @@ const unconfiguredDetails = {
 } as AutoConfigDetails;
 
 describe("project preparation", () => {
-	afterEach(() => vi.resetAllMocks());
+	beforeEach(() => {
+		vi.spyOn(process, "chdir").mockImplementation(() => {});
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.resetAllMocks();
+	});
+
+	it("runs setup in another directory, then changes back, naming paths from the caller's", async () => {
+		const cwd = process.cwd();
+		mocks.getDetailsForAutoConfig.mockResolvedValue(unconfiguredDetails);
+		mocks.maybeMigrateWranglerProject.mockRejectedValue(new Error("declined"));
+
+		await expect(prepareProject("/project")).rejects.toThrow("declined");
+
+		expect(vi.mocked(process.chdir).mock.calls).toEqual([["/project"], [cwd]]);
+		expect(mocks.maybeMigrateWranglerProject).toHaveBeenCalledWith(
+			"/project",
+			expect.any(Function),
+			"stderr",
+			undefined,
+			cwd
+		);
+	});
+
+	it("stays in the current directory when setup runs there", async () => {
+		mocks.getDetailsForAutoConfig.mockResolvedValue({
+			...unconfiguredDetails,
+			configured: true,
+		});
+
+		await prepareProject(process.cwd());
+
+		expect(process.chdir).not.toHaveBeenCalled();
+	});
 
 	it("does not offer migration for a project already configured for cf", async () => {
 		mocks.getDetailsForAutoConfig.mockResolvedValue({
@@ -186,7 +227,8 @@ describe("project preparation", () => {
 			"/project",
 			expect.any(Function),
 			"stderr",
-			true
+			true,
+			process.cwd()
 		);
 	});
 
@@ -204,7 +246,8 @@ describe("project preparation", () => {
 			"/project",
 			expect.any(Function),
 			"stderr",
-			true
+			true,
+			process.cwd()
 		);
 		expect(mocks.getDetailsForAutoConfig).toHaveBeenCalledOnce();
 		expect(mocks.runAutoConfig).not.toHaveBeenCalled();

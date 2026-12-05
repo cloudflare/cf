@@ -18,11 +18,12 @@ import {
 	runProjectCommand,
 } from "../../lib/autoconfig.js";
 import { isEphemeralExecRun } from "../../lib/delegate.js";
-import { prompt, select } from "../../lib/dialog.js";
+import { confirm, prompt, select } from "../../lib/dialog.js";
 import { withProgress } from "../../lib/progress.js";
 import { CLOUDFLARE_CONFIG_FILENAME } from "../../lib/project-settings.js";
 import { theme } from "../../lib/ui/index.js";
 import { GUIDE_WIDTH, log } from "../../lib/ui/log.js";
+import { maybeMigrateWranglerProject } from "../../lib/wrangler-migration.js";
 import { VERSION } from "../../version.js";
 import { renderWorkerTemplate } from "./template.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
@@ -249,14 +250,17 @@ async function setUpExistingProject(
 	let alreadyConfigured = false;
 	try {
 		const details = await analyzeProject(target);
-		if (!details) {
+		alreadyConfigured = details?.configured ?? false;
+		const migrated =
+			!alreadyConfigured &&
+			(await maybeMigrateWranglerProject(target, confirm));
+		if (!details && !migrated) {
 			throw new Error(
 				`cf could not detect a project to set up in ${description}, and the directory is not empty.\n` +
 					`Run ${theme.code("cf init")} in an empty directory, or pass a new directory name (for example, ${theme.code("cf init my-worker")}).`
 			);
 		}
-		alreadyConfigured = details.configured;
-		if (!alreadyConfigured) {
+		if (details && !alreadyConfigured && !migrated) {
 			await configureProject(details);
 		}
 	} finally {

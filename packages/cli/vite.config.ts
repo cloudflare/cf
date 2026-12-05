@@ -78,8 +78,10 @@ export default defineConfig({
 		unstubEnvs: true,
 		server: {
 			deps: {
-				// Native loading of workers-auth would bypass the Undici alias.
 				inline: [
+					// Deploy helpers and the test fetch context must share APIError.
+					"@cloudflare/deploy-helpers",
+					// Native loading of workers-auth would bypass the Undici alias.
 					"@cloudflare/workers-utils",
 					"@cloudflare/workers-auth",
 					"@cloudflare/autoconfig",

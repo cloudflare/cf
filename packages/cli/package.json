@@ -82,7 +82,7 @@
 		"@cloudflare/autoconfig": "0.15.0",
 		"@cloudflare/cli-shared-helpers": "0.4.1",
 		"@cloudflare/containers-shared": "0.28.2",
-		"@cloudflare/deploy-helpers": "0.32.1",
+		"@cloudflare/deploy-helpers": "https://pkg.pr.new/@cloudflare/deploy-helpers@a6b9d32",
 		"@cloudflare/forge": "0.4.0",
 		"@cloudflare/workers-auth": "0.19.2",
 		"@cloudflare/workers-utils": "0.60.0",

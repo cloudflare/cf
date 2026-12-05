@@ -46738,6 +46738,65 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf d1 export",
+			"name": "export",
+			"fullPath": ["d1", "export"],
+			"category": "read",
+			"description": "Export D1 table schema and data to a SQL file. Use --local to export local development state. A remote database is unavailable while D1 prepares the export.",
+			"usage": "cf d1 export <database-id> --output <file> [--local [--persist-to <dir>]] [--table <name>] [--no-data | --no-schema] [--force]",
+			"arguments": [
+				{
+					"name": "database-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "D1 database ID (UUID)"
+				}
+			],
+			"options": [
+				{
+					"name": "output",
+					"type": "string",
+					"required": true,
+					"description": "Path to write the exported SQL file"
+				},
+				{
+					"name": "table",
+					"type": "string",
+					"required": false,
+					"array": true,
+					"description": "Table to export (repeat for multiple tables)"
+				},
+				{
+					"name": "no-data",
+					"type": "boolean",
+					"required": false,
+					"description": "Export only the schema"
+				},
+				{
+					"name": "no-schema",
+					"type": "boolean",
+					"required": false,
+					"description": "Export only the data"
+				},
+				{
+					"name": "force",
+					"alias": "f",
+					"type": "boolean",
+					"required": false,
+					"default": false,
+					"description": "Skip confirmation for the remote operation"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"default": false,
+					"description": "Show what would happen without executing"
+				}
+			]
+		},
+		{
 			"command": "cf d1 get",
 			"name": "get",
 			"fullPath": ["d1", "get"],
@@ -46785,6 +46844,46 @@
 			"apiPath": "/accounts/{account_id}/d1/database/{database_id}",
 			"operationId": "d1.get",
 			"hideCommand": false
+		},
+		{
+			"command": "cf d1 import",
+			"name": "import",
+			"fullPath": ["d1", "import"],
+			"category": "action",
+			"description": "Import a SQL dump into D1. Use --local to import into local development state. Remote imports accept up to 5 GiB minus 5 MiB and make the database unavailable during ingestion.",
+			"usage": "cf d1 import <database-id> --file <file> [--local [--persist-to <dir>]] [--force]",
+			"arguments": [
+				{
+					"name": "database-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "D1 database ID (UUID)"
+				}
+			],
+			"options": [
+				{
+					"name": "file",
+					"type": "string",
+					"required": true,
+					"description": "Path to the SQL file to import"
+				},
+				{
+					"name": "force",
+					"alias": "f",
+					"type": "boolean",
+					"required": false,
+					"default": false,
+					"description": "Skip confirmation for the remote operation"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"default": false,
+					"description": "Show what would happen without executing"
+				}
+			]
 		},
 		{
 			"command": "cf d1 insights databases",

@@ -1,3 +1,4 @@
+import { copyFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { describe, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
@@ -7,40 +8,15 @@ import { createFetchResult, msw } from "../helpers/msw";
 import { runInTempDir } from "../helpers/run-in-tmp";
 import { runWrangler } from "../helpers/run-wrangler";
 
-// The wrangler corpus for `d1 execute` is almost entirely wrangler-shaped:
-//   - `--local` exercises a configured binding name, while cf's local
-//     D1 raw command addresses a database id directly and does not read
-//     project Worker config.
-//   - `--remote` is wrangler's opt-in to hit the API; cf reserves that
-//     spelling and uses the API unless `--local` is present.
-//   - The `<db>` positional resolves a binding name → id via the
-//     wrangler.toml `d1_databases` block plus a list-then-match call.
-//     cf's equivalents (`d1 query <databaseId>` / `d1 raw <databaseId>`)
-//     take the UUID directly.
-//   - `--command "SQL"` and `--file path.sql` are both wrangler flag
-//     names. cf uses `--sql` (which already accepts `@path` via
-//     `paramOverride.fromFile`).
-//   - The "🚣 Executed N command(s) in Xms" banner / duration line
-//     and the wrangler version banner are wrangler-only output.
-//
-// Almost every test below either depends on `--local`, on the
-// binding-name lookup, on wrangler's CLI flag names, or on
-// wrangler-only output. The two duration tests do exercise a real
-// API call against `/d1/database/:databaseId/query`, so they're
-// re-pointed at `cf d1 query <id> --sql ...` and the assertion is
-// rewritten to match cf's JSON-result output instead of wrangler's
-// duration banner.
+// cf takes D1 database UUIDs. Wrangler's `--command` maps to `d1 query` or
+// `d1 raw` with `--sql`, and SQL dumps can be loaded with `d1 import --file`.
 
 describe("execute", () => {
 	const std = mockConsoleMethods();
 	runInTempDir();
 	const { setIsTTY } = useMockIsTTY();
 
-	// These remain wrangler-only: they exercise `--command`/`--file`
-	// flag names, the `--remote`/`--preview`/`--local` flag matrix, or
-	// wrangler's binding-name lookup. cf uses `d1 raw <databaseId>`
-	// --sql ...` for local execution, but cannot satisfy the canonical
-	// config-without-database-id situation below by design.
+	// Wrangler-specific flags, version banner, and binding resolution.
 	it.skip("should expect either --command or --file", async () => {});
 	it.skip("should reject use of both --command and --file", async () => {});
 	it.skip("should reject the use of --remote with --local", async () => {});
@@ -63,21 +39,24 @@ describe("execute", () => {
 		).rejects.toThrow(/No authentication token found/i);
 	});
 
+	it("should reject a binary SQLite DB", async ({ expect }) => {
+		setIsTTY(false);
+		copyFileSync(
+			new URL("./fixtures/db.sqlite3", import.meta.url),
+			"db.sqlite3"
+		);
+		await expect(
+			runWrangler(
+				"d1 import 51e7c314-456e-4167-b6c3-869ad188fc23 --file db.sqlite3 --local --persist-to state"
+			)
+		).rejects.toThrow(
+			"The input is a SQLite database. Pass a SQL dump file to --file."
+		);
+	});
+
 	describe("with credentials", () => {
 		mockAccountId({ accountId: "some-account-id" });
 		mockApiToken();
-
-		// Wrangler-only: wrangler sniffed the SQLite magic header and
-		// refused a binary DB before sending it. cf deliberately dropped
-		// all client-side input hardening (commit b91b74cf
-		// "refactor(cli): drop client-side input hardening") — there is no
-		// trust boundary on a client-side CLI driving the user's own
-		// credentials, so `--sql @<path>` now reads the file verbatim
-		// (control chars / NUL bytes included; see
-		// `lib/input-validation.test.ts` "reads a text @file verbatim,
-		// including control chars") and forwards it to the API, which
-		// decides. cf therefore has no equivalent binary-DB rejection.
-		it.skip("should reject a binary SQLite DB", async () => {});
 
 		// Ported (assertion loosened): cf's `--sql @<path>` ingestion
 		// wraps the `node:fs` read failure in a friendly message rather

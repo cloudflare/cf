@@ -1,4 +1,4 @@
-/** @generated from stream.webhooks.update */
+/** @generated from stream.webhooks.replace */
 import { path } from "#api";
 
 export default {

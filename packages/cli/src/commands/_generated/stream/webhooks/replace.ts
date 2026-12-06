@@ -1,8 +1,8 @@
-import operation from "../../_operations/stream/webhooks/update.js";
+import operation from "../../_operations/stream/webhooks/replace.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * update command
+ * replace command
  * @generated from apis/overlays/stream.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -23,7 +23,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 stream webhooks update\n\nCreate a webhook for notifications about on-demand video uploads."
+			"$0 stream webhooks replace\n\nCreate a webhook for notifications about on-demand video uploads."
 		)
 		.option("notification-url", {
 			type: "string",
@@ -49,13 +49,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "update",
+	command: "replace",
 	describe: "Create VOD webhooks",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "stream webhooks update",
+				command: "stream webhooks replace",
 				classification: {
 					safeFlags: ["dry-run", "force"],
 					shortFlagAliases: { f: { canonical: "force", type: "boolean" } },
@@ -66,7 +66,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf stream webhooks update",
+						command: "cf stream webhooks replace",
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/webhook`,
 						pathParams: {},

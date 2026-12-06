@@ -4218,7 +4218,7 @@
 					"name": "allowed-origins",
 					"type": "string",
 					"required": false,
-					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. Use `[\"*\"]` to allow any origin. Ignored when `enabled` is `false`.\n"
+					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. To allow any origin, set a single `*` entry. Ignored when `enabled` is\n`false`.\n"
 				},
 				{
 					"name": "enabled",
@@ -133256,12 +133256,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf stream webhooks update",
-			"name": "update",
-			"fullPath": ["stream", "webhooks", "update"],
+			"command": "cf stream webhooks replace",
+			"name": "replace",
+			"fullPath": ["stream", "webhooks", "replace"],
 			"description": "Create a webhook for notifications about on-demand video uploads.",
 			"summary": "Create VOD webhooks",
-			"usage": "cf stream webhooks update [options]",
+			"usage": "cf stream webhooks replace [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -133292,11 +133292,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/stream/webhook",
-			"operationId": "stream.webhooks.update",
+			"operationId": "stream.webhooks.replace",
 			"hideCommand": false
 		},
 		{

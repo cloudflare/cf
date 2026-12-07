@@ -6,7 +6,7 @@
 			"command": "cf abuse-reports appeals eligibility",
 			"name": "eligibility",
 			"fullPath": ["abuse-reports", "appeals", "eligibility"],
-			"description": "Returns whether the report is currently appealable, along with the signals behind that decision: whether it already has an open appeal, how many appeals have been submitted against it, and whether it has at least one mitigation that an appeal could reverse. Report-level appeals are currently available only for DMCA (copyright) reports. For other report types this operation returns the same `404 Report not found` response as a report that does not exist for the account.",
+			"description": "Returns whether the report is currently appealable, along with the signals behind that decision: whether it already has an open appeal, how many appeals have been submitted against it, and whether it has at least one mitigation that an appeal could reverse. Report-level appeals are available for DMCA (copyright) reports, and for trademark reports where enabled. For other report types this operation returns the same `404 Report not found` response as a report that does not exist for the account.",
 			"summary": "Check whether a report can be appealed",
 			"usage": "cf abuse-reports appeals eligibility <report-id>",
 			"arguments": [
@@ -753,7 +753,7 @@
 			"command": "cf abuse-reports mitigations review",
 			"name": "review",
 			"fullPath": ["abuse-reports", "mitigations", "review"],
-			"description": "Request a review of mitigations applied because of an abuse report, or submit a report-level appeal. - To request a review of specific mitigations, send `appeals` with the mitigation IDs and reasons. Repeating a request for a mitigation with an unresolved appeal is idempotent and returns that mitigation in the in-review state. - To submit a report-level appeal, send `type` and, for a `counter_notice`, the counter-notice details in `data`. Report-level appeals are currently available only for DMCA (copyright) reports.",
+			"description": "Request a review of mitigations applied because of an abuse report, or submit a report-level appeal. - To request a review of specific mitigations, send `appeals` with the mitigation IDs and reasons. Repeating a request for a mitigation with an unresolved appeal is idempotent and returns that mitigation in the in-review state. - To submit a report-level appeal, send `type` and, for a `counter_notice`, the counter-notice details in `data`. Report-level appeals are available for DMCA (copyright) reports, and for trademark reports where enabled.",
 			"summary": "Request review on mitigations",
 			"usage": "cf abuse-reports mitigations review <report-id> [options]",
 			"arguments": [
@@ -860,14 +860,14 @@
 					"name": "explanation",
 					"type": "string",
 					"required": false,
-					"description": "Optional explanation for a \"content_removed\" appeal, such as how the content was removed. Not accepted for other appeal types."
+					"description": "Optional explanation for a \"content_removed\" appeal, such as how the content was removed, or for a \"misclassified\" appeal, such as why the report is a mistake. Not accepted for \"counter_notice\"."
 				},
 				{
 					"name": "type",
 					"type": "string",
 					"required": false,
-					"description": "The type of appeal being submitted.",
-					"enum": ["counter_notice", "content_removed"]
+					"description": "The type of appeal being submitted. \"misclassified\" says the report is a mistake (shown as \"False positive\").",
+					"enum": ["counter_notice", "content_removed", "misclassified"]
 				},
 				{
 					"name": "dry-run",
@@ -97024,11 +97024,17 @@
 			"command": "cf r2 temporary-credentials create",
 			"name": "create",
 			"fullPath": ["r2", "temporary-credentials", "create"],
-			"description": "Creates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions.",
+			"description": "Creates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions. Set `cf-r2-jurisdiction` to the bucket's jurisdiction; without the header the default jurisdiction is used. Credentials created for a non-default jurisdiction only work on that jurisdiction's S3 endpoint.",
 			"summary": "Create Temporary Access Credentials",
 			"usage": "cf r2 temporary-credentials create [options]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "cf-r2-jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
+				},
 				{
 					"name": "actions",
 					"type": "string",

@@ -168747,6 +168747,265 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf zero-trust gateway profiles create",
+			"name": "create",
+			"fullPath": ["zero-trust", "gateway", "profiles", "create"],
+			"description": "Create a reusable policy expression. The API derives its section and compatible filters from the expression. Reference the returned profile ID in a rule with `expand(\"<profile_id>\")` in the matching `traffic`, `identity`, or `device_posture` field. Profile names must be unique within the account, ignoring case.",
+			"summary": "Create a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update.",
+					"default": ""
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/gateway/profiles",
+			"operationId": "zero-trust.gateway.profiles.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles delete",
+			"name": "delete",
+			"fullPath": ["zero-trust", "gateway", "profiles", "delete"],
+			"description": "Delete a profile. Remove all rule references first; deleting a profile that is still referenced returns `409`.",
+			"summary": "Delete a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles delete <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles get",
+			"name": "get",
+			"fullPath": ["zero-trust", "gateway", "profiles", "get"],
+			"description": "Get a single Zero Trust Gateway profile.",
+			"summary": "Get a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles get <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles list",
+			"name": "list",
+			"fullPath": ["zero-trust", "gateway", "profiles", "list"],
+			"description": "List the Zero Trust Gateway profiles the caller can read in an account. Returns all matching profiles in a single response.",
+			"summary": "List Zero Trust Gateway profiles",
+			"usage": "cf zero-trust gateway profiles list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "filter",
+					"type": "string",
+					"required": false,
+					"description": "Filter the returned profiles by one or more `field:value` pairs.\nRepeat the parameter to apply multiple filters; they are combined with\nlogical AND (a profile must satisfy every filter to be returned).\n\nSupported fields and their matching behaviour:\n  * `name` — case-insensitive substring match on the profile name.\n  * `id` — substring match on the profile ID (UUID), with or without dashes.\n  * `section` — exact match on the profile section. The value must be one of\n    `traffic`, `identity`, or `device_posture`; any other value returns `400`.\n  * `expression` — case-insensitive substring match on the profile expression.\n\nEach entry must match one of the per-field patterns below: the field must be\none of `name`, `id`, `section`, or `expression`; all accept a free-form value\n(`section` values are validated server-side against the known sections).\n\nLimits: each filter value may be at most **1024 bytes**, and at most **32**\nfilter clauses may be supplied per request. Exceeding either limit returns `400`."
+				},
+				{
+					"name": "search",
+					"type": "string",
+					"required": false,
+					"description": "Case-insensitive substring match on the profile name or description. When\ncombined with `filter`, both must match (logical AND).\n\nThe search value may be at most **1024 bytes**; exceeding this limit returns `400`."
+				},
+				{
+					"name": "order-by",
+					"type": "string",
+					"required": false,
+					"description": "Field to sort the returned profiles by. When omitted, results are ordered by\n`name` in ascending order. Supported values:\n  * `name` — sort alphabetically by profile name.\n  * `created_at` — sort by creation time; defaults to descending unless `direction` is set.\n  * `updated_at` — sort by last-modified time; defaults to descending unless `direction` is set.",
+					"enum": ["name", "created_at", "updated_at"]
+				},
+				{
+					"name": "direction",
+					"type": "string",
+					"required": false,
+					"description": "Sort direction. Applies to the field named in `order_by`; when `order_by`\nis omitted it applies to the default `name` ordering. When `direction` is\nomitted the default is field-specific: `created_at` and `updated_at`\ndefault to descending (newest first); `name` defaults to ascending.\n  * `asc` — ascending.\n  * `desc` — descending.",
+					"enum": ["asc", "desc"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles",
+			"operationId": "zero-trust.gateway.profiles.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles references",
+			"name": "references",
+			"fullPath": ["zero-trust", "gateway", "profiles", "references"],
+			"description": "List the rules that reference a profile and that the caller can read. The total count includes all referencing rules, including rules the caller cannot read, so it may exceed the returned array's length.",
+			"summary": "List Zero Trust Gateway profile references",
+			"usage": "cf zero-trust gateway profiles references <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}/references",
+			"operationId": "zero-trust.gateway.profiles.references",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles update",
+			"name": "update",
+			"fullPath": ["zero-trust", "gateway", "profiles", "update"],
+			"description": "Replace a profile's name, description, and expression. Supply both name and expression; omitting description clears it. Names must remain unique within the account, ignoring case. Expression changes apply to all rules referencing the profile. The API rejects changes that make any referencing rule invalid, and rejects changes to the derived section while rules reference the profile.",
+			"summary": "Update a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles update <profile-id> [options]",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update."
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.update",
+			"hideCommand": false
+		},
+		{
 			"command": "cf zero-trust gateway proxy-endpoints create",
 			"name": "create",
 			"fullPath": ["zero-trust", "gateway", "proxy-endpoints", "create"],
@@ -169001,7 +169260,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169033,7 +169292,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169421,7 +169680,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169675,7 +169934,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "enabled",
@@ -169705,7 +169964,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "name",
@@ -170092,7 +170351,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "dry-run",
@@ -175860,6 +176119,7 @@
 		"zero-trust gateway locations": "Operations for gateway.locations",
 		"zero-trust gateway logging": "Operations for gateway.logging",
 		"zero-trust gateway pacfiles": "Operations for gateway.pacfiles",
+		"zero-trust gateway profiles": "Operations for gateway.profiles",
 		"zero-trust gateway proxy-endpoints": "Operations for gateway.proxy-endpoints",
 		"zero-trust gateway rules": "Operations for gateway.rules",
 		"zero-trust identity-providers": "Operations for identity-providers",

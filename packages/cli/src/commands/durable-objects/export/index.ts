@@ -39,16 +39,16 @@ interface Namespace {
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
-		.positional("worker", {
+		.option("worker", {
 			type: "string",
 			description:
 				"The Worker that defines the Durable Object class. Required without --namespace-id.",
 		})
-		.positional("class", {
+		.option("class", {
 			type: "string",
 			description: "The Durable Object class. Required without --namespace-id.",
 		})
-		.positional("name", {
+		.option("name", {
 			type: "string",
 			description:
 				"The name the object was created with. Required without --id.",
@@ -79,30 +79,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Validate and show what would happen without executing",
 			default: false,
 		})
-		.conflicts("id", "jurisdiction");
+		.conflicts("namespace-id", ["worker", "class"])
+		.conflicts("id", ["name", "jurisdiction"]);
 }
 
 type Args = InferArgs<typeof builder>;
 
-/** Splits the positionals, which shift left when --namespace-id is given. */
 function target(argv: Args) {
-	const words = [argv.worker, argv.class, argv.name].filter(
-		(w): w is string => w !== undefined
-	);
-	const byNamespace = argv["namespace-id"] !== undefined;
-	const [worker, cls] = byNamespace ? [] : words;
-	const name = words[byNamespace ? 0 : 2];
-	const max = (byNamespace ? 1 : 3) - (argv.id === undefined ? 0 : 1);
-	if (!byNamespace && cls === undefined) {
-		throw new Error(
-			"Name the Worker and the Durable Object class, or pass --namespace-id."
-		);
+	const { worker, class: cls, name } = argv;
+	if (
+		argv["namespace-id"] === undefined &&
+		(worker === undefined || cls === undefined)
+	) {
+		throw new Error("Pass --worker and --class, or pass --namespace-id.");
 	}
 	if (name === undefined && argv.id === undefined) {
-		throw new Error("Name the object, or pass --id.");
-	}
-	if (words.length > max) {
-		throw new Error(`Unexpected argument: ${words[max]}`);
+		throw new Error("Pass --name or --id to identify the object.");
 	}
 	return { worker, cls, name };
 }
@@ -156,7 +148,7 @@ function findNamespace(all: Namespace[], worker: string, cls: string) {
 }
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "export [worker] [class] [name]",
+	command: "export",
 	describe: "Download a Durable Object's SQLite database",
 	builder,
 	handler: async (argv): Promise<void> => {

@@ -82393,6 +82393,69 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"radar zero-wire briefings get": {
+			"operationId": "radar.zero-wire.briefings.get",
+			"httpMethod": "GET",
+			"path": "/radar/zero_wire/briefings/{slug}",
+			"pathParams": [
+				{
+					"name": "slug",
+					"flag": "slug",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar zero-wire briefings list": {
+			"operationId": "radar.zero-wire.briefings.list",
+			"httpMethod": "GET",
+			"path": "/radar/zero_wire/briefings",
+			"pathParams": [],
+			"queryParams": [
+				{
+					"name": "query",
+					"flag": "query",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "tag",
+					"flag": "tag",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cve",
+					"flag": "cve",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "mainAction",
+					"flag": "main-action",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"realtime kit analytics livestreams daily get": {
 			"operationId": "realtime.kit.analytics.livestreams.daily.get",
 			"httpMethod": "GET",

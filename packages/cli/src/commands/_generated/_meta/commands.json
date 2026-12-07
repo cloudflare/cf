@@ -113533,7 +113533,7 @@
 			"command": "cf radar search global",
 			"name": "global",
 			"fullPath": ["radar", "search", "global"],
-			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries, verticals and CVEs. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
+			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries, verticals, CVEs and Zero Wire briefings. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
 			"summary": "Search for locations, ASes, reports, and more",
 			"usage": "cf radar search global [options]",
 			"arguments": [],
@@ -113575,7 +113575,8 @@
 						"LOCATIONS",
 						"NOTEBOOKS",
 						"TLDS",
-						"VERTICALS"
+						"VERTICALS",
+						"ZERO_WIRE_BRIEFINGS"
 					]
 				},
 				{
@@ -113597,7 +113598,8 @@
 						"LOCATIONS",
 						"NOTEBOOKS",
 						"TLDS",
-						"VERTICALS"
+						"VERTICALS",
+						"ZERO_WIRE_BRIEFINGS"
 					]
 				},
 				{
@@ -114301,6 +114303,99 @@
 			"httpMethod": "GET",
 			"apiPath": "/radar/traffic_anomalies/locations",
 			"operationId": "radar.traffic-anomalies.locations.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar zero-wire briefings get",
+			"name": "get",
+			"fullPath": ["radar", "zero-wire", "briefings", "get"],
+			"description": "Retrieves a published Zero Wire briefing: its risk, recommended steps, Cloudflare product coverage, dated updates and sources.",
+			"summary": "Get a Zero Wire briefing",
+			"usage": "cf radar zero-wire briefings get <slug>",
+			"arguments": [
+				{
+					"name": "slug",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The briefing's slug."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/zero_wire/briefings/{slug}",
+			"operationId": "radar.zero-wire.briefings.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar zero-wire briefings list",
+			"name": "list",
+			"fullPath": ["radar", "zero-wire", "briefings", "list"],
+			"description": "Retrieves Cloudforce One's published Zero Wire vulnerability briefings, latest update first: what each threat is, why it matters and what to do. `totalCount` is how many briefings match the query and filters.",
+			"summary": "List Zero Wire briefings",
+			"usage": "cf radar zero-wire briefings list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "query",
+					"type": "string",
+					"required": false,
+					"description": "Searches briefings' text and tags by meaning and keywords, up to the 50 best matches, before the filters apply. They stay in latest-update order."
+				},
+				{
+					"name": "tag",
+					"type": "string",
+					"required": false,
+					"description": "Filters briefings by topic tag, by name or slug (`Node.js` or `node-js`). Keeps briefings with any of them."
+				},
+				{
+					"name": "cve",
+					"type": "string",
+					"required": false,
+					"description": "Filters briefings covering this CVE."
+				},
+				{
+					"name": "main-action",
+					"type": "string",
+					"required": false,
+					"description": "Filters briefings by the reader's main action.",
+					"enum": ["PATCH", "ASSESS", "UPDATE", "REVIEW"]
+				},
+				{
+					"name": "limit",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of briefings returned, up to 100."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"description": "Skips the specified number of objects before fetching the results."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/zero_wire/briefings",
+			"operationId": "radar.zero-wire.briefings.list",
 			"hideCommand": false
 		},
 		{
@@ -176377,6 +176472,8 @@
 		"radar tlds performance": "Operations for tlds.performance",
 		"radar traffic-anomalies": "Detected traffic anomalies and unusual patterns in Internet traffic flows",
 		"radar traffic-anomalies locations": "Operations for traffic-anomalies.locations",
+		"radar zero-wire": "Operations for zero-wire",
+		"radar zero-wire briefings": "Operations for zero-wire.briefings",
 		"realtime": "Real-time audio, video, and data services on Cloudflare's global network",
 		"realtime kit": "SDK-backed meetings, participants, recordings, livestreams, and webhooks",
 		"realtime kit analytics": "Usage and livestream analytics for RealtimeKit applications",

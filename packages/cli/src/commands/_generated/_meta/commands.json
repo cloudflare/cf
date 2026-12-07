@@ -1258,7 +1258,7 @@
 					"name": "filter",
 					"type": "string",
 					"required": false,
-					"description": "Filter applications using `key:value` format. Supported filter keys:\n- `name`: application name (for example, `name:HR`).\n- `id`: application ID (for example, `id:498`).\n- `human_id`: human-readable ID (for example, `human_id:HR`).\n- `hostname`: hostname or support domain (for example, `hostname:portal.example.com`).\n- `source`: application source name (for example, `source:cloudflare`).\n- `ip_subnet`: CIDR containment; returns applications where a stored subnet contains the search value (for example, `ip_subnet:10.0.1.5/32` matches `10.0.0.0/16`).\n- `category_id`: category ID (for example, `category_id:12`).\n- `category_name`: category name (for example, `category_name:HR`).\n- `supported`: supported Cloudflare product. Values: `GATEWAY`, `ACCESS`, `CASB`.\n- `review_status`: account-specific Gateway review status. Values: `approved`, `unapproved`, `in_review`, `unreviewed`."
+					"description": "Filter applications using `key:value` format. Supported filter keys:\n- `name`: application name (for example, `name:HR`).\n- `id`: application ID (for example, `id:498`).\n- `human_id`: human-readable ID (for example, `human_id:HR`).\n- `hostname`: hostname or support domain (for example, `hostname:portal.example.com`).\n- `source`: application source name (for example, `source:cloudflare`).\n- `ip_subnet`: CIDR containment; returns applications where a stored subnet contains the search value (for example, `ip_subnet:10.0.1.5/32` matches `10.0.0.0/16`).\n- `category_id`: category ID (for example, `category_id:12`).\n- `category_name`: category name (for example, `category_name:HR`).\n- `supported`: supported Cloudflare product. Values: `GATEWAY`, `ACCESS`, `CASB`.\n- `review_status`: account-specific Gateway review status. Values: `approved`, `unapproved`, `in_review`, `unreviewed`.\n- `tag`: a tag the account set on the application. `tag:vc` matches the key-only tag `vc`, and `tag:env=prod` matches the key `env` with exactly the value `prod`. The key ends at the first `=`, and matching is case-sensitive. Repeat `tag` to require several tags: an application must carry all of them. At most 25 `tag` filters. Available only to accounts with application tags enabled; for other accounts `tag` is an unknown key."
 				},
 				{
 					"name": "limit",
@@ -1401,6 +1401,50 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/resource-library/applications/{id}/references",
 			"operationId": "accounts.applications.references",
+			"hideCommand": false
+		},
+		{
+			"command": "cf accounts applications tags update",
+			"name": "update",
+			"fullPath": ["accounts", "applications", "tags", "update"],
+			"description": "Replace the account's tags on an application. The request holds the full tag set: keys that are left out are removed, and an empty `tags` object removes every tag. An empty value makes a key-only tag. Any application available to the account can be tagged, including global applications. Tags belong to the account, so other accounts do not see them. Tagging an application needs the same permission as editing it. Tag-based rules match tags exactly, by key and value, and are case-sensitive. When two requests for the same application overlap, the one that finishes last decides the tags, and the other may fail.",
+			"summary": "Set application tags",
+			"usage": "cf accounts applications tags update <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Application ID."
+				}
+			],
+			"options": [
+				{
+					"name": "tags",
+					"type": "string",
+					"required": true,
+					"description": "Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/resource-library/applications/{id}/tags",
+			"operationId": "accounts.applications.tags.update",
 			"hideCommand": false
 		},
 		{
@@ -175583,6 +175627,7 @@
 		"access": "Access protected applications and services",
 		"accounts": "Account settings, members, roles, subscriptions, and API tokens for your Cloudflare account",
 		"accounts applications": "List Cloudflare-curated and custom applications, and manage custom applications",
+		"accounts applications tags": "Operations for applications.tags",
 		"accounts billing": "Operations for billing",
 		"accounts billing history": "Operations for billing.history",
 		"accounts billing payment-methods": "Operations for billing.payment-methods",

@@ -958,6 +958,35 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"accounts applications tags update": {
+			"operationId": "accounts.applications.tags.update",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/resource-library/applications/{id}/tags",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "tags",
+					"type": "string",
+					"required": true,
+					"description": "Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": string}."
+				}
+			]
+		},
 		"accounts applications update": {
 			"operationId": "accounts.applications.update",
 			"httpMethod": "PATCH",

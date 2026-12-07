@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
 import { mockConsoleMethods } from "../helpers/mock-console";
-import { clearDialogs, mockConfirm } from "../helpers/mock-dialogs";
+import { clearDialogs } from "../helpers/mock-dialogs";
 import { useMockIsTTY } from "../helpers/mock-istty";
 import { createFetchResult, msw } from "../helpers/msw";
 import { runInTempDir } from "../helpers/run-in-tmp";
@@ -1344,8 +1344,3 @@ describe("r2", () => {
 		clearDialogs();
 	});
 });
-
-// Suppress unused-import warnings — these helpers are kept available
-// for future `it.todo`-style tests that need them but aren't currently
-// in use.
-void mockConfirm;

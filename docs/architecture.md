@@ -726,6 +726,13 @@ creates a missing package manifest or TypeScript config, adds missing `dev` and
 and compiler settings. `--no-install` and `--package-manager` apply only to the
 new-project scaffold; existing projects use autoconfig's package manager detection.
 
+cf does not support OpenNext builds: OpenNext's Worker output is not Build
+Output v1. To use cf with an OpenNext project, follow the
+[migration guide to vinext](https://vinext.dev/docs/getting-started/migrating-from-opennext).
+`cf deploy --prebuilt` validates the supplied artifact without running project
+detection or setup. To deploy a static Next.js export, pass its built directory
+directly, for example `cf deploy out`.
+
 Hand-written commands with no generated parent (`auth/`, `build/`, `cli/`,
 `completions/`, `dev/`, `deploy/`, `init/`, `previews/`, plus top-level
 `schema.ts` and `tools.ts`) are `kind: "root"` entries and must not collide

@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import {
+	assertCfBuildSupported,
 	migrateBundler,
 	migrateWranglerConfig,
 	type BundlerMigrationOptions,
@@ -192,6 +193,9 @@ export async function runWranglerMigration(
 		output,
 		wranglerConfigPath: configPath,
 	});
+	if (details) {
+		assertCfBuildSupported(details);
+	}
 	const settings = await migrateWranglerConfig(configPath, {
 		dryRun,
 		force: options.force,

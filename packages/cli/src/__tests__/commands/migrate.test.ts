@@ -198,6 +198,30 @@ describe("cf migrate", () => {
 		expect(std.err).not.toContain("Using the");
 	});
 
+	it("rejects OpenNext from an explicit Wrangler config before migrating", async () => {
+		const { analyzeProject } = await vi.importActual<typeof AutoConfigAdapter>(
+			"../../lib/autoconfig.js"
+		);
+		mocks.analyzeProject.mockImplementationOnce(analyzeProject);
+		await seed({
+			"app/package.json": JSON.stringify({
+				name: "opennext-project",
+				dependencies: { next: "16.4.5", "@opennextjs/cloudflare": "^1.0.0" },
+				scripts: { build: "next build" },
+			}),
+			"app/package-lock.json": "{}",
+			"app/custom.wrangler.jsonc":
+				'{"name":"opennext-project","main":".open-next/worker.js"}',
+		});
+
+		await expect(
+			runCf(["migrate", "--wrangler-config", "app/custom.wrangler.jsonc"])
+		).rejects.toThrow(/OpenNext builds are not supported by cf/);
+		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
+		expect(mocks.migrateBundler).not.toHaveBeenCalled();
+		expect(std.err).not.toContain("Using the");
+	});
+
 	it("accepts --wrangler-config only once", async () => {
 		await expect(
 			runCf([

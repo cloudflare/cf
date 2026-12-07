@@ -15,8 +15,8 @@ const mocks = vi.hoisted(() => ({
 	runAutoConfig: vi.fn(),
 }));
 
-vi.mock("@cloudflare/autoconfig", () => ({
-	AutoConfigDetectionError: class AutoConfigDetectionError extends Error {},
+vi.mock(import("@cloudflare/autoconfig"), async (importOriginal) => ({
+	...(await importOriginal()),
 	getDetailsForAutoConfig: mocks.getDetailsForAutoConfig,
 	runAutoConfig: mocks.runAutoConfig,
 }));
@@ -69,6 +69,19 @@ describe("project preparation", () => {
 		await prepareProject(process.cwd());
 
 		expect(process.chdir).not.toHaveBeenCalled();
+	});
+
+	it("rejects an unsupported build before offering migration", async () => {
+		mocks.getDetailsForAutoConfig.mockResolvedValue({
+			...unconfiguredDetails,
+			cfBuildError: "OpenNext builds are not supported by cf.",
+		});
+
+		await expect(prepareProject("/project")).rejects.toThrow(
+			"OpenNext builds are not supported by cf."
+		);
+		expect(mocks.maybeMigrateWranglerProject).not.toHaveBeenCalled();
+		expect(mocks.runAutoConfig).not.toHaveBeenCalled();
 	});
 
 	it("does not offer migration for a project already configured for cf", async () => {

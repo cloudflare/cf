@@ -3,6 +3,7 @@ import { constants } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import {
 	AutoConfigDetectionError,
+	assertCfBuildSupported,
 	getDetailsForAutoConfig,
 	runAutoConfig,
 } from "@cloudflare/autoconfig";
@@ -166,7 +167,12 @@ export async function configureProject(
  */
 export async function prepareProject(
 	projectPath: string,
-	options: ProjectPreparationOptions = {}
+	{
+		forDev = false,
+		...options
+	}: ProjectPreparationOptions & {
+		forDev?: boolean;
+	} = {}
 ): Promise<{
 	details: AutoConfigDetails | undefined;
 	configuration?: AutoConfigSummary;
@@ -181,6 +187,9 @@ export async function prepareProject(
 	}
 	try {
 		let details = await analyzeProject(projectPath, options);
+		if (details && (!forDev || !details.configured)) {
+			assertCfBuildSupported(details);
+		}
 		if (details?.configured) {
 			return { details };
 		}
@@ -197,6 +206,9 @@ export async function prepareProject(
 				return { details, setupNeeded: true };
 			}
 			details = await analyzeProject(projectPath, options);
+			if (details && (!forDev || !details.configured)) {
+				assertCfBuildSupported(details);
+			}
 			return { details };
 		}
 
@@ -211,10 +223,12 @@ export async function prepareProject(
 
 		// Setup can change which tools the project uses, so callers need the
 		// details of the configured project rather than the pre-setup analysis.
-		return {
-			details: (await analyzeProject(projectPath, options)) ?? details,
-			configuration,
-		};
+		const configuredDetails =
+			(await analyzeProject(projectPath, options)) ?? details;
+		if (!forDev || !configuredDetails.configured) {
+			assertCfBuildSupported(configuredDetails);
+		}
+		return { details: configuredDetails, configuration };
 	} finally {
 		if (changesDirectory) {
 			process.chdir(cwd);

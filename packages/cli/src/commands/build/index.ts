@@ -10,6 +10,10 @@ import {
 } from "../../lib/build-output.js";
 import { CliExit } from "../../lib/cli-exit.js";
 import { log } from "../../lib/ui/log.js";
+import {
+	isAssetsOnlyProject,
+	writeStaticAssetsBuildOutput,
+} from "../deploy/static-assets.js";
 import { resolveProjectImpl } from "../dev/impl.js";
 import { spawnImpl } from "../dev/spawn.js";
 import type { ProjectPreparationOptions } from "../../lib/autoconfig.js";
@@ -87,6 +91,21 @@ export async function runBuild(
 
 	if (result.exitCode !== 0 || result.signal) {
 		throw new CliExit(result.exitCode, { signal: result.signal });
+	}
+
+	// A static site's build writes plain files, which cf deploys as an assets-only Worker. A
+	// project with server-side code, such as its own Worker, builds its Build Output itself.
+	const isPreview = ctx.isPreview ?? false;
+	if (
+		details?.staticSite &&
+		details.outputDir &&
+		(await isAssetsOnlyProject(cwd, { isPreview, mode }))
+	) {
+		await writeStaticAssetsBuildOutput(details.outputDir, {
+			isPreview,
+			mode,
+			quiet: output === "silent",
+		});
 	}
 
 	const { workers, rootConfig } = await readBuildOutput(cwd).catch(

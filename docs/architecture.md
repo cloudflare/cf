@@ -423,9 +423,9 @@ confirmations include the resolved Worker name even under `--quiet`; only
 produces a missing-name error mentioning both `--worker` and `worker.name`.
 
 Project resource config is otherwise the dev-server impl's domain. Other source
-Worker validation is limited to type generation and assets-only directory
-uploads. `cf workers types` loads and validates the Worker definition to
-generate declarations; `cf init`
+Worker validation is limited to type generation, assets-only directory
+uploads, and detected static-site builds. `cf workers types` loads and
+validates the Worker definition to generate declarations; `cf init`
 reuses that generator for a project it has just created and installed.
 
 Supplying `[directory]` to `cf deploy`, `cf previews deploy`, or
@@ -438,6 +438,8 @@ compatibility date. The helper writes assets-only Build Output without a
 delegated build, recording `--mode` and Preview context, before the command
 continues through the normal Build Output upload path. Without `[directory]`,
 these commands consume Build Output from a delegated build or `--prebuilt`.
+`cf build` also calls the helper after building a site that autoconfig detects
+as static, unless the config has a Worker entrypoint or Containers.
 When autoconfig detects legacy Pages Functions alongside root static assets,
 unattended `cf deploy` builds stop before setup and print migration guidance.
 
@@ -494,10 +496,11 @@ What cf DOES read:
   `cf workers types`, including its compatibility date and flags for runtime
   type generation; when `cf init` generates types for the project it just
   created; or when an assets-only directory workflow produces Build Output for
-  `cf deploy`, `cf previews deploy`, or `cf workers versions create`.
+  `cf deploy`, `cf previews deploy`, or `cf workers versions create`, or
+  `cf build` does so for a detected static site.
 - **The `containers` field from `cloudflare.config.ts`** when the Worker-name
-  fallback validates the config, or when an assets-only directory workflow
-  validates that no Containers are configured.
+  fallback validates the config, or when an assets-only directory workflow or
+  a detected static-site build checks that no Containers are configured.
 - **`~/.config/cloudflare/state.json`** records the shell-completion tip and
   telemetry preferences. Owned by `lib/state.ts`.
 - **`.cloudflare/state/v3/` next to the nearest `cloudflare.config.ts`** stores
@@ -508,17 +511,19 @@ What cf DOES read:
 
 What cf does NOT read:
 
-- The `worker` field outside the Worker-name fallback, type generation, and
-  assets-only directory workflows, or the `containers` field outside the name
-  fallback and assets-only directory workflows.
+- The `worker` field outside the Worker-name fallback, type generation,
+  assets-only directory workflows, and detected static-site builds, or the
+  `containers` field outside the name fallback, assets-only directory
+  workflows, and detected static-site builds.
 - Source resource config for generated API commands outside the Worker-name
   fallback.
 - `package.json` worker config (none exists today; reserved for
   the future).
 - Source binding manifests, durable-object class lists, and trigger lists for
   API requests. The name fallback validates the config but consumes only the
-  Worker name. The assets-only directory workflows can consume the source
-  Worker definition; other project workflows consume Build Output.
+  Worker name. The assets-only directory workflows and detected static-site
+  builds can consume the source Worker definition; other project workflows
+  consume Build Output.
 
 Outside the explicit Worker-name fallback, type-generation, and assets-only
 artifact-production workflows, if a feature seems to require cf to parse the

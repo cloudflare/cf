@@ -513,7 +513,8 @@ What cf does NOT read:
 
 - The `worker` field outside the Worker-name fallback, type generation,
   assets-only directory workflows, and detected static-site builds, or the
-  `containers` field outside the name fallback and those assets-only workflows.
+  `containers` field outside the name fallback, assets-only directory
+  workflows, and detected static-site builds.
 - Source resource config for generated API commands outside the Worker-name
   fallback.
 - `package.json` worker config (none exists today; reserved for

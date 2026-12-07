@@ -170,7 +170,6 @@ const skippedCloudchamberFiles = new Set([
 
 const skippedD1Files = new Set([
 	"convert-timestamp-to-iso.test.ts",
-	"export.test.ts",
 	"info.test.ts",
 	"splitter.test.ts",
 	"trimmer.test.ts",
@@ -211,6 +210,14 @@ const skippedCases = new Map([
 			"should create a repo in human mode without sending secrets through the logger",
 			"should get a repo in human mode",
 			"should issue a repo token in human mode without sending plaintext through the logger",
+		]),
+	],
+	[
+		"d1/export.test.ts",
+		new Set([
+			"should throw if local and remote are both set",
+			"should export locally without database_id",
+			"should fail when database_id absent from config and not found in API",
 		]),
 	],
 	[

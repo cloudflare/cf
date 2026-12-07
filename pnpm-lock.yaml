@@ -307,8 +307,8 @@ importers:
         specifier: 0.2.0
         version: 0.2.0(@types/node@26.6.11)
       miniflare:
-        specifier: 5.20261203.0-beta
-        version: 5.20261203.0-beta(@types/node@26.6.11)
+        specifier: https://pkg.pr.new/miniflare@41715a7
+        version: https://pkg.pr.new/miniflare@41715a7(@types/node@26.6.11)
     devDependencies:
       '@bomb.sh/tab':
         specifier: 0.0.23
@@ -440,8 +440,8 @@ importers:
         specifier: ^7.2.0
         version: 7.2.0
       miniflare:
-        specifier: 5.20261203.0-beta
-        version: 5.20261203.0-beta(@types/node@26.6.11)
+        specifier: https://pkg.pr.new/miniflare@41715a7
+        version: https://pkg.pr.new/miniflare@41715a7(@types/node@26.6.11)
       msw:
         specifier: 3.0.8
         version: 3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3)
@@ -2420,6 +2420,9 @@ packages:
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
+  '@types/ws@8.5.10':
+    resolution: {integrity: sha512-vmQSUcfalpIq0R9q7uTo2lXs6eGIpt9wtnLdMv9LVpIjCA/+ufZRozlVoVelIYixx1ugCBKDhn89vnsEGOCx9A==}
+
   '@types/yargs-parser@21.0.3':
     resolution: {integrity: sha512-I4q9QU9MQv4oEOz4tAHJtNz1cwuLxn2F3xcc2iV5WdqLPpUnj30aUuxt1mAxYTG+oe8CZMV/+6rU4S4gRDzqtQ==}
 
@@ -3359,6 +3362,16 @@ packages:
 
   miniflare@5.20261203.0-beta:
     resolution: {integrity: sha512-X40QLE3WRLbw4Cj3XoMQHCrNqQ3urpg86or4/jg2K6HIlCSGrs2Qq52IzQ7CrB++385GNll0gsdvFW0yfJG19A==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      kerberos: ^2.0.0
+    peerDependenciesMeta:
+      kerberos:
+        optional: true
+
+  miniflare@https://pkg.pr.new/miniflare@41715a7:
+    resolution: {integrity: sha512-kHDYG3P9GJVG2Z62H8TJyRd7aj0mv90Oop3dm23giFeGViDIrrnY3+Y42MZZNS/7UA+mSfEFi4zdBDr3izdC/A==, tarball: https://pkg.pr.new/miniflare@41715a7}
+    version: 5.20261203.0-beta
     engines: {node: '>=22.12.0'}
     peerDependencies:
       kerberos: ^2.0.0
@@ -5536,6 +5549,10 @@ snapshots:
     dependencies:
       '@types/node': 26.6.11
 
+  '@types/ws@8.5.10':
+    dependencies:
+      '@types/node': 26.6.11
+
   '@types/yargs-parser@21.0.3': {}
 
   '@types/yargs@17.0.24':
@@ -6528,6 +6545,22 @@ snapshots:
       workerd: 1.20261203.1
       ws: 8.23.1
       youch: 4.1.0-beta.10
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - utf-8-validate
+
+  miniflare@https://pkg.pr.new/miniflare@41715a7(@types/node@26.6.11):
+    dependencies:
+      '@cloudflare/workers-types': 5.20261203.1
+      '@cspotcode/source-map-support': 0.8.1
+      '@types/ws': 8.5.10
+      sharp: 0.35.5(@types/node@26.6.11)
+      undici: 7.30.2
+      workerd: 1.20261203.1
+      ws: 8.23.1
+      youch: 4.1.0-beta.10
+      zod: 4.6.6
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil

@@ -358,6 +358,9 @@ Practical extensions of this rule:
     product-specific exceptions rather than shadowed leaves. They implement
     filesystem bookkeeping and Build Output trigger orchestration absent from
     one-shot OpenAPI operations.
+  - `cf d1 import` and `cf d1 export` are hand-written leaves under D1. They
+    coordinate bookmark polling with SQL uploads and downloads. With
+    `--local`, both commands route through Miniflare's Local Explorer.
   - Generalising runtime-schema lookup into a forge annotation waits for **four
     or more** examples; too few and the annotation gets fitted to one case. A
     third runtime-schema entry is fine, a fourth means stopping to design it.

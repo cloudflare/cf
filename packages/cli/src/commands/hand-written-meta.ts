@@ -22,6 +22,8 @@ import containersImagesDeleteMeta from "./containers/images/delete/meta.js";
 import containersImagesListMeta from "./containers/images/list/meta.js";
 import containersPushMeta from "./containers/push/meta.js";
 import containersSshMeta from "./containers/ssh/meta.js";
+import d1ExportMeta from "./d1/export/meta.js";
+import d1ImportMeta from "./d1/import/meta.js";
 import d1MigrationsMeta from "./d1/migrations/meta.js";
 import deployMeta from "./deploy/meta.js";
 import devMeta from "./dev/meta.js";
@@ -84,6 +86,8 @@ export const handWrittenMeta = {
 		"containers/images/list": containersImagesListMeta,
 		"containers/images/delete": containersImagesDeleteMeta,
 		"containers/ssh": containersSshMeta,
+		"d1/export": d1ExportMeta,
+		"d1/import": d1ImportMeta,
 		"observability/tail": observabilityTailMeta,
 		"durable-objects/export": durableObjectsExportMeta,
 		"pages/deploy": pagesDeployMeta,

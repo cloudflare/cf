@@ -14,6 +14,8 @@ import type { CommonYargsOptions } from "#lib/cli-types.js";
  * @generated from apis/overlays/d1.ts
  */
 import type { CommandModule } from "yargs";
+import $export from "#commands/d1/export/index.js";
+import $import from "#commands/d1/import/index.js";
 import $migrations from "#commands/d1/migrations/index.js";
 import { withHandWrittenDryRun } from "#lib/hand-written-dry-run.js";
 
@@ -27,7 +29,9 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($create)
 			.command($delete)
 			.command($edit)
+			.command(withHandWrittenDryRun($export, "native"))
 			.command($get)
+			.command(withHandWrittenDryRun($import, "native"))
 			.command($list)
 			.command($query)
 			.command($raw)

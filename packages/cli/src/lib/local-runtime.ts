@@ -4,14 +4,17 @@ import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { Miniflare } from "miniflare";
-import { localExplorerPath, NO_LOCAL_EQUIVALENT } from "./local.js";
+import {
+	LOCAL_EXPLORER_URL,
+	localExplorerPath,
+	NO_LOCAL_EQUIVALENT,
+} from "./local.js";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
 } from "./project-settings.js";
 
 const COMPATIBILITY_DATE = "2026-08-15";
-const LOCAL_EXPLORER_URL = "http://localhost/cdn-cgi/local/explorer/api";
 
 // Miniflare requires one Worker, but requests go directly to the explorer.
 const INERT_WORKER =

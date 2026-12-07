@@ -3,6 +3,8 @@
 export const NO_LOCAL_EQUIVALENT =
 	"This command has no local equivalent. Re-run without --local to use the Cloudflare API.";
 
+export const LOCAL_EXPLORER_URL = "http://localhost/cdn-cgi/local/explorer/api";
+
 const PRODUCTION_API_BASE = "https://api.cloudflare.com/client/v4";
 const ACCOUNT_PATH_RE = /^\/accounts\/[^/]+/;
 

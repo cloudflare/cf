@@ -1,5 +1,37 @@
 # cf
 
+## 1.0.0-rc.9
+
+### Minor Changes
+
+- c349e5f: Reject unsupported OpenNext builds before project setup
+
+  Breaking change: `cf` now rejects unsupported OpenNext build paths before changing project files. Migrate to vinext to build with `cf`. Deployments using valid prebuilt artifacts still work.
+
+- e208861: Rename `cf update` to `cf self-update` and add `cf self-upgrade` as an alias
+
+  The primary command for updating the running `cf` installation is now `cf self-update`. `cf self-upgrade` and `cf update` remain available as hidden aliases (`cf update` prints a short notice pointing to `cf self-update` unless `--quiet` is passed).
+
+- 226c5b4: Update the generated command surface for Cloudflare API schemas revision
+  `8cca8c91c67d4b9a1488a56665ad1da6f839f2f6`.
+- e38e90d: Update the generated command surface for Cloudflare API schemas revision
+  `94836d3213db40cb445fe3bbd9fad036498eb040`.
+- 2c23273: Update the generated command surface for Cloudflare API schemas revision
+  `c2cb5ab00a5c00a374521bfce39b58dd3ee4b516`.
+- 4639091: Update the generated command surface for Cloudflare API schemas revision
+  `dad3e59883c0527995d3896dae82970383b19e45`.
+
+### Patch Changes
+
+- 59e5612: Use `cloudflare:workers` exports in the `cf init` starter test
+
+  New Worker projects use `exports.default.fetch()` to test their Worker instead of the deprecated `SELF` API from `cloudflare:test`.
+
+- 2929e2a: Show where a Wrangler config fails to parse
+
+  Include the filename, line, and column in the migration error so users
+  can go directly to the syntax problem.
+
 ## 1.0.0-rc.8
 
 ### Minor Changes

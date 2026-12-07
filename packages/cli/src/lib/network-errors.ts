@@ -195,6 +195,31 @@ function isUserAbort(error: unknown): boolean {
 }
 
 /**
+ * True when an error (or any error in its cause chain) came from
+ * `@cloudflare/workers-auth`'s `ErrorAuthServerUnreachable`, matched across
+ * package versions and bundle boundaries without relying on `instanceof`.
+ */
+export function isAuthServerUnreachableError(error: unknown): boolean {
+	return collectErrorChain(error).some(
+		(entry) =>
+			entry instanceof Error &&
+			(entry.name === "ErrorAuthServerUnreachable" ||
+				entry.toString() === "ErrorAuthServerUnreachable")
+	);
+}
+
+/**
+ * Sanitize potential tokens and embedded URL credentials from error output.
+ * Redacts URL userinfo (`https://user:pass@host`) and anything that looks
+ * like a token (40+ char alphanumeric strings).
+ */
+export function sanitizeErrorText(text: string): string {
+	return text
+		.replace(/(https?:\/\/)([^/\s@]+)@/gi, "$1[REDACTED]@")
+		.replace(/[A-Za-z0-9_-]{40,}/g, "[REDACTED]");
+}
+
+/**
  * True when an `ApiError` came from a transport failure (no HTTP response)
  * rather than an HTTP status or a Cloudflare API JSON envelope error.
  */
@@ -216,6 +241,9 @@ function isFetchFailure(chain: unknown[]): boolean {
 /** True when an error (or its cause chain) represents a network/TLS failure. */
 export function isNetworkError(error: unknown): boolean {
 	if (error instanceof ApiError && isTransportApiError(error)) {
+		return true;
+	}
+	if (isAuthServerUnreachableError(error)) {
 		return true;
 	}
 	const chain = collectErrorChain(error);

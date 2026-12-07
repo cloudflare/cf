@@ -197,7 +197,10 @@ export function describeSchemaFailure(err: unknown): string {
 	if (err === null || typeof err !== "object") {
 		return "the request failed";
 	}
-	if (err instanceof ApiTimeoutError) {
+	if (
+		err instanceof ApiTimeoutError ||
+		(err instanceof Error && err.name === "TimeoutError")
+	) {
 		return "the request timed out";
 	}
 	const status = (err as { statusCode?: number }).statusCode;
@@ -214,6 +217,5 @@ export function describeSchemaFailure(err: unknown): string {
 	if (!message) {
 		return "the request failed";
 	}
-	const firstLine = (message.split("\n")[0] ?? "").replace(/\.$/, "");
-	return /^"?timeout"?$/i.test(firstLine) ? "the request timed out" : firstLine;
+	return (message.split("\n")[0] ?? "").replace(/\.$/, "");
 }

@@ -257,9 +257,10 @@ export function handleError(error: unknown): unknown {
 
 	// Handle standard Error objects (including transport-level ApiErrors)
 	if (error instanceof Error) {
-		const message = isNetworkError(error)
+		const rawMessage = isNetworkError(error)
 			? formatNetworkErrorMessage(error)
 			: error.message;
+		const message = sanitize(rawMessage);
 		const debugDetails = process.env.DEBUG
 			? formatDebugErrorDetails(error)
 			: undefined;
@@ -287,11 +288,14 @@ export function handleError(error: unknown): unknown {
 }
 
 /**
- * Sanitize potential tokens from error output.
- * Redacts anything that looks like a token (40+ char alphanumeric strings).
+ * Sanitize potential tokens and embedded URL credentials from error output.
+ * Redacts URL userinfo (`https://user:pass@host`) and anything that looks
+ * like a token (40+ char alphanumeric strings).
  */
 function sanitize(text: string): string {
-	return text.replace(/[A-Za-z0-9_-]{40,}/g, "[REDACTED]");
+	return text
+		.replace(/(https?:\/\/)([^/\s@]+)@/gi, "$1[REDACTED]@")
+		.replace(/[A-Za-z0-9_-]{40,}/g, "[REDACTED]");
 }
 
 /**

@@ -351,6 +351,7 @@ describe("handleError", () => {
 	describe("network and TLS errors", () => {
 		beforeEach(() => {
 			vi.stubEnv("NODE_USE_SYSTEM_CA", "");
+			vi.stubEnv("NODE_USE_ENV_PROXY", "");
 			vi.stubEnv("NODE_OPTIONS", "");
 			vi.stubEnv("HTTPS_PROXY", "");
 			vi.stubEnv("https_proxy", "");
@@ -377,7 +378,7 @@ describe("handleError", () => {
 					"self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
 			},
 		])(
-			"surfaces TLS cause ($code) and recommends NODE_USE_SYSTEM_CA=1",
+			"surfaces TLS cause ($code) and recommends NODE_EXTRA_CA_CERTS / NODE_USE_SYSTEM_CA=1 on a single hint line",
 			({ code, message }) => {
 				const cause = Object.assign(new Error(message), { code });
 				const err = new TypeError("fetch failed", { cause });
@@ -385,13 +386,42 @@ describe("handleError", () => {
 				expect(handleError(err)).toBe(err);
 				const out = stderr();
 				expect(out).toContain(`(${code})`);
-				expect(out).toContain("NODE_USE_SYSTEM_CA=1");
 				expect(out).toContain("NODE_EXTRA_CA_CERTS");
+				expect(out).toContain("NODE_USE_SYSTEM_CA=1");
 				expect(out).not.toContain("try running Node.js with --use-system-ca");
+				// Hint must stay single-line so `hint()` never prints an unprefixed second line.
+				const hintLine = out
+					.split("\n")
+					.find((line) => line.includes("NODE_EXTRA_CA_CERTS"));
+				expect(hintLine).toContain("NODE_USE_SYSTEM_CA=1");
 			}
 		);
 
-		it("detects untrusted CA errors by message even without a code", () => {
+		it("prioritizes NODE_EXTRA_CA_CERTS over persistent NODE_USE_SYSTEM_CA=1 on macOS", () => {
+			const platformSpy = vi
+				.spyOn(process, "platform", "get")
+				.mockReturnValue("darwin");
+			try {
+				const err = new TypeError("fetch failed", {
+					cause: Object.assign(
+						new Error("unable to get local issuer certificate"),
+						{
+							code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+						}
+					),
+				});
+
+				handleError(err);
+				const out = stderr();
+				expect(out).toContain("Set NODE_EXTRA_CA_CERTS=<path>");
+				expect(out).toContain("retry once with NODE_USE_SYSTEM_CA=1 cf ...");
+				expect(out).not.toContain("set NODE_USE_SYSTEM_CA=1");
+			} finally {
+				platformSpy.mockRestore();
+			}
+		});
+
+		it("detects untrusted CA errors by exact OpenSSL message even without a code", () => {
 			const err = new TypeError("fetch failed", {
 				cause: new Error("unable to verify the first certificate"),
 			});
@@ -399,7 +429,31 @@ describe("handleError", () => {
 			handleError(err);
 			const out = stderr();
 			expect(out).toContain("unable to verify the first certificate");
-			expect(out).toContain("NODE_USE_SYSTEM_CA=1");
+			expect(out).toContain("NODE_EXTRA_CA_CERTS");
+		});
+
+		it("does not misclassify non-network errors mentioning self-signed certificates or EPIPE", () => {
+			vi.stubEnv("HTTPS_PROXY", "http://proxy.corp.invalid:8080");
+			const validationErr = new Error(
+				"Cannot upload a self-signed certificate without a chain."
+			);
+			handleError(validationErr);
+			const validationOut = stderr();
+			expect(validationOut).toContain(
+				"Cannot upload a self-signed certificate without a chain."
+			);
+			expect(validationOut).not.toContain("NODE_EXTRA_CA_CERTS");
+			expect(validationOut).not.toContain("NODE_USE_SYSTEM_CA");
+			expect(validationOut).not.toContain("HTTPS_PROXY");
+
+			errSpy.mockClear();
+			const epipeErr = Object.assign(new Error("write EPIPE"), {
+				code: "EPIPE",
+			});
+			handleError(epipeErr);
+			const epipeOut = stderr();
+			expect(epipeOut).toContain("write EPIPE");
+			expect(epipeOut).not.toContain("HTTPS_PROXY");
 		});
 
 		it("uses Windows syntax for the TLS hint on win32", () => {
@@ -418,6 +472,7 @@ describe("handleError", () => {
 
 				handleError(err);
 				const out = stderr();
+				expect(out).toContain("NODE_EXTRA_CA_CERTS");
 				expect(out).toContain('$env:NODE_USE_SYSTEM_CA="1"');
 				expect(out).toContain("set NODE_USE_SYSTEM_CA=1");
 				expect(out).not.toContain("NODE_USE_SYSTEM_CA=1 cf");
@@ -446,22 +501,35 @@ describe("handleError", () => {
 				const out = stderr();
 				expect(out).toContain("even with system CAs enabled");
 				expect(out).toContain("NODE_EXTRA_CA_CERTS");
-				expect(out).not.toContain("Retry with NODE_USE_SYSTEM_CA=1");
+				expect(out).not.toContain("NODE_USE_SYSTEM_CA=1 cf");
 			}
 		);
 
-		it("surfaces expired or hostname-mismatched cert errors without the NODE_USE_SYSTEM_CA hint", () => {
-			const err = new TypeError("fetch failed", {
-				cause: Object.assign(new Error("certificate has expired"), {
-					code: "CERT_HAS_EXPIRED",
-				}),
-			});
+		it.each([
+			{
+				code: "CERT_HAS_EXPIRED",
+				message: "certificate has expired",
+			},
+			{
+				code: "ERR_TLS_CERT_ALTNAME_INVALID",
+				message: "Hostname/IP does not match certificate's altnames",
+			},
+		])(
+			"surfaces $code without NODE_USE_SYSTEM_CA or proxy hints even when HTTPS_PROXY is set",
+			({ code, message }) => {
+				vi.stubEnv("HTTPS_PROXY", "http://proxy.corp.invalid:8080");
+				vi.stubEnv("NODE_USE_ENV_PROXY", "1");
+				const err = new TypeError("fetch failed", {
+					cause: Object.assign(new Error(message), { code }),
+				});
 
-			handleError(err);
-			const out = stderr();
-			expect(out).toContain("certificate has expired (CERT_HAS_EXPIRED)");
-			expect(out).not.toContain("NODE_USE_SYSTEM_CA=1");
-		});
+				handleError(err);
+				const unwrapped = stderr().replace(/\n│ /g, " ");
+				expect(unwrapped).toContain(`${message} (${code})`);
+				expect(unwrapped).not.toContain("NODE_USE_SYSTEM_CA");
+				expect(unwrapped).not.toContain("HTTPS_PROXY");
+			}
+		);
 
 		it("renders transport ApiErrors as network errors rather than Envelope Error", () => {
 			const tlsErr = Object.assign(
@@ -589,17 +657,18 @@ describe("handleError", () => {
 			);
 
 			handleError(err);
-			const out = stderr();
-			expect(out).toContain("Unable to reach Cloudflare docs search.");
-			expect(out).toContain(
-				"unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
+			const unwrapped = stderr().replace(/\n│ /g, " ");
+			expect(unwrapped).toContain("Unable to reach Cloudflare docs search.");
+			expect(unwrapped).toContain(
+				"Cause: unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
 			);
-			expect(out).not.toContain("fetch failed");
-			expect(out).toContain("NODE_USE_SYSTEM_CA=1");
+			expect(unwrapped).not.toContain("fetch failed");
+			expect(unwrapped).toContain("NODE_EXTRA_CA_CERTS");
 		});
 
-		it("hints about proxy settings when a proxy env var is set on connection errors", () => {
+		it("hints about proxy settings when NODE_USE_ENV_PROXY=1 is enabled on connection errors", () => {
 			vi.stubEnv("HTTPS_PROXY", "http://127.0.0.1:8080");
+			vi.stubEnv("NODE_USE_ENV_PROXY", "1");
 			const err = new TypeError("fetch failed", {
 				cause: Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8080"), {
 					code: "ECONNREFUSED",
@@ -609,7 +678,67 @@ describe("handleError", () => {
 			handleError(err);
 			const out = stderr();
 			expect(out).toContain("connect ECONNREFUSED 127.0.0.1:8080");
-			expect(out).toContain("HTTPS_PROXY");
+			expect(out).toContain(
+				"Check your proxy settings (HTTPS_PROXY / HTTP_PROXY)"
+			);
+		});
+
+		it("explains NODE_USE_ENV_PROXY=1 when HTTPS_PROXY is set without it on remote network errors", () => {
+			vi.stubEnv("HTTPS_PROXY", "http://proxy.corp.invalid:8080");
+			const err = new TypeError("fetch failed", {
+				cause: Object.assign(
+					new Error("connect ECONNREFUSED 198.51.100.1:443"),
+					{
+						code: "ECONNREFUSED",
+					}
+				),
+			});
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("NODE_USE_ENV_PROXY=1");
+		});
+
+		it("does not emit proxy hints for local loopback ECONNREFUSED or local runtime errors when NODE_USE_ENV_PROXY is unset", () => {
+			vi.stubEnv("HTTPS_PROXY", "http://proxy.corp.invalid:8080");
+			const localRefused = new TypeError("fetch failed", {
+				cause: Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8787"), {
+					code: "ECONNREFUSED",
+				}),
+			});
+			handleError(localRefused);
+			expect(stderr()).not.toContain("HTTPS_PROXY");
+			expect(stderr()).not.toContain("NODE_USE_ENV_PROXY");
+
+			errSpy.mockClear();
+			const localRuntimeErr = new ApiError({
+				message: "Local persistence path must be a directory: /tmp/file",
+				rawResponse: unknownResponse,
+				cause: new Error(
+					"Local persistence path must be a directory: /tmp/file"
+				),
+			});
+			handleError(localRuntimeErr);
+			expect(stderr()).not.toContain("HTTPS_PROXY");
+			expect(stderr()).not.toContain("NODE_USE_ENV_PROXY");
+		});
+
+		it("redacts tokens and proxy URL credentials in printed error messages even outside DEBUG", () => {
+			const token = "t".repeat(48);
+			const err = new TypeError("fetch failed", {
+				cause: Object.assign(
+					new Error(
+						`proxy https://alice:supersecret@proxy.corp.invalid:8080 rejected ${token}`
+					),
+					{ code: "ECONNRESET" }
+				),
+			});
+
+			handleError(err);
+			const unwrapped = stderr().replace(/\n│ /g, " ");
+			expect(unwrapped).toContain("https://[REDACTED]@proxy.corp.invalid:8080");
+			expect(unwrapped).not.toContain("supersecret");
+			expect(unwrapped).not.toContain(token);
 		});
 
 		it("handles circular error causes safely", () => {

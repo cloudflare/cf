@@ -10,6 +10,7 @@ import {
 	ApiError,
 	Client,
 	type ClientOptions,
+	isAbortOrTimeoutError,
 	messageWithCauses,
 	withResultInfo,
 } from "#api";
@@ -150,6 +151,32 @@ function passthroughUrl(
 const clientTimeouts = new WeakMap<Client, number>();
 const uploadClients = new WeakMap<Client, Client>();
 
+function rethrowRequestError(
+	error: unknown,
+	signal: AbortSignal | undefined,
+	uploadClient: Client | undefined,
+	timeout: number
+): never {
+	if (signal?.aborted) {
+		throw new Error("Request aborted", { cause: error });
+	}
+	if (isAbortOrTimeoutError(error)) {
+		throw new Error(
+			uploadClient
+				? "Request timed out"
+				: `Request timed out after ${timeout}ms`,
+			{ cause: error }
+		);
+	}
+	if (error instanceof Error) {
+		// Network failures have no HTTP status, so keep them as plain errors.
+		throw new Error(`Request failed: ${messageWithCauses(error)}`, {
+			cause: error,
+		});
+	}
+	throw error;
+}
+
 export async function requestApi<T>(
 	client: Client,
 	method: HttpMethod,
@@ -190,27 +217,7 @@ export async function requestApi<T>(
 			}
 		);
 	} catch (error) {
-		if (options.signal?.aborted) {
-			throw new Error("Request aborted", { cause: error });
-		}
-		if (
-			error instanceof Error &&
-			(error.name === "AbortError" || error.name === "TimeoutError")
-		) {
-			throw new Error(
-				uploadClient
-					? "Request timed out"
-					: `Request timed out after ${timeout}ms`,
-				{ cause: error }
-			);
-		}
-		if (error instanceof Error) {
-			// Network failures have no HTTP status, so keep them as plain errors.
-			throw new Error(`Request failed: ${messageWithCauses(error)}`, {
-				cause: error,
-			});
-		}
-		throw error;
+		rethrowRequestError(error, options.signal, uploadClient, timeout);
 	}
 	if (!response.ok) {
 		throw new ApiError({
@@ -234,9 +241,18 @@ export async function requestApi<T>(
 		!contentType.includes("application/json") &&
 		options.preserveNonJsonBytes
 	) {
-		return Buffer.from(await response.arrayBuffer()) as T;
+		try {
+			return Buffer.from(await response.arrayBuffer()) as T;
+		} catch (error) {
+			rethrowRequestError(error, options.signal, uploadClient, timeout);
+		}
 	}
-	const text = await response.text();
+	let text: string;
+	try {
+		text = await response.text();
+	} catch (error) {
+		rethrowRequestError(error, options.signal, uploadClient, timeout);
+	}
 	if (text === "") {
 		return null as T;
 	}

@@ -343,7 +343,13 @@ async function sendOnce(
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	if (timeoutMs !== undefined) {
 		const controller = new AbortController();
-		timer = setTimeout(() => controller.abort(), timeoutMs);
+		timer = setTimeout(
+			() =>
+				controller.abort(
+					new DOMException("The operation timed out.", "TimeoutError")
+				),
+			timeoutMs
+		);
 		signals.push(controller.signal);
 	}
 	if (signal !== undefined) {

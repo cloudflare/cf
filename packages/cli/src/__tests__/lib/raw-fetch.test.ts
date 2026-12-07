@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vite-plus/test";
 import { fetchRawBytes } from "../../lib/raw-fetch.js";
+import { ApiError, ApiTimeoutError } from "#api";
 
 describe("fetchRawBytes", () => {
 	let originalFetch: typeof globalThis.fetch;
@@ -158,6 +159,60 @@ describe("fetchRawBytes", () => {
 
 			await expect(fetchRawBytes("/accounts/abc/missing")).rejects.toThrow(
 				/Status code: 404/
+			);
+		});
+
+		it("wraps request and body-read timeouts in ApiTimeoutError", async () => {
+			process.env.CLOUDFLARE_API_TOKEN = "prod-token";
+			globalThis.fetch = (async () => {
+				throw new DOMException("The operation timed out.", "TimeoutError");
+			}) as typeof globalThis.fetch;
+
+			const headerErr = await fetchRawBytes("/accounts/abc/slow").catch(
+				(err: unknown) => err
+			);
+			expect(headerErr).toBeInstanceOf(ApiTimeoutError);
+			expect((headerErr as Error).message).toBe(
+				"Timeout exceeded when calling GET /accounts/abc/slow."
+			);
+
+			globalThis.fetch = (async () =>
+				new Response(
+					new ReadableStream({
+						start(controller) {
+							controller.error(
+								new DOMException("The operation timed out.", "TimeoutError")
+							);
+						},
+					})
+				)) as typeof globalThis.fetch;
+
+			const bodyErr = await fetchRawBytes("/accounts/abc/slow-body").catch(
+				(err: unknown) => err
+			);
+			expect(bodyErr).toBeInstanceOf(ApiTimeoutError);
+			expect((bodyErr as Error).message).toBe(
+				"Timeout exceeded when calling GET /accounts/abc/slow-body."
+			);
+		});
+
+		it("wraps transport fetch failures with their underlying cause", async () => {
+			process.env.CLOUDFLARE_API_TOKEN = "prod-token";
+			globalThis.fetch = (async () => {
+				throw new TypeError("fetch failed", {
+					cause: Object.assign(
+						new Error("unable to get local issuer certificate"),
+						{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+					),
+				});
+			}) as typeof globalThis.fetch;
+
+			const err = await fetchRawBytes("/accounts/abc/raw").catch(
+				(cause: unknown) => cause
+			);
+			expect(err).toBeInstanceOf(ApiError);
+			expect((err as Error).message).toBe(
+				"fetch failed: unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
 			);
 		});
 	});

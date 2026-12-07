@@ -1,7 +1,8 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
 import { describe, expect, it } from "vite-plus/test";
+import { abortedResponse, unknownResponse } from "../../../api/error.js";
 import { sanitizeError } from "../../../lib/telemetry/error-sanitization.js";
-import { ApiError } from "#api";
+import { ApiError, ApiTimeoutError } from "#api";
 
 describe("sanitizeError", () => {
 	it("captures API status and numeric codes without messages", () => {
@@ -144,5 +145,24 @@ describe("sanitizeError", () => {
 		error.code = Number.POSITIVE_INFINITY;
 
 		expect(sanitizeError(error)).toEqual({ errorType: "APIError" });
+	});
+
+	it("does not classify transport ApiError or ApiTimeoutError as APIError", () => {
+		const networkError = new ApiError({
+			message: "fetch failed: getaddrinfo ENOTFOUND api.cloudflare.com",
+			rawResponse: unknownResponse,
+			cause: new TypeError("fetch failed"),
+		});
+		const abortedError = new ApiError({
+			message: "The user aborted a request",
+			rawResponse: abortedResponse,
+		});
+		const timeoutError = new ApiTimeoutError(
+			"Timeout exceeded when calling GET /zones."
+		);
+
+		expect(sanitizeError(networkError)).toEqual({ errorType: "Error" });
+		expect(sanitizeError(abortedError)).toEqual({ errorType: "Error" });
+		expect(sanitizeError(timeoutError)).toEqual({ errorType: "Error" });
 	});
 });

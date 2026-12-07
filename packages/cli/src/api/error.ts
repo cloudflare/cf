@@ -140,7 +140,10 @@ export function statusError(
 
 const MAX_CAUSE_DEPTH = 10;
 
-function readErrorCode(error: unknown): string | undefined {
+/**
+ * Read a non-empty string `code` property from an error-like value.
+ */
+export function readErrorCode(error: unknown): string | undefined {
 	if (
 		error !== null &&
 		typeof error === "object" &&
@@ -153,20 +156,117 @@ function readErrorCode(error: unknown): string | undefined {
 	return undefined;
 }
 
-function describeErrorPart(error: unknown): string {
+/**
+ * Collect `error`, its `cause` chain, and any nested `AggregateError.errors`
+ * entries with cycle and depth guards.
+ */
+export function collectErrorChain(error: unknown): unknown[] {
+	const items: unknown[] = [];
+	const seen = new Set<unknown>();
+
+	function visit(current: unknown, depth: number): void {
+		if (
+			current === undefined ||
+			current === null ||
+			seen.has(current) ||
+			depth >= MAX_CAUSE_DEPTH
+		) {
+			return;
+		}
+		seen.add(current);
+		items.push(current);
+		if (current instanceof AggregateError) {
+			for (const entry of current.errors) {
+				visit(entry, depth + 1);
+			}
+		}
+		if (current instanceof Error && "cause" in current) {
+			visit(current.cause, depth + 1);
+		}
+	}
+
+	visit(error, 0);
+	return items;
+}
+
+/**
+ * True when `error` or any entry in its cause chain is an `AbortError` or
+ * `TimeoutError` (including `AbortSignal.timeout()` rejections wrapped by
+ * undici).
+ */
+export function isAbortOrTimeoutError(error: unknown): boolean {
+	return collectErrorChain(error).some(
+		(entry) =>
+			entry instanceof Error &&
+			(entry.name === "AbortError" || entry.name === "TimeoutError")
+	);
+}
+
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function alreadyContainsClause(existing: string, clause: string): boolean {
+	if (existing === clause) {
+		return true;
+	}
+	const pattern = new RegExp(
+		`(?:^|[:\\n,]\\s*|Cause:\\s*)${escapeRegExp(clause)}(?=$|\\s*\\(|[:\\n,.]|\\s+Cause:)`
+	);
+	return pattern.test(existing);
+}
+
+function alreadyMentionsCode(parts: readonly string[], code: string): boolean {
+	const pattern = new RegExp(
+		`(?:^|[^A-Za-z0-9_])${escapeRegExp(code)}(?:$|[^A-Za-z0-9_])`
+	);
+	return parts.some((part) => pattern.test(part));
+}
+
+function describeErrorPart(
+	error: unknown,
+	existingParts: readonly string[],
+	seen: Set<unknown>,
+	depth: number
+): string {
+	if (
+		error === undefined ||
+		error === null ||
+		seen.has(error) ||
+		depth >= MAX_CAUSE_DEPTH
+	) {
+		return "";
+	}
+	seen.add(error);
 	// Node reports dual-stack (IPv4 + IPv6) connection failures as an
 	// AggregateError with an empty message and one error per address.
 	if (error instanceof AggregateError && error.errors.length > 0) {
-		return [...new Set(error.errors.map(describeErrorPart))]
-			.filter(Boolean)
+		return [
+			...new Set(
+				error.errors.map((entry) =>
+					describeErrorPart(entry, existingParts, seen, depth + 1)
+				)
+			),
+		]
+			.filter(
+				(part) =>
+					part.length > 0 &&
+					!existingParts.some((existing) =>
+						alreadyContainsClause(existing, part)
+					)
+			)
 			.join(", ");
 	}
 	if (error instanceof Error) {
 		const code = readErrorCode(error);
+		const includeCode =
+			code !== undefined &&
+			!error.message.includes(code) &&
+			!alreadyMentionsCode(existingParts, code);
 		if (!error.message) {
-			return code ?? "";
+			return includeCode ? code : "";
 		}
-		if (code && !error.message.includes(code)) {
+		if (includeCode) {
 			return `${error.message} (${code})`;
 		}
 		return error.message;
@@ -183,7 +283,8 @@ function describeErrorPart(error: unknown): string {
 
 /**
  * Formats an error's message followed by any distinct messages from its `cause`
- * chain, so `fetch failed` surfaces the underlying TLS, DNS, or socket reason.
+ * chain on a single line, so `fetch failed` surfaces the underlying TLS, DNS,
+ * or socket reason without losing causes when callers inspect the first line.
  */
 export function messageWithCauses(error: unknown): string {
 	const parts: string[] = [];
@@ -196,6 +297,7 @@ export function messageWithCauses(error: unknown): string {
 		!seen.has(current) &&
 		depth < MAX_CAUSE_DEPTH
 	) {
+		const partSeen = new Set(seen);
 		seen.add(current);
 		const isRedundantFetchWrapper =
 			depth > 0 &&
@@ -203,8 +305,11 @@ export function messageWithCauses(error: unknown): string {
 			current.message === "fetch failed" &&
 			current.cause !== undefined;
 		if (!isRedundantFetchWrapper) {
-			const part = describeErrorPart(current);
-			if (part && !parts.some((existing) => existing.includes(part))) {
+			const part = describeErrorPart(current, parts, partSeen, depth);
+			if (
+				part &&
+				!parts.some((existing) => alreadyContainsClause(existing, part))
+			) {
 				parts.push(part);
 			}
 		}
@@ -215,8 +320,10 @@ export function messageWithCauses(error: unknown): string {
 	for (const part of parts) {
 		if (!result) {
 			result = part;
+		} else if (/[.!?]$/.test(result)) {
+			result += result.includes(" Cause: ") ? ` ${part}` : ` Cause: ${part}`;
 		} else {
-			result += /[.!?]$/.test(result) ? `\n${part}` : `: ${part}`;
+			result += `: ${part}`;
 		}
 	}
 	return result;

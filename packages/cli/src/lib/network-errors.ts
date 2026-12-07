@@ -1,9 +1,15 @@
-import { ApiError, ApiTimeoutError, messageWithCauses } from "#api";
+import {
+	ApiError,
+	ApiTimeoutError,
+	collectErrorChain,
+	messageWithCauses,
+	readErrorCode,
+} from "#api";
 
-const MAX_CAUSE_DEPTH = 10;
+const MAX_DEBUG_DEPTH = 10;
 
 // Only trust-chain codes belong here. Expired or hostname-mismatched certs
-// will not be fixed by NODE_USE_SYSTEM_CA=1.
+// will not be fixed by NODE_EXTRA_CA_CERTS or NODE_USE_SYSTEM_CA=1.
 const UNTRUSTED_CA_CODES = new Set([
 	"UNABLE_TO_GET_ISSUER_CERT",
 	"UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
@@ -13,11 +19,12 @@ const UNTRUSTED_CA_CODES = new Set([
 	"CERT_UNTRUSTED",
 ]);
 
-const UNTRUSTED_CA_MESSAGES = [
-	"self-signed certificate",
-	"unable to verify the first certificate",
-	"unable to get local issuer certificate",
-	"unable to get issuer certificate",
+// Anchored to exact OpenSSL/Node trust-chain messages so non-network errors
+// mentioning a "self-signed certificate" in validation text do not false-match.
+const UNTRUSTED_CA_MESSAGE_PATTERNS = [
+	/^self-signed certificate(?:\s+in certificate chain)?(?:;|$)/i,
+	/^unable to verify the first certificate(?:;|$)/i,
+	/^unable to get (?:local )?issuer certificate(?:;|$)/i,
 ];
 
 const DNS_ERROR_CODES = new Set(["ENOTFOUND", "EAI_AGAIN"]);
@@ -34,8 +41,13 @@ const CONNECTION_ERROR_CODES = new Set([
 	"ECONNRESET",
 	"EHOSTUNREACH",
 	"ENETUNREACH",
-	"EPIPE",
 	"UND_ERR_SOCKET",
+]);
+
+// Non-trust TLS failures are still surfaced as network errors (unwrapping
+// `error.cause`), but they are kept separate from `CONNECTION_ERROR_CODES` so
+// expired or hostname-mismatched certificates do not receive proxy hints.
+const TLS_PROTOCOL_ERROR_CODES = new Set([
 	"ERR_TLS_CERT_ALTNAME_INVALID",
 	"CERT_HAS_EXPIRED",
 	"CERT_NOT_YET_VALID",
@@ -43,51 +55,12 @@ const CONNECTION_ERROR_CODES = new Set([
 ]);
 
 // Node 24+ appends a Node-specific `--use-system-ca` note to some TLS errors.
-// Strip it when cf prints its own tailored `NODE_USE_SYSTEM_CA=1` hint.
+// Strip it when cf prints its own tailored CA hint.
 const NODE_SYSTEM_CA_SUFFIX =
-	/;\s*if the root CA is installed locally, try running Node\.js with --use-system-ca(?=$|\s*\()/gi;
+	/;\s*if the root CA is installed locally, try running Node\.js with --use-system-ca(?=$|\s*\(|[:.,]|\s+Cause:)/gi;
 
-function readErrorCode(error: unknown): string | undefined {
-	if (
-		error !== null &&
-		typeof error === "object" &&
-		"code" in error &&
-		typeof error.code === "string" &&
-		error.code.length > 0
-	) {
-		return error.code;
-	}
-	return undefined;
-}
-
-function collectErrorChain(error: unknown): unknown[] {
-	const items: unknown[] = [];
-	const seen = new Set<unknown>();
-
-	function visit(current: unknown, depth: number): void {
-		if (
-			current === undefined ||
-			current === null ||
-			seen.has(current) ||
-			depth >= MAX_CAUSE_DEPTH
-		) {
-			return;
-		}
-		seen.add(current);
-		items.push(current);
-		if (current instanceof AggregateError) {
-			for (const entry of current.errors) {
-				visit(entry, depth + 1);
-			}
-		}
-		if (current instanceof Error && "cause" in current) {
-			visit(current.cause, depth + 1);
-		}
-	}
-
-	visit(error, 0);
-	return items;
-}
+const LOOPBACK_ECONNREFUSED_RE =
+	/\bECONNREFUSED\s+(?:127\.\d+\.\d+\.\d+|::1|\[::1\]|localhost)(?::\d+)?\b/i;
 
 function hasAnyCode(chain: unknown[], codes: ReadonlySet<string>): boolean {
 	return chain.some((entry) => {
@@ -104,8 +77,9 @@ function isUntrustedCaError(chain: unknown[]): boolean {
 		if (!(entry instanceof Error)) {
 			return false;
 		}
-		const lower = entry.message.toLowerCase();
-		return UNTRUSTED_CA_MESSAGES.some((pattern) => lower.includes(pattern));
+		return UNTRUSTED_CA_MESSAGE_PATTERNS.some((pattern) =>
+			pattern.test(entry.message)
+		);
 	});
 }
 
@@ -144,13 +118,72 @@ function isSystemCaEnabled(): boolean {
 	return /(?:^|\s)--use-system-ca(?:\s|$)/.test(process.env.NODE_OPTIONS ?? "");
 }
 
-function hasProxyEnv(): boolean {
-	return Boolean(
+function isEnvProxyEnabled(): boolean {
+	if (process.env.NODE_USE_ENV_PROXY === "1") {
+		return true;
+	}
+	if (process.execArgv.includes("--use-env-proxy")) {
+		return true;
+	}
+	return /(?:^|\s)--use-env-proxy(?:\s|$)/.test(process.env.NODE_OPTIONS ?? "");
+}
+
+function getProxyEnvValue(): string | undefined {
+	return (
 		process.env.HTTPS_PROXY ||
 		process.env.https_proxy ||
 		process.env.HTTP_PROXY ||
-		process.env.http_proxy
+		process.env.http_proxy ||
+		undefined
 	);
+}
+
+function hasProxyEnv(): boolean {
+	return Boolean(getProxyEnvValue());
+}
+
+function proxyTargetsLoopback(): boolean {
+	const raw = getProxyEnvValue();
+	if (!raw) {
+		return false;
+	}
+	try {
+		const { hostname } = new URL(raw);
+		return (
+			hostname === "localhost" ||
+			hostname === "::1" ||
+			hostname === "[::1]" ||
+			hostname.startsWith("127.")
+		);
+	} catch {
+		return false;
+	}
+}
+
+function isLoopbackRefusal(chain: unknown[]): boolean {
+	const refused = chain.filter(
+		(entry) => readErrorCode(entry) === "ECONNREFUSED"
+	);
+	if (refused.length === 0) {
+		return false;
+	}
+	return refused.every((entry) => {
+		if (
+			entry !== null &&
+			typeof entry === "object" &&
+			"address" in entry &&
+			typeof entry.address === "string"
+		) {
+			return (
+				entry.address === "::1" ||
+				entry.address === "localhost" ||
+				entry.address.startsWith("127.")
+			);
+		}
+		return (
+			entry instanceof Error && LOOPBACK_ECONNREFUSED_RE.test(entry.message)
+		);
+	});
 }
 
 function isUserAbort(error: unknown): boolean {
@@ -172,6 +205,14 @@ export function isTransportApiError(error: ApiError): boolean {
 	);
 }
 
+function isFetchFailure(chain: unknown[]): boolean {
+	return chain.some(
+		(entry) =>
+			entry instanceof TypeError &&
+			entry.message.toLowerCase().includes("fetch failed")
+	);
+}
+
 /** True when an error (or its cause chain) represents a network/TLS failure. */
 export function isNetworkError(error: unknown): boolean {
 	if (error instanceof ApiError && isTransportApiError(error)) {
@@ -182,21 +223,18 @@ export function isNetworkError(error: unknown): boolean {
 		isUntrustedCaError(chain) ||
 		isDnsError(chain) ||
 		isTimeoutError(error, chain) ||
-		hasAnyCode(chain, CONNECTION_ERROR_CODES)
+		hasAnyCode(chain, CONNECTION_ERROR_CODES) ||
+		hasAnyCode(chain, TLS_PROTOCOL_ERROR_CODES)
 	) {
 		return true;
 	}
-	return chain.some(
-		(entry) =>
-			entry instanceof TypeError &&
-			entry.message.toLowerCase().includes("fetch failed")
-	);
+	return isFetchFailure(chain);
 }
 
 /** Format a network error with its cause chain for terminal display. */
 export function formatNetworkErrorMessage(error: Error): string {
 	// Timeout and abort errors already carry a complete user-facing message;
-	// appending the underlying AbortError adds noise ("This operation was aborted").
+	// appending the underlying AbortError/TimeoutError adds noise.
 	if (
 		error instanceof ApiTimeoutError ||
 		isTimedOutWrapper(error) ||
@@ -212,7 +250,7 @@ export function formatNetworkErrorMessage(error: Error): string {
 	return message;
 }
 
-/** Return an actionable hint for common TLS, DNS, timeout, and proxy failures. */
+/** Return a single-line actionable hint for common TLS, DNS, timeout, and proxy failures. */
 export function getNetworkErrorHint(error: unknown): string | undefined {
 	if (isUserAbort(error)) {
 		return undefined;
@@ -221,33 +259,44 @@ export function getNetworkErrorHint(error: unknown): string | undefined {
 
 	if (isUntrustedCaError(chain)) {
 		if (isSystemCaEnabled()) {
-			return (
-				"Node.js did not trust the TLS certificate even with system CAs enabled.\n" +
-				"  Install your Cloudflare Zero Trust, WARP, or corporate root CA in the system trust store, or set NODE_EXTRA_CA_CERTS=<path> to its PEM file."
-			);
+			return "Node.js did not trust the TLS certificate even with system CAs enabled. Install your corporate or Zero Trust root CA in the system trust store, or set NODE_EXTRA_CA_CERTS=<path> to its PEM file.";
 		}
 		if (process.platform === "win32") {
-			return (
-				"Node.js did not trust the TLS certificate (common with Cloudflare Zero Trust, WARP, or a corporate proxy).\n" +
-				'  Retry after setting $env:NODE_USE_SYSTEM_CA="1" (PowerShell) or set NODE_USE_SYSTEM_CA=1 (cmd), or set NODE_EXTRA_CA_CERTS to your CA certificate file.'
-			);
+			return 'Node.js did not trust the TLS certificate (common with Cloudflare Zero Trust, WARP, or a corporate proxy). Set NODE_EXTRA_CA_CERTS to your root CA PEM file, or retry after setting $env:NODE_USE_SYSTEM_CA="1" (PowerShell) or set NODE_USE_SYSTEM_CA=1 (cmd).';
 		}
-		return (
-			"Node.js did not trust the TLS certificate (common with Cloudflare Zero Trust, WARP, or a corporate proxy).\n" +
-			"  Retry with NODE_USE_SYSTEM_CA=1 cf ..., or set NODE_USE_SYSTEM_CA=1 (or NODE_EXTRA_CA_CERTS=<path>) in your environment."
-		);
+		// Avoid recommending persistent NODE_USE_SYSTEM_CA=1 on macOS due to
+		// Node startup stalls with network filters (nodejs/node#63313).
+		if (process.platform === "darwin") {
+			return "Node.js did not trust the TLS certificate (common with Cloudflare Zero Trust, WARP, or a corporate proxy). Set NODE_EXTRA_CA_CERTS=<path> to your root CA PEM file, or retry once with NODE_USE_SYSTEM_CA=1 cf ...";
+		}
+		return "Node.js did not trust the TLS certificate (common with Cloudflare Zero Trust, WARP, or a corporate proxy). Set NODE_EXTRA_CA_CERTS=<path> to your root CA PEM file, or retry with NODE_USE_SYSTEM_CA=1 cf ...";
 	}
 
 	if (isDnsError(chain)) {
+		if (hasProxyEnv() && !isEnvProxyEnabled()) {
+			return "Could not resolve the hostname. HTTPS_PROXY / HTTP_PROXY is set, but Node.js ignores it unless NODE_USE_ENV_PROXY=1 is set.";
+		}
 		return "Could not resolve the hostname. Check your internet connection, VPN, or DNS settings and retry.";
 	}
 
 	if (isTimeoutError(error, chain)) {
+		if (hasProxyEnv() && !isEnvProxyEnabled()) {
+			return "The request timed out before receiving a response. HTTPS_PROXY / HTTP_PROXY is set, but Node.js ignores it unless NODE_USE_ENV_PROXY=1 is set.";
+		}
 		return "The request timed out before receiving a response. Check your network connection, VPN, or firewall and retry.";
 	}
 
-	if (hasProxyEnv() && isNetworkError(error)) {
-		return "Check your proxy settings (HTTPS_PROXY / HTTP_PROXY) and network connection, then retry.";
+	const isConnectionFailure =
+		hasAnyCode(chain, CONNECTION_ERROR_CODES) ||
+		(isFetchFailure(chain) && !hasAnyCode(chain, TLS_PROTOCOL_ERROR_CODES));
+	if (hasProxyEnv() && isConnectionFailure) {
+		if (isEnvProxyEnabled()) {
+			if (!isLoopbackRefusal(chain) || proxyTargetsLoopback()) {
+				return "Check your proxy settings (HTTPS_PROXY / HTTP_PROXY) and network connection, then retry.";
+			}
+		} else if (!isLoopbackRefusal(chain)) {
+			return "HTTPS_PROXY / HTTP_PROXY is set, but Node.js ignores it unless NODE_USE_ENV_PROXY=1 is set.";
+		}
 	}
 
 	return undefined;
@@ -266,7 +315,7 @@ export function formatDebugErrorDetails(error: Error): string | undefined {
 			current === undefined ||
 			current === null ||
 			seen.has(current) ||
-			depth >= MAX_CAUSE_DEPTH
+			depth >= MAX_DEBUG_DEPTH
 		) {
 			return;
 		}

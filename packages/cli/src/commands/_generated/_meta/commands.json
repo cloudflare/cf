@@ -32524,17 +32524,17 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one priority-intelligence profile update",
-			"name": "update",
+			"command": "cf cloudforce-one priority-intelligence profile replace",
+			"name": "replace",
 			"fullPath": [
 				"cloudforce-one",
 				"priority-intelligence",
 				"profile",
-				"update"
+				"replace"
 			],
 			"description": "Creates or replaces the account's organization profile: who the organization is, such as its name, brands, domains, sector, regions, key systems and suppliers. All of the account's Priority Intelligence Requirements share it. An account has at most one profile, and it does not count against the PIR quota. Send structured `organization` facts, which structured PIRs inherit and from which the profile text is generated, or free `profile` text. `revision` must match the stored profile's, or 0 when there is none; it is required with `organization`. Free `profile` text cannot replace structured facts; delete the profile first to switch back.",
 			"summary": "Create or replace the organization profile",
-			"usage": "cf cloudforce-one priority-intelligence profile update",
+			"usage": "cf cloudforce-one priority-intelligence profile replace",
 			"arguments": [],
 			"options": [
 				{
@@ -32551,11 +32551,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/profile",
-			"operationId": "cloudforce-one.priority-intelligence.profile.update",
+			"operationId": "cloudforce-one.priority-intelligence.profile.replace",
 			"hideCommand": false
 		},
 		{

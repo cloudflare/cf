@@ -272,9 +272,11 @@ describe("context", () => {
 				join(process.cwd(), "cloudflare.config.ts"),
 				`export default { worker: { name: "from-config", compatibilityDate: 42 } };`
 			);
-			await expect(getWorkerName()).rejects.toThrow(
-				/Invalid cloudflare.config.ts:[\s\S]*worker.compatibilityDate/
-			);
+			await expect(getWorkerName()).rejects.toMatchObject({
+				name: "ConfigValidationError",
+				message:
+					"Invalid `cloudflare.config.ts`:\n✖ Invalid input: expected string, received number\n  → at worker.compatibilityDate",
+			});
 		});
 
 		it.each([

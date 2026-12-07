@@ -69,7 +69,7 @@ async function resolveAccountId(
 		preloadedProjectSettings === undefined
 			? await loadProjectSettings(undefined, options)
 			: preloadedProjectSettings;
-	if (projectSettings?.settings?.accountId) {
+	if (projectSettings?.settings.accountId) {
 		return {
 			value: projectSettings.settings.accountId,
 			source: "settings",
@@ -256,7 +256,7 @@ export async function getComplianceRegion(
 			: preloadedProjectSettings;
 	return (
 		normalizeComplianceRegion(
-			projectSettings?.settings?.complianceRegion,
+			projectSettings?.settings.complianceRegion,
 			"cloudflare.config.ts"
 		) ?? "public"
 	);

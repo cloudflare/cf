@@ -4,23 +4,9 @@ import type { ParsedSettings } from "@cloudflare/config";
 
 export const CLOUDFLARE_CONFIG_FILENAME = "cloudflare.config.ts";
 
-// TODO: Replace this with Zod's built in formatting.
-export function formatConfigIssues(
-	issues: readonly { path: readonly PropertyKey[]; message: string }[]
-): string {
-	return issues
-		.map((issue) => {
-			const issuePath = issue.path
-				.filter((segment) => typeof segment !== "symbol")
-				.join(".");
-			return `  - ${issuePath ? `${issuePath}: ` : ""}${issue.message}`;
-		})
-		.join("\n");
-}
-
 export interface LoadedProjectSettings {
 	path: string;
-	settings: ParsedSettings | undefined;
+	settings: ParsedSettings;
 }
 
 let loadedSettings:
@@ -74,20 +60,12 @@ export async function loadProjectSettings(
 	}
 
 	const { loadAndParseConfigSettings } = await import("@cloudflare/config");
-	const loaded = await loadAndParseConfigSettings(configPath, {
+	const { settings } = await loadAndParseConfigSettings(configPath, {
 		isPreview,
 		mode: projectConfigMode,
 	});
-	if (!loaded.result.success) {
-		throw new Error(
-			`Invalid ${CLOUDFLARE_CONFIG_FILENAME}:\n${formatConfigIssues(loaded.result.error.issues)}`
-		);
-	}
 
-	const result: LoadedProjectSettings = {
-		path: configPath,
-		settings: loaded.result.data,
-	};
+	const result: LoadedProjectSettings = { path: configPath, settings };
 	loadedSettings = { startDir: resolvedStartDir, isPreview, result };
 	return result;
 }
@@ -104,22 +82,22 @@ export async function loadProjectWorkerName(
 	if (!configPath) {
 		return undefined;
 	}
-	const { loadAndParseConfig } = await import("@cloudflare/config");
-	const loaded = await loadAndParseConfig(configPath, {
+	const { ConfigValidationError, loadAndParseConfig } =
+		await import("@cloudflare/config");
+	const { config } = await loadAndParseConfig(configPath, {
 		isPreview: false,
 		mode: projectConfigMode,
 	}).catch((cause: unknown) => {
+		// Its message already names the file and lists the problems
+		if (cause instanceof ConfigValidationError) {
+			throw cause;
+		}
 		throw new Error(
 			`Could not load ${CLOUDFLARE_CONFIG_FILENAME} (${configPath}): ${cause instanceof Error ? cause.message : String(cause)}`,
 			{ cause }
 		);
 	});
-	if (!loaded.result.success) {
-		throw new Error(
-			`Invalid ${CLOUDFLARE_CONFIG_FILENAME}:\n${formatConfigIssues(loaded.result.error.issues)}`
-		);
-	}
-	const name = loaded.result.data.worker?.name;
+	const name = config.worker?.name;
 	return name ? { name, path: configPath } : undefined;
 }
 

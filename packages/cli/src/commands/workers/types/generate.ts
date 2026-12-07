@@ -5,10 +5,7 @@ import {
 	generateRuntimeTypes,
 	RUNTIME_TYPES_MARKER,
 } from "@cloudflare/runtime-types";
-import {
-	CLOUDFLARE_CONFIG_FILENAME,
-	formatConfigIssues,
-} from "#lib/project-settings.js";
+import { CLOUDFLARE_CONFIG_FILENAME } from "#lib/project-settings.js";
 
 export const TYPES_OUTPUT_PATH = path.join(
 	".cloudflare",
@@ -22,14 +19,6 @@ export interface GenerateWorkerTypesOptions {
 	includeRuntime: boolean;
 }
 
-function importPath(fromDirectory: string, target: string): string {
-	const relativePath = path
-		.relative(fromDirectory, target)
-		.split(path.sep)
-		.join("/");
-	return relativePath.startsWith(".") ? relativePath : `./${relativePath}`;
-}
-
 /**
  * Writes `.cloudflare/types/index.d.ts` next to `configPath` and returns its
  * absolute path. Shared by `cf workers types` and the `cf init` scaffold.
@@ -38,17 +27,12 @@ export async function generateWorkerTypes(
 	options: GenerateWorkerTypesOptions
 ): Promise<string> {
 	const { configPath } = options;
-	const loaded = await loadAndParseConfig(configPath, {
+	const { config } = await loadAndParseConfig(configPath, {
 		isPreview: false,
 		mode: options.mode,
 	});
-	if (!loaded.result.success) {
-		throw new Error(
-			`Invalid ${CLOUDFLARE_CONFIG_FILENAME}:\n${formatConfigIssues(loaded.result.error.issues)}`
-		);
-	}
 
-	const worker = loaded.result.data.worker;
+	const worker = config.worker;
 	if (worker === undefined) {
 		throw new Error(
 			`${CLOUDFLARE_CONFIG_FILENAME} must define a Worker to generate types.`
@@ -65,7 +49,8 @@ export async function generateWorkerTypes(
 	}
 
 	let content = generateTypes({
-		configPath: importPath(path.dirname(outputPath), configPath),
+		configPath,
+		outputPath,
 		packageName: "cf/config",
 	});
 	if (options.includeRuntime) {

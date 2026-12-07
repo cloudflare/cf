@@ -23,7 +23,6 @@ import { detect } from "package-manager-detector/detect";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
-	formatConfigIssues,
 } from "../../lib/project-settings.js";
 import { log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
@@ -175,17 +174,12 @@ async function loadStaticAssetsProjectConfig(
 		};
 	}
 
-	const loaded = await loadAndParseConfig(configPath, {
+	const { config } = await loadAndParseConfig(configPath, {
 		isPreview: context.isPreview,
 		mode: context.mode,
 	});
-	if (!loaded.result.success) {
-		throw new Error(
-			`Invalid ${CLOUDFLARE_CONFIG_FILENAME}:\n${formatConfigIssues(loaded.result.error.issues)}`
-		);
-	}
 
-	const { worker, containers } = loaded.result.data;
+	const { worker, containers } = config;
 	if (worker?.entrypoint !== undefined) {
 		throw new Error(
 			`${CLOUDFLARE_CONFIG_FILENAME} configures a Worker entrypoint, so this is not an assets-only project. Omit the directory so cf can build and include its server-side code.`
@@ -198,7 +192,7 @@ async function loadStaticAssetsProjectConfig(
 	}
 
 	return {
-		settings: SettingsSchema.parse(loaded.result.data),
+		settings: SettingsSchema.parse(config),
 		worker: worker ?? createDefaultWorkerConfig(root),
 	};
 }

@@ -62,17 +62,14 @@ describe("existing project setup", () => {
 			exitCode: 0,
 		});
 
-		const { result } = await loadAndParseConfig(
+		const { config } = await loadAndParseConfig(
 			resolve("site/cloudflare.config.ts"),
 			{
 				isPreview: false,
 				mode: undefined,
 			}
 		);
-		expect(result).toMatchObject({
-			success: true,
-			data: { worker: { name: "site" } },
-		});
+		expect(config).toMatchObject({ worker: { name: "site" } });
 		expect(JSON.parse(readFileSync("site/package.json", "utf8"))).toMatchObject(
 			{
 				type: "module",

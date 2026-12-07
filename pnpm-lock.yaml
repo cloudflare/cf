@@ -274,8 +274,8 @@ importers:
         specifier: 1.0.0-rc.7
         version: 1.0.0-rc.7
       '@cloudflare/config':
-        specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6
+        specifier: 1.0.0-rc.8
+        version: 1.0.0-rc.8
       '@cloudflare/runtime-types':
         specifier: 0.1.37
         version: 0.1.37(@types/node@26.6.11)
@@ -734,6 +734,9 @@ packages:
 
   '@cloudflare/config@1.0.0-rc.7':
     resolution: {integrity: sha512-weprfGDrxWeyUkgExAbuKcceQFzojHR2a6Ur05FEQmSPsl24t3uWG+2rK9JPsBIsjfPHOdbtpCrngphD6aX22A==}
+
+  '@cloudflare/config@1.0.0-rc.8':
+    resolution: {integrity: sha512-p1sLbx4AMApoaCMAyFbsCRxpsR2Cdb8fYFvU4O8ia7a6+IF2EGH2W8qF2W68elSmvvxCVuRzMPBertN0tK9hRQ==}
 
   '@cloudflare/containers-shared@0.28.2':
     resolution: {integrity: sha512-fEyOsbnet7ezSIrSVfat3Hoedv0HgSej+3rNKhe1C02xFarA85P7EoXU3o9JXEl2t3OzivG4BtT2bgEt87i16g==}
@@ -4616,6 +4619,10 @@ snapshots:
       zod: 4.6.6
 
   '@cloudflare/config@1.0.0-rc.7':
+    dependencies:
+      zod: 4.6.6
+
+  '@cloudflare/config@1.0.0-rc.8':
     dependencies:
       zod: 4.6.6
 

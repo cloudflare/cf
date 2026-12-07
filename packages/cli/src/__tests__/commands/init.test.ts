@@ -546,9 +546,8 @@ describe("cf init", () => {
 
 			const startingCwd = process.cwd();
 
-			// The suggested command names the config from where cf init ran
 			await expect(runCf(["init", "worker"])).rejects.toThrow(
-				`Wrangler migration did not run. Run cf migrate ${join("worker", "wrangler.jsonc")} before trying again`
+				"cf can't run this project until its Wrangler config is migrated. Run this command again and accept the migration, or run cf migrate first."
 			);
 			expect(process.cwd()).toBe(startingCwd);
 			expect(readdirSync("worker").sort()).toEqual(["src", "wrangler.jsonc"]);

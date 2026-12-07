@@ -56,9 +56,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf magic-transit advanced-tcp-protection configs tcp flow protection filters bulk-delete",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "DELETE",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/tcp_flow_protection/filters`,
 						pathParams: {},

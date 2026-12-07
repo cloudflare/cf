@@ -54,8 +54,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pay-per-use pricing opt-out-operator-price",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "DELETE",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/pay-per-use/operators/${argv["operator-id"] == null ? "<operator-id>" : encodeURIComponent(String(argv["operator-id"]))}/price`,
 						pathParams: {

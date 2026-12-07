@@ -83,8 +83,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					frequency: argv["frequency"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf speed schedule create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/speed_api/schedule/${argv["url"] == null ? "<url>" : encodeURIComponent(String(argv["url"]))}`,
 						pathParams: {

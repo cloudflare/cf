@@ -209,8 +209,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar http top ases ip-version get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/http/top/ases/ip_version/${argv["ip-version"] == null ? "<ip-version>" : encodeURIComponent(String(argv["ip-version"]))}`,
 						pathParams: { "ip-version": String(argv["ip-version"] ?? "") },

@@ -49,8 +49,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					mtls_certificate_id: argv["mtls-certificate-id"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl certificate-authorities hostname-associations get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/certificate_authorities/hostname_associations`,
 						pathParams: {

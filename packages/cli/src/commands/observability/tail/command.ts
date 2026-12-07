@@ -127,7 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				: scopeTailFilters(filters, zoneFilter(context.zone))),
 		};
 		if (context.kind === "preview") {
-			formatDryRun({
+			await formatDryRun({
 				command: "cf observability tail",
 				method: prepareLiveTail.method,
 				url: `${context.baseUrl}${prepareLiveTail.path({ account_id: context.accountId })}`,

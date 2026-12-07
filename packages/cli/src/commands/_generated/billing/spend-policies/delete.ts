@@ -69,8 +69,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["If-Match"] = String(argv["if-match"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf billing spend-policies delete",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "DELETE",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/billing/spend-policies/${argv["policy-id"] == null ? "<policy-id>" : encodeURIComponent(String(argv["policy-id"]))}`,
 						pathParams: { "policy-id": String(argv["policy-id"] ?? "") },

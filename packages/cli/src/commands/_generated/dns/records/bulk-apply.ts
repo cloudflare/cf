@@ -74,8 +74,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					include_shadow_metadata: argv["include-shadow-metadata"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dns records bulk-apply",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/dns_records/batch`,
 						pathParams: {

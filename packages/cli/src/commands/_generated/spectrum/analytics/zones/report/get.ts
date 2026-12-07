@@ -52,8 +52,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					cdn_traffic: argv["cdn-traffic"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf spectrum analytics zones report get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/user/spectrum_analytics/zones/report`,
 						pathParams: {},

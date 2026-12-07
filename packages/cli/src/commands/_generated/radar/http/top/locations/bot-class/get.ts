@@ -209,8 +209,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar http top locations bot-class get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/http/top/locations/bot_class/${argv["bot-class"] == null ? "<bot-class>" : encodeURIComponent(String(argv["bot-class"]))}`,
 						pathParams: { "bot-class": String(argv["bot-class"] ?? "") },

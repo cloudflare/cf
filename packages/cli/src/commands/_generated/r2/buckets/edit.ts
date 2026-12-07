@@ -68,8 +68,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["cf-r2-storage-class"] = String(argv["cf-r2-storage-class"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf r2 buckets edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },

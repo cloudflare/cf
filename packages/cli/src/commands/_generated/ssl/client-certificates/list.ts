@@ -72,8 +72,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					offset: argv["offset"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl client-certificates list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/client_certificates`,
 						pathParams: {

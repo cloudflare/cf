@@ -273,8 +273,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					shadowing_name: argv["shadowing-name"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dns records export",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/dns_records/export`,
 						pathParams: {

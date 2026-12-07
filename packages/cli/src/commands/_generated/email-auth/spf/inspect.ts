@@ -49,8 +49,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					id: argv["id"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-auth spf inspect",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/auth/spf/inspect`,
 						pathParams: {

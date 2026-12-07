@@ -100,8 +100,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar as112 top locations edns get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/as112/top/locations/edns/${argv["edns"] == null ? "<edns>" : encodeURIComponent(String(argv["edns"]))}`,
 						pathParams: { edns: String(argv["edns"] ?? "") },

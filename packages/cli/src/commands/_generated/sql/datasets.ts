@@ -91,8 +91,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					dataset_name: argv["dataset-name"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf sql datasets",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/analytics/sql/introspection`,
 						pathParams: {},

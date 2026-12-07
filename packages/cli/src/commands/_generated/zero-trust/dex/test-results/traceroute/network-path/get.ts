@@ -52,9 +52,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf zero-trust dex test-results traceroute network-path get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/traceroute-test-results/${argv["test-result-id"] == null ? "<test-result-id>" : encodeURIComponent(String(argv["test-result-id"]))}/network-path`,
 						pathParams: {

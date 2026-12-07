@@ -104014,6 +104014,622 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf radar cves capecs get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "capecs", "get"],
+			"description": "Retrieves everything MITRE's CAPEC catalog says about an attack pattern, synced weekly. Fields MITRE gives nothing for are left out.",
+			"summary": "Get CAPEC attack pattern details",
+			"usage": "cf radar cves capecs get <capec-id> [options]",
+			"arguments": [
+				{
+					"name": "capec-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CAPEC ID, with or without its `CAPEC-` prefix."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/capecs/{capec_id}",
+			"operationId": "radar.cves.capecs.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves cwes get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "cwes", "get"],
+			"description": "Retrieves everything MITRE's CWE catalog keeps about a weakness, category, grouping or view, synced weekly: what CVE details show, plus background details, technical nuance, notes, references and every observed example. Fields MITRE gives nothing for are left out.",
+			"summary": "Get CWE details",
+			"usage": "cf radar cves cwes get <cwe-id> [options]",
+			"arguments": [
+				{
+					"name": "cwe-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CWE ID, with or without its `CWE-` prefix."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/cwes/{cwe_id}",
+			"operationId": "radar.cves.cwes.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves epss get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "epss", "get"],
+			"description": "Retrieves FIRST's EPSS score and percentile for a CVE over time, since FIRST's history starts (2021-04-14), updated daily. Rather than a point per day, `scores` has the points where the score or percentile changed: each holds until the next one. `events` marks days FIRST changed every score at once, with a new model or a broad shift.",
+			"summary": "Get CVE EPSS history",
+			"usage": "cf radar cves epss get <cve-id> [options]",
+			"arguments": [
+				{
+					"name": "cve-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CVE ID, in any case."
+				}
+			],
+			"options": [
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters the history by a relative range of whole UTC days ending today: `<n>d` for the last n days, today included (up to `364d`; today has no score until FIRST publishes it, see `until`), or `<n>w` for weeks (up to `52w`). Append `control` for the previous period, as in other `dateRange` parameters. Mutually exclusive with `dateStart`/`dateEnd`; without any of them, the whole history is returned."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "The first day of the history, inclusive, as `YYYY-MM-DD` in UTC. Defaults to the start of the history."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "The last day of the history, inclusive, as `YYYY-MM-DD` in UTC. Defaults to the latest day."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/{cve_id}/epss",
+			"operationId": "radar.cves.epss.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "get"],
+			"description": "Retrieves a CVE from the CVE List and NVD, with its CVSS scores, CWE weaknesses and their CAPEC attack patterns, affected products, references, CISA's KEV entry and SSVC decision, and FIRST's EPSS score. A CVE that isn't published here yet is a 404, whose `errors[0].state` is the CVE Program's state for the ID when known: `RESERVED` until its CNA publishes it, `PUBLISHED` until it is ingested, or `REJECTED`.",
+			"summary": "Get CVE details",
+			"usage": "cf radar cves get <cve-id> [options]",
+			"arguments": [
+				{
+					"name": "cve-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CVE ID, in any case."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/{cve_id}",
+			"operationId": "radar.cves.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves list",
+			"name": "list",
+			"fullPath": ["radar", "cves", "list"],
+			"description": "Retrieves CVEs, newest first by default, from the CVE List and NVD, with CISA KEV entries. Filters work as in the CVE stats, plus a lead CVSS score range and a published date range. `totalCount` is how many CVEs match.",
+			"summary": "List CVEs",
+			"usage": "cf radar cves list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "query",
+					"type": "string",
+					"required": false,
+					"description": "Searches CVEs. An ID, its start or its number (`CVE-2021-44228`, `2021-442`, `44228`) match by ID, and a year (`2021`) matches its IDs; other text matches the title, description, products and weaknesses, up to the 50 best matches, before the filters and sort apply."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "score-min",
+					"type": "number",
+					"required": false,
+					"description": "Filters CVEs whose lead CVSS score is at least this, from 0 to 10. Leaves out unscored CVEs."
+				},
+				{
+					"name": "score-max",
+					"type": "number",
+					"required": false,
+					"description": "Filters CVEs whose lead CVSS score is at most this, from 0 to 10. Leaves out unscored CVEs."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published in a relative date range ending at the current time: `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Mutually exclusive with `dateStart`/`dateEnd`."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published at or after this time."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published before this time."
+				},
+				{
+					"name": "sort-by",
+					"type": "string",
+					"required": false,
+					"description": "Sorts CVEs by when they were published or by their lead CVSS score. Sorting by score leaves out unscored CVEs.",
+					"enum": ["PUBLISHED", "SCORE"]
+				},
+				{
+					"name": "sort-order",
+					"type": "string",
+					"required": false,
+					"description": "Sort order.",
+					"enum": ["ASC", "DESC"]
+				},
+				{
+					"name": "limit",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of CVEs returned, up to 100."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"description": "Skips the specified number of CVEs, up to 1,000,000."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves",
+			"operationId": "radar.cves.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves summary",
+			"name": "summary",
+			"fullPath": ["radar", "cves", "summary"],
+			"description": "Retrieves the distribution of CVEs published in the date range by the specified dimension. Single-valued dimensions group the rest under `other`. `meta.totals` has the CVEs each series counts, what percentages divide by. A CVE counts once in each of its `cwe`, `vendor` and `cvss_version` values, so with `normalization=PERCENTAGE` their percentages can add up to more than 100%, and `meta.normalization` is `OVERLAPPED_PERCENTAGE`. They only accept the `severity` and `kev` filters.",
+			"summary": "Get CVEs summary",
+			"usage": "cf radar cves summary <dimension> [options]",
+			"arguments": [
+				{
+					"name": "dimension",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Specifies the CVE attribute by which to group the results. `cwe`, `vendor` and `cvss_version` count published CVEs, and a CVE counts once in each of its CWEs, vendors and CVSS versions, so their shares can add up to more than 100%."
+				}
+			],
+			"options": [
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "limit-per-group",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of items to the top ones within the date range, 10 by default. Single-valued dimensions group the rest under `other`; `cwe`, `vendor` and `cvss_version` leave them out. Minimum value is 2."
+				},
+				{
+					"name": "normalization",
+					"type": "string",
+					"required": false,
+					"description": "Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+					"enum": ["RAW_VALUES", "PERCENTAGE"]
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/summary/{dimension}",
+			"operationId": "radar.cves.summary",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves timeseries",
+			"name": "timeseries",
+			"fullPath": ["radar", "cves", "timeseries"],
+			"description": "Retrieves the number of CVEs published over time, by publication date (UTC). Counts published CVEs unless filtered by state. `1h` intervals cover up to the last 7 days.",
+			"summary": "Get CVEs time series",
+			"usage": "cf radar cves timeseries [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "agg-interval",
+					"type": "string",
+					"required": false,
+					"description": "Aggregation interval of the results, in UTC. Weeks start on Monday. `1h` is only available for time series of up to 7 days. When omitted, it is selected from the date range.",
+					"enum": ["1h", "1d", "1w", "1M", "1y"]
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/timeseries",
+			"operationId": "radar.cves.timeseries",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves timeseries-groups",
+			"name": "timeseries-groups",
+			"fullPath": ["radar", "cves", "timeseries-groups"],
+			"description": "Retrieves the distribution of CVEs published over time by the specified dimension, for the dimension’s top items in the date range. Single-valued dimensions group the rest under `other`; percentages divide by the CVEs published in each interval. A CVE counts once in each of its `cwe`, `vendor` and `cvss_version` values, so with `normalization=PERCENTAGE` their percentages can add up to more than 100%, and `meta.normalization` is `OVERLAPPED_PERCENTAGE`. They only accept the `severity` and `kev` filters.",
+			"summary": "Get CVEs time series grouped by dimension",
+			"usage": "cf radar cves timeseries-groups <dimension> [options]",
+			"arguments": [
+				{
+					"name": "dimension",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Specifies the CVE attribute by which to group the results. `cwe`, `vendor` and `cvss_version` count published CVEs, and a CVE counts once in each of its CWEs, vendors and CVSS versions, so their shares can add up to more than 100%."
+				}
+			],
+			"options": [
+				{
+					"name": "agg-interval",
+					"type": "string",
+					"required": false,
+					"description": "Aggregation interval of the results, in UTC. Weeks start on Monday. When omitted, it is selected from the date range.",
+					"enum": ["1d", "1w", "1M", "1y"]
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "limit-per-group",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of items to the top ones within the date range, 10 by default. Single-valued dimensions group the rest under `other`; `cwe`, `vendor` and `cvss_version` leave them out. Minimum value is 2."
+				},
+				{
+					"name": "normalization",
+					"type": "string",
+					"required": false,
+					"description": "Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+					"enum": ["RAW_VALUES", "PERCENTAGE"]
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/timeseries_groups/{dimension}",
+			"operationId": "radar.cves.timeseries-groups",
+			"hideCommand": false
+		},
+		{
 			"command": "cf radar datasets download",
 			"name": "download",
 			"fullPath": ["radar", "datasets", "download"],
@@ -112873,7 +113489,7 @@
 			"command": "cf radar search global",
 			"name": "global",
 			"fullPath": ["radar", "search", "global"],
-			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries and verticals. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
+			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries, verticals and CVEs. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
 			"summary": "Search for locations, ASes, reports, and more",
 			"usage": "cf radar search global [options]",
 			"arguments": [],
@@ -112908,6 +113524,7 @@
 						"BOT_OPERATORS",
 						"CERTIFICATE_AUTHORITIES",
 						"CERTIFICATE_LOGS",
+						"CVES",
 						"ORIGINS",
 						"ORIGIN_REGIONS",
 						"INDUSTRIES",
@@ -112929,6 +113546,7 @@
 						"BOT_OPERATORS",
 						"CERTIFICATE_AUTHORITIES",
 						"CERTIFICATE_LOGS",
+						"CVES",
 						"ORIGINS",
 						"ORIGIN_REGIONS",
 						"INDUSTRIES",
@@ -175651,6 +176269,10 @@
 		"radar ct": "Certificate Transparency log monitoring and newly-issued certificate discovery",
 		"radar ct authorities": "Operations for ct.authorities",
 		"radar ct logs": "Operations for ct.logs",
+		"radar cves": "Operations for cves",
+		"radar cves capecs": "Operations for cves.capecs",
+		"radar cves cwes": "Operations for cves.cwes",
+		"radar cves epss": "Operations for cves.epss",
 		"radar datasets": "Downloadable Radar datasets for offline analysis and research",
 		"radar dns": "Global DNS query trends — top domains, resolver stats, and DNSSEC adoption",
 		"radar dns top": "Operations for dns.top",

@@ -1,103 +1,176 @@
 import { createHash } from "node:crypto";
-import { open, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
-import {
-	fetchSignedTransfer,
-	openRemoteTransfer,
-	pollTransfer,
-	transferOptions,
-} from "../transfer.js";
+import { UserError } from "@cloudflare/workers-utils";
+import { openTransfer, transferOptions } from "../transfer.js";
+import { checkForSQLiteBinary } from "./check-for-sqlite-binary.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
-import type { TransferRequest } from "../transfer.js";
-import type { Stats } from "node:fs";
-import type { FileHandle } from "node:fs/promises";
+import type { PollingFailure, Transfer, TransferRequest } from "../transfer.js";
 import type { Argv, CommandModule } from "yargs";
 import { importD1 } from "#lib/api-operations.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { withTelemetry } from "#lib/telemetry/index.js";
-
-// D1 uploads the SQL file to R2 in one request. The R2 limit is 5 GiB minus 5 MiB.
-// https://developers.cloudflare.com/d1/best-practices/import-export-data/#known-limitations
-// https://developers.cloudflare.com/r2/platform/limits/#footnotes
-const MAX_IMPORT_BYTES = 5 * 1024 ** 3 - 5 * 1024 ** 2;
-const SQLITE_HEADER = "SQLite format 3\0";
+import { log } from "#lib/ui/log.js";
+import { sanitizeTerminalText } from "#lib/ui/sanitize.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return transferOptions(yargs).option("file", {
 		type: "string",
 		demandOption: true,
-		description: "Path to the SQL file to import",
+		description: "A .sql file to ingest",
 	});
 }
 
 type Args = InferArgs<typeof builder>;
 
-async function checkSqlFileUnchanged(sql: FileHandle, info: Stats) {
-	const current = await sql.stat();
-	if (
-		current.size !== info.size ||
-		current.mtimeMs !== info.mtimeMs ||
-		current.ino !== info.ino ||
-		current.dev !== info.dev
-	) {
-		throw new Error("The SQL file changed during import. Retry the import.");
-	}
-}
+type ImportInitResponse = { filename: string; upload_url: string };
+type ImportPollingResponse = {
+	success: true;
+	at_bookmark: string;
+	messages?: string[];
+} & (
+	| { status: "active" }
+	| { status: "error"; errors?: string[]; error?: string }
+	| {
+			status: "complete";
+			result: {
+				num_queries: number;
+				final_bookmark?: string;
+				meta?: { duration: number; rows_read: number; rows_written: number };
+			};
+	  }
+);
 
-async function importRemotely(
-	post: TransferRequest,
-	sql: FileHandle,
-	info: Stats
-) {
-	// Read the same file range twice without buffering the SQL or closing the handle.
-	const range = { start: 0, end: info.size - 1, autoClose: false };
+// Wrangler's executeRemotely file branch, uploadAndBeginIngestion and pollUntilComplete:
+// https://github.com/cloudflare/workers-sdk/blob/61ffeeaecf19fc66284b01d3966aa16b1986fd40/packages/wrangler/src/d1/execute.ts#L431
+async function importSql(transfer: Transfer, file: string) {
+	const { post } = transfer;
 	const hash = createHash("md5");
-	for await (const chunk of sql.createReadStream(range)) {
+	for await (const chunk of createReadStream(file)) {
 		hash.update(chunk);
 	}
-	await checkSqlFileUnchanged(sql, info);
 	const etag = hash.digest("hex");
-	let response = await post({ action: "init", etag });
-	if ("upload_url" in response) {
-		const { upload_url, filename } = response;
-		if (
-			typeof upload_url !== "string" ||
-			typeof filename !== "string" ||
-			!filename
-		) {
-			throw new Error("D1 returned an invalid import upload response.");
-		}
-		const source = sql.createReadStream(range);
-		// Node and fetch use different TypeScript declarations for the same Web Stream.
-		const body = Readable.toWeb(source, {
-			strategy: new ByteLengthQueuingStrategy({
-				highWaterMark: source.readableHighWaterMark,
-			}),
-		}) as unknown as ReadableStream<Uint8Array>;
-		const upload = await fetchSignedTransfer(upload_url, "upload", {
-			method: "PUT",
-			headers: { "content-length": String(info.size) },
-			body,
-			duplex: "half",
-		});
-		await upload.body?.cancel();
-		if (upload.headers.get("etag")?.replace(/^"|"$/g, "") !== etag) {
-			throw new Error(
-				"The uploaded SQL file's ETag does not match its MD5. Retry the import."
-			);
-		}
-		await checkSqlFileUnchanged(sql, info);
-		response = await post({ action: "ingest", etag, filename });
-	}
-	return pollTransfer("import", response, (bookmark) =>
-		post({ action: "poll", current_bookmark: bookmark })
+	log.info(
+		"Note: if the execution fails to complete, your DB will return to its original state and you can safely retry."
 	);
+	const initResponse = await withProgress(
+		"Checking if file needs uploading",
+		() =>
+			post<ImportInitResponse | ImportPollingResponse | PollingFailure>({
+				action: "init",
+				etag,
+			})
+	);
+
+	const uploadRequired = "upload_url" in initResponse;
+	if (!uploadRequired && initResponse.success) {
+		log.info("File already uploaded. Processing.");
+	}
+	const firstPollResponse = uploadRequired
+		? await uploadAndBeginIngestion(transfer, file, etag, initResponse)
+		: initResponse;
+	const finalResponse = await pollUntilComplete(firstPollResponse, post);
+	const { num_queries, final_bookmark, meta } = finalResponse.result;
+	if (meta) {
+		log.info(
+			`Executed ${num_queries} queries in ${meta.duration.toFixed(2)}ms (${meta.rows_read} rows read, ${meta.rows_written} rows written)`
+		);
+	}
+	if (final_bookmark) {
+		log.info(
+			`Database is currently at bookmark ${sanitizeTerminalText(final_bookmark)}.`
+		);
+	}
+	return finalResponse.result;
+}
+
+async function uploadAndBeginIngestion(
+	{ post, fetchFile }: Transfer,
+	file: string,
+	etag: string,
+	{ upload_url, filename }: ImportInitResponse
+) {
+	const { size } = await stat(file);
+	const uploadResponse = await withProgress(
+		`Uploading ${sanitizeTerminalText(filename)}`,
+		() => {
+			const source = createReadStream(file);
+			// Node's stream and fetch declarations use different Web Stream types.
+			const body = Readable.toWeb(source, {
+				strategy: new ByteLengthQueuingStrategy({
+					highWaterMark: source.readableHighWaterMark,
+				}),
+			}) as unknown as ReadableStream<Uint8Array>;
+			return fetchFile(upload_url, "upload", {
+				method: "PUT",
+				headers: { "Content-Length": String(size) },
+				body,
+				duplex: "half",
+			});
+		}
+	);
+	await uploadResponse.body?.cancel();
+	if (uploadResponse.status !== 200) {
+		throw new UserError("File could not be uploaded. Please retry.", {
+			telemetryMessage: "d1 execute import file upload failed",
+		});
+	}
+	const etagResponse = uploadResponse.headers.get("etag");
+	if (!etagResponse) {
+		throw new UserError("File did not upload successfully. Please retry.", {
+			telemetryMessage: "d1 execute import upload missing etag",
+		});
+	}
+	if (etag !== etagResponse.replace(/^"|"$/g, "")) {
+		throw new UserError(
+			"File contents did not upload successfully. Please retry.",
+			{ telemetryMessage: "d1 execute import upload etag mismatch" }
+		);
+	}
+	log.info("Uploading complete.");
+
+	return post<ImportPollingResponse | PollingFailure>({
+		action: "ingest",
+		filename,
+		etag,
+	});
+}
+
+async function pollUntilComplete(
+	response: ImportPollingResponse | PollingFailure,
+	post: TransferRequest
+): Promise<Extract<ImportPollingResponse, { status: "complete" }>> {
+	if (!response.success) {
+		throw new UserError(response.error, {
+			telemetryMessage: "d1 execute import polling failed",
+		});
+	}
+	response.messages?.forEach((line) => log.info(sanitizeTerminalText(line)));
+
+	if (response.status === "complete") {
+		return response;
+	} else if (response.status === "error") {
+		throw new UserError(
+			response.errors?.join("\n") || response.error || "D1 import failed.",
+			{ telemetryMessage: false }
+		);
+	} else {
+		if (response.status !== "active" || !response.at_bookmark) {
+			throw new Error("D1 returned an invalid import status or bookmark.");
+		}
+		const newResponse = await post<ImportPollingResponse | PollingFailure>({
+			action: "poll",
+			current_bookmark: response.at_bookmark,
+		});
+		return pollUntilComplete(newResponse, post);
+	}
 }
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "import <database-id>",
-	describe: "Import a SQL file into a D1 database",
+	describe: "Import an SQL file into D1",
 	builder,
 	handler: async (argv) => {
 		const databaseId = argv["database-id"];
@@ -111,44 +184,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			});
 			return;
 		}
-		const info = await stat(argv.file);
-		if (!info.isFile() || info.size === 0) {
-			throw new Error("Pass a nonempty SQL file to --file.");
+		await checkForSQLiteBinary(argv.file);
+
+		const warning =
+			"⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.";
+		if (!argv.local && argv.force) {
+			log.warn(warning);
 		}
-		if (!argv.local && info.size > MAX_IMPORT_BYTES) {
-			throw new Error(
-				"A remote D1 import SQL file cannot exceed 5 GiB minus 5 MiB."
+		const transfer = await openTransfer(argv, importD1, warning);
+		if (transfer) {
+			log.info(
+				`Executing on ${argv.local ? "local" : "remote"} database ${databaseId}:`
 			);
-		}
-		await using sql = await open(argv.file, "r");
-		const header = Buffer.alloc(SQLITE_HEADER.length);
-		const { bytesRead } = await sql.read(header, 0, header.length, 0);
-		if (header.toString("utf8", 0, bytesRead) === SQLITE_HEADER) {
-			throw new Error(
-				"The input is a SQLite database. Pass a SQL dump file to --file."
-			);
-		}
-		if (argv.local) {
-			const { importLocalSql } = await import("../local-transfer.js");
-			const result = await withProgress("Importing SQL", async () => {
-				const text = new TextDecoder().decode(await sql.readFile());
-				await checkSqlFileUnchanged(sql, info);
-				return importLocalSql(databaseId, argv.persistTo, text);
-			});
-			formatOutput(result);
-			return;
-		}
-		const post = await openRemoteTransfer(
-			argv,
-			importD1,
-			"Importing will modify your D1 database and make it unavailable to serve queries until the import finishes."
-		);
-		if (post) {
-			formatOutput(
-				await withProgress("Importing SQL", () =>
-					importRemotely(post, sql, info)
-				)
-			);
+			formatOutput(await importSql(transfer, argv.file));
 		}
 	},
 };

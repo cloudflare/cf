@@ -1,9 +1,13 @@
-import { setTimeout } from "node:timers/promises";
 import type { Operation } from "#api";
 import type { CommandClientArgs } from "#lib/auth.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 import type { Argv } from "yargs";
 import { createCommandClient, getAccountId } from "#lib/auth.js";
+import {
+	createLocalFetch,
+	LOCAL_ACCOUNT_ID,
+	LOCAL_EXPLORER_URL,
+} from "#lib/local.js";
 import { confirmDelete } from "#lib/prompt.js";
 import { isUUID } from "#lib/resolve.js";
 
@@ -12,13 +16,13 @@ export function transferOptions(yargs: Argv<CommonYargsOptions>) {
 		.positional("database-id", {
 			type: "string",
 			demandOption: true,
-			description: "D1 database ID (UUID)",
+			description: "D1 database ID",
 		})
 		.option("force", {
 			alias: "f",
 			type: "boolean",
 			default: false,
-			description: "Skip confirmation for the remote operation",
+			description: "Skip confirmation (useful in scripts and CI)",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -39,84 +43,87 @@ export interface DumpOptions {
 	noData: boolean;
 }
 
-export type TransferRequest = (
-	body: object
-) => Promise<Record<string, unknown>>;
+export type TransferRequest = <T>(body: object) => Promise<T>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+export type PollingFailure = { success: false; error: string };
+
+type TransferFetch = (
+	url: string,
+	action: "upload" | "download",
+	init?: RequestInit & { duplex?: "half" }
+) => Promise<Response>;
+
+export interface Transfer {
+	post: TransferRequest;
+	fetchFile: TransferFetch;
 }
 
-export async function openRemoteTransfer(
+export async function openTransfer(
 	argv: CommandClientArgs & { "database-id": string; force: boolean },
 	operation: Operation,
 	message: string
-): Promise<TransferRequest | undefined> {
-	if (!(await confirmDelete({ force: argv.force, message }))) {
+): Promise<Transfer | undefined> {
+	if (!argv.local && !(await confirmDelete({ force: argv.force, message }))) {
 		return;
 	}
 	const client = await createCommandClient(argv);
-	const accountId = await getAccountId();
+	const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
 	argv.accountId = accountId;
 	const path = { account_id: accountId, database_id: argv["database-id"] };
-	return async (body) => {
+	const post = async <T>(body: object) => {
 		const response = await client.send(
 			operation,
 			{ ...path, body },
 			// Only a request with a bookmark is known to be safe to repeat.
-			"current_bookmark" in body ? undefined : { maxRetries: 0 }
+			"current_bookmark" in body && body.current_bookmark !== undefined
+				? undefined
+				: { maxRetries: 0 }
 		);
-		if (!isRecord(response)) {
+		if (
+			typeof response !== "object" ||
+			response === null ||
+			Array.isArray(response)
+		) {
 			throw new Error("D1 returned an invalid transfer response.");
 		}
-		return response;
+		return response as T;
+	};
+	if (argv.local) {
+		const localFetch = createLocalFetch({
+			persistTo: argv.persistTo,
+			apiBaseUrl: LOCAL_EXPLORER_URL,
+		});
+		return {
+			post,
+			fetchFile: (url, action, init) =>
+				fetchTransfer(localFetch, LOCAL_EXPLORER_URL, url, action, init),
+		};
+	}
+	return {
+		post,
+		fetchFile: (url, action, init) =>
+			fetchTransfer(fetch, undefined, url, action, init),
 	};
 }
 
-export async function pollTransfer(
-	action: "import" | "export",
-	response: Record<string, unknown>,
-	poll: (bookmark: string) => Promise<Record<string, unknown>>
-): Promise<Record<string, unknown>> {
-	for (;;) {
-		if (response.success === false || response.status === "error") {
-			const errors = Array.isArray(response.errors)
-				? response.errors.filter(
-						(error): error is string => typeof error === "string"
-					)
-				: [];
-			const detail =
-				typeof response.error === "string" ? response.error : errors.join("\n");
-			throw new Error(
-				detail ? `D1 ${action} failed. ${detail}` : `D1 ${action} failed.`
-			);
-		}
-		if (response.status === "complete" && isRecord(response.result)) {
-			return response.result;
-		}
-		if (
-			response.status !== "active" ||
-			typeof response.at_bookmark !== "string" ||
-			!response.at_bookmark
-		) {
-			throw new Error(`D1 returned an invalid ${action} status or bookmark.`);
-		}
-		await setTimeout(250);
-		response = await poll(response.at_bookmark);
-	}
-}
-
-export async function fetchSignedTransfer(
+async function fetchTransfer(
+	fetchFile: typeof fetch,
+	localBaseUrl: string | undefined,
 	url: string,
 	action: "upload" | "download",
 	init?: RequestInit & { duplex?: "half" }
 ): Promise<Response> {
 	let response: Response;
 	try {
-		if (new URL(url).protocol !== "https:") {
-			throw new Error("Signed transfer URL must use HTTPS.");
+		const target = new URL(url);
+		if (
+			localBaseUrl
+				? !target.href.startsWith(`${localBaseUrl}/`)
+				: target.protocol !== "https:"
+		) {
+			throw new Error("Invalid D1 transfer URL.");
 		}
-		response = await fetch(url, { ...init, redirect: "error" });
+		response = await fetchFile(url, { ...init, redirect: "error" });
 	} catch {
 		// A fetch error may contain the signed URL.
 		throw new Error(`Could not ${action} the D1 SQL file.`);

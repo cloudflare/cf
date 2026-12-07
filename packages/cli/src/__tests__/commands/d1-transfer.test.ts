@@ -19,7 +19,11 @@ const SIGNED_URL = `${TRANSFER_URL}?signature=test-signature`;
 const SQL =
 	"CREATE TABLE users (name TEXT);\nINSERT INTO users VALUES ('Zoë');\n";
 const ETAG = createHash("md5").update(SQL).digest("hex");
-const IMPORT_RESULT = { final_bookmark: "final", num_queries: 2 };
+const IMPORT_RESULT = {
+	final_bookmark: "final",
+	num_queries: 2,
+	meta: { duration: 1.25, rows_read: 0, rows_written: 1 },
+};
 const ENV = {
 	CI: "true",
 	CLOUDFLARE_API_TOKEN: "test-token",
@@ -31,8 +35,11 @@ function response(result: object, status = 200) {
 	return HttpResponse.json(createFetchResult(result), { status });
 }
 
-const active = (bookmark: string) =>
-	response({ success: true, status: "active", at_bookmark: bookmark }, 202);
+const active = (bookmark: string, messages?: string[]) =>
+	response(
+		{ success: true, status: "active", at_bookmark: bookmark, messages },
+		202
+	);
 const complete = (result: object) =>
 	response({ success: true, status: "complete", result });
 
@@ -52,7 +59,7 @@ describe("D1 SQL transfers", () => {
 		const calls: unknown[] = [];
 		const replies = [
 			response({ filename: "remote.sql", upload_url: SIGNED_URL }),
-			active("first"),
+			active("first", ["Ingesting SQL"]),
 			active("next"),
 			complete(IMPORT_RESULT),
 		];
@@ -82,6 +89,8 @@ describe("D1 SQL transfers", () => {
 			{ action: "poll", current_bookmark: "next" },
 		]);
 		expect(JSON.parse(output.out)).toEqual(IMPORT_RESULT);
+		expect(output.err).toContain("Ingesting SQL");
+		expect(output.err).toContain("Executed 2 queries in 1.25ms");
 	});
 
 	it("handles a completed import from an upload D1 already has", async () => {
@@ -112,7 +121,9 @@ describe("D1 SQL transfers", () => {
 			)
 		);
 
-		await expect(runImport("--force")).rejects.toThrow(/ETag does not match/);
+		await expect(runImport("--force")).rejects.toThrow(
+			"File contents did not upload successfully. Please retry."
+		);
 		expect(calls).toEqual([{ action: "init", etag: ETAG }]);
 	});
 

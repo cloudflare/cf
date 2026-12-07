@@ -3,6 +3,8 @@
 export const NO_LOCAL_EQUIVALENT =
 	"This command has no local equivalent. Re-run without --local to use the Cloudflare API.";
 
+export const LOCAL_EXPLORER_URL = "http://localhost/cdn-cgi/local/explorer/api";
+
 let disposeRuntime: (() => Promise<void>) | undefined;
 
 /** Dispose Miniflare if a local fetch started it. Free on non-local paths. */

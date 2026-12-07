@@ -1,18 +1,16 @@
-/** Miniflare lifecycle for `--local`. Loaded on demand. */
+/** Miniflare lifecycle for `--local`. Loaded only through `local.ts`. */
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { Miniflare } from "miniflare";
-import { NO_LOCAL_EQUIVALENT } from "./local.js";
+import { LOCAL_EXPLORER_URL, NO_LOCAL_EQUIVALENT } from "./local.js";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
 } from "./project-settings.js";
-import type { MiniflareWorkerConfig } from "miniflare";
 
 const COMPATIBILITY_DATE = "2026-08-15";
-const LOCAL_EXPLORER_URL = "http://localhost/cdn-cgi/local/explorer/api";
 const PRODUCTION_API_BASE = "https://api.cloudflare.com/client/v4";
 const ACCOUNT_PATH_RE = /^\/accounts\/[^/]+/;
 
@@ -65,10 +63,7 @@ interface LocalSession {
 
 let session: LocalSession | undefined;
 
-function startSession(
-	persistRoot: string,
-	env?: MiniflareWorkerConfig["env"]
-): LocalSession {
+function startSession(persistRoot: string): LocalSession {
 	const isolatedPersistRoot = mkdtempSync(
 		join(tmpdir(), `cf-local-isolated-${process.pid}-`)
 	);
@@ -86,7 +81,6 @@ function startSession(
 					config: {
 						name: `cf-local-${randomUUID()}`,
 						compatibilityDate: COMPATIBILITY_DATE,
-						env,
 						manifest: {
 							mainModule: "cf-local.mjs",
 							modules: {
@@ -100,26 +94,12 @@ function startSession(
 				},
 			],
 			// No port: use an ephemeral loopback port.
-		});
+		} as ConstructorParameters<typeof Miniflare>[0]);
 
 		return { mf, isolatedPersistRoot };
 	} catch (error) {
 		rmSync(isolatedPersistRoot, { recursive: true, force: true });
 		throw error;
-	}
-}
-
-/** Run a command with explicit bindings against the shared local state. */
-export async function withLocalWorker<T>(
-	persistTo: string | undefined,
-	env: MiniflareWorkerConfig["env"],
-	run: (mf: Miniflare) => Promise<T>
-): Promise<T> {
-	const active = startSession(resolvePersistRoot(persistTo), env);
-	try {
-		return await run(active.mf);
-	} finally {
-		await disposeSession(active);
 	}
 }
 
@@ -213,16 +193,11 @@ function describe(error: unknown): string {
 export async function disposeLocalSession(): Promise<void> {
 	const active = session;
 	session = undefined;
-	if (active !== undefined) {
-		await disposeSession(active);
+	if (active === undefined) {
+		return;
 	}
-}
-
-async function disposeSession({
-	mf,
-	isolatedPersistRoot,
-}: LocalSession): Promise<void> {
 	try {
+		const { mf, isolatedPersistRoot } = active;
 		await mf
 			.dispose()
 			.finally(() =>

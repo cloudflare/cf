@@ -5,8 +5,7 @@ export default {
 	name: "import",
 	fullPath: ["d1", "import"],
 	category: "action",
-	description:
-		"Import a SQL dump into D1. Use --local to import into local development state. Remote imports accept up to 5 GiB minus 5 MiB and make the database unavailable during ingestion.",
+	description: "Import an SQL file into D1",
 	usage:
 		"cf d1 import <database-id> --file <file> [--local [--persist-to <dir>]] [--force]",
 	arguments: [
@@ -15,7 +14,7 @@ export default {
 			position: 0,
 			type: "string",
 			required: true,
-			description: "D1 database ID (UUID)",
+			description: "D1 database ID",
 		},
 	],
 	options: [
@@ -23,7 +22,7 @@ export default {
 			name: "file",
 			type: "string",
 			required: true,
-			description: "Path to the SQL file to import",
+			description: "A .sql file to ingest",
 		},
 		{
 			name: "force",
@@ -31,7 +30,7 @@ export default {
 			type: "boolean",
 			required: false,
 			default: false,
-			description: "Skip confirmation for the remote operation",
+			description: "Skip confirmation (useful in scripts and CI)",
 		},
 		{
 			name: "dry-run",

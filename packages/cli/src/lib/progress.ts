@@ -64,10 +64,10 @@ function canAnimate(): boolean {
  */
 export async function withProgress<T>(
 	message: string,
-	task: () => Promise<T>
+	task: (update: (message: string) => void) => Promise<T>
 ): Promise<T> {
 	if (!canAnimate()) {
-		return task();
+		return task(() => {});
 	}
 
 	// Defensive: make sure the clack session is open so the spinner's
@@ -105,7 +105,7 @@ export async function withProgress<T>(
 	process.on("SIGTERM", interrupted);
 	process.on("exit", exiting);
 	try {
-		const result = await task();
+		const result = await task((update) => s.message(update));
 		terminalProgress.clear();
 		s.stop(message);
 		return result;

@@ -359,9 +359,8 @@ Practical extensions of this rule:
     filesystem bookkeeping and Build Output trigger orchestration absent from
     one-shot OpenAPI operations.
   - `cf d1 import` and `cf d1 export` are hand-written leaves under D1. They
-    coordinate bookmark polling with signed SQL uploads and downloads for
-    remote databases. With `--local` they use a D1 binding in the same
-    Miniflare storage as `cf d1 raw` and migrations.
+    coordinate bookmark polling with SQL uploads and downloads. With
+    `--local`, both commands route through Miniflare's Local Explorer.
   - Generalising runtime-schema lookup into a forge annotation waits for **four
     or more** examples; too few and the annotation gets fitted to one case. A
     third runtime-schema entry is fine, a fourth means stopping to design it.
@@ -528,10 +527,10 @@ Outside the explicit Worker-name fallback, type-generation, and assets-only
 artifact-production workflows, if a feature seems to require cf to parse the
 source config, that's a signal to push it elsewhere — usually to the
 local-explorer API or to a forge
-annotation. With `--local`, API commands derive resource identity from the
-request URL and send it to a cf-spawned Miniflare local-explorer instance over
-shared persisted state. The D1 transfer commands use the supplied database ID
-to bind to that same state.
+annotation. Local mode is the worked example: `--local`
+derives resource identity from the request URL and sends the request to a
+cf-spawned Miniflare local-explorer instance over shared persisted state. It
+does not read the project's binding declarations.
 
 Miniflare v5 owns development registry resolution. cf supplies no registry path
 to its local runtime and does not inject or translate registry environment

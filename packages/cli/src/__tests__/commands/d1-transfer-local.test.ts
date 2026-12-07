@@ -37,7 +37,9 @@ INSERT INTO users VALUES ('Zoë; O''Brien');`
 		);
 
 		await runLocal("import", ["--file", "source.sql"]);
-		expect(JSON.parse(output.getAndClearOut())).toEqual({ num_queries: 2 });
+		expect(JSON.parse(output.getAndClearOut())).toMatchObject({
+			num_queries: 2,
+		});
 		await runLocal("raw", [
 			"--sql",
 			"INSERT INTO users VALUES ('Ada');",

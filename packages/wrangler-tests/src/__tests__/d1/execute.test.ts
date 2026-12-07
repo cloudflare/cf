@@ -50,7 +50,7 @@ describe("execute", () => {
 				"d1 import 51e7c314-456e-4167-b6c3-869ad188fc23 --file db.sqlite3 --local --persist-to state"
 			)
 		).rejects.toThrow(
-			"The input is a SQLite database. Pass a SQL dump file to --file."
+			"Provided file is a binary SQLite database file instead of an SQL text file."
 		);
 	});
 

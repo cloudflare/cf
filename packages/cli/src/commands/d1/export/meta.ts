@@ -5,8 +5,7 @@ export default {
 	name: "export",
 	fullPath: ["d1", "export"],
 	category: "read",
-	description:
-		"Export D1 table schema and data to a SQL file. Use --local to export local development state. A remote database is unavailable while D1 prepares the export.",
+	description: "Export the contents or schema of your database as a .sql file",
 	usage:
 		"cf d1 export <database-id> --output <file> [--local [--persist-to <dir>]] [--table <name>] [--no-data | --no-schema] [--force]",
 	arguments: [
@@ -15,7 +14,7 @@ export default {
 			position: 0,
 			type: "string",
 			required: true,
-			description: "D1 database ID (UUID)",
+			description: "D1 database ID",
 		},
 	],
 	options: [
@@ -50,7 +49,7 @@ export default {
 			type: "boolean",
 			required: false,
 			default: false,
-			description: "Skip confirmation for the remote operation",
+			description: "Skip confirmation (useful in scripts and CI)",
 		},
 		{
 			name: "dry-run",

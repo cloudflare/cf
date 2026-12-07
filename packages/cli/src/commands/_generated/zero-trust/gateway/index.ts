@@ -9,6 +9,7 @@ import $lists from "./lists/index.js";
 import $locations from "./locations/index.js";
 import $logging from "./logging/index.js";
 import $pacfiles from "./pacfiles/index.js";
+import $profiles from "./profiles/index.js";
 import $proxyendpoints from "./proxy-endpoints/index.js";
 import $rules from "./rules/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
@@ -35,6 +36,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($locations)
 			.command($logging)
 			.command($pacfiles)
+			.command($profiles)
 			.command($proxyendpoints)
 			.command($rules)
 			.demandCommand(1, "Please specify a subcommand");

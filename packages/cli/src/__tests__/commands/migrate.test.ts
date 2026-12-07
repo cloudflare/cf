@@ -298,6 +298,30 @@ describe("cf migrate", () => {
 		);
 	});
 
+	it("names the migrated files from the caller's directory", async () => {
+		await seed({ "app/wrangler.jsonc": "{}" });
+		const cwd = process.cwd();
+		const projectPath = path.join(cwd, "app");
+		// prepareProject runs setup from inside the project, as cf init does for another directory
+		process.chdir(projectPath);
+		try {
+			await maybeMigrateWranglerProject(
+				projectPath,
+				vi.fn().mockResolvedValue(true),
+				"stderr",
+				false,
+				cwd
+			);
+		} finally {
+			process.chdir(cwd);
+		}
+
+		// The captured output uses forward slashes on every platform
+		expect(std.err).toContain(
+			"Updated 1 file(s):\n└─ app/cloudflare.config.ts"
+		);
+	});
+
 	it("stops when the project workflow offer is declined", async () => {
 		await seed({ "wrangler.toml": "name = 'worker'" });
 		const confirmMigration = vi.fn().mockResolvedValue(false);

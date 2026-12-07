@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { constants } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import {
 	AutoConfigDetectionError,
 	getDetailsForAutoConfig,
@@ -160,50 +160,66 @@ export async function configureProject(
  * returned details describe the configured project. In a dry run,
  * `setupNeeded` means a setup route was selected but not applied, so callers
  * must skip the build. Callers validate command availability after setup has
- * had a chance to install missing tools.
+ * had a chance to install missing tools. Setup runs in `projectPath`, which may be
+ * another directory than the current one; its messages name paths from the
+ * current one, so the commands they suggest work there.
  */
 export async function prepareProject(
-	cwd: string,
+	projectPath: string,
 	options: ProjectPreparationOptions = {}
 ): Promise<{
 	details: AutoConfigDetails | undefined;
 	configuration?: AutoConfigSummary;
 	setupNeeded?: true;
 }> {
-	let details = await analyzeProject(cwd, options);
-	if (details?.configured) {
-		return { details };
+	const cwd = process.cwd();
+	// Some of autoconfig's framework steps still install packages and run commands in the
+	// process's directory instead of the project's, so setup changes into the project for now
+	const changesDirectory = resolve(projectPath) !== cwd;
+	if (changesDirectory) {
+		process.chdir(projectPath);
 	}
-	const context = createAutoConfigContext(options);
-	const migrationRan = await maybeMigrateWranglerProject(
-		cwd,
-		(text, confirmOptions) => context.dialogs.confirm(text, confirmOptions),
-		options.output === "silent" ? "silent" : "stderr",
-		options.dryRun
-	);
-	if (migrationRan) {
-		if (options.dryRun) {
-			return { details, setupNeeded: true };
+	try {
+		let details = await analyzeProject(projectPath, options);
+		if (details?.configured) {
+			return { details };
 		}
-		details = await analyzeProject(cwd, options);
-		return { details };
-	}
+		const context = createAutoConfigContext(options);
+		const migrationRan = await maybeMigrateWranglerProject(
+			projectPath,
+			(text, confirmOptions) => context.dialogs.confirm(text, confirmOptions),
+			options.output === "silent" ? "silent" : "stderr",
+			options.dryRun,
+			cwd
+		);
+		if (migrationRan) {
+			if (options.dryRun) {
+				return { details, setupNeeded: true };
+			}
+			details = await analyzeProject(projectPath, options);
+			return { details };
+		}
 
-	if (!details) {
-		return { details };
-	}
+		if (!details) {
+			return { details };
+		}
 
-	const configuration = await configureProject(details, options);
-	if (options.dryRun) {
-		return { details, configuration, setupNeeded: true };
-	}
+		const configuration = await configureProject(details, options);
+		if (options.dryRun) {
+			return { details, configuration, setupNeeded: true };
+		}
 
-	// Setup can change which tools the project uses, so callers need the
-	// details of the configured project rather than the pre-setup analysis.
-	return {
-		details: (await analyzeProject(cwd, options)) ?? details,
-		configuration,
-	};
+		// Setup can change which tools the project uses, so callers need the
+		// details of the configured project rather than the pre-setup analysis.
+		return {
+			details: (await analyzeProject(projectPath, options)) ?? details,
+			configuration,
+		};
+	} finally {
+		if (changesDirectory) {
+			process.chdir(cwd);
+		}
+	}
 }
 
 function projectCommandEnvironment(

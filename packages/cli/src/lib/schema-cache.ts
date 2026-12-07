@@ -8,6 +8,7 @@
  */
 import { readCached, writeCached } from "./disk-cache.js";
 import type { JsonSchema } from "./schema-flags.js";
+import { ApiTimeoutError } from "#api";
 
 /** Total network budget for schema-backed help, including account discovery. */
 export const SCHEMA_HELP_TIMEOUT_MS = 5000;
@@ -195,6 +196,9 @@ export function writeCachedSchema(
 export function describeSchemaFailure(err: unknown): string {
 	if (err === null || typeof err !== "object") {
 		return "the request failed";
+	}
+	if (err instanceof ApiTimeoutError) {
+		return "the request timed out";
 	}
 	const status = (err as { statusCode?: number }).statusCode;
 	if (status === 404) {

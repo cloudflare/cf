@@ -10,8 +10,9 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import { abortedResponse, unknownResponse } from "../../api/error.js";
 import { handleError, MissingCredentialsError } from "../../lib/errors.js";
-import { ApiError } from "#api";
+import { ApiError, ApiTimeoutError } from "#api";
 
 /**
  * Unit tests for `lib/errors.ts` — the central `handleError` funnel that
@@ -42,6 +43,7 @@ describe("handleError", () => {
 
 	afterEach(() => {
 		errSpy.mockRestore();
+		vi.unstubAllEnvs();
 	});
 
 	/** All text written to stderr, concatenated. */
@@ -312,17 +314,310 @@ describe("handleError", () => {
 			expect(stderr()).toContain("something went wrong");
 		});
 
-		it("redacts token-shaped strings from the stack under DEBUG", () => {
+		it("redacts token-shaped strings from the stack and cause chain under DEBUG", () => {
 			vi.stubEnv("DEBUG", "1");
-			const err = new Error("auth failed");
-			// 40+ char token-shaped substring embedded in the stack.
 			const token = "a".repeat(48);
-			err.stack = `Error: auth failed\n    at leak (${token})`;
+			const cause = Object.assign(
+				new Error("unable to get local issuer cert"),
+				{
+					code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+				}
+			);
+			cause.stack = `Error: unable to get local issuer cert\n    at tls (${token})`;
+			const err = new TypeError("fetch failed", { cause });
+			err.stack = `TypeError: fetch failed\n    at leak (${token})`;
 			handleError(err);
 			const out = stderr();
 			expect(out).toContain("[REDACTED]");
+			expect(out).toContain("[cause]:");
+			expect(out).toContain("UNABLE_TO_GET_ISSUER_CERT_LOCALLY");
 			expect(out).not.toContain(token);
-			vi.unstubAllEnvs();
+		});
+
+		it("keeps intentional non-network wrapper messages unchanged outside DEBUG", () => {
+			const cause = new Error(
+				"end of central directory record signature not found"
+			);
+			const err = new Error("Export archive is truncated or corrupt.", {
+				cause,
+			});
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("Export archive is truncated or corrupt.");
+			expect(out).not.toContain("central directory");
+		});
+	});
+
+	describe("network and TLS errors", () => {
+		beforeEach(() => {
+			vi.stubEnv("NODE_USE_SYSTEM_CA", "");
+			vi.stubEnv("NODE_OPTIONS", "");
+			vi.stubEnv("HTTPS_PROXY", "");
+			vi.stubEnv("https_proxy", "");
+			vi.stubEnv("HTTP_PROXY", "");
+			vi.stubEnv("http_proxy", "");
+		});
+
+		it.each([
+			{
+				code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+				message: "unable to get local issuer certificate",
+			},
+			{
+				code: "SELF_SIGNED_CERT_IN_CHAIN",
+				message: "self-signed certificate in certificate chain",
+			},
+			{
+				code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+				message: "unable to verify the first certificate",
+			},
+			{
+				code: "DEPTH_ZERO_SELF_SIGNED_CERT",
+				message:
+					"self-signed certificate; if the root CA is installed locally, try running Node.js with --use-system-ca",
+			},
+		])(
+			"surfaces TLS cause ($code) and recommends NODE_USE_SYSTEM_CA=1",
+			({ code, message }) => {
+				const cause = Object.assign(new Error(message), { code });
+				const err = new TypeError("fetch failed", { cause });
+
+				expect(handleError(err)).toBe(err);
+				const out = stderr();
+				expect(out).toContain(`(${code})`);
+				expect(out).toContain("NODE_USE_SYSTEM_CA=1");
+				expect(out).toContain("NODE_EXTRA_CA_CERTS");
+				expect(out).not.toContain("try running Node.js with --use-system-ca");
+			}
+		);
+
+		it("detects untrusted CA errors by message even without a code", () => {
+			const err = new TypeError("fetch failed", {
+				cause: new Error("unable to verify the first certificate"),
+			});
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("unable to verify the first certificate");
+			expect(out).toContain("NODE_USE_SYSTEM_CA=1");
+		});
+
+		it("uses Windows syntax for the TLS hint on win32", () => {
+			const platformSpy = vi
+				.spyOn(process, "platform", "get")
+				.mockReturnValue("win32");
+			try {
+				const err = new TypeError("fetch failed", {
+					cause: Object.assign(
+						new Error("unable to get local issuer certificate"),
+						{
+							code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+						}
+					),
+				});
+
+				handleError(err);
+				const out = stderr();
+				expect(out).toContain('$env:NODE_USE_SYSTEM_CA="1"');
+				expect(out).toContain("set NODE_USE_SYSTEM_CA=1");
+				expect(out).not.toContain("NODE_USE_SYSTEM_CA=1 cf");
+			} finally {
+				platformSpy.mockRestore();
+			}
+		});
+
+		it.each([
+			{ env: "NODE_USE_SYSTEM_CA", value: "1" },
+			{ env: "NODE_OPTIONS", value: "--use-system-ca" },
+		])(
+			"adjusts the TLS hint when system CAs are already enabled via $env",
+			({ env, value }) => {
+				vi.stubEnv(env, value);
+				const err = new TypeError("fetch failed", {
+					cause: Object.assign(
+						new Error("unable to get local issuer certificate"),
+						{
+							code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+						}
+					),
+				});
+
+				handleError(err);
+				const out = stderr();
+				expect(out).toContain("even with system CAs enabled");
+				expect(out).toContain("NODE_EXTRA_CA_CERTS");
+				expect(out).not.toContain("Retry with NODE_USE_SYSTEM_CA=1");
+			}
+		);
+
+		it("surfaces expired or hostname-mismatched cert errors without the NODE_USE_SYSTEM_CA hint", () => {
+			const err = new TypeError("fetch failed", {
+				cause: Object.assign(new Error("certificate has expired"), {
+					code: "CERT_HAS_EXPIRED",
+				}),
+			});
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("certificate has expired (CERT_HAS_EXPIRED)");
+			expect(out).not.toContain("NODE_USE_SYSTEM_CA=1");
+		});
+
+		it("renders transport ApiErrors as network errors rather than Envelope Error", () => {
+			const tlsErr = Object.assign(
+				new Error("unable to get local issuer certificate"),
+				{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+			);
+			const fetchErr = new TypeError("fetch failed", { cause: tlsErr });
+			const err = new ApiError({
+				message:
+					"fetch failed: unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)",
+				rawResponse: unknownResponse,
+				cause: fetchErr,
+			});
+
+			expect(handleError(err)).toBe(err);
+			const out = stderr();
+			expect(out).toContain("Error");
+			expect(out).not.toContain("APIError");
+			expect(out).not.toContain("Envelope Error");
+			expect(out).toContain("unable to get local issuer certificate");
+			expect(out).toContain("UNABLE_TO_GET_ISSUER_CERT_LOCALLY");
+			expect(out).toContain("NODE_USE_SYSTEM_CA=1");
+			// Deduplicated — cause should not be repeated.
+			expect(out.match(/UNABLE_TO_GET_ISSUER_CERT_LOCALLY/g)).toHaveLength(1);
+		});
+
+		it("keeps ApiEnvelopeError rendered as APIError / Envelope Error", () => {
+			const err = new ApiError({
+				message: "Envelope failure",
+				body: {
+					success: false,
+					errors: [{ code: 1000, message: "Envelope failure" }],
+				},
+			});
+			err.name = "ApiEnvelopeError";
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("APIError");
+			expect(out).toContain("Envelope Error");
+			expect(out).toContain("[1000]");
+		});
+
+		it("renders DNS errors with a connectivity hint and no duplicate code", () => {
+			const cause = Object.assign(
+				new Error("getaddrinfo ENOTFOUND api.example.invalid"),
+				{ code: "ENOTFOUND" }
+			);
+			const err = new TypeError("fetch failed", { cause });
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("getaddrinfo ENOTFOUND api.example.invalid");
+			expect(out).not.toContain("(ENOTFOUND)");
+			expect(out).toContain("Could not resolve the hostname");
+		});
+
+		it("renders dual-stack AggregateError causes", () => {
+			const err = new TypeError("fetch failed", {
+				cause: new AggregateError([
+					new Error("connect ECONNREFUSED ::1:59999"),
+					new Error("connect ECONNREFUSED 127.0.0.1:59999"),
+				]),
+			});
+
+			handleError(err);
+			// errorBlock wraps at 78 columns, inserting a gutter prefix between lines.
+			const unwrapped = stderr().replace(/\n│ /g, " ");
+			expect(unwrapped).toContain("connect ECONNREFUSED ::1:59999");
+			expect(unwrapped).toContain("connect ECONNREFUSED 127.0.0.1:59999");
+		});
+
+		it("renders ApiTimeoutError without Envelope Error or AbortError noise", () => {
+			const err = new ApiTimeoutError(
+				"Timeout exceeded when calling GET /accounts/abc/zones.",
+				{ cause: new DOMException("This operation was aborted", "AbortError") }
+			);
+
+			expect(handleError(err)).toBe(err);
+			const out = stderr();
+			expect(out).toContain(
+				"Timeout exceeded when calling GET /accounts/abc/zones."
+			);
+			expect(out).not.toContain("Envelope Error");
+			expect(out).not.toContain("This operation was aborted");
+			expect(out).toContain("timed out");
+		});
+
+		it("renders wrapped requestApi timeout errors with a timeout hint and no AbortError noise", () => {
+			const err = new Error("Request timed out after 30000ms", {
+				cause: new DOMException("This operation was aborted", "AbortError"),
+			});
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("Request timed out after 30000ms");
+			expect(out).not.toContain("This operation was aborted");
+			expect(out).toContain("timed out before receiving a response");
+		});
+
+		it("does not emit network hints for user-aborted requests", () => {
+			vi.stubEnv("HTTPS_PROXY", "http://127.0.0.1:8080");
+			const err = new ApiError({
+				message: "The user aborted a request",
+				rawResponse: abortedResponse,
+				cause: new DOMException("Aborted", "AbortError"),
+			});
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("The user aborted a request");
+			expect(out).not.toContain("Envelope Error");
+			expect(out).not.toContain("HTTPS_PROXY");
+			expect(out).not.toContain("timed out");
+		});
+
+		it("surfaces the TLS cause on wrapped fetch errors like docs search", () => {
+			const tlsErr = Object.assign(
+				new Error("unable to get local issuer certificate"),
+				{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+			);
+			const err = new Error(
+				"Unable to reach Cloudflare docs search. Check your connection and try again.",
+				{ cause: new TypeError("fetch failed", { cause: tlsErr }) }
+			);
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("Unable to reach Cloudflare docs search.");
+			expect(out).toContain(
+				"unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
+			);
+			expect(out).not.toContain("fetch failed");
+			expect(out).toContain("NODE_USE_SYSTEM_CA=1");
+		});
+
+		it("hints about proxy settings when a proxy env var is set on connection errors", () => {
+			vi.stubEnv("HTTPS_PROXY", "http://127.0.0.1:8080");
+			const err = new TypeError("fetch failed", {
+				cause: Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:8080"), {
+					code: "ECONNREFUSED",
+				}),
+			});
+
+			handleError(err);
+			const out = stderr();
+			expect(out).toContain("connect ECONNREFUSED 127.0.0.1:8080");
+			expect(out).toContain("HTTPS_PROXY");
+		});
+
+		it("handles circular error causes safely", () => {
+			const err = new TypeError("fetch failed");
+			(err as { cause?: unknown }).cause = err;
+
+			expect(handleError(err)).toBe(err);
+			expect(stderr()).toContain("fetch failed");
 		});
 	});
 

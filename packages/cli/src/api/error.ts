@@ -137,3 +137,87 @@ export function statusError(
 	error.name = name;
 	return error;
 }
+
+const MAX_CAUSE_DEPTH = 10;
+
+function readErrorCode(error: unknown): string | undefined {
+	if (
+		error !== null &&
+		typeof error === "object" &&
+		"code" in error &&
+		typeof error.code === "string" &&
+		error.code.length > 0
+	) {
+		return error.code;
+	}
+	return undefined;
+}
+
+function describeErrorPart(error: unknown): string {
+	// Node reports dual-stack (IPv4 + IPv6) connection failures as an
+	// AggregateError with an empty message and one error per address.
+	if (error instanceof AggregateError && error.errors.length > 0) {
+		return [...new Set(error.errors.map(describeErrorPart))]
+			.filter(Boolean)
+			.join(", ");
+	}
+	if (error instanceof Error) {
+		const code = readErrorCode(error);
+		if (!error.message) {
+			return code ?? "";
+		}
+		if (code && !error.message.includes(code)) {
+			return `${error.message} (${code})`;
+		}
+		return error.message;
+	}
+	if (typeof error === "string") {
+		return error;
+	}
+	try {
+		return JSON.stringify(error) ?? "";
+	} catch {
+		return "";
+	}
+}
+
+/**
+ * Formats an error's message followed by any distinct messages from its `cause`
+ * chain, so `fetch failed` surfaces the underlying TLS, DNS, or socket reason.
+ */
+export function messageWithCauses(error: unknown): string {
+	const parts: string[] = [];
+	const seen = new Set<unknown>();
+	let current: unknown = error;
+	let depth = 0;
+	while (
+		current !== undefined &&
+		current !== null &&
+		!seen.has(current) &&
+		depth < MAX_CAUSE_DEPTH
+	) {
+		seen.add(current);
+		const isRedundantFetchWrapper =
+			depth > 0 &&
+			current instanceof TypeError &&
+			current.message === "fetch failed" &&
+			current.cause !== undefined;
+		if (!isRedundantFetchWrapper) {
+			const part = describeErrorPart(current);
+			if (part && !parts.some((existing) => existing.includes(part))) {
+				parts.push(part);
+			}
+		}
+		current = current instanceof Error ? current.cause : undefined;
+		depth++;
+	}
+	let result = "";
+	for (const part of parts) {
+		if (!result) {
+			result = part;
+		} else {
+			result += /[.!?]$/.test(result) ? `\n${part}` : `: ${part}`;
+		}
+	}
+	return result;
+}

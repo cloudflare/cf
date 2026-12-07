@@ -127,17 +127,19 @@ describe("createCommandClient", () => {
 			await expect(request).rejects.toMatchObject({ statusCode: 400 });
 		});
 
-		it("turns network failures into plain request errors", async () => {
+		it("turns network failures into plain request errors with their cause", async () => {
 			const client = createCloudflareClientWithToken({
 				apiToken: "test-token",
 				baseURL: "https://api.test/client/v4",
 				fetch: async () => {
-					throw new Error("socket closed");
+					throw new TypeError("fetch failed", {
+						cause: new Error("socket closed"),
+					});
 				},
 			});
 
 			await expect(requestApi(client, "GET", "/zones")).rejects.toThrow(
-				"Request failed: socket closed"
+				"Request failed: fetch failed: socket closed"
 			);
 		});
 

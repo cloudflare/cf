@@ -407,7 +407,7 @@ describe("send", () => {
 			(_, init) =>
 				new Promise((_resolve, reject) => {
 					init.signal?.addEventListener("abort", () =>
-						reject(new DOMException("aborted", "AbortError"))
+						reject(init.signal?.reason)
 					);
 				}),
 			{ timeoutInSeconds: 0.01 }
@@ -417,6 +417,71 @@ describe("send", () => {
 			(error: unknown) => {
 				assert.ok(error instanceof ApiTimeoutError);
 				assert.equal(error.message, "Timeout exceeded when calling GET /a/1.");
+				return true;
+			}
+		);
+	});
+
+	test("reports the cause of a network failure", async () => {
+		const { client: c } = client(() => {
+			throw new TypeError("fetch failed", {
+				cause: Object.assign(new Error("getaddrinfo ENOTFOUND api.test"), {
+					code: "ENOTFOUND",
+				}),
+			});
+		});
+		await assert.rejects(
+			c.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(
+					error.message,
+					"fetch failed: getaddrinfo ENOTFOUND api.test"
+				);
+				return true;
+			}
+		);
+	});
+
+	test("includes TLS error codes absent from the cause message", async () => {
+		const { client: c } = client(() => {
+			throw new TypeError("fetch failed", {
+				cause: Object.assign(
+					new Error("unable to get local issuer certificate"),
+					{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+				),
+			});
+		});
+		await assert.rejects(
+			c.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(
+					error.message,
+					"fetch failed: unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
+				);
+				return true;
+			}
+		);
+	});
+
+	test("reports each address of a dual-stack AggregateError", async () => {
+		const { client: c } = client(() => {
+			throw new TypeError("fetch failed", {
+				cause: new AggregateError([
+					new Error("connect ECONNREFUSED ::1:59999"),
+					new Error("connect ECONNREFUSED 127.0.0.1:59999"),
+				]),
+			});
+		});
+		await assert.rejects(
+			c.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(
+					error.message,
+					"fetch failed: connect ECONNREFUSED ::1:59999, connect ECONNREFUSED 127.0.0.1:59999"
+				);
 				return true;
 			}
 		);

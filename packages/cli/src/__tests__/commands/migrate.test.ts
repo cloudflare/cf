@@ -181,12 +181,13 @@ describe("cf migrate", () => {
 			);
 			mocks.analyzeProject.mockImplementationOnce(actual.analyzeProject);
 
-			const location = `${file}:${error}`;
 			await expect(
 				runCf(["migrate", "--wrangler-config", file, "--dry-run"])
-			).rejects.toThrow(location);
+			).rejects.toThrow(`${file}:${error}`);
 
-			expect(std.err).toContain(location);
+			expect(std.err).toContain(
+				`${path.posix.join("config", fileName)}:${error}`
+			);
 			expect(std.out).toBe("");
 			expect(await readFile(file, "utf8")).toBe(contents);
 			await expect(

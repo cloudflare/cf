@@ -104,11 +104,11 @@ export default defineConfig({
 }
 
 function renderTest(): string {
-	return `import { SELF } from "cloudflare:test";
+	return `import { exports } from "cloudflare:workers";
 import { expect, it } from "vite-plus/test";
 
 it("responds using the configured Worker binding", async () => {
-	const response = await SELF.fetch("https://example.com/");
+	const response = await exports.default.fetch("https://example.com/");
 	expect(response.status).toBe(200);
 	expect(await response.text()).toBe("Hello World!");
 });
@@ -119,7 +119,7 @@ function renderEntrypoint(): string {
 	return `import { env } from "cloudflare:workers";
 
 export default {
-	fetch() {
+	fetch(): Response {
 		return new Response(\`Hello \${env.WORLD}!\`);
 	},
 } satisfies ExportedHandler;

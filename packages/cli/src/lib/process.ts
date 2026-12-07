@@ -13,6 +13,17 @@ export interface ChildProcessControllerOptions {
 	 * Set to `null` to leave graceful shutdown timing to the child.
 	 */
 	forceKillAfterMs?: number | null;
+	/**
+	 * Escalate repeated forwarded signals to SIGKILL.
+	 * Set to `false` so a second interrupt does not abort graceful cleanup.
+	 */
+	forceKillOnRepeat?: boolean;
+}
+
+function hasTerminal(): boolean {
+	return Boolean(
+		process.stdin.isTTY || process.stdout.isTTY || process.stderr.isTTY
+	);
 }
 
 export interface ChildProcessExit {
@@ -141,14 +152,19 @@ export function createChildProcessController(
 	};
 
 	const forwardSignal = (signal: NodeJS.Signals): void => {
-		// Windows broadcasts Ctrl+C to every process sharing the console.
-		// Relaying it would forcefully terminate the child before its own
-		// SIGINT handler can finish graceful shutdown.
-		if (process.platform === "win32" && signal === "SIGINT") {
+		// Console and terminal interrupts already reach children sharing the
+		// foreground process group. Relaying SIGINT would deliver a second
+		// interrupt before the child's own handler finishes graceful shutdown.
+		if (
+			signal === "SIGINT" &&
+			(process.platform === "win32" || (!options.processGroup && hasTerminal()))
+		) {
 			return;
 		}
 		if (terminationRequested) {
-			terminate("SIGKILL");
+			if (options.forceKillOnRepeat !== false) {
+				terminate("SIGKILL");
+			}
 			return;
 		}
 		terminate(signal);

@@ -483,16 +483,69 @@ describe("cf update", () => {
 			runCf(["update", "--quiet"], { CLOUDFLARE_API_TOKEN: undefined })
 		).resolves.toEqual({ exitCode: 42 });
 
+		const isPosix = process.platform !== "win32";
 		expect(spawn).toHaveBeenCalledWith(
 			expect.any(String),
 			expect.any(Array),
 			expect.objectContaining({
 				cwd: process.cwd(),
-				stdio: ["inherit", process.stderr, "inherit"],
+				detached: isPosix,
+				stdio: [isPosix ? "ignore" : "inherit", process.stderr, "inherit"],
 			})
+		);
+		expect(createChildProcessController).toHaveBeenCalledWith(
+			expect.anything(),
+			{
+				forwardSignals: true,
+				processGroup: isPosix,
+				forceKillAfterMs: null,
+				forceKillOnRepeat: false,
+			}
 		);
 		expect(childToken).toBeUndefined();
 		expect(std.out).toBe("");
 		expect(std.err).toContain("bun add cf@latest --dev");
+	});
+
+	it("shows a manual reinstall hint when interrupted by SIGINT", async () => {
+		await mockLocalInstall({ "package-lock.json": "{}" });
+		mockUpdateExit(null, "SIGINT");
+
+		await expect(runCf(["update"])).resolves.toEqual({ exitCode: 130 });
+
+		expect(std.err).toContain("The update was interrupted");
+		expect(std.err).toContain("npm install cf@latest --save-dev");
+	});
+
+	it("keeps inherited stdin and disables process-group isolation on Windows", async () => {
+		const platform = vi
+			.spyOn(process, "platform", "get")
+			.mockReturnValue("win32");
+		try {
+			await mockLocalInstall({ "bun.lock": "" });
+			mockUpdateExit(0, null);
+
+			await expect(runCf(["update"])).resolves.toEqual({ exitCode: 0 });
+
+			expect(spawn).toHaveBeenCalledWith(
+				expect.any(String),
+				expect.any(Array),
+				expect.objectContaining({
+					detached: false,
+					stdio: ["inherit", process.stderr, "inherit"],
+				})
+			);
+			expect(createChildProcessController).toHaveBeenCalledWith(
+				expect.anything(),
+				{
+					forwardSignals: true,
+					processGroup: false,
+					forceKillAfterMs: null,
+					forceKillOnRepeat: false,
+				}
+			);
+		} finally {
+			platform.mockRestore();
+		}
 	});
 });

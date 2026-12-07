@@ -44,7 +44,7 @@ function parseManifest(path: string, text: string): Manifest {
 		return JSON.parse(text) as Manifest;
 	} catch {
 		throw new Error(
-			`cf update could not parse ${path} as JSON. Fix the file or update cf manually.`
+			`cf self-update could not parse ${path} as JSON. Fix the file or update cf manually.`
 		);
 	}
 }
@@ -65,7 +65,7 @@ async function findLocalInstall(
 				error.code === "ERR_INVALID_PACKAGE_CONFIG"
 			) {
 				throw new Error(
-					`cf update could not resolve the local installation: ${error.message} Fix the file or update cf manually.`,
+					`cf self-update could not resolve the local installation: ${error.message} Fix the file or update cf manually.`,
 					{ cause: error }
 				);
 			}

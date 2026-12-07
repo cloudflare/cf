@@ -124,16 +124,21 @@ describe("update check runtime", () => {
 		expect(updateCheck.maybeStartBackgroundUpdateCheck).not.toHaveBeenCalled();
 	});
 
-	it("skips the background registry check for cf update", async () => {
-		setTTY(true, true);
-		const output = captureOutput();
+	it.each(["self-update", "self-upgrade", "update"])(
+		"skips the background registry check for cf %s",
+		async (command) => {
+			setTTY(true, true);
+			const output = captureOutput();
 
-		await runCf(["update", "--dry-run", "--help"]);
+			await runCf([command, "--dry-run", "--help"]);
 
-		expect(output.stdout()).toContain("cf update [target]");
-		expect(updateCheck.getUpdateNotice).not.toHaveBeenCalled();
-		expect(updateCheck.maybeStartBackgroundUpdateCheck).not.toHaveBeenCalled();
-	});
+			expect(output.stdout()).toContain(`cf ${command} [target]`);
+			expect(updateCheck.getUpdateNotice).not.toHaveBeenCalled();
+			expect(
+				updateCheck.maybeStartBackgroundUpdateCheck
+			).not.toHaveBeenCalled();
+		}
+	);
 
 	it.each([
 		["string value", ["--profile", "work"]],

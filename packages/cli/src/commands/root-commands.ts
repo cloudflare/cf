@@ -63,6 +63,14 @@ const runtime = {
 		load: () => import("./migrate/index.js"),
 		telemetry: { command: "migrate", recordArgs: false },
 	},
+	"self-update": {
+		load: () => import("./self-update/index.js"),
+		telemetry: { command: "self-update", recordArgs: false },
+	},
+	"self-upgrade": {
+		load: () => import("./self-upgrade/index.js"),
+		telemetry: { command: "self-upgrade", recordArgs: false },
+	},
 	update: {
 		load: () => import("./update/index.js"),
 		telemetry: { command: "update", recordArgs: false },

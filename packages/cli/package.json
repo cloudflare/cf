@@ -104,7 +104,7 @@
 		"string-width": "9.0.0",
 		"tinyexec": "^1.4.0",
 		"tsx": "4.21.0",
-		"undici": "8.14.0",
+		"undici": "8.14.1",
 		"vite-plus": "catalog:",
 		"ws": "8.23.1",
 		"yargs": "18.2.0",

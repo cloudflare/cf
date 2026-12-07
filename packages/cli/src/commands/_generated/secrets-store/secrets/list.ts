@@ -95,8 +95,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf secrets-store secrets list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/secrets_store/stores/${argv["store-id"] == null ? "<store-id>" : encodeURIComponent(String(argv["store-id"]))}/secrets`,
 						pathParams: { "store-id": String(argv["store-id"] ?? "") },

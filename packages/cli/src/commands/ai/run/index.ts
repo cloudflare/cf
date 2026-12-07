@@ -258,7 +258,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				model,
 				input: body as Request["input"],
 			} satisfies Omit<Request, "account_id">;
-			formatDryRun({
+			await formatDryRun({
 				command: "cf ai run",
 				method: "POST",
 				url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run`,

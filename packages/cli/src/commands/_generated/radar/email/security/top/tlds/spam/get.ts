@@ -146,8 +146,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar email security top tlds spam get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/email/security/top/tlds/spam/${argv["spam"] == null ? "<spam>" : encodeURIComponent(String(argv["spam"]))}`,
 						pathParams: { spam: String(argv["spam"] ?? "") },

@@ -66,7 +66,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("device-posture", {
 			type: "string",
 			description:
-				"Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+				'Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
 			default: "",
 		})
 		.option("enabled", {
@@ -92,7 +92,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("identity", {
 			type: "string",
 			description:
-				"Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+				'Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
 			default: "",
 		})
 		.option("name", { type: "string", description: "Specify the rule name." })
@@ -454,7 +454,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("traffic", {
 			type: "string",
 			description:
-				"Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+				'Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
 			default: "",
 		})
 		.option("dry-run", {
@@ -607,8 +607,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust gateway rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/gateway/rules`,
 						pathParams: {},

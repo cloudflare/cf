@@ -7,13 +7,16 @@ import type { Argv, CommandModule } from "yargs";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
-		.positional("path", {
+		.option("wrangler-config", {
 			type: "string",
-			description: `Path to a Wrangler configuration file`,
-		})
-		.option("bundler", {
-			choices: ["vite", "wrangler"] as const,
-			description: `Fallback bundler, used when project setup doesn't require one (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)`,
+			description: `Path to the Wrangler configuration file to migrate (defaults to the wrangler.json, wrangler.jsonc or wrangler.toml in the current directory)`,
+			requiresArg: true,
+			coerce: (configPath: string | string[]) => {
+				if (Array.isArray(configPath)) {
+					throw new Error("--wrangler-config can only be specified once.");
+				}
+				return configPath;
+			},
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -24,27 +27,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			default: false,
 			description: `Run even if the Git worktree is not clean`,
-		})
-		.option("install", {
-			type: "boolean",
-			default: true,
-			description: `Install the packages the migrated project needs and run project setup (use --no-install to skip both)`,
 		});
 }
 
 type MigrateArgs = InferArgs<typeof builder>;
 
 const migrateCommand: CommandModule<CommonYargsOptions, MigrateArgs> = {
-	command: "migrate [path]",
+	command: "migrate",
 	describe: "Migrate a Wrangler project to cf",
 	builder,
 	handler: async (args) => {
-		const configPath = await resolveWranglerConfigPath(args.path);
+		const configPath = await resolveWranglerConfigPath(args["wrangler-config"]);
 		await runWranglerMigration(configPath, {
-			bundler: args.bundler,
 			dryRun: args["dry-run"],
 			force: args.force,
-			installDependencies: args.install,
 		});
 	},
 };

@@ -730,6 +730,7 @@
 						"account",
 						"zone",
 						"domain",
+						"workers_script",
 						"custom_expression"
 					]
 				},
@@ -4217,7 +4218,7 @@
 					"name": "allowed-origins",
 					"type": "string",
 					"required": false,
-					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. Use `[\"*\"]` to allow any origin. Ignored when `enabled` is `false`.\n"
+					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. To allow any origin, set a single `*` entry. Ignored when `enabled` is\n`false`.\n"
 				},
 				{
 					"name": "enabled",
@@ -11681,7 +11682,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
 					"enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"]
 				},
 				{
@@ -14335,7 +14336,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
 					"enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"]
 				},
 				{
@@ -51321,7 +51322,7 @@
 					"name": "jurisdiction",
 					"type": "string",
 					"required": false,
-					"description": "The jurisdiction of an object selected by name: eu, fedramp or none (default)."
+					"description": "The jurisdiction of an object selected by name: eu, fedramp, us or none (default)."
 				},
 				{
 					"name": "namespace-id",
@@ -58655,12 +58656,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf firewall payload-logging update",
-			"name": "update",
-			"fullPath": ["firewall", "payload-logging", "update"],
+			"command": "cf firewall payload-logging replace",
+			"name": "replace",
+			"fullPath": ["firewall", "payload-logging", "replace"],
 			"description": "Creates or replaces the public key that payload logging uses to encrypt matched payloads for the account or zone. It applies to every zone in the account or zone that has no zone key. Requires a plan that includes payload logging (Enterprise); otherwise it returns 403.",
 			"summary": "Set the payload logging key",
-			"usage": "cf firewall payload-logging update [options]",
+			"usage": "cf firewall payload-logging replace [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -58683,11 +58684,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
-			"operationId": "firewall.payload-logging.update",
+			"operationId": "firewall.payload-logging.replace",
 			"hideCommand": false
 		},
 		{
@@ -81560,23 +81561,14 @@
 			"fullPath": ["migrate"],
 			"category": "action",
 			"description": "Migrate a Wrangler project to cf",
-			"usage": "cf migrate [path] [options]",
-			"arguments": [
-				{
-					"name": "path",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Path to a Wrangler configuration file"
-				}
-			],
+			"usage": "cf migrate [options]",
+			"arguments": [],
 			"options": [
 				{
-					"name": "bundler",
+					"name": "wrangler-config",
 					"type": "string",
 					"required": false,
-					"description": "Fallback bundler, used when project setup doesn't require one (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)",
-					"enum": ["vite", "wrangler"]
+					"description": "Path to the Wrangler configuration file to migrate (defaults to the wrangler.json, wrangler.jsonc or wrangler.toml in the current directory)"
 				},
 				{
 					"name": "dry-run",
@@ -81591,13 +81583,6 @@
 					"required": false,
 					"description": "Run even if the Git worktree is not clean",
 					"default": false
-				},
-				{
-					"name": "install",
-					"type": "boolean",
-					"required": false,
-					"description": "Install the packages the migrated project needs and run project setup (use --no-install to skip both)",
-					"default": true
 				}
 			]
 		},
@@ -90468,72 +90453,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-crawl zones get-can-be-enabled",
-			"name": "get-can-be-enabled",
-			"fullPath": ["pay-per-crawl", "zones", "get-can-be-enabled"],
-			"description": "Gets whether pay-per-crawl can be enabled for a zone.",
-			"summary": "Get pay-per-crawl zone eligibility",
-			"usage": "cf pay-per-crawl zones get-can-be-enabled",
-			"arguments": [],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
-			"operationId": "pay-per-crawl.zones.get-can-be-enabled",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-crawl zones query-can-be-enabled",
-			"name": "query-can-be-enabled",
-			"fullPath": ["pay-per-crawl", "zones", "query-can-be-enabled"],
-			"description": "Provided a list of pay-per-crawl configured zones this method will return whether they can enable PPC or not.",
-			"summary": "Gets the can_be_enabled zone setting",
-			"usage": "cf pay-per-crawl zones query-can-be-enabled [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "zones",
-					"type": "string",
-					"required": false,
-					"description": "The zones field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
-			"operationId": "pay-per-crawl.zones.query-can-be-enabled",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-crawl zones set-can-be-enabled",
-			"name": "set-can-be-enabled",
-			"fullPath": ["pay-per-crawl", "zones", "set-can-be-enabled"],
+			"command": "cf pay-per-crawl zones eligibility bulk-edit",
+			"name": "bulk-edit",
+			"fullPath": ["pay-per-crawl", "zones", "eligibility", "bulk-edit"],
 			"description": "Allows an account admin to set the can_be_enabled setting on a list of zones. An omitted can_be_enabled value leaves that zone unchanged.",
 			"summary": "Set can_be_enabled setting on zones",
-			"usage": "cf pay-per-crawl zones set-can-be-enabled [options]",
+			"usage": "cf pay-per-crawl zones eligibility bulk-edit [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -90560,29 +90485,314 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled",
-			"operationId": "pay-per-crawl.zones.set-can-be-enabled",
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-edit",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use agreements create",
-			"name": "create",
-			"fullPath": ["pay-per-use", "agreements", "create"],
-			"description": "Submits the requesting buyer's offer to a publisher. A buyer has one open offer per publisher; a second returns 409. A missing or null price means no price is agreed yet. The account needs a pay-per-use operator configuration, but neither side needs to be enabled or Cloudflare verified.",
-			"summary": "Propose a pay-per-use agreement",
-			"usage": "cf pay-per-use agreements create [options]",
+			"command": "cf pay-per-crawl zones eligibility bulk-get",
+			"name": "bulk-get",
+			"fullPath": ["pay-per-crawl", "zones", "eligibility", "bulk-get"],
+			"description": "Provided a list of pay-per-crawl configured zones this method will return whether they can enable PPC or not.",
+			"summary": "Gets the can_be_enabled zone setting",
+			"usage": "cf pay-per-crawl zones eligibility bulk-get [options]",
 			"arguments": [],
 			"options": [
 				{
-					"name": "price-usd-microcents",
+					"name": "zones",
+					"type": "string",
+					"required": false,
+					"description": "The zones field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-crawl zones eligibility get",
+			"name": "get",
+			"fullPath": ["pay-per-crawl", "zones", "eligibility", "get"],
+			"description": "Gets whether pay-per-crawl can be enabled for a zone.",
+			"summary": "Get pay-per-crawl zone eligibility",
+			"usage": "cf pay-per-crawl zones eligibility get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
+			"operationId": "pay-per-crawl.zones.eligibility.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer configuration edit",
+			"name": "edit",
+			"fullPath": ["pay-per-use", "buyer", "configuration", "edit"],
+			"description": "Updates one or more fields of an existing pay-per-use operator configuration. Re-enabling a disabled operator billed through Stripe requires completed Stripe onboarding, while an operator billed manually does not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name cannot be changed, but its default price can.",
+			"summary": "Update pay-per-use operator configuration",
+			"usage": "cf pay-per-use buyer configuration edit [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "default-price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Offered price per use in USD microcents. Omit it or send null when no price is agreed yet."
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"operationId": "pay-per-use.buyer.configuration.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer configuration get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "buyer", "configuration", "get"],
+			"description": "Gets the pay-per-use operator configuration for an account, including the buyer's stable ID, the one deals and the publisher's usage stats name, whether Cloudflare has verified it, and its read-only billing method: manual until the account's Stripe onboarding is OK, then stripe.",
+			"summary": "Get pay-per-use operator configuration",
+			"usage": "cf pay-per-use buyer configuration get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"operationId": "pay-per-use.buyer.configuration.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer configuration replace",
+			"name": "replace",
+			"fullPath": ["pay-per-use", "buyer", "configuration", "replace"],
+			"description": "Creates or updates the pay-per-use operator configuration for an account. The request replaces the whole configuration and only name is required: enabled is false and default_price_usd_microcents is unset when they are omitted or null, for an existing operator too. Re-enabling a disabled operator billed through Stripe requires completed Stripe onboarding, while an operator billed manually does not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name cannot be changed, but its default price can.",
+			"summary": "Set pay-per-use operator configuration",
+			"usage": "cf pay-per-use buyer configuration replace [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "default-price-usd-microcents",
+					"type": "number",
+					"required": false,
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Optional: when omitted or null the operator is disabled."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "The name field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"operationId": "pay-per-use.buyer.configuration.replace",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use buyer usage-stats get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "buyer", "usage-stats", "get"],
+			"description": "Returns the usage the requesting buyer reported against its deals with publishers, and its full gross value, over an explicit UTC range of at most 90 days, grouped by publisher and price agreement. Usage of domains returned by the enabled domains endpoint is not included. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Because source data is aggregated hourly, both requested bounds are rounded down to the selected UTC interval and the resolved bounds are returned in the response. The resolved range must contain at least one complete interval. Empty periods are omitted. usage_count counts reported events and unit_count the units they report, which is what they are charged for. Publishers and their data points are paginated, while totals cover every publisher in the range. The account needs the pay-per-use operator entitlement; a buyer without usage gets empty lists.",
+			"summary": "Get pay-per-use usage statistics for a buyer",
+			"usage": "cf pay-per-use buyer usage-stats get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "since",
+					"type": "string",
+					"required": true,
+					"description": "Requested inclusive beginning of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval."
+				},
+				{
+					"name": "until",
+					"type": "string",
+					"required": true,
+					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days."
+				},
+				{
+					"name": "publisher-id",
+					"type": "string",
+					"required": false,
+					"description": "Reports only this publisher, totals included. A publisher the buyer has no usage of gives an empty result."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Results per page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/buyer/usage-stats",
+			"operationId": "pay-per-use.buyer.usage-stats.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use deals accept",
+			"name": "accept",
+			"fullPath": ["pay-per-use", "deals", "accept"],
+			"description": "Accepts a deal that awaits the requesting publisher. The account must hold the publisher entitlement and be the account attached to the deal's publisher. Acceptance atomically accepts the deal and every price agreement at the same effective date.",
+			"summary": "Act on a pay-per-use deal",
+			"usage": "cf pay-per-use deals accept <deal-id> [options]",
+			"arguments": [
+				{
+					"name": "deal-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Stable pay-per-use deal identifier."
+				}
+			],
+			"options": [
+				{
+					"name": "action",
+					"type": "string",
+					"required": true,
+					"description": "Publisher decision to accept the deal and all of its price agreements.",
+					"enum": ["accept"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"operationId": "pay-per-use.deals.accept",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use deals create",
+			"name": "create",
+			"fullPath": ["pay-per-use", "deals", "create"],
+			"description": "Proposes the requesting buyer's deal with a publisher: up to 20 price agreements and the labels that describe it. Each price agreement says what it prices with labels, such as its content type and its unit, with a suggested_unit of the buyer's own and the description that says what it is, or with both. A buyer that doesn't know what to offer may propose no price agreements, or leave a price empty, and Cloudflare works the prices out with it: the deal stays awaiting_cf until it has price agreements that each have a price and a label, because Cloudflare cannot approve it before then. Labels must be known to Cloudflare, and the terms labels are refused, because they record an acceptance that only Cloudflare sets. A buyer has one open deal per publisher, even one with no prices; a second returns 409. The account needs a pay-per-use operator configuration, but neither side needs to be enabled or Cloudflare verified.",
+			"summary": "Propose a pay-per-use deal",
+			"usage": "cf pay-per-use deals create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "labels",
+					"type": "string",
+					"required": false,
+					"description": "Labels that describe the deal. Each must be known to Cloudflare and listed once. The terms labels are refused, because they record an acceptance that only Cloudflare sets."
+				},
+				{
+					"name": "prices",
+					"type": "string",
+					"required": false,
+					"description": "0 to 20 price agreements. A deal with none, or with a price left empty, stays awaiting_cf until Cloudflare sets its prices, because Cloudflare cannot approve a deal before its price agreements each have a price and a label. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"description\"?: string, \"labels\"?: [string], \"price_usd_microcents\"?: (number | null), \"suggested_unit\"?: string}]. ? marks optional keys."
 				},
 				{
 					"name": "publisher-id",
 					"type": "string",
 					"required": true,
-					"description": "Identifier of the publisher the offer is made to."
+					"description": "Identifier of the publisher the deal is proposed to."
 				},
 				{
 					"name": "dry-run",
@@ -90601,17 +90811,49 @@
 			"category": "create",
 			"hasRequestBody": true,
 			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/pay-per-use/agreements",
-			"operationId": "pay-per-use.agreements.create",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals",
+			"operationId": "pay-per-use.deals.create",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use agreements list",
+			"command": "cf pay-per-use deals get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "deals", "get"],
+			"description": "Returns a pay-per-use deal the requesting account is the buyer or the publisher of, with its price agreements. Any other deal is not found. cf_percentage_cut is shown only to the publisher.",
+			"summary": "Get a pay-per-use deal",
+			"usage": "cf pay-per-use deals get <deal-id>",
+			"arguments": [
+				{
+					"name": "deal-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Stable pay-per-use deal identifier."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"operationId": "pay-per-use.deals.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use deals list",
 			"name": "list",
-			"fullPath": ["pay-per-use", "agreements", "list"],
-			"description": "Lists the requesting buyer's open pay-per-use offers to publishers, newest first.",
-			"summary": "List pay-per-use agreements",
-			"usage": "cf pay-per-use agreements list [options]",
+			"fullPath": ["pay-per-use", "deals", "list"],
+			"description": "Lists the pay-per-use deals the requesting account is the buyer or the publisher of, in every status, newest first. Both parties see the same deal, except that cf_percentage_cut is shown only to the publisher, and proposer says which of them proposed it. Each deal lists its price agreements; usage reports name a price agreement by its agreement_id. A price agreement has a status of its own, and usage is charged against it only while it and its deal are both accepted: its effective_at and expires_at report that window, and are null while it charges nothing. The account needs the pay-per-use operator or publisher entitlement.",
+			"summary": "List pay-per-use deals",
+			"usage": "cf pay-per-use deals list [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -90637,15 +90879,15 @@
 			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/pay-per-use/agreements",
-			"operationId": "pay-per-use.agreements.list",
+			"apiPath": "/accounts/{account_id}/pay-per-use/deals",
+			"operationId": "pay-per-use.deals.list",
 			"hideCommand": false
 		},
 		{
 			"command": "cf pay-per-use enabled-domains list",
 			"name": "list",
 			"fullPath": ["pay-per-use", "enabled-domains", "list"],
-			"description": "Returns publisher domains associated with the requesting Pay Per Use operator through an accepted price agreement. License expiration is the earlier non-null boundary from the price agreement and publisher zone lifecycles. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted; an active agreement for the same domain takes precedence. Report usage for these domains with url. Publisher offers are listed by the enabled publishers endpoint instead. The requesting account must be an active Pay Per Use operator.",
+			"description": "Returns publisher domains associated with the requesting Pay Per Use operator through an accepted price agreement. License expiration is the earlier non-null boundary from the price agreement and publisher zone lifecycles. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted; an active agreement for the same domain takes precedence. Report usage for these domains with uri. Publisher offers are listed by the enabled publishers endpoint instead. The requesting account must be an active Pay Per Use operator.",
 			"summary": "List enabled Pay Per Use domains",
 			"usage": "cf pay-per-use enabled-domains list [options]",
 			"arguments": [],
@@ -90681,7 +90923,7 @@
 			"command": "cf pay-per-use enabled-publishers list",
 			"name": "list",
 			"fullPath": ["pay-per-use", "enabled-publishers", "list"],
-			"description": "Returns the publishers whose offers the requesting Pay Per Use operator has accepted, one item per publisher with the domains it covers. Licensing is per publisher, and the domains are informational and do not restrict usage. Report usage with the item's publisher_id. Each item shows one accepted offer; an active offer takes precedence over an expired one. License expiration is the earlier non-null boundary from the offer and the publisher lifecycle. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted. Zone agreements are listed by the enabled domains endpoint instead. Items are ordered alphabetically by publisher_name, ignoring case and accents, then by publisher_id; a publisher renamed while you paginate can be skipped or listed twice. The requesting account must be an active Pay Per Use operator.",
+			"description": "Returns the publishers the requesting Pay Per Use operator has an accepted deal with, one item per publisher with the domains it covers. Licensing is per publisher, and the domains are informational and do not restrict usage. Each item shows one accepted deal and its accepted price agreements; report usage with the item's publisher_id and, as agreement_id, the id of the price agreement the use is charged against, within the window its effective_at and expires_at report. An active deal takes precedence over an expired one. License expiration is the earlier non-null boundary from the deal and the publisher lifecycle. A future expiration remains active and is exposed to the operator. After expiration, the license remains listed as expired for one calendar month before it is omitted. Zone agreements are listed by the enabled domains endpoint instead. Items are ordered alphabetically by publisher_name, ignoring case and accents, then by publisher_id; a publisher renamed while you paginate can be skipped or listed twice. The requesting account must be an active Pay Per Use operator.",
 			"summary": "List enabled Pay Per Use publishers",
 			"usage": "cf pay-per-use enabled-publishers list [options]",
 			"arguments": [],
@@ -90714,130 +90956,10 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use operator get-configuration",
-			"name": "get-configuration",
-			"fullPath": ["pay-per-use", "operator", "get-configuration"],
-			"description": "Gets the pay-per-use operator configuration for an account, including its read-only non-billable classification timestamp.",
-			"summary": "Get pay-per-use operator configuration",
-			"usage": "cf pay-per-use operator get-configuration",
-			"arguments": [],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				}
-			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"operationId": "pay-per-use.operator.get-configuration",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-use operator set-configuration",
-			"name": "set-configuration",
-			"fullPath": ["pay-per-use", "operator", "set-configuration"],
-			"description": "Creates or updates the pay-per-use operator configuration for an account. Creating an enabled configuration or re-enabling a disabled billable operator requires completed Stripe onboarding, while non-billable operators do not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name and default price cannot be changed.",
-			"summary": "Set pay-per-use operator configuration",
-			"usage": "cf pay-per-use operator set-configuration [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": true,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": true,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": true,
-					"description": "The name field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"operationId": "pay-per-use.operator.set-configuration",
-			"hideCommand": false
-		},
-		{
-			"command": "cf pay-per-use operator update-configuration",
-			"name": "update-configuration",
-			"fullPath": ["pay-per-use", "operator", "update-configuration"],
-			"description": "Updates one or more fields of an existing pay-per-use operator configuration. Re-enabling a disabled billable operator requires completed Stripe onboarding, while non-billable operators do not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name and default price cannot be changed.",
-			"summary": "Update pay-per-use operator configuration",
-			"usage": "cf pay-per-use operator update-configuration [options]",
-			"arguments": [],
-			"options": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"operationId": "pay-per-use.operator.update-configuration",
-			"hideCommand": false
-		},
-		{
 			"command": "cf pay-per-use pricing list-operators",
 			"name": "list-operators",
 			"fullPath": ["pay-per-use", "pricing", "list-operators"],
-			"description": "Lists a paginated set of enabled pay-per-use operators with verified names, matching billing classification, and their prices for a zone.",
+			"description": "Lists a paginated set of enabled pay-per-use operators with verified names and their prices for a zone.",
 			"summary": "List pay-per-use operators",
 			"usage": "cf pay-per-use pricing list-operators [options]",
 			"arguments": [],
@@ -90913,7 +91035,7 @@
 			"command": "cf pay-per-use pricing set-operator-price",
 			"name": "set-operator-price",
 			"fullPath": ["pay-per-use", "pricing", "set-operator-price"],
-			"description": "Proposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, an enabled publisher zone, and matching billing classifications.",
+			"description": "Proposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, and an enabled publisher zone.",
 			"summary": "Set a pay-per-use operator price",
 			"usage": "cf pay-per-use pricing set-operator-price <operator-id> [options]",
 			"arguments": [
@@ -90937,7 +91059,7 @@
 					"name": "price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Price in microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
+					"description": "Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
 				},
 				{
 					"name": "dry-run",
@@ -90964,7 +91086,7 @@
 			"command": "cf pay-per-use proposals decide",
 			"name": "decide",
 			"fullPath": ["pay-per-use", "proposals", "decide"],
-			"description": "Accepts or rejects the pending pay-per-use price proposal identified by price_id in the request body. Acceptance requires an enabled operator with a verified name, an enabled publisher zone, and matching billing classifications; rejection remains available for cleanup.",
+			"description": "Accepts or rejects the pending pay-per-use price proposal identified by price_id in the request body. Acceptance requires an enabled operator with a verified name, and an enabled publisher zone; rejection remains available for cleanup.",
 			"summary": "Decide a pay-per-use price proposal",
 			"usage": "cf pay-per-use proposals decide [options]",
 			"arguments": [],
@@ -91040,6 +91162,222 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf pay-per-use publisher balance get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "balance", "get"],
+			"description": "Returns accumulated earnings from closed UTC months, incoming earnings from the current month, newest-first complete UTC-month statements, and the payouts linked to the current statement page. billable defaults to true; false selects the non-billable test flow. Incoming earnings trail usage statistics because daily billing processes aggregates only after a 24-hour safety window. At the start of a month the previous month's earnings are already accumulated, including before the next payout run. Statements appear only after the billing checkpoint passes the end of their month.",
+			"summary": "Get a pay-per-use publisher balance",
+			"usage": "cf pay-per-use publisher balance get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "billable",
+					"type": "boolean",
+					"required": false,
+					"description": "Select billable earnings or the non-billable test flow."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of monthly statements to return."
+				},
+				{
+					"name": "cursor",
+					"type": "string",
+					"required": false,
+					"description": "Opaque cursor returned by the previous page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/balance",
+			"operationId": "pay-per-use.publisher.balance.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher configuration get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "configuration", "get"],
+			"description": "Returns the publisher's own configuration, including its stable publisher ID, the one deals and usage reports name, plus its display name and enabled state. The account needs the pay-per-use publisher entitlement.",
+			"summary": "Get pay-per-use publisher configuration",
+			"usage": "cf pay-per-use publisher configuration get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/configuration",
+			"operationId": "pay-per-use.publisher.configuration.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher suggested-pricing get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "suggested-pricing", "get"],
+			"description": "Returns ordered non-binding prices keyed by content type and unit. Each dimension may be a known label slug or free text.",
+			"summary": "Get pay-per-use publisher suggested pricing",
+			"usage": "cf pay-per-use publisher suggested-pricing get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"operationId": "pay-per-use.publisher.suggested-pricing.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher suggested-pricing replace",
+			"name": "replace",
+			"fullPath": ["pay-per-use", "publisher", "suggested-pricing", "replace"],
+			"description": "Replaces the publisher's complete ordered suggested-price list. Each row names a content type and unit, either of which may be a known label slug or free text, and may explain custom values with a description. An empty prices list clears all suggestions.",
+			"summary": "Replace pay-per-use publisher suggested pricing",
+			"usage": "cf pay-per-use publisher suggested-pricing replace [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "prices",
+					"type": "string",
+					"required": true,
+					"description": "Complete ordered suggested-price list. An empty list clears all suggestions. Content type and unit pairs must be unique. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"content_type\": string, \"price_usd_microcents\": number, \"unit\": string, \"description\"?: string}]. ? marks optional keys."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"operationId": "pay-per-use.publisher.suggested-pricing.replace",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publisher usage-stats get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "publisher", "usage-stats", "get"],
+			"description": "Returns publisher usage reported by buyers under deals over an explicit UTC range of at most 90 days, grouped by buyer and price agreement, plus the publisher's account-wide billable accumulated and incoming earnings. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Buyers and their data points are paginated, while totals cover every buyer in the range. The balance buckets are not affected by the range or buyer filter.",
+			"summary": "Get pay-per-use usage statistics for a publisher",
+			"usage": "cf pay-per-use publisher usage-stats get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "since",
+					"type": "string",
+					"required": true,
+					"description": "Requested inclusive beginning of the statistics range as an RFC3339 timestamp."
+				},
+				{
+					"name": "until",
+					"type": "string",
+					"required": true,
+					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp."
+				},
+				{
+					"name": "buyer-id",
+					"type": "string",
+					"required": false,
+					"description": "Reports only this buyer, totals included."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Results per page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publisher/usage-stats",
+			"operationId": "pay-per-use.publisher.usage-stats.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf pay-per-use publishers list",
+			"name": "list",
+			"fullPath": ["pay-per-use", "publishers", "list"],
+			"description": "Returns every pay-per-use publisher a buyer can propose a deal to, with the description, covered domains, suggested prices and labels the publisher shows every buyer. Suggested prices are guidance only and do not constrain deal prices. Items are ordered alphabetically by publisher_name, ignoring case and accents, then by publisher_id; a publisher renamed while you paginate can be skipped or listed twice. The requesting account must have the pay-per-use operator entitlement.",
+			"summary": "List the pay-per-use publisher catalog",
+			"usage": "cf pay-per-use publishers list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "cursor",
+					"type": "string",
+					"required": false,
+					"description": "Opaque, account-bound cursor returned by the previous page. Cursors expire after one hour; restart pagination without a cursor after receiving a 400 response for an expired cursor."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of publishers to return"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/pay-per-use/publishers",
+			"operationId": "pay-per-use.publishers.list",
+			"hideCommand": false
+		},
+		{
 			"command": "cf pay-per-use usage-reports submit",
 			"name": "submit",
 			"fullPath": ["pay-per-use", "usage-reports", "submit"],
@@ -91079,7 +91417,7 @@
 			"command": "cf pay-per-use usage-stats get-account",
 			"name": "get-account",
 			"fullPath": ["pay-per-use", "usage-stats", "get-account"],
-			"description": "Returns reported usage and the full gross value across all Pay Per Use zones and the publisher of a publisher account or zone over an explicit UTC range of at most 31 days. Usage from every domain and snapshotted price is summed by buyer. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Because source data is aggregated hourly, both requested bounds are rounded down to the selected UTC interval and the resolved bounds are returned in the response. The resolved range must contain at least one complete interval. Empty periods are omitted. Buyers and their data points are paginated, while totals cover every buyer in the range. Values are raw usage counts and USD microcents; total_price_usd_microcents is the full value before the publisher revenue share.",
+			"description": "Returns reported usage and the full gross value across all Pay Per Use zones and publisher usage for a publisher account or zone over an explicit UTC range of at most 90 days, summed by buyer. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Both bounds are rounded down to the selected UTC interval. Empty periods are omitted. Buyers and their data points are paginated, while totals cover every buyer in the range.",
 			"summary": "Get pay-per-use usage statistics",
 			"usage": "cf pay-per-use usage-stats get-account [options]",
 			"arguments": [],
@@ -91094,7 +91432,7 @@
 					"name": "until",
 					"type": "string",
 					"required": true,
-					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 31 days."
+					"description": "Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days."
 				},
 				{
 					"name": "page",
@@ -91124,36 +91462,48 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones get-can-be-enabled",
-			"name": "get-can-be-enabled",
-			"fullPath": ["pay-per-use", "zones", "get-can-be-enabled"],
-			"description": "Gets whether pay-per-use can be enabled for a zone and the current zone-level grace period.",
-			"summary": "Get pay-per-use zone eligibility",
-			"usage": "cf pay-per-use zones get-can-be-enabled",
+			"command": "cf pay-per-use zones configuration edit",
+			"name": "edit",
+			"fullPath": ["pay-per-use", "zones", "configuration", "edit"],
+			"description": "Enables or disables an existing pay-per-use zone configuration. Omitting enabled leaves the zone unchanged. Enabling a disabled billable zone requires completed publisher Stripe onboarding, while non-billable zones do not; an already-enabled zone is not affected by later Stripe status changes. Disabling starts a disabled period immediately while existing accepted licenses remain active until the start of the next UTC month; re-enabling before expiry clears the schedule and restores those licenses.",
+			"summary": "Update pay-per-use zone configuration",
+			"usage": "cf pay-per-use zones configuration edit [options]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
 					"description": "Validate and show what would happen without executing",
 					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "action",
-			"hasRequestBody": false,
-			"httpMethod": "GET",
-			"apiPath": "/zones/{zone_id}/pay-per-use/can_be_enabled",
-			"operationId": "pay-per-use.zones.get-can-be-enabled",
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PATCH",
+			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
+			"operationId": "pay-per-use.zones.configuration.edit",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones get-configuration",
-			"name": "get-configuration",
-			"fullPath": ["pay-per-use", "zones", "get-configuration"],
+			"command": "cf pay-per-use zones configuration get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "zones", "configuration", "get"],
 			"description": "Gets the pay-per-use configuration, zone-level grace period, and read-only non-billable classification timestamp for a zone.",
 			"summary": "Get pay-per-use zone configuration",
-			"usage": "cf pay-per-use zones get-configuration",
+			"usage": "cf pay-per-use zones configuration get",
 			"arguments": [],
 			"options": [
 				{
@@ -91164,20 +91514,20 @@
 					"default": false
 				}
 			],
-			"category": "action",
+			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
-			"operationId": "pay-per-use.zones.get-configuration",
+			"operationId": "pay-per-use.zones.configuration.get",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones set-can-be-enabled",
-			"name": "set-can-be-enabled",
-			"fullPath": ["pay-per-use", "zones", "set-can-be-enabled"],
+			"command": "cf pay-per-use zones eligibility bulk-edit",
+			"name": "bulk-edit",
+			"fullPath": ["pay-per-use", "zones", "eligibility", "bulk-edit"],
 			"description": "Sets pay-per-use eligibility for a list of account zones. An omitted can_be_enabled value leaves that zone unchanged. Revoking eligibility disables the zone immediately while existing accepted licenses remain active until the start of the next UTC month.",
 			"summary": "Set pay-per-use zone eligibility",
-			"usage": "cf pay-per-use zones set-can-be-enabled [options]",
+			"usage": "cf pay-per-use zones eligibility bulk-edit [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -91204,43 +91554,31 @@
 			"hasRequestBody": true,
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
-			"operationId": "pay-per-use.zones.set-can-be-enabled",
+			"operationId": "pay-per-use.zones.eligibility.bulk-edit",
 			"hideCommand": false
 		},
 		{
-			"command": "cf pay-per-use zones update-configuration",
-			"name": "update-configuration",
-			"fullPath": ["pay-per-use", "zones", "update-configuration"],
-			"description": "Enables or disables an existing pay-per-use zone configuration. Omitting enabled leaves the zone unchanged. Enabling a disabled billable zone requires completed publisher Stripe onboarding, while non-billable zones do not; an already-enabled zone is not affected by later Stripe status changes. Disabling starts a disabled period immediately while existing accepted licenses remain active until the start of the next UTC month; re-enabling before expiry clears the schedule and restores those licenses.",
-			"summary": "Update pay-per-use zone configuration",
-			"usage": "cf pay-per-use zones update-configuration [options]",
+			"command": "cf pay-per-use zones eligibility get",
+			"name": "get",
+			"fullPath": ["pay-per-use", "zones", "eligibility", "get"],
+			"description": "Gets whether pay-per-use can be enabled for a zone and the current zone-level grace period.",
+			"summary": "Get pay-per-use zone eligibility",
+			"usage": "cf pay-per-use zones eligibility get",
 			"arguments": [],
 			"options": [
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
 					"description": "Validate and show what would happen without executing",
 					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "action",
-			"hasRequestBody": true,
-			"httpMethod": "PATCH",
-			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
-			"operationId": "pay-per-use.zones.update-configuration",
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/zones/{zone_id}/pay-per-use/can_be_enabled",
+			"operationId": "pay-per-use.zones.eligibility.get",
 			"hideCommand": false
 		},
 		{
@@ -92907,12 +93245,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf queues consumers update",
-			"name": "update",
-			"fullPath": ["queues", "consumers", "update"],
+			"command": "cf queues consumers replace",
+			"name": "replace",
+			"fullPath": ["queues", "consumers", "replace"],
 			"description": "Replaces a Queue consumer, or creates it if it does not exist.",
 			"summary": "Update Queue Consumer",
-			"usage": "cf queues consumers update <consumer-id> [options]",
+			"usage": "cf queues consumers replace <consumer-id> [options]",
 			"arguments": [
 				{
 					"name": "consumer-id",
@@ -92998,11 +93336,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/queues/{queue_id}/consumers/{consumer_id}",
-			"operationId": "queues.consumers.update",
+			"operationId": "queues.consumers.replace",
 			"hideCommand": false
 		},
 		{
@@ -94075,12 +94413,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets cors update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "cors", "update"],
+			"command": "cf r2 buckets cors replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "cors", "replace"],
 			"description": "Replaces the Cross-Origin Resource Sharing (CORS) rules for an R2 bucket. Rules specify which origins, methods, and headers are allowed for browser requests to objects in the bucket.",
 			"summary": "Set Bucket CORS Policy",
-			"usage": "cf r2 buckets cors update <bucket-name> [options]",
+			"usage": "cf r2 buckets cors replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -94125,11 +94463,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/cors",
-			"operationId": "r2.buckets.cors.update",
+			"operationId": "r2.buckets.cors.replace",
 			"hideCommand": false
 		},
 		{
@@ -94363,6 +94701,75 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf r2 buckets domains custom edit",
+			"name": "edit",
+			"fullPath": ["r2", "buckets", "domains", "custom", "edit"],
+			"description": "Edit the configuration for a custom domain on an existing R2 bucket.",
+			"summary": "Configure Custom Domain Settings",
+			"usage": "cf r2 buckets domains custom edit <domain> [options]",
+			"arguments": [
+				{
+					"name": "domain",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Name of the custom domain."
+				}
+			],
+			"options": [
+				{
+					"name": "bucket-name",
+					"type": "string",
+					"required": true,
+					"description": "Name of the bucket."
+				},
+				{
+					"name": "cf-r2-jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
+				},
+				{
+					"name": "ciphers",
+					"type": "string",
+					"required": false,
+					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to enable public bucket access at the specified custom domain."
+				},
+				{
+					"name": "min-tls",
+					"type": "string",
+					"required": false,
+					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
+					"enum": ["1.0", "1.1", "1.2", "1.3"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
+			"operationId": "r2.buckets.domains.custom.edit",
+			"hideCommand": false
+		},
+		{
 			"command": "cf r2 buckets domains custom get",
 			"name": "get",
 			"fullPath": ["r2", "buckets", "domains", "custom", "get"],
@@ -94443,75 +94850,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets domains custom update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "domains", "custom", "update"],
-			"description": "Edit the configuration for a custom domain on an existing R2 bucket.",
-			"summary": "Configure Custom Domain Settings",
-			"usage": "cf r2 buckets domains custom update <domain> [options]",
-			"arguments": [
-				{
-					"name": "domain",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "Name of the custom domain."
-				}
-			],
-			"options": [
-				{
-					"name": "bucket-name",
-					"type": "string",
-					"required": true,
-					"description": "Name of the bucket."
-				},
-				{
-					"name": "cf-r2-jurisdiction",
-					"type": "string",
-					"required": false,
-					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
-				},
-				{
-					"name": "ciphers",
-					"type": "string",
-					"required": false,
-					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether to enable public bucket access at the specified custom domain."
-				},
-				{
-					"name": "min-tls",
-					"type": "string",
-					"required": false,
-					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
-					"enum": ["1.0", "1.1", "1.2", "1.3"]
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
-			"operationId": "r2.buckets.domains.custom.update",
-			"hideCommand": false
-		},
-		{
 			"command": "cf r2 buckets domains managed get",
 			"name": "get",
 			"fullPath": ["r2", "buckets", "domains", "managed", "get"],
@@ -94550,12 +94888,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets domains managed update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "domains", "managed", "update"],
+			"command": "cf r2 buckets domains managed replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "domains", "managed", "replace"],
 			"description": "Enables or disables public access to the R2 bucket through its managed r2.dev domain. Custom domain access is unaffected. The r2.dev domain is rate-limited and intended for development use.",
 			"summary": "Update r2.dev Domain of Bucket",
-			"usage": "cf r2 buckets domains managed update <bucket-name> [options]",
+			"usage": "cf r2 buckets domains managed replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -94600,11 +94938,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/managed",
-			"operationId": "r2.buckets.domains.managed.update",
+			"operationId": "r2.buckets.domains.managed.replace",
 			"hideCommand": false
 		},
 		{
@@ -94649,6 +94987,62 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}",
 			"operationId": "r2.buckets.edit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf r2 buckets event-notifications create",
+			"name": "create",
+			"fullPath": ["r2", "buckets", "event-notifications", "create"],
+			"description": "Creates rules that send notifications for matching R2 object events to the specified Cloudflare Queue. Rules can filter objects by key prefix and suffix. New rules are added to any existing rules for the queue; a rule that overlaps an existing rule is rejected.",
+			"summary": "Create Event Notification Rules",
+			"usage": "cf r2 buckets event-notifications create <queue-id> [options]",
+			"arguments": [
+				{
+					"name": "queue-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "ID of the Cloudflare Queue that receives notifications for matching R2 object events."
+				}
+			],
+			"options": [
+				{
+					"name": "bucket-name",
+					"type": "string",
+					"required": true,
+					"description": "Name of the bucket."
+				},
+				{
+					"name": "cf-r2-jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
+				},
+				{
+					"name": "rules",
+					"type": "string",
+					"required": true,
+					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
+			"operationId": "r2.buckets.event-notifications.create",
 			"hideCommand": false
 		},
 		{
@@ -94793,62 +95187,6 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration",
 			"operationId": "r2.buckets.event-notifications.list",
-			"hideCommand": false
-		},
-		{
-			"command": "cf r2 buckets event-notifications update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "event-notifications", "update"],
-			"description": "Creates rules that send notifications for matching R2 object events to the specified Cloudflare Queue. Rules can filter objects by key prefix and suffix. New rules are added to any existing rules for the queue; a rule that overlaps an existing rule is rejected.",
-			"summary": "Create Event Notification Rules",
-			"usage": "cf r2 buckets event-notifications update <queue-id> [options]",
-			"arguments": [
-				{
-					"name": "queue-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "ID of the Cloudflare Queue that receives notifications for matching R2 object events."
-				}
-			],
-			"options": [
-				{
-					"name": "bucket-name",
-					"type": "string",
-					"required": true,
-					"description": "Name of the bucket."
-				},
-				{
-					"name": "cf-r2-jurisdiction",
-					"type": "string",
-					"required": false,
-					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
-				},
-				{
-					"name": "rules",
-					"type": "string",
-					"required": true,
-					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
-			"operationId": "r2.buckets.event-notifications.update",
 			"hideCommand": false
 		},
 		{
@@ -95119,12 +95457,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets lifecycle update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "lifecycle", "update"],
+			"command": "cf r2 buckets lifecycle replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "lifecycle", "replace"],
 			"description": "Replaces the object lifecycle rules for an R2 bucket. Rules match object-key prefixes and can expire objects, abort incomplete multipart uploads, or transition objects to Infrequent Access storage.",
 			"summary": "Set Object Lifecycle Rules",
-			"usage": "cf r2 buckets lifecycle update <bucket-name> [options]",
+			"usage": "cf r2 buckets lifecycle replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -95169,11 +95507,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/lifecycle",
-			"operationId": "r2.buckets.lifecycle.update",
+			"operationId": "r2.buckets.lifecycle.replace",
 			"hideCommand": false
 		},
 		{
@@ -95277,12 +95615,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets local-uploads update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "local-uploads", "update"],
+			"command": "cf r2 buckets local-uploads replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "local-uploads", "replace"],
 			"description": "Enables or disables Local Uploads for an R2 bucket in the default jurisdiction. When enabled, object data is written near the client before being asynchronously copied to the bucket's primary region. Disabling Local Uploads allows existing replication to finish.",
 			"summary": "Set Local Uploads Configuration",
-			"usage": "cf r2 buckets local-uploads update <bucket-name> [options]",
+			"usage": "cf r2 buckets local-uploads replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -95313,11 +95651,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/local-uploads",
-			"operationId": "r2.buckets.local-uploads.update",
+			"operationId": "r2.buckets.local-uploads.replace",
 			"hideCommand": false
 		},
 		{
@@ -95405,12 +95743,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf r2 buckets locks update",
-			"name": "update",
-			"fullPath": ["r2", "buckets", "locks", "update"],
+			"command": "cf r2 buckets locks replace",
+			"name": "replace",
+			"fullPath": ["r2", "buckets", "locks", "replace"],
 			"description": "Replaces the lock rules for an R2 bucket. Enabled rules prevent matching objects from being overwritten or deleted for a duration, until a date, or indefinitely. Rules apply to existing and newly uploaded objects.",
 			"summary": "Set Bucket Lock Rules",
-			"usage": "cf r2 buckets locks update <bucket-name> [options]",
+			"usage": "cf r2 buckets locks replace <bucket-name> [options]",
 			"arguments": [
 				{
 					"name": "bucket-name",
@@ -95455,11 +95793,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/r2/buckets/{bucket_name}/lock",
-			"operationId": "r2.buckets.locks.update",
+			"operationId": "r2.buckets.locks.replace",
 			"hideCommand": false
 		},
 		{
@@ -95584,7 +95922,7 @@
 					"name": "source-bucket",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- Name of the AWS S3 bucket.\n- Name of the GCS bucket."
+					"description": "Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters."
 				},
 				{
 					"name": "source-provider",
@@ -95597,7 +95935,7 @@
 					"name": "source-region",
 					"type": "string",
 					"required": false,
-					"description": "AWS region containing the source S3 bucket."
+					"description": "AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`)."
 				},
 				{
 					"name": "source-secret-access-key",
@@ -95621,7 +95959,7 @@
 					"name": "source-bucket-url",
 					"type": "string",
 					"required": false,
-					"description": "URL to the S3-compatible API of the bucket."
+					"description": "URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n"
 				},
 				{
 					"name": "source-account-key",
@@ -95633,13 +95971,13 @@
 					"name": "source-account-name",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Storage account."
+					"description": "Name of the Azure Storage account. 3-24 lowercase letters and digits."
 				},
 				{
 					"name": "source-container",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Blob Storage container."
+					"description": "Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`."
 				},
 				{
 					"name": "source-sas-token",
@@ -103673,6 +104011,622 @@
 			"httpMethod": "GET",
 			"apiPath": "/radar/ct/timeseries_groups/{dimension}",
 			"operationId": "radar.ct.timeseries-groups",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves capecs get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "capecs", "get"],
+			"description": "Retrieves everything MITRE's CAPEC catalog says about an attack pattern, synced weekly. Fields MITRE gives nothing for are left out.",
+			"summary": "Get CAPEC attack pattern details",
+			"usage": "cf radar cves capecs get <capec-id> [options]",
+			"arguments": [
+				{
+					"name": "capec-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CAPEC ID, with or without its `CAPEC-` prefix."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/capecs/{capec_id}",
+			"operationId": "radar.cves.capecs.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves cwes get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "cwes", "get"],
+			"description": "Retrieves everything MITRE's CWE catalog keeps about a weakness, category, grouping or view, synced weekly: what CVE details show, plus background details, technical nuance, notes, references and every observed example. Fields MITRE gives nothing for are left out.",
+			"summary": "Get CWE details",
+			"usage": "cf radar cves cwes get <cwe-id> [options]",
+			"arguments": [
+				{
+					"name": "cwe-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CWE ID, with or without its `CWE-` prefix."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/cwes/{cwe_id}",
+			"operationId": "radar.cves.cwes.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves epss get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "epss", "get"],
+			"description": "Retrieves FIRST's EPSS score and percentile for a CVE over time, since FIRST's history starts (2021-04-14), updated daily. Rather than a point per day, `scores` has the points where the score or percentile changed: each holds until the next one. `events` marks days FIRST changed every score at once, with a new model or a broad shift.",
+			"summary": "Get CVE EPSS history",
+			"usage": "cf radar cves epss get <cve-id> [options]",
+			"arguments": [
+				{
+					"name": "cve-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CVE ID, in any case."
+				}
+			],
+			"options": [
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters the history by a relative range of whole UTC days ending today: `<n>d` for the last n days, today included (up to `364d`; today has no score until FIRST publishes it, see `until`), or `<n>w` for weeks (up to `52w`). Append `control` for the previous period, as in other `dateRange` parameters. Mutually exclusive with `dateStart`/`dateEnd`; without any of them, the whole history is returned."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "The first day of the history, inclusive, as `YYYY-MM-DD` in UTC. Defaults to the start of the history."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "The last day of the history, inclusive, as `YYYY-MM-DD` in UTC. Defaults to the latest day."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/{cve_id}/epss",
+			"operationId": "radar.cves.epss.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "get"],
+			"description": "Retrieves a CVE from the CVE List and NVD, with its CVSS scores, CWE weaknesses and their CAPEC attack patterns, affected products, references, CISA's KEV entry and SSVC decision, and FIRST's EPSS score. A CVE that isn't published here yet is a 404, whose `errors[0].state` is the CVE Program's state for the ID when known: `RESERVED` until its CNA publishes it, `PUBLISHED` until it is ingested, or `REJECTED`.",
+			"summary": "Get CVE details",
+			"usage": "cf radar cves get <cve-id> [options]",
+			"arguments": [
+				{
+					"name": "cve-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CVE ID, in any case."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/{cve_id}",
+			"operationId": "radar.cves.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves list",
+			"name": "list",
+			"fullPath": ["radar", "cves", "list"],
+			"description": "Retrieves CVEs, newest first by default, from the CVE List and NVD, with CISA KEV entries. Filters work as in the CVE stats, plus a lead CVSS score range and a published date range. `totalCount` is how many CVEs match.",
+			"summary": "List CVEs",
+			"usage": "cf radar cves list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "query",
+					"type": "string",
+					"required": false,
+					"description": "Searches CVEs. An ID, its start or its number (`CVE-2021-44228`, `2021-442`, `44228`) match by ID, and a year (`2021`) matches its IDs; other text matches the title, description, products and weaknesses, up to the 50 best matches, before the filters and sort apply."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "score-min",
+					"type": "number",
+					"required": false,
+					"description": "Filters CVEs whose lead CVSS score is at least this, from 0 to 10. Leaves out unscored CVEs."
+				},
+				{
+					"name": "score-max",
+					"type": "number",
+					"required": false,
+					"description": "Filters CVEs whose lead CVSS score is at most this, from 0 to 10. Leaves out unscored CVEs."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published in a relative date range ending at the current time: `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Mutually exclusive with `dateStart`/`dateEnd`."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published at or after this time."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published before this time."
+				},
+				{
+					"name": "sort-by",
+					"type": "string",
+					"required": false,
+					"description": "Sorts CVEs by when they were published or by their lead CVSS score. Sorting by score leaves out unscored CVEs.",
+					"enum": ["PUBLISHED", "SCORE"]
+				},
+				{
+					"name": "sort-order",
+					"type": "string",
+					"required": false,
+					"description": "Sort order.",
+					"enum": ["ASC", "DESC"]
+				},
+				{
+					"name": "limit",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of CVEs returned, up to 100."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"description": "Skips the specified number of CVEs, up to 1,000,000."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves",
+			"operationId": "radar.cves.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves summary",
+			"name": "summary",
+			"fullPath": ["radar", "cves", "summary"],
+			"description": "Retrieves the distribution of CVEs published in the date range by the specified dimension. Single-valued dimensions group the rest under `other`. `meta.totals` has the CVEs each series counts, what percentages divide by. A CVE counts once in each of its `cwe`, `vendor` and `cvss_version` values, so with `normalization=PERCENTAGE` their percentages can add up to more than 100%, and `meta.normalization` is `OVERLAPPED_PERCENTAGE`. They only accept the `severity` and `kev` filters.",
+			"summary": "Get CVEs summary",
+			"usage": "cf radar cves summary <dimension> [options]",
+			"arguments": [
+				{
+					"name": "dimension",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Specifies the CVE attribute by which to group the results. `cwe`, `vendor` and `cvss_version` count published CVEs, and a CVE counts once in each of its CWEs, vendors and CVSS versions, so their shares can add up to more than 100%."
+				}
+			],
+			"options": [
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "limit-per-group",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of items to the top ones within the date range, 10 by default. Single-valued dimensions group the rest under `other`; `cwe`, `vendor` and `cvss_version` leave them out. Minimum value is 2."
+				},
+				{
+					"name": "normalization",
+					"type": "string",
+					"required": false,
+					"description": "Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+					"enum": ["RAW_VALUES", "PERCENTAGE"]
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/summary/{dimension}",
+			"operationId": "radar.cves.summary",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves timeseries",
+			"name": "timeseries",
+			"fullPath": ["radar", "cves", "timeseries"],
+			"description": "Retrieves the number of CVEs published over time, by publication date (UTC). Counts published CVEs unless filtered by state. `1h` intervals cover up to the last 7 days.",
+			"summary": "Get CVEs time series",
+			"usage": "cf radar cves timeseries [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "agg-interval",
+					"type": "string",
+					"required": false,
+					"description": "Aggregation interval of the results, in UTC. Weeks start on Monday. `1h` is only available for time series of up to 7 days. When omitted, it is selected from the date range.",
+					"enum": ["1h", "1d", "1w", "1M", "1y"]
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/timeseries",
+			"operationId": "radar.cves.timeseries",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves timeseries-groups",
+			"name": "timeseries-groups",
+			"fullPath": ["radar", "cves", "timeseries-groups"],
+			"description": "Retrieves the distribution of CVEs published over time by the specified dimension, for the dimension’s top items in the date range. Single-valued dimensions group the rest under `other`; percentages divide by the CVEs published in each interval. A CVE counts once in each of its `cwe`, `vendor` and `cvss_version` values, so with `normalization=PERCENTAGE` their percentages can add up to more than 100%, and `meta.normalization` is `OVERLAPPED_PERCENTAGE`. They only accept the `severity` and `kev` filters.",
+			"summary": "Get CVEs time series grouped by dimension",
+			"usage": "cf radar cves timeseries-groups <dimension> [options]",
+			"arguments": [
+				{
+					"name": "dimension",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Specifies the CVE attribute by which to group the results. `cwe`, `vendor` and `cvss_version` count published CVEs, and a CVE counts once in each of its CWEs, vendors and CVSS versions, so their shares can add up to more than 100%."
+				}
+			],
+			"options": [
+				{
+					"name": "agg-interval",
+					"type": "string",
+					"required": false,
+					"description": "Aggregation interval of the results, in UTC. Weeks start on Monday. When omitted, it is selected from the date range.",
+					"enum": ["1d", "1w", "1M", "1y"]
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "limit-per-group",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of items to the top ones within the date range, 10 by default. Single-valued dimensions group the rest under `other`; `cwe`, `vendor` and `cvss_version` leave them out. Minimum value is 2."
+				},
+				{
+					"name": "normalization",
+					"type": "string",
+					"required": false,
+					"description": "Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+					"enum": ["RAW_VALUES", "PERCENTAGE"]
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/timeseries_groups/{dimension}",
+			"operationId": "radar.cves.timeseries-groups",
 			"hideCommand": false
 		},
 		{
@@ -112535,7 +113489,7 @@
 			"command": "cf radar search global",
 			"name": "global",
 			"fullPath": ["radar", "search", "global"],
-			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries and verticals. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
+			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries, verticals and CVEs. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
 			"summary": "Search for locations, ASes, reports, and more",
 			"usage": "cf radar search global [options]",
 			"arguments": [],
@@ -112570,6 +113524,7 @@
 						"BOT_OPERATORS",
 						"CERTIFICATE_AUTHORITIES",
 						"CERTIFICATE_LOGS",
+						"CVES",
 						"ORIGINS",
 						"ORIGIN_REGIONS",
 						"INDUSTRIES",
@@ -112591,6 +113546,7 @@
 						"BOT_OPERATORS",
 						"CERTIFICATE_AUTHORITIES",
 						"CERTIFICATE_LOGS",
+						"CVES",
 						"ORIGINS",
 						"ORIGIN_REGIONS",
 						"INDUSTRIES",
@@ -132902,12 +133858,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf stream webhooks update",
-			"name": "update",
-			"fullPath": ["stream", "webhooks", "update"],
+			"command": "cf stream webhooks replace",
+			"name": "replace",
+			"fullPath": ["stream", "webhooks", "replace"],
 			"description": "Create a webhook for notifications about on-demand video uploads.",
 			"summary": "Create VOD webhooks",
-			"usage": "cf stream webhooks update [options]",
+			"usage": "cf stream webhooks replace [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -132938,11 +133894,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/stream/webhook",
-			"operationId": "stream.webhooks.update",
+			"operationId": "stream.webhooks.replace",
 			"hideCommand": false
 		},
 		{
@@ -168393,6 +169349,265 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf zero-trust gateway profiles create",
+			"name": "create",
+			"fullPath": ["zero-trust", "gateway", "profiles", "create"],
+			"description": "Create a reusable policy expression. The API derives its section and compatible filters from the expression. Reference the returned profile ID in a rule with `expand(\"<profile_id>\")` in the matching `traffic`, `identity`, or `device_posture` field. Profile names must be unique within the account, ignoring case.",
+			"summary": "Create a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update.",
+					"default": ""
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/gateway/profiles",
+			"operationId": "zero-trust.gateway.profiles.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles delete",
+			"name": "delete",
+			"fullPath": ["zero-trust", "gateway", "profiles", "delete"],
+			"description": "Delete a profile. Remove all rule references first; deleting a profile that is still referenced returns `409`.",
+			"summary": "Delete a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles delete <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles get",
+			"name": "get",
+			"fullPath": ["zero-trust", "gateway", "profiles", "get"],
+			"description": "Get a single Zero Trust Gateway profile.",
+			"summary": "Get a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles get <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles list",
+			"name": "list",
+			"fullPath": ["zero-trust", "gateway", "profiles", "list"],
+			"description": "List the Zero Trust Gateway profiles the caller can read in an account. Returns all matching profiles in a single response.",
+			"summary": "List Zero Trust Gateway profiles",
+			"usage": "cf zero-trust gateway profiles list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "filter",
+					"type": "string",
+					"required": false,
+					"description": "Filter the returned profiles by one or more `field:value` pairs.\nRepeat the parameter to apply multiple filters; they are combined with\nlogical AND (a profile must satisfy every filter to be returned).\n\nSupported fields and their matching behaviour:\n  * `name` — case-insensitive substring match on the profile name.\n  * `id` — substring match on the profile ID (UUID), with or without dashes.\n  * `section` — exact match on the profile section. The value must be one of\n    `traffic`, `identity`, or `device_posture`; any other value returns `400`.\n  * `expression` — case-insensitive substring match on the profile expression.\n\nEach entry must match one of the per-field patterns below: the field must be\none of `name`, `id`, `section`, or `expression`; all accept a free-form value\n(`section` values are validated server-side against the known sections).\n\nLimits: each filter value may be at most **1024 bytes**, and at most **32**\nfilter clauses may be supplied per request. Exceeding either limit returns `400`."
+				},
+				{
+					"name": "search",
+					"type": "string",
+					"required": false,
+					"description": "Case-insensitive substring match on the profile name or description. When\ncombined with `filter`, both must match (logical AND).\n\nThe search value may be at most **1024 bytes**; exceeding this limit returns `400`."
+				},
+				{
+					"name": "order-by",
+					"type": "string",
+					"required": false,
+					"description": "Field to sort the returned profiles by. When omitted, results are ordered by\n`name` in ascending order. Supported values:\n  * `name` — sort alphabetically by profile name.\n  * `created_at` — sort by creation time; defaults to descending unless `direction` is set.\n  * `updated_at` — sort by last-modified time; defaults to descending unless `direction` is set.",
+					"enum": ["name", "created_at", "updated_at"]
+				},
+				{
+					"name": "direction",
+					"type": "string",
+					"required": false,
+					"description": "Sort direction. Applies to the field named in `order_by`; when `order_by`\nis omitted it applies to the default `name` ordering. When `direction` is\nomitted the default is field-specific: `created_at` and `updated_at`\ndefault to descending (newest first); `name` defaults to ascending.\n  * `asc` — ascending.\n  * `desc` — descending.",
+					"enum": ["asc", "desc"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles",
+			"operationId": "zero-trust.gateway.profiles.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles references",
+			"name": "references",
+			"fullPath": ["zero-trust", "gateway", "profiles", "references"],
+			"description": "List the rules that reference a profile and that the caller can read. The total count includes all referencing rules, including rules the caller cannot read, so it may exceed the returned array's length.",
+			"summary": "List Zero Trust Gateway profile references",
+			"usage": "cf zero-trust gateway profiles references <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}/references",
+			"operationId": "zero-trust.gateway.profiles.references",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles update",
+			"name": "update",
+			"fullPath": ["zero-trust", "gateway", "profiles", "update"],
+			"description": "Replace a profile's name, description, and expression. Supply both name and expression; omitting description clears it. Names must remain unique within the account, ignoring case. Expression changes apply to all rules referencing the profile. The API rejects changes that make any referencing rule invalid, and rejects changes to the derived section while rules reference the profile.",
+			"summary": "Update a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles update <profile-id> [options]",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update."
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.update",
+			"hideCommand": false
+		},
+		{
 			"command": "cf zero-trust gateway proxy-endpoints create",
 			"name": "create",
 			"fullPath": ["zero-trust", "gateway", "proxy-endpoints", "create"],
@@ -168647,7 +169862,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -168679,7 +169894,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169067,7 +170282,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169321,7 +170536,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "enabled",
@@ -169351,7 +170566,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "name",
@@ -169738,7 +170953,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "dry-run",
@@ -174961,16 +176176,27 @@
 		"pay-per-crawl publisher stripe": "Operations for publisher.stripe",
 		"pay-per-crawl terms": "Operations for terms",
 		"pay-per-crawl zones": "Operations for zones",
+		"pay-per-crawl zones eligibility": "Operations for zones.eligibility",
 		"pay-per-use": "pay-per-use",
-		"pay-per-use agreements": "Operations for agreements",
+		"pay-per-use buyer": "Operations for buyer",
+		"pay-per-use buyer configuration": "Operations for buyer.configuration",
+		"pay-per-use buyer usage-stats": "Operations for buyer.usage-stats",
+		"pay-per-use deals": "Operations for deals",
 		"pay-per-use enabled-domains": "Operations for enabled-domains",
 		"pay-per-use enabled-publishers": "Operations for enabled-publishers",
-		"pay-per-use operator": "Operations for operator",
 		"pay-per-use pricing": "Operations for pricing",
 		"pay-per-use proposals": "Operations for proposals",
+		"pay-per-use publisher": "Operations for publisher",
+		"pay-per-use publisher balance": "Operations for publisher.balance",
+		"pay-per-use publisher configuration": "Operations for publisher.configuration",
+		"pay-per-use publisher suggested-pricing": "Operations for publisher.suggested-pricing",
+		"pay-per-use publisher usage-stats": "Operations for publisher.usage-stats",
+		"pay-per-use publishers": "Operations for publishers",
 		"pay-per-use usage-reports": "Operations for usage-reports",
 		"pay-per-use usage-stats": "Operations for usage-stats",
 		"pay-per-use zones": "Operations for zones",
+		"pay-per-use zones configuration": "Operations for zones.configuration",
+		"pay-per-use zones eligibility": "Operations for zones.eligibility",
 		"pipelines": "Ingest, transform, and route event streams into R2, analytics, or other destinations in real time",
 		"pipelines sinks": "Destinations where pipeline data is written — R2 buckets, HTTP endpoints, or other storage",
 		"pipelines streams": "Inbound data streams that feed events into a pipeline for processing",
@@ -175043,6 +176269,10 @@
 		"radar ct": "Certificate Transparency log monitoring and newly-issued certificate discovery",
 		"radar ct authorities": "Operations for ct.authorities",
 		"radar ct logs": "Operations for ct.logs",
+		"radar cves": "Operations for cves",
+		"radar cves capecs": "Operations for cves.capecs",
+		"radar cves cwes": "Operations for cves.cwes",
+		"radar cves epss": "Operations for cves.epss",
 		"radar datasets": "Downloadable Radar datasets for offline analysis and research",
 		"radar dns": "Global DNS query trends — top domains, resolver stats, and DNSSEC adoption",
 		"radar dns top": "Operations for dns.top",
@@ -175495,6 +176725,7 @@
 		"zero-trust gateway locations": "Operations for gateway.locations",
 		"zero-trust gateway logging": "Operations for gateway.logging",
 		"zero-trust gateway pacfiles": "Operations for gateway.pacfiles",
+		"zero-trust gateway profiles": "Operations for gateway.profiles",
 		"zero-trust gateway proxy-endpoints": "Operations for gateway.proxy-endpoints",
 		"zero-trust gateway rules": "Operations for gateway.rules",
 		"zero-trust identity-providers": "Operations for identity-providers",

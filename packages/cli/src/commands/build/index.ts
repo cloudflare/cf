@@ -116,10 +116,6 @@ function formatImplName(discovered: DiscoveredImpl): string {
 	switch (discovered.impl.pkg) {
 		case "wrangler":
 			return "Wrangler";
-		case "cloudflare-py-dev-server":
-			return "the Python dev server";
-		case "cloudflare-rs-dev-server":
-			return "the Rust dev server";
 		default:
 			return discovered.impl.pkg;
 	}

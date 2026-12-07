@@ -47,7 +47,7 @@ export default {
 			type: "string",
 			required: false,
 			description:
-				"The jurisdiction of an object selected by name: eu, fedramp or none (default).",
+				"The jurisdiction of an object selected by name: eu, fedramp, us or none (default).",
 		},
 		{
 			name: "namespace-id",

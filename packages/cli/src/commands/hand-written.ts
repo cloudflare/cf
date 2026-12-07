@@ -142,7 +142,7 @@ const registry = [
 	{
 		kind: "root",
 		dryRun: "native",
-		command: "migrate [path]",
+		command: "migrate",
 		describe: "Migrate a Wrangler project to cf",
 		dir: "migrate",
 	},

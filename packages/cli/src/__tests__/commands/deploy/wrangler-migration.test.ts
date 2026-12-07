@@ -98,9 +98,12 @@ describe("deploying a legacy Wrangler project", () => {
 			confirm.mockClear();
 			try {
 				await expect(runCf(["deploy"])).rejects.toThrow(
-					"Wrangler migration did not run"
+					"cf can't run this project until its Wrangler config is migrated. Run this command again and accept the migration, or run cf migrate first."
 				);
-				expect(std.err).toContain("cf migrate wrangler.jsonc");
+				// The error box wraps the message, so check its first line
+				expect(std.err).toContain(
+					"cf can't run this project until its Wrangler config is migrated"
+				);
 				expect(confirm).toHaveBeenCalledTimes(prompted ? 1 : 0);
 				expect(projectFiles()).toEqual(before);
 				for (const [file, contents] of Object.entries(legacyProject)) {
@@ -141,11 +144,7 @@ describe("deploying a legacy Wrangler project", () => {
 		vi.stubEnv("CLOUDFLARE_ENV", undefined);
 		vi.stubEnv("WRANGLER_LOG_PATH", resolve(".wrangler/logs"));
 
-		const migration = await runCf([
-			"migrate",
-			"wrangler.jsonc",
-			"--no-install",
-		]);
+		const migration = await runCf(["migrate"]);
 		expect(migration.exitCode).toBe(0);
 		const build = await runCf(["build"]);
 		expect(build.exitCode).toBe(0);

@@ -78,14 +78,9 @@ export async function spawnImpl(
 		);
 	}
 
-	// PyPI impls under uv use a `uv:<pkg>` sentinel from the discoverer
-	// to signal "invoke via `uv run` rather than the bare binary." Split
-	// it out into the right argv shape for the subprocess.
-	const { command, prefixArgs } = parseBinaryToken(binary);
-
 	// tinyexec resolves delegate shebangs on Windows, including extensionless
 	// entrypoints that native spawn cannot execute directly.
-	const child = x(command, [...prefixArgs, verb, ...argv], {
+	const child = x(binary, [verb, ...argv], {
 		// Delegates should see the user's PATH without extra local binaries.
 		nodePath: false,
 		nodeOptions: {
@@ -159,28 +154,6 @@ function implEnvironment(
 		...appendNodeOption(process.env, "--no-deprecation"),
 		...overrides,
 	};
-}
-
-/**
- * Translate a discoverer-provided binary token into a spawnable
- * (command, prefixArgs) pair.
- *
- * Most impls return a plain absolute path (e.g.
- * `/path/to/node_modules/wrangler/bin/cf-wrangler.js`) and we
- * pass it to tinyexec directly. PyPI impls under uv-managed projects return
- * `uv:<pkg>` (the discoverer's sentinel), which we expand to
- * `uv run --no-sync <pkg>` so the impl runs in the project's uv
- * environment without paying for a lock-resolution roundtrip.
- */
-function parseBinaryToken(token: string): {
-	command: string;
-	prefixArgs: string[];
-} {
-	if (token.startsWith("uv:")) {
-		const pkg = token.slice("uv:".length);
-		return { command: "uv", prefixArgs: ["run", "--no-sync", pkg] };
-	}
-	return { command: token, prefixArgs: [] };
 }
 
 /**

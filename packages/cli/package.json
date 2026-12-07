@@ -1,6 +1,6 @@
 {
 	"name": "cf",
-	"version": "1.0.0-rc.7",
+	"version": "1.0.0-rc.8",
 	"description": "The Cloudflare CLI",
 	"keywords": [
 		"ai",
@@ -69,23 +69,23 @@
 		"test:imports": "vp run task:test:imports"
 	},
 	"dependencies": {
-		"@cloudflare/build-output-utils": "1.0.0-rc.7",
-		"@cloudflare/config": "1.0.0-rc.6",
-		"@cloudflare/runtime-types": "0.1.37",
-		"miniflare": "5.20261129.0-beta"
+		"@cloudflare/build-output-utils": "1.0.0-rc.9",
+		"@cloudflare/config": "1.0.0-rc.8",
+		"@cloudflare/runtime-types": "0.2.0",
+		"miniflare": "5.20261203.0-beta"
 	},
 	"devDependencies": {
 		"@bomb.sh/tab": "0.0.23",
-		"@bytecodealliance/jco": "1.42.0",
+		"@bytecodealliance/jco": "1.43.0",
 		"@clack/core": "1.6.0",
 		"@clack/prompts": "^1.9.0",
-		"@cloudflare/autoconfig": "0.15.0",
-		"@cloudflare/cli-shared-helpers": "0.4.1",
-		"@cloudflare/containers-shared": "0.28.2",
-		"@cloudflare/deploy-helpers": "https://pkg.pr.new/@cloudflare/deploy-helpers@a6b9d32",
+		"@cloudflare/autoconfig": "0.17.0",
+		"@cloudflare/cli-shared-helpers": "0.4.3",
+		"@cloudflare/containers-shared": "0.28.4",
+		"@cloudflare/deploy-helpers": "0.33.1",
 		"@cloudflare/forge": "0.4.0",
-		"@cloudflare/workers-auth": "0.19.2",
-		"@cloudflare/workers-utils": "0.60.0",
+		"@cloudflare/workers-auth": "0.19.4",
+		"@cloudflare/workers-utils": "0.62.0",
 		"@types/node": "26.6.11",
 		"@types/semver": "7.8.0",
 		"@types/shell-quote": "^1.7.5",
@@ -95,23 +95,23 @@
 		"chalk": "6.0.1",
 		"ci-info": "^4.5.0",
 		"figures": "6.1.0",
-		"minimatch": "11.0.9",
+		"minimatch": "11.0.10",
 		"minisearch": "7.2.0",
 		"msw": "3.0.8",
-		"package-manager-detector": "1.9.0",
+		"package-manager-detector": "1.10.0",
 		"semver": "7.8.6",
 		"shell-quote": "^1.12.0",
 		"string-width": "9.0.0",
 		"tinyexec": "^1.4.0",
 		"tsx": "4.21.0",
-		"undici": "8.13.1",
+		"undici": "8.14.0",
 		"vite-plus": "catalog:",
-		"ws": "8.23.0",
+		"ws": "8.23.1",
 		"yargs": "18.2.0",
 		"yauzl": "3.4.0"
 	},
 	"config": {
-		"openApiVersion": "499383a59d1a5cd801743d43cfec8f291b8e1375"
+		"openApiVersion": "c2cb5ab00a5c00a374521bfce39b58dd3ee4b516"
 	},
 	"engines": {
 		"node": "^22.23.0 || ^24.22.0 || ^26.12.0"

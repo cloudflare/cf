@@ -60,8 +60,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("jurisdiction", {
 			type: "string",
 			description:
-				"The jurisdiction of an object selected by name: eu, fedramp or none (default).",
-			choices: ["fedramp", "eu", "none"],
+				"The jurisdiction of an object selected by name: eu, fedramp, us or none (default).",
+			choices: ["fedramp", "eu", "us", "none"],
 		})
 		.option("namespace-id", {
 			type: "string",
@@ -179,7 +179,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			const accountId = (await resolveAccountIdSilent()) ?? "<account-id>";
 			const namespace =
 				argv["namespace-id"] ?? `<namespace of ${worker} ${cls}>`;
-			formatDryRun({
+			await formatDryRun({
 				command: "cf durable-objects export",
 				method: "GET",
 				url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/durable_objects/namespaces/${namespace}/export`,

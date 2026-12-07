@@ -6,6 +6,7 @@ import $attacks from "./attacks/index.js";
 import $bgp from "./bgp/index.js";
 import $bots from "./bots/index.js";
 import $ct from "./ct/index.js";
+import $cves from "./cves/index.js";
 import $datasets from "./datasets/index.js";
 import $dns from "./dns/index.js";
 import $email from "./email/index.js";
@@ -45,6 +46,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($bgp)
 			.command($bots)
 			.command($ct)
+			.command($cves)
 			.command($datasets)
 			.command($dns)
 			.command($email)

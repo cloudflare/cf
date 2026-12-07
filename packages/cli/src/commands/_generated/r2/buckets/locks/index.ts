@@ -1,6 +1,6 @@
 import $delete from "./delete.js";
 import $get from "./get.js";
-import $update from "./update.js";
+import $replace from "./replace.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * locks command group
@@ -16,7 +16,7 @@ const command: CommandModule<CommonYargsOptions> = {
 		return yargs
 			.command($delete)
 			.command($get)
-			.command($update)
+			.command($replace)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

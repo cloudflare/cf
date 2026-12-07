@@ -896,6 +896,36 @@ describe("cf deploy", () => {
 			).toBe(true);
 		});
 
+		it("deploys valid Build Output from an OpenNext project without preparing it", async () => {
+			const upload = mockWorkerUpload();
+			const openNextBin = "node_modules/.bin/opennextjs-cloudflare";
+			await seed({
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
+					scripts: { build: "opennextjs-cloudflare build" },
+				}),
+				"package-lock.json": "{}",
+				[openNextBin]: nodeScript(
+					'require("node:fs").writeFileSync("opennext-invoked.out", "");'
+				),
+				".cloudflare/output/v1/config.json": buildOutputRootConfig(),
+				".cloudflare/output/v1/workers/default/worker.config.json":
+					workerConfig({ name: "prebuilt-worker" }),
+				".cloudflare/output/v1/workers/default/bundle/index.js":
+					"export default { fetch() { return new Response('ok'); } }",
+			});
+			makeExecutable(openNextBin, { npmBin: true });
+
+			await expect(runCf(["deploy", "--prebuilt"])).resolves.toEqual({
+				exitCode: 0,
+			});
+			expect(upload.scriptName).toBe("prebuilt-worker");
+			expect(existsSync("opennext-invoked.out")).toBe(false);
+			expect(existsSync("cloudflare.config.ts")).toBe(false);
+			expect(buildDelegateWasCalled()).toBe(false);
+		});
+
 		it.each([{ flags: [] }, { flags: ["--dry-run"] }])(
 			"rejects a different CLOUDFLARE_ACCOUNT_ID before API requests with --prebuilt $flags",
 			async ({ flags }) => {

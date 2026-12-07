@@ -18,7 +18,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 pay-per-use pricing set-operator-price <operator-id>\n\nProposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, an enabled publisher zone, and matching billing classifications."
+			"$0 pay-per-use pricing set-operator-price <operator-id>\n\nProposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, and an enabled publisher zone."
 		)
 		.positional("operator-id", {
 			type: "string",
@@ -34,7 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("price-usd-microcents", {
 			type: "number",
 			description:
-				"Price in microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999.",
+				"Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -86,8 +86,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pay-per-use pricing set-operator-price",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/pay-per-use/operators/${argv["operator-id"] == null ? "<operator-id>" : encodeURIComponent(String(argv["operator-id"]))}/price`,
 						pathParams: {

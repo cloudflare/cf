@@ -161,6 +161,13 @@ describe("cf durable-objects export", () => {
 		expect(exports).toEqual(["ns-b?durable_object_name=lobby&jurisdiction=eu"]);
 	});
 
+	it("passes the us jurisdiction", async () => {
+		await run("chat", "Room", "lobby", "--jurisdiction", "us");
+		expect(exports).toEqual([
+			"ns-room?durable_object_name=lobby&jurisdiction=us",
+		]);
+	});
+
 	it("keeps a name from escaping the current directory", async () => {
 		await run("chat", "Room", "../a/b");
 		expect(existsSync(".._a_b.sqlite")).toBe(true);

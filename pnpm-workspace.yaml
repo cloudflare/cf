@@ -32,12 +32,6 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: 5.1.1
-  # Keep the deploy-helpers preview on the same SDK packages as cf.
-  "@cloudflare/deploy-helpers@0.33.0>@cloudflare/cli-shared-helpers": 0.4.1
-  "@cloudflare/deploy-helpers@0.33.0>@cloudflare/config": 1.0.0-rc.6
-  "@cloudflare/deploy-helpers@0.33.0>@cloudflare/containers-shared": 0.28.2
-  "@cloudflare/deploy-helpers@0.33.0>@cloudflare/workers-utils": 0.60.0
-  "@cloudflare/deploy-helpers@0.33.0>miniflare": 5.20261129.0-beta
 peerDependencyRules:
   allowAny:
     - vite

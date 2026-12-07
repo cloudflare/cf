@@ -1,5 +1,6 @@
 import { createWriteStream } from "node:fs";
 import { rename, rm } from "node:fs/promises";
+import { text } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
 import { openPromise } from "yauzl";
 
@@ -10,12 +11,13 @@ import { openPromise } from "yauzl";
  *
  * Writes the database in `zipPath` to `outPath`, replacing it only on
  * success. Returns whether the export says it is incomplete, i.e. older than
- * the object's current state.
+ * the object's current state, and the bookmark of the exported state, if the
+ * export has one.
  */
 export async function unpackExport(
 	zipPath: string,
 	outPath: string
-): Promise<{ incomplete: boolean }> {
+): Promise<{ incomplete: boolean; bookmark: string | null }> {
 	const tmp = `${outPath}.partial`;
 	const targets = new Map([
 		["main.sqlite", tmp],
@@ -25,6 +27,7 @@ export async function unpackExport(
 		throw new Error("Export archive is truncated or corrupt.", { cause });
 	});
 	const names = new Set<string>();
+	let bookmark: string | null = null;
 	try {
 		for await (const entry of zip.eachEntry()) {
 			names.add(entry.fileName);
@@ -32,6 +35,9 @@ export async function unpackExport(
 			if (target !== undefined) {
 				const stream = await zip.openReadStreamPromise(entry);
 				await pipeline(stream, createWriteStream(target));
+			} else if (entry.fileName === "BOOKMARK.txt") {
+				const stream = await zip.openReadStreamPromise(entry);
+				bookmark = (await text(stream)).trim();
 			}
 		}
 		if (!names.has("main.sqlite") || !names.has("main.sqlite-wal")) {
@@ -51,5 +57,5 @@ export async function unpackExport(
 			await rm(`${tmp}${suffix}`, { force: true });
 		}
 	}
-	return { incomplete: names.has("INCOMPLETE.txt") };
+	return { incomplete: names.has("INCOMPLETE.txt"), bookmark };
 }

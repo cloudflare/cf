@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -76,7 +75,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type field",
 			choices: ["worker", "http_pull"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -152,16 +150,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										dead_letter_queue: resolveFileToken(
-											argv["dead-letter-queue"] as string | undefined,
-											"dead-letter-queue",
-											"text"
-										),
-										script_name: resolveFileToken(
-											argv["script-name"] as string | undefined,
-											"script-name",
-											"text"
-										),
+										dead_letter_queue: argv["dead-letter-queue"],
+										script_name: argv["script-name"],
 										settings: {
 											batch_size: argv["settings-batch-size"],
 											max_concurrency: argv["settings-max-concurrency"],
@@ -199,16 +189,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					dead_letter_queue: resolveFileToken(
-						argv["dead-letter-queue"] as string | undefined,
-						"dead-letter-queue",
-						"text"
-					),
-					script_name: resolveFileToken(
-						argv["script-name"] as string | undefined,
-						"script-name",
-						"text"
-					),
+					dead_letter_queue: argv["dead-letter-queue"],
+					script_name: argv["script-name"],
 					settings: {
 						batch_size: argv["settings-batch-size"],
 						max_concurrency: argv["settings-max-concurrency"],

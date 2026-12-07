@@ -616,7 +616,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			})
 			.option("body", {
 				type: "string",
-				description: "Raw JSON request body, or @path to a JSON file",
+				description: "Inline JSON request body",
 			})
 			.option("dry-run", {
 				type: "boolean",

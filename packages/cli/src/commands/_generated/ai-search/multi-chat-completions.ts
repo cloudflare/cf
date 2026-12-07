@@ -19,7 +19,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,9 +44,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"anything_goes",
 			],
 		})
-		.coerce("ai-search-options-cache-cache-threshold", (value) =>
-			resolveFileToken(value, "ai-search-options-cache-cache-threshold", "text")
-		)
 		.option("ai-search-options-cache-enabled", {
 			type: "boolean",
 			description: "The ai_search_options.cache.enabled field",
@@ -55,7 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ai-search-options-custom-metadata", {
 			type: "string",
 			description:
-				"Metadata added to AI Gateway logs for requests this operation triggers. Accepts up to 2 string, number, or boolean entries. Reserved keys: 'ai-search', 'task', 'origin', and any key beginning with 'cf.'. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": (string | number | boolean)}.",
+				"Metadata added to AI Gateway logs for requests this operation triggers. Accepts up to 2 string, number, or boolean entries. Reserved keys: 'ai-search', 'task', 'origin', and any key beginning with 'cf.'. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean)}.",
 		})
 		.option("ai-search-options-instance-ids", {
 			type: "string",
@@ -91,7 +87,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ai-search-options-retrieval-boost-by", {
 			type: "string",
 			description:
-				'Metadata fields to boost search results by. Overrides the instance-level boost_by config. Direction defaults to \'asc\' for numeric/datetime fields, \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
+				'Metadata fields to boost search results by. Overrides the instance-level boost_by config. Direction defaults to \'asc\' for numeric/datetime fields, \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
 		})
 		.option("ai-search-options-retrieval-context-expansion", {
 			type: "number",
@@ -100,33 +96,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ai-search-options-retrieval-filters", {
 			type: "string",
 			description:
-				'The ai_search_options.retrieval.filters field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'The ai_search_options.retrieval.filters field. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("ai-search-options-retrieval-fusion-method", {
 			type: "string",
 			description: "The ai_search_options.retrieval.fusion_method field",
 			choices: ["max", "rrf"],
 		})
-		.coerce("ai-search-options-retrieval-fusion-method", (value) =>
-			resolveFileToken(
-				value,
-				"ai-search-options-retrieval-fusion-method",
-				"text"
-			)
-		)
 		.option("ai-search-options-retrieval-keyword-match-mode", {
 			type: "string",
 			description:
 				"Controls which documents become candidates for BM25 scoring. 'and' restricts candidates to documents containing all query terms; 'or' includes any document containing at least one term and ranks results according to BM25 relevance. When omitted, falls back to the instance-level retrieval_options.keyword_match_mode, then to 'and'.",
 			choices: ["and", "or"],
 		})
-		.coerce("ai-search-options-retrieval-keyword-match-mode", (value) =>
-			resolveFileToken(
-				value,
-				"ai-search-options-retrieval-keyword-match-mode",
-				"text"
-			)
-		)
 		.option("ai-search-options-retrieval-match-threshold", {
 			type: "number",
 			description:
@@ -142,13 +124,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The ai_search_options.retrieval.retrieval_type field",
 			choices: ["vector", "keyword", "hybrid"],
 		})
-		.coerce("ai-search-options-retrieval-retrieval-type", (value) =>
-			resolveFileToken(
-				value,
-				"ai-search-options-retrieval-retrieval-type",
-				"text"
-			)
-		)
 		.option("ai-search-options-retrieval-return-on-failure", {
 			type: "boolean",
 			description: "The ai_search_options.retrieval.return_on_failure field",
@@ -156,7 +131,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("messages", {
 			type: "string",
 			description:
-				'The messages field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content": (string | [{...}] | null), "role": "system" | "developer" | "user" | ...more, "<key>": unknown}].',
+				'The messages field. Provide as a JSON array of objects. Shape: [{"content": (string | [{...}] | null), "role": "system" | "developer" | "user" | ...more, "<key>": unknown}].',
 		})
 		.option("model", {
 			type: "string",
@@ -246,32 +221,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												query_rewrite: {
 													enabled:
 														argv["ai-search-options-query-rewrite-enabled"],
-													model: resolveFileToken(
-														argv["ai-search-options-query-rewrite-model"] as
-															| string
-															| undefined,
-														"ai-search-options-query-rewrite-model",
-														"text"
-													),
-													rewrite_prompt: resolveFileToken(
+													model: argv["ai-search-options-query-rewrite-model"],
+													rewrite_prompt:
 														argv[
 															"ai-search-options-query-rewrite-rewrite-prompt"
-														] as string | undefined,
-														"ai-search-options-query-rewrite-rewrite-prompt",
-														"text"
-													),
+														],
 												},
 												reranking: {
 													enabled: argv["ai-search-options-reranking-enabled"],
 													match_threshold:
 														argv["ai-search-options-reranking-match-threshold"],
-													model: resolveFileToken(
-														argv["ai-search-options-reranking-model"] as
-															| string
-															| undefined,
-														"ai-search-options-reranking-model",
-														"text"
-													),
+													model: argv["ai-search-options-reranking-model"],
 												},
 												retrieval: {
 													boost_by: parseObjectArray(
@@ -305,11 +265,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 											},
 											messages: parseObjectArray(argv["messages"], "messages"),
-											model: resolveFileToken(
-												argv["model"] as string | undefined,
-												"model",
-												"text"
-											),
+											model: argv["model"],
 											stream: argv["stream"],
 										},
 										[
@@ -380,13 +336,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["ai_search_options", "query_rewrite", "model"],
-						resolveFileToken(
-							argv["ai-search-options-query-rewrite-model"] as
-								| string
-								| undefined,
-							"ai-search-options-query-rewrite-model",
-							"text"
-						)
+						argv["ai-search-options-query-rewrite-model"]
 					);
 				if (
 					argv["ai-search-options-query-rewrite-rewrite-prompt"] !== undefined
@@ -394,13 +344,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["ai_search_options", "query_rewrite", "rewrite_prompt"],
-						resolveFileToken(
-							argv["ai-search-options-query-rewrite-rewrite-prompt"] as
-								| string
-								| undefined,
-							"ai-search-options-query-rewrite-rewrite-prompt",
-							"text"
-						)
+						argv["ai-search-options-query-rewrite-rewrite-prompt"]
 					);
 				if (argv["ai-search-options-reranking-enabled"] !== undefined)
 					setNestedValue(
@@ -418,11 +362,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["ai_search_options", "reranking", "model"],
-						resolveFileToken(
-							argv["ai-search-options-reranking-model"] as string | undefined,
-							"ai-search-options-reranking-model",
-							"text"
-						)
+						argv["ai-search-options-reranking-model"]
 					);
 				if (argv["ai-search-options-retrieval-boost-by"] !== undefined)
 					setNestedValue(
@@ -493,15 +433,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						parseObjectArray(argv["messages"], "messages")
 					);
 				if (argv["model"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["model"],
-						resolveFileToken(
-							argv["model"] as string | undefined,
-							"model",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["model"], argv["model"]);
 				if (argv["stream"] !== undefined)
 					setNestedValue(bodyData, ["stream"], argv["stream"]);
 				const result = await withProgress(`Creating`, async () =>

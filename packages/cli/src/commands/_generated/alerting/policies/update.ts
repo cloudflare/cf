@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -132,9 +131,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"zone_aop_custom_certificate_expiration_type",
 			],
 		})
-		.coerce("alert-type", (value) =>
-			resolveFileToken(value, "alert-type", "text")
-		)
 		.option("description", {
 			type: "string",
 			description: "Optional description for the Notification policy.",
@@ -421,17 +417,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("mechanisms-email", {
 			type: "string",
 			description:
-				'The mechanisms.email field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id"?: string}]. ? marks optional keys.',
+				'The mechanisms.email field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
 		})
 		.option("mechanisms-pagerduty", {
 			type: "string",
 			description:
-				'The mechanisms.pagerduty field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id"?: string}]. ? marks optional keys.',
+				'The mechanisms.pagerduty field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
 		})
 		.option("mechanisms-webhooks", {
 			type: "string",
 			description:
-				'The mechanisms.webhooks field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id"?: string}]. ? marks optional keys.',
+				'The mechanisms.webhooks field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
 		})
 		.option("name", { type: "string", description: "Name of the policy." })
 		.option("dry-run", {
@@ -475,17 +471,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										alert_interval: resolveFileToken(
-											argv["alert-interval"] as string | undefined,
-											"alert-interval",
-											"text"
-										),
+										alert_interval: argv["alert-interval"],
 										alert_type: argv["alert-type"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
 										filters: {
 											actions: argv["filters-actions"],
@@ -564,11 +552,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"mechanisms-webhooks"
 											),
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -594,17 +578,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					alert_interval: resolveFileToken(
-						argv["alert-interval"] as string | undefined,
-						"alert-interval",
-						"text"
-					),
+					alert_interval: argv["alert-interval"],
 					alert_type: argv["alert-type"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
 					filters: {
 						actions: argv["filters-actions"],
@@ -681,11 +657,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"mechanisms-webhooks"
 						),
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

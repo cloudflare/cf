@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"distribution",
 			],
 		})
-		.coerce("chart-type", (value) =>
-			resolveFileToken(value, "chart-type", "text")
-		)
 		.option("compare", {
 			type: "boolean",
 			description:
@@ -52,9 +48,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Value-axis bucketing for chartType 'distribution'. Omitted or 'log': geometric buckets, best for heavy-tailed latency. 'linear': fixed-width buckets, clearer for narrow or additive ranges. Ignored for other chartTypes. The response echoes the scheme used in distribution.bucketMode.",
 			choices: ["log", "linear"],
 		})
-		.coerce("distribution-scale", (value) =>
-			resolveFileToken(value, "distribution-scale", "text")
-		)
 		.option("preview", {
 			type: "boolean",
 			description:
@@ -96,7 +89,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("parameters-calculations", {
 			type: "string",
 			description:
-				'Aggregation calculations to compute (e.g. count, avg, p99). Each calculation produces aggregate values and optional time-series data. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"operator": "count" | "COUNT", "alias"?: string, "key"?: string, "keyType"?: "string" | "number" | "boolean"} | ...more)]. ? marks optional keys.',
+				'Aggregation calculations to compute (e.g. count, avg, p99). Each calculation produces aggregate values and optional time-series data. Provide as a JSON array of objects. Shape: [({"operator": "count" | "COUNT", "alias"?: string, "key"?: string, "keyType"?: "string" | "number" | "boolean"} | ...more)]. ? marks optional keys.',
 		})
 		.option("parameters-datasets", {
 			type: "string",
@@ -110,23 +103,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Logical operator for combining top-level filters: 'and' (all must match) or 'or' (any must match). Defaults to 'and'.",
 			choices: ["and", "or", "AND", "OR"],
 		})
-		.coerce("parameters-filter-combination", (value) =>
-			resolveFileToken(value, "parameters-filter-combination", "text")
-		)
 		.option("parameters-filters", {
 			type: "string",
 			description:
-				'Filters to narrow query results. Use the keys and values endpoints to discover available fields before building filters. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+				'Filters to narrow query results. Use the keys and values endpoints to discover available fields before building filters. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
 		})
 		.option("parameters-group-bys", {
 			type: "string",
 			description:
-				'Fields to group calculation results by. Only applicable when the query view is \'calculations\'. Produces per-group aggregate values. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"type": "string" | "number" | "boolean", "value": string}].',
+				'Fields to group calculation results by. Only applicable when the query view is \'calculations\'. Produces per-group aggregate values. Provide as a JSON array of objects. Shape: [{"type": "string" | "number" | "boolean", "value": string}].',
 		})
 		.option("parameters-havings", {
 			type: "string",
 			description:
-				'Post-aggregation filters applied to calculation results. Use to filter groups after aggregation (e.g. only groups where count > 100). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"key": string, "operation": "eq" | "neq" | "gt" | ...more, "value": number}].',
+				'Post-aggregation filters applied to calculation results. Use to filter groups after aggregation (e.g. only groups where count > 100). Provide as a JSON array of objects. Shape: [{"key": string, "operation": "eq" | "neq" | "gt" | ...more, "value": number}].',
 		})
 		.option("parameters-limit", {
 			type: "number",
@@ -149,9 +139,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Sort direction: 'asc' for ascending, 'desc' for descending.",
 			choices: ["asc", "desc"],
 		})
-		.coerce("parameters-order-by-order", (value) =>
-			resolveFileToken(value, "parameters-order-by-order", "text")
-		)
 		.option("parameters-order-by-value", {
 			type: "string",
 			description:
@@ -187,7 +174,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			],
 			default: "calculations",
 		})
-		.coerce("view", (value) => resolveFileToken(value, "view", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -289,17 +275,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										granularity: argv["granularity"],
 										ignoreSeries: argv["ignore-series"],
 										limit: argv["limit"],
-										offset: resolveFileToken(
-											argv["offset"] as string | undefined,
-											"offset",
-											"text"
-										),
+										offset: argv["offset"],
 										offsetBy: argv["offset-by"],
-										offsetDirection: resolveFileToken(
-											argv["offset-direction"] as string | undefined,
-											"offset-direction",
-											"text"
-										),
+										offsetDirection: argv["offset-direction"],
 										parameters: {
 											calculations: parseObjectArray(
 												argv["parameters-calculations"],
@@ -326,20 +304,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											orderBy: {
 												order: argv["parameters-order-by-order"],
-												value: resolveFileToken(
-													argv["parameters-order-by-value"] as
-														| string
-														| undefined,
-													"parameters-order-by-value",
-													"text"
-												),
+												value: argv["parameters-order-by-value"],
 											},
 										},
-										queryId: resolveFileToken(
-											argv["query-id"] as string | undefined,
-											"query-id",
-											"text"
-										),
+										queryId: argv["query-id"],
 										timeframe: {
 											from: argv["timeframe-from"],
 											to: argv["timeframe-to"],
@@ -375,17 +343,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					granularity: argv["granularity"],
 					ignoreSeries: argv["ignore-series"],
 					limit: argv["limit"],
-					offset: resolveFileToken(
-						argv["offset"] as string | undefined,
-						"offset",
-						"text"
-					),
+					offset: argv["offset"],
 					offsetBy: argv["offset-by"],
-					offsetDirection: resolveFileToken(
-						argv["offset-direction"] as string | undefined,
-						"offset-direction",
-						"text"
-					),
+					offsetDirection: argv["offset-direction"],
 					parameters: {
 						calculations: parseObjectArray(
 							argv["parameters-calculations"],
@@ -412,18 +372,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						orderBy: {
 							order: argv["parameters-order-by-order"],
-							value: resolveFileToken(
-								argv["parameters-order-by-value"] as string | undefined,
-								"parameters-order-by-value",
-								"text"
-							),
+							value: argv["parameters-order-by-value"],
 						},
 					},
-					queryId: resolveFileToken(
-						argv["query-id"] as string | undefined,
-						"query-id",
-						"text"
-					),
+					queryId: argv["query-id"],
 					timeframe: {
 						from: argv["timeframe-from"],
 						to: argv["timeframe-to"],

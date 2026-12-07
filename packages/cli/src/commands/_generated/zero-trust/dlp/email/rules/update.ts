@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The action.action field",
 			choices: ["Block"],
 		})
-		.coerce("action-action", (value) =>
-			resolveFileToken(value, "action-action", "text")
-		)
 		.option("action-message", {
 			type: "string",
 			description: "The action.message field",
@@ -48,7 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("conditions", {
 			type: "string",
 			description:
-				'Triggered if all conditions match. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"operator": "InList" | "NotInList" | "MatchRegex" | ...more, "selector": "Recipients" | "Sender" | "DLPProfiles", "value": ([string] | string)}].',
+				'Triggered if all conditions match. Provide as a JSON array of objects. Shape: [{"operator": "InList" | "NotInList" | "MatchRegex" | ...more, "selector": "Recipients" | "Sender" | "DLPProfiles", "value": ([string] | string)}].',
 		})
 		.option("description", {
 			type: "string",
@@ -128,27 +124,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										action: {
 											action: argv["action-action"],
-											message: resolveFileToken(
-												argv["action-message"] as string | undefined,
-												"action-message",
-												"text"
-											),
+											message: argv["action-message"],
 										},
 										conditions: parseObjectArray(
 											argv["conditions"],
 											"conditions"
 										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -177,24 +161,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					action: {
 						action: argv["action-action"],
-						message: resolveFileToken(
-							argv["action-message"] as string | undefined,
-							"action-message",
-							"text"
-						),
+						message: argv["action-message"],
 					},
 					conditions: parseObjectArray(argv["conditions"], "conditions"),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

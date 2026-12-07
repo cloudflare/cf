@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -98,11 +97,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										as_of: resolveFileToken(
-											argv["as-of"] as string | undefined,
-											"as-of",
-											"text"
-										),
+										as_of: argv["as-of"],
 										candidate_limit: argv["candidate-limit"],
 										dataset_ids: argv["dataset-ids"],
 										emerging_min_current_count:
@@ -135,11 +130,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					as_of: resolveFileToken(
-						argv["as-of"] as string | undefined,
-						"as-of",
-						"text"
-					),
+					as_of: argv["as-of"],
 					candidate_limit: argv["candidate-limit"],
 					dataset_ids: argv["dataset-ids"],
 					emerging_min_current_count: argv["emerging-min-current-count"],

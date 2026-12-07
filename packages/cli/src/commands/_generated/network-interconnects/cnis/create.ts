@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -147,36 +146,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										account: resolveFileToken(
-											argv["account"] as string | undefined,
-											"account",
-											"text"
-										),
+										account: argv["account"],
 										bgp: {
 											customer_asn: argv["bgp-customer-asn"],
 											extra_prefixes: argv["bgp-extra-prefixes"],
-											md5_key: resolveFileToken(
-												argv["bgp-md5-key"] as string | undefined,
-												"bgp-md5-key",
-												"text"
-											),
+											md5_key: argv["bgp-md5-key"],
 										},
-										interconnect: resolveFileToken(
-											argv["interconnect"] as string | undefined,
-											"interconnect",
-											"text"
-										),
+										interconnect: argv["interconnect"],
 										magic: {
-											conduit_name: resolveFileToken(
-												argv["magic-conduit-name"] as string | undefined,
-												"magic-conduit-name",
-												"text"
-											),
-											description: resolveFileToken(
-												argv["magic-description"] as string | undefined,
-												"magic-description",
-												"text"
-											),
+											conduit_name: argv["magic-conduit-name"],
+											description: argv["magic-description"],
 											mtu: argv["magic-mtu"],
 										},
 									}),
@@ -201,36 +180,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					account: resolveFileToken(
-						argv["account"] as string | undefined,
-						"account",
-						"text"
-					),
+					account: argv["account"],
 					bgp: {
 						customer_asn: argv["bgp-customer-asn"],
 						extra_prefixes: argv["bgp-extra-prefixes"],
-						md5_key: resolveFileToken(
-							argv["bgp-md5-key"] as string | undefined,
-							"bgp-md5-key",
-							"text"
-						),
+						md5_key: argv["bgp-md5-key"],
 					},
-					interconnect: resolveFileToken(
-						argv["interconnect"] as string | undefined,
-						"interconnect",
-						"text"
-					),
+					interconnect: argv["interconnect"],
 					magic: {
-						conduit_name: resolveFileToken(
-							argv["magic-conduit-name"] as string | undefined,
-							"magic-conduit-name",
-							"text"
-						),
-						description: resolveFileToken(
-							argv["magic-description"] as string | undefined,
-							"magic-description",
-							"text"
-						),
+						conduit_name: argv["magic-conduit-name"],
+						description: argv["magic-description"],
 						mtu: argv["magic-mtu"],
 					},
 				});

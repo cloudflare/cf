@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,9 +30,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Indicates if this is a locally or remotely configured tunnel. If `local`, manage the tunnel using a YAML file on the origin machine. If `cloudflare`, manage the tunnel on the Zero Trust dashboard.",
 			choices: ["local", "cloudflare"],
 		})
-		.coerce("config-source", (value) =>
-			resolveFileToken(value, "config-source", "text")
-		)
 		.option("name", {
 			type: "string",
 			description: "A user-friendly name for a tunnel.",
@@ -96,16 +92,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										config_src: argv["config-source"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										tunnel_secret: resolveFileToken(
-											argv["tunnel-secret"] as string | undefined,
-											"tunnel-secret",
-											"text"
-										),
+										name: argv["name"],
+										tunnel_secret: argv["tunnel-secret"],
 									}),
 						sensitiveBodyPaths: [["tunnel_secret"]],
 					});
@@ -130,16 +118,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					config_src: argv["config-source"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					tunnel_secret: resolveFileToken(
-						argv["tunnel-secret"] as string | undefined,
-						"tunnel-secret",
-						"text"
-					),
+					name: argv["name"],
+					tunnel_secret: argv["tunnel-secret"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

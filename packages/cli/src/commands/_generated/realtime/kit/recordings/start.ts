@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,18 +41,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Audio signal pathway within an audio file that carries a specific sound source.",
 			choices: ["mono", "stereo"],
 		})
-		.coerce("audio-config-channel", (value) =>
-			resolveFileToken(value, "audio-config-channel", "text")
-		)
 		.option("audio-config-codec", {
 			type: "string",
 			description:
 				"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
 			choices: ["MP3", "AAC"],
 		})
-		.coerce("audio-config-codec", (value) =>
-			resolveFileToken(value, "audio-config-codec", "text")
-		)
 		.option("audio-config-export-file", {
 			type: "boolean",
 			description: "Controls whether to export audio file seperately",
@@ -67,9 +60,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The metadata is presented in the form of ID3 tags.",
 			choices: ["ID3"],
 		})
-		.coerce("interactive-config-type", (value) =>
-			resolveFileToken(value, "interactive-config-type", "text")
-		)
 		.option("max-seconds", {
 			type: "number",
 			description:
@@ -93,9 +83,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The storage_config.type field",
 			choices: ["gcs", "aws", "azure", "digitalocean", "sftp", "cloudflare"],
 		})
-		.coerce("storage-config-type", (value) =>
-			resolveFileToken(value, "storage-config-type", "text")
-		)
 		.option("url", {
 			type: "string",
 			description: "Pass a custom url to record arbitary screen",
@@ -105,9 +92,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Codec using which the recording will be encoded.",
 			choices: ["H264", "VP8", "VP9"],
 		})
-		.coerce("video-config-codec", (value) =>
-			resolveFileToken(value, "video-config-codec", "text")
-		)
 		.option("video-config-export-file", {
 			type: "boolean",
 			description: "Controls whether to export video file seperately",
@@ -121,9 +105,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Position of the watermark",
 			choices: ["left top", "right top", "left bottom", "right bottom"],
 		})
-		.coerce("video-config-watermark-position", (value) =>
-			resolveFileToken(value, "video-config-watermark-position", "text")
-		)
 		.option("video-config-watermark-size-height", {
 			type: "number",
 			description: "Height of the watermark in px",
@@ -211,38 +192,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											codec: argv["audio-config-codec"],
 											export_file: argv["audio-config-export-file"],
 										},
-										file_name_prefix: resolveFileToken(
-											argv["file-name-prefix"] as string | undefined,
-											"file-name-prefix",
-											"text"
-										),
+										file_name_prefix: argv["file-name-prefix"],
 										interactive_config: {
 											type: argv["interactive-config-type"],
 										},
 										max_seconds: argv["max-seconds"],
-										meeting_id: resolveFileToken(
-											argv["meeting-id"] as string | undefined,
-											"meeting-id",
-											"text"
-										),
+										meeting_id: argv["meeting-id"],
 										realtimekit_bucket_config: {
 											enabled: argv["realtimekit-bucket-config-enabled"],
 										},
 										rtmp_out_config: {
-											rtmp_url: resolveFileToken(
-												argv["rtmp-out-config-rtmp-url"] as string | undefined,
-												"rtmp-out-config-rtmp-url",
-												"text"
-											),
+											rtmp_url: argv["rtmp-out-config-rtmp-url"],
 										},
 										storage_config: {
 											type: argv["storage-config-type"],
 										},
-										url: resolveFileToken(
-											argv["url"] as string | undefined,
-											"url",
-											"text"
-										),
+										url: argv["url"],
 										video_config: {
 											codec: argv["video-config-codec"],
 											export_file: argv["video-config-export-file"],
@@ -253,13 +218,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													height: argv["video-config-watermark-size-height"],
 													width: argv["video-config-watermark-size-width"],
 												},
-												url: resolveFileToken(
-													argv["video-config-watermark-url"] as
-														| string
-														| undefined,
-													"video-config-watermark-url",
-													"text"
-												),
+												url: argv["video-config-watermark-url"],
 											},
 											width: argv["video-config-width"],
 										},
@@ -295,38 +254,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						codec: argv["audio-config-codec"],
 						export_file: argv["audio-config-export-file"],
 					},
-					file_name_prefix: resolveFileToken(
-						argv["file-name-prefix"] as string | undefined,
-						"file-name-prefix",
-						"text"
-					),
+					file_name_prefix: argv["file-name-prefix"],
 					interactive_config: {
 						type: argv["interactive-config-type"],
 					},
 					max_seconds: argv["max-seconds"],
-					meeting_id: resolveFileToken(
-						argv["meeting-id"] as string | undefined,
-						"meeting-id",
-						"text"
-					),
+					meeting_id: argv["meeting-id"],
 					realtimekit_bucket_config: {
 						enabled: argv["realtimekit-bucket-config-enabled"],
 					},
 					rtmp_out_config: {
-						rtmp_url: resolveFileToken(
-							argv["rtmp-out-config-rtmp-url"] as string | undefined,
-							"rtmp-out-config-rtmp-url",
-							"text"
-						),
+						rtmp_url: argv["rtmp-out-config-rtmp-url"],
 					},
 					storage_config: {
 						type: argv["storage-config-type"],
 					},
-					url: resolveFileToken(
-						argv["url"] as string | undefined,
-						"url",
-						"text"
-					),
+					url: argv["url"],
 					video_config: {
 						codec: argv["video-config-codec"],
 						export_file: argv["video-config-export-file"],
@@ -337,11 +280,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								height: argv["video-config-watermark-size-height"],
 								width: argv["video-config-watermark-size-width"],
 							},
-							url: resolveFileToken(
-								argv["video-config-watermark-url"] as string | undefined,
-								"video-config-watermark-url",
-								"text"
-							),
+							url: argv["video-config-watermark-url"],
 						},
 						width: argv["video-config-width"],
 					},

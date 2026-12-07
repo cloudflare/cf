@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -66,18 +65,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 			choices: ["random", "hash"],
 		})
-		.coerce("load-shedding-default-policy", (value) =>
-			resolveFileToken(value, "load-shedding-default-policy", "text")
-		)
 		.option("load-shedding-mode", {
 			type: "string",
 			description:
 				"How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 			choices: ["dynamic"],
 		})
-		.coerce("load-shedding-mode", (value) =>
-			resolveFileToken(value, "load-shedding-mode", "text")
-		)
 		.option("load-shedding-scaling-factor", {
 			type: "number",
 			description:
@@ -94,9 +87,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 			choices: ["hash"],
 		})
-		.coerce("load-shedding-session-policy", (value) =>
-			resolveFileToken(value, "load-shedding-session-policy", "text")
-		)
 		.option("load-shedding-target-load", {
 			type: "number",
 			description:
@@ -168,13 +158,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"least_connections",
 			],
 		})
-		.coerce("origin-steering-policy", (value) =>
-			resolveFileToken(value, "origin-steering-policy", "text")
-		)
 		.option("origins", {
 			type: "string",
 			description:
-				'The list of origins within this pool. Traffic directed at this pool is balanced across all currently healthy origins, provided the pool itself is healthy. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"address"?: string, "enabled"?: boolean, "flatten_cname"?: boolean, "header"?: {...}, "name"?: string, ...more}]. ? marks optional keys.',
+				'The list of origins within this pool. Traffic directed at this pool is balanced across all currently healthy origins, provided the pool itself is healthy. Provide as a JSON array of objects. Shape: [{"address"?: string, "enabled"?: boolean, "flatten_cname"?: boolean, "header"?: {...}, "name"?: string, ...more}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -229,11 +216,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										check_regions: argv["check-regions"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
 										health_sources: argv["health-sources"],
 										latitude: argv["latitude"],
@@ -248,27 +231,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										longitude: argv["longitude"],
 										minimum_origins: argv["minimum-origins"],
-										monitor: resolveFileToken(
-											argv["monitor"] as string | undefined,
-											"monitor",
-											"text"
-										),
-										monitor_group: resolveFileToken(
-											argv["monitor-group"] as string | undefined,
-											"monitor-group",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										monitor: argv["monitor"],
+										monitor_group: argv["monitor-group"],
+										name: argv["name"],
 										networks: argv["networks"],
-										notification_email: resolveFileToken(
-											argv["notification-email"] as string | undefined,
-											"notification-email",
-											"text"
-										),
+										notification_email: argv["notification-email"],
 										notification_filter: {
 											origin: {
 												disable: argv["notification-filter-origin-disable"],
@@ -309,11 +276,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					check_regions: argv["check-regions"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
 					health_sources: argv["health-sources"],
 					latitude: argv["latitude"],
@@ -328,27 +291,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					longitude: argv["longitude"],
 					minimum_origins: argv["minimum-origins"],
-					monitor: resolveFileToken(
-						argv["monitor"] as string | undefined,
-						"monitor",
-						"text"
-					),
-					monitor_group: resolveFileToken(
-						argv["monitor-group"] as string | undefined,
-						"monitor-group",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					monitor: argv["monitor"],
+					monitor_group: argv["monitor-group"],
+					name: argv["name"],
 					networks: argv["networks"],
-					notification_email: resolveFileToken(
-						argv["notification-email"] as string | undefined,
-						"notification-email",
-						"text"
-					),
+					notification_email: argv["notification-email"],
 					notification_filter: {
 						origin: {
 							disable: argv["notification-filter-origin-disable"],

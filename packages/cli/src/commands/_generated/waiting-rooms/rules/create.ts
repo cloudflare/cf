@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -33,7 +32,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The action to take when the expression matches.",
 			choices: ["bypass_waiting_room"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("description", {
 			type: "string",
 			description: "The description of the rule.",
@@ -111,17 +109,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										action: argv["action"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										expression: resolveFileToken(
-											argv["expression"] as string | undefined,
-											"expression",
-											"text"
-										),
+										expression: argv["expression"],
 									}),
 					});
 					return;
@@ -151,17 +141,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					action: argv["action"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					expression: resolveFileToken(
-						argv["expression"] as string | undefined,
-						"expression",
-						"text"
-					),
+					expression: argv["expression"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

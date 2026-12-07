@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -46,7 +45,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Custom page type.",
 			choices: ["identity_denied", "forbidden", "login", "interstitial"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("uid", { type: "string", description: "UUID." })
 		.option("updated-at", {
 			type: "string",
@@ -119,32 +117,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										app_count: argv["app-count"],
 										contract_version: argv["contract-version"],
-										created_at: resolveFileToken(
-											argv["created-at"] as string | undefined,
-											"created-at",
-											"text"
-										),
-										custom_html: resolveFileToken(
-											argv["custom-html"] as string | undefined,
-											"custom-html",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										created_at: argv["created-at"],
+										custom_html: argv["custom-html"],
+										name: argv["name"],
 										type: argv["type"],
-										uid: resolveFileToken(
-											argv["uid"] as string | undefined,
-											"uid",
-											"text"
-										),
-										updated_at: resolveFileToken(
-											argv["updated-at"] as string | undefined,
-											"updated-at",
-											"text"
-										),
+										uid: argv["uid"],
+										updated_at: argv["updated-at"],
 									}),
 					});
 					return;
@@ -169,32 +147,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					app_count: argv["app-count"],
 					contract_version: argv["contract-version"],
-					created_at: resolveFileToken(
-						argv["created-at"] as string | undefined,
-						"created-at",
-						"text"
-					),
-					custom_html: resolveFileToken(
-						argv["custom-html"] as string | undefined,
-						"custom-html",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					created_at: argv["created-at"],
+					custom_html: argv["custom-html"],
+					name: argv["name"],
 					type: argv["type"],
-					uid: resolveFileToken(
-						argv["uid"] as string | undefined,
-						"uid",
-						"text"
-					),
-					updated_at: resolveFileToken(
-						argv["updated-at"] as string | undefined,
-						"updated-at",
-						"text"
-					),
+					uid: argv["uid"],
+					updated_at: argv["updated-at"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

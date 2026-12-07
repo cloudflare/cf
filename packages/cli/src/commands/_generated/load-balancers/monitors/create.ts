@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -64,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("header", {
 			type: "string",
 			description:
-				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. This parameter is only valid for HTTP and HTTPS monitors. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. This parameter is only valid for HTTP and HTTPS monitors. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("interval", {
 			type: "number",
@@ -112,7 +111,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["http", "https", "tcp", "udp_icmp", "icmp_ping", "smtp"],
 			default: "http",
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -158,40 +156,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											allow_insecure: argv["allow-insecure"],
 											consecutive_down: argv["consecutive-down"],
 											consecutive_up: argv["consecutive-up"],
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											expected_body: resolveFileToken(
-												argv["expected-body"] as string | undefined,
-												"expected-body",
-												"text"
-											),
-											expected_codes: resolveFileToken(
-												argv["expected-codes"] as string | undefined,
-												"expected-codes",
-												"text"
-											),
+											description: argv["description"],
+											expected_body: argv["expected-body"],
+											expected_codes: argv["expected-codes"],
 											follow_redirects: argv["follow-redirects"],
 											header: parseJsonMap(argv["header"], "header"),
 											interval: argv["interval"],
-											method: resolveFileToken(
-												argv["method"] as string | undefined,
-												"method",
-												"text"
-											),
-											path: resolveFileToken(
-												argv["path"] as string | undefined,
-												"path",
-												"text"
-											),
+											method: argv["method"],
+											path: argv["path"],
 											port: argv["port"],
-											probe_zone: resolveFileToken(
-												argv["probe-zone"] as string | undefined,
-												"probe-zone",
-												"text"
-											),
+											probe_zone: argv["probe-zone"],
 											retries: argv["retries"],
 											timeout: argv["timeout"],
 											type: argv["type"],
@@ -222,40 +196,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						allow_insecure: argv["allow-insecure"],
 						consecutive_down: argv["consecutive-down"],
 						consecutive_up: argv["consecutive-up"],
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						expected_body: resolveFileToken(
-							argv["expected-body"] as string | undefined,
-							"expected-body",
-							"text"
-						),
-						expected_codes: resolveFileToken(
-							argv["expected-codes"] as string | undefined,
-							"expected-codes",
-							"text"
-						),
+						description: argv["description"],
+						expected_body: argv["expected-body"],
+						expected_codes: argv["expected-codes"],
 						follow_redirects: argv["follow-redirects"],
 						header: parseJsonMap(argv["header"], "header"),
 						interval: argv["interval"],
-						method: resolveFileToken(
-							argv["method"] as string | undefined,
-							"method",
-							"text"
-						),
-						path: resolveFileToken(
-							argv["path"] as string | undefined,
-							"path",
-							"text"
-						),
+						method: argv["method"],
+						path: argv["path"],
 						port: argv["port"],
-						probe_zone: resolveFileToken(
-							argv["probe-zone"] as string | undefined,
-							"probe-zone",
-							"text"
-						),
+						probe_zone: argv["probe-zone"],
 						retries: argv["retries"],
 						timeout: argv["timeout"],
 						type: argv["type"],

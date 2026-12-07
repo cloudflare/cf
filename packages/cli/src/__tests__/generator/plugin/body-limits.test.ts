@@ -145,7 +145,7 @@ describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 		});
 
 		it.each([false, true])(
-			"rejects oversized inline and file bodies before any request (dry run: %s)",
+			"rejects oversized arrays and bare file tokens before any request (dry run: %s)",
 			async (dryRun) => {
 				const input = JSON.stringify(["one", "two", "three"]);
 				await seed({ "array body.json": input });
@@ -153,11 +153,12 @@ describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 					httpMethod,
 					2
 				);
-				for (const body of [input, "@array body.json"]) {
-					await expect(run(body, dryRun)).rejects.toThrow(
-						"--body must contain at most 2 items (received 3)."
-					);
-				}
+				await expect(run(input, dryRun)).rejects.toThrow(
+					"--body must contain at most 2 items (received 3)."
+				);
+				await expect(run("@array body.json", dryRun)).rejects.toThrow(
+					"Invalid JSON in --body"
+				);
 				expect(send).not.toHaveBeenCalled();
 				expect(requestApi).not.toHaveBeenCalled();
 				expect(fetchRawBytes).not.toHaveBeenCalled();

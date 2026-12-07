@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -136,31 +136,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("file", argv.body);
 					}
 					if (argv["name"] !== undefined)
-						formData.append(
-							"name",
-							String(
-								resolveFileToken(
-									argv["name"] as string | undefined,
-									"name",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("name", String(argv["name"]));
 					if (argv["opacity"] !== undefined)
 						formData.append("opacity", String(argv["opacity"]));
 					if (argv["padding"] !== undefined)
 						formData.append("padding", String(argv["padding"]));
 					if (argv["position"] !== undefined)
-						formData.append(
-							"position",
-							String(
-								resolveFileToken(
-									argv["position"] as string | undefined,
-									"position",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("position", String(argv["position"]));
 					if (argv["scale"] !== undefined)
 						formData.append("scale", String(argv["scale"]));
 					const result = await withProgress(`Creating`, async () =>
@@ -192,33 +174,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["opacity"] !== undefined)
 					setNestedValue(bodyData, ["opacity"], argv["opacity"]);
 				if (argv["padding"] !== undefined)
 					setNestedValue(bodyData, ["padding"], argv["padding"]);
 				if (argv["position"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["position"],
-						resolveFileToken(
-							argv["position"] as string | undefined,
-							"position",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["position"], argv["position"]);
 				if (argv["scale"] !== undefined)
 					setNestedValue(bodyData, ["scale"], argv["scale"]);
 				if (argv["url"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["url"],
-						resolveFileToken(argv["url"] as string | undefined, "url", "text")
-					);
+					setNestedValue(bodyData, ["url"], argv["url"]);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

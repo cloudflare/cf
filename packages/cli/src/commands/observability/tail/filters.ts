@@ -1,4 +1,5 @@
 import { parseJsonMap } from "#lib/body-parser.js";
+import { resolveFileToken } from "#lib/input-validation.js";
 
 type Condition = {
 	kind?: "filter";
@@ -18,7 +19,11 @@ export type Group = {
 export function tailFilters(
 	input?: string
 ): Pick<Group, "filters" | "filterCombination"> {
-	const value = parseJsonMap(input, "filters");
+	const json =
+		typeof input === "string"
+			? resolveFileToken(input, "filters", "text")
+			: input;
+	const value = parseJsonMap(json, "filters");
 	if (value === undefined) {
 		return { filters: [], filterCombination: "and" };
 	}

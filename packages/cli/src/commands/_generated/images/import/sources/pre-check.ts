@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,14 +43,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("secret", {
 			type: "string",
 			description:
-				'Storage credentials for accessing the bucket. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Storage credentials for accessing the bucket. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("vendor", {
 			type: "string",
 			description: "The cloud storage vendor of the source bucket.",
 			choices: ["s3", "r2"],
 		})
-		.coerce("vendor", (value) => resolveFileToken(value, "vendor", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -117,21 +115,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body, [{ path: ["secret"], flag: "secret" }])
 								: compactBody(
 										{
-											account: resolveFileToken(
-												argv["account"] as string | undefined,
-												"account",
-												"text"
-											),
-											bucket: resolveFileToken(
-												argv["bucket"] as string | undefined,
-												"bucket",
-												"text"
-											),
-											region: resolveFileToken(
-												argv["region"] as string | undefined,
-												"region",
-												"text"
-											),
+											account: argv["account"],
+											bucket: argv["bucket"],
+											region: argv["region"],
 											secret: parseJsonMap(argv["secret"], "secret", true),
 											vendor: argv["vendor"],
 										},
@@ -161,21 +147,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						account: resolveFileToken(
-							argv["account"] as string | undefined,
-							"account",
-							"text"
-						),
-						bucket: resolveFileToken(
-							argv["bucket"] as string | undefined,
-							"bucket",
-							"text"
-						),
-						region: resolveFileToken(
-							argv["region"] as string | undefined,
-							"region",
-							"text"
-						),
+						account: argv["account"],
+						bucket: argv["bucket"],
+						region: argv["region"],
 						secret: parseJsonMap(argv["secret"], "secret", true),
 						vendor: argv["vendor"],
 					},

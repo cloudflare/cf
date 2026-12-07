@@ -37,12 +37,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("instance-retention-error", {
 			type: "string",
 			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
 		})
 		.option("instance-retention-success", {
 			type: "string",
 			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
 		})
 		.option("location-hint", {
 			type: "string",
@@ -61,9 +61,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"me",
 			],
 		})
-		.coerce("location-hint", (value) =>
-			resolveFileToken(value, "location-hint", "text")
-		)
 		.option("params", {
 			type: "string",
 			description: "JSON-encoded event payload passed into the new instance.",
@@ -111,11 +108,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										instance_id: resolveFileToken(
-											argv["instance-id"] as string | undefined,
-											"instance-id",
-											"text"
-										),
+										instance_id: argv["instance-id"],
 										instance_retention: {
 											error_retention: parseScalarValue(
 												argv["instance-retention-error"],
@@ -157,11 +150,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					instance_id: resolveFileToken(
-						argv["instance-id"] as string | undefined,
-						"instance-id",
-						"text"
-					),
+					instance_id: argv["instance-id"],
 					instance_retention: {
 						error_retention: parseScalarValue(
 							argv["instance-retention-error"],

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -23,7 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("flows", {
 			type: "string",
 			description:
-				'The flows field. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"enabled": boolean, "provider": "fastly", "type": "provider", "version": number} | {"enabled": boolean, "name": string, "transformations": [{...}], "trigger": {...}, "type": "custom"})].',
+				'The flows field. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "provider": "fastly", "type": "provider", "version": number} | {"enabled": boolean, "name": string, "transformations": [{...}], "trigger": {...}, "type": "custom"})].',
 		})
 		.option("config-version", {
 			type: "number",
@@ -86,11 +85,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										etag: resolveFileToken(
-											argv["etag"] as string | undefined,
-											"etag",
-											"text"
-										),
+										etag: argv["etag"],
 										flows: parseObjectArray(argv["flows"], "flows"),
 										version: argv["config-version"],
 									}),
@@ -117,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					etag: resolveFileToken(
-						argv["etag"] as string | undefined,
-						"etag",
-						"text"
-					),
+					etag: argv["etag"],
 					flows: parseObjectArray(argv["flows"], "flows"),
 					version: argv["config-version"],
 				});

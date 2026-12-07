@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -66,9 +65,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"VERIFY_IDENTITY",
 			],
 		})
-		.coerce("mtls-sslmode", (value) =>
-			resolveFileToken(value, "mtls-sslmode", "text")
-		)
 		.option("name", {
 			type: "string",
 			description:
@@ -129,23 +125,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["caching-stale-while-revalidate"],
 										},
 										mtls: {
-											ca_certificate_id: resolveFileToken(
-												argv["mtls-ca-certificate-id"] as string | undefined,
-												"mtls-ca-certificate-id",
-												"text"
-											),
-											mtls_certificate_id: resolveFileToken(
-												argv["mtls-certificate-id"] as string | undefined,
-												"mtls-certificate-id",
-												"text"
-											),
+											ca_certificate_id: argv["mtls-ca-certificate-id"],
+											mtls_certificate_id: argv["mtls-certificate-id"],
 											sslmode: argv["mtls-sslmode"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										origin_connection_limit: argv["origin-connection-limit"],
 									}),
 					});
@@ -178,23 +162,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						stale_while_revalidate: argv["caching-stale-while-revalidate"],
 					},
 					mtls: {
-						ca_certificate_id: resolveFileToken(
-							argv["mtls-ca-certificate-id"] as string | undefined,
-							"mtls-ca-certificate-id",
-							"text"
-						),
-						mtls_certificate_id: resolveFileToken(
-							argv["mtls-certificate-id"] as string | undefined,
-							"mtls-certificate-id",
-							"text"
-						),
+						ca_certificate_id: argv["mtls-ca-certificate-id"],
+						mtls_certificate_id: argv["mtls-certificate-id"],
 						sslmode: argv["mtls-sslmode"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					origin_connection_limit: argv["origin-connection-limit"],
 				});
 				const result = await withProgress(`Updating`, async () =>

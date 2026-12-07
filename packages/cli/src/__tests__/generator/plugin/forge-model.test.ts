@@ -169,7 +169,7 @@ describe("the forge model", () => {
 				"formData.append('files', new Blob([fileContent])"
 			);
 			expect(code).toContain(
-				"formData.append('labels', typeof v === 'string' ? v : JSON.stringify(v))"
+				`formData.append("labels", typeof v === 'string' ? v : JSON.stringify(v))`
 			);
 		}
 	);
@@ -201,8 +201,8 @@ describe("the forge model", () => {
 			'.option(\'dataset-ids\', {"type":"string","array":true'
 		);
 		expect(code).toContain("promptForRequiredField('id'");
-		expect(code).toContain('id: resolveFileToken(argv["id"]');
-		expect(code).toContain('parent_id: resolveFileToken(argv["parent-id"]');
+		expect(code).toContain('id: argv["id"]');
+		expect(code).toContain('parent_id: argv["parent-id"]');
 		expect(code).toContain('dataset_ids: argv["dataset-ids"]');
 		const metadata = JSON.parse(files.get("_meta/commands.json") ?? "{}");
 		expect(metadata.commands[0].options).toEqual(

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -74,16 +73,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										fields: resolveFileToken(
-											argv["fields"] as string | undefined,
-											"fields",
-											"text"
-										),
-										filter: resolveFileToken(
-											argv["filter"] as string | undefined,
-											"filter",
-											"text"
-										),
+										fields: argv["fields"],
+										filter: argv["filter"],
 										sample: argv["sample"],
 									}),
 					});
@@ -108,16 +99,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					fields: resolveFileToken(
-						argv["fields"] as string | undefined,
-						"fields",
-						"text"
-					),
-					filter: resolveFileToken(
-						argv["filter"] as string | undefined,
-						"filter",
-						"text"
-					),
+					fields: argv["fields"],
+					filter: argv["filter"],
 					sample: argv["sample"],
 				});
 				const result = await withProgress(`Creating`, async () =>

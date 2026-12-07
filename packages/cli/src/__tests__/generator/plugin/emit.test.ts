@@ -392,7 +392,9 @@ describe("optional joined query enums", () => {
 describe("file-backed enum arguments", () => {
 	it("resolves enum file tokens before choices validation without reading twice", () => {
 		const ctx = context(
-			method("create", "example-create"),
+			method("create", "example-create", {
+				params: { selection: { fromFile: { format: "text" } } },
+			}),
 			"example",
 			operation("post", "/example", {
 				queryParams: [
@@ -418,7 +420,7 @@ describe("file-backed enum arguments", () => {
 		expect(builder).not.toContain('.coerce("sort"');
 		expect(builder).not.toContain('.coerce("description"');
 		expect(body).toContain('selection: argv["selection"]');
-		expect(body).toContain('resolveFileToken(argv["description"]');
+		expect(body).toContain('description: argv["description"]');
 	});
 });
 
@@ -738,10 +740,10 @@ describe("Fern names", () => {
 		expect(builder).toContain(".conflicts('mtls-certificate-id', ['token'])");
 		expect(builder).toContain(".conflicts('token', ['mtls-certificate-id'])");
 		expect(h).toContain(
-			`setNestedValue(bodyData, ["mtls", "mtls_certificate_id"], resolveFileToken(argv["mtls-certificate-id"]`
+			`setNestedValue(bodyData, ["mtls", "mtls_certificate_id"], argv["mtls-certificate-id"]`
 		);
 		expect(h).toContain(
-			`setNestedValue(bodyData, ["access_token"], resolveFileToken(argv["token"]`
+			`setNestedValue(bodyData, ["access_token"], argv["token"]`
 		);
 	});
 });

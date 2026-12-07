@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -117,29 +116,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										alias: resolveFileToken(
-											argv["alias"] as string | undefined,
-											"alias",
-											"text"
-										),
+										alias: argv["alias"],
 										default_config: argv["default-config"],
-										provider_slug: resolveFileToken(
-											argv["provider-slug"] as string | undefined,
-											"provider-slug",
-											"text"
-										),
+										provider_slug: argv["provider-slug"],
 										rate_limit: argv["rate-limit"],
 										rate_limit_period: argv["rate-limit-period"],
-										secret: resolveFileToken(
-											argv["secret"] as string | undefined,
-											"secret",
-											"text"
-										),
-										secret_id: resolveFileToken(
-											argv["secret-id"] as string | undefined,
-											"secret-id",
-											"text"
-										),
+										secret: argv["secret"],
+										secret_id: argv["secret-id"],
 									}),
 						sensitiveBodyPaths: [["secret"]],
 					});
@@ -167,29 +150,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					alias: resolveFileToken(
-						argv["alias"] as string | undefined,
-						"alias",
-						"text"
-					),
+					alias: argv["alias"],
 					default_config: argv["default-config"],
-					provider_slug: resolveFileToken(
-						argv["provider-slug"] as string | undefined,
-						"provider-slug",
-						"text"
-					),
+					provider_slug: argv["provider-slug"],
 					rate_limit: argv["rate-limit"],
 					rate_limit_period: argv["rate-limit-period"],
-					secret: resolveFileToken(
-						argv["secret"] as string | undefined,
-						"secret",
-						"text"
-					),
-					secret_id: resolveFileToken(
-						argv["secret-id"] as string | undefined,
-						"secret-id",
-						"text"
-					),
+					secret: argv["secret"],
+					secret_id: argv["secret-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

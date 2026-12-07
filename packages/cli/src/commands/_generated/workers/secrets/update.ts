@@ -19,7 +19,6 @@ import {
 	parseJsonMap,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,11 +49,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The kind of resource that the binding provides.",
 			choices: ["secret_text", "secret_key"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("algorithm", {
 			type: "string",
 			description:
-				'Algorithm-specific key parameters. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#algorithm). Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Algorithm-specific key parameters. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#algorithm). Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("format", {
 			type: "string",
@@ -62,7 +60,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Data format of the key. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#format).",
 			choices: ["raw", "pkcs8", "spki", "jwk"],
 		})
-		.coerce("format", (value) => resolveFileToken(value, "format", "text"))
 		.option("key-base64", {
 			type: "string",
 			description:
@@ -71,7 +68,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("key-jwk", {
 			type: "string",
 			description:
-				'Key data in [JSON Web Key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#json_web_key) format. Required if `format` is "jwk". Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Key data in [JSON Web Key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#json_web_key) format. Required if `format` is "jwk". Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("usages", {
 			type: "string",
@@ -186,19 +183,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									])
 								: compactBody(
 										{
-											text: resolveFileToken(
-												argv["text"] as string | undefined,
-												"text",
-												"text"
-											),
+											text: argv["text"],
 											type: argv["type"],
 											algorithm: parseJsonMap(argv["algorithm"], "algorithm"),
 											format: argv["format"],
-											key_base64: resolveFileToken(
-												argv["key-base64"] as string | undefined,
-												"key-base64",
-												"text"
-											),
+											key_base64: argv["key-base64"],
 											key_jwk: parseJsonMap(argv["key-jwk"], "key-jwk"),
 											usages: argv["usages"],
 											name: argv["name"],
@@ -236,19 +225,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						text: resolveFileToken(
-							argv["text"] as string | undefined,
-							"text",
-							"text"
-						),
+						text: argv["text"],
 						type: argv["type"],
 						algorithm: parseJsonMap(argv["algorithm"], "algorithm"),
 						format: argv["format"],
-						key_base64: resolveFileToken(
-							argv["key-base64"] as string | undefined,
-							"key-base64",
-							"text"
-						),
+						key_base64: argv["key-base64"],
 						key_jwk: parseJsonMap(argv["key-jwk"], "key-jwk"),
 						usages: argv["usages"],
 						name: argv["name"],

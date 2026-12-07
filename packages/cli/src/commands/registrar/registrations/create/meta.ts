@@ -48,7 +48,7 @@ export default {
 			type: "string",
 			required: false,
 			description:
-				"Raw JSON request body, or @path to a JSON file. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body.",
+				"Inline JSON request body. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body.",
 		},
 		{
 			name: "dry-run",

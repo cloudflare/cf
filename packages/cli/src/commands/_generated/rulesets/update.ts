@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -48,7 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The kind of the ruleset.",
 			choices: ["managed", "custom", "root", "zone"],
 		})
-		.coerce("kind", (value) => resolveFileToken(value, "kind", "text"))
 		.option("phase", {
 			type: "string",
 			description: "The phase of the ruleset.",
@@ -80,11 +78,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"magic_transit_ratelimit",
 			],
 		})
-		.coerce("phase", (value) => resolveFileToken(value, "phase", "text"))
 		.option("rules", {
 			type: "string",
 			description:
-				'The list of rules in the ruleset. Provide as a JSON array of objects or @path/to/file.json. Shape: [(({"action"?: string, "action_parameters"?: {...}, "description"?: string, "enabled"?: boolean, "exposed_credential_check"?: {...}, ...more} & {"action"?: "block", "action_parameters"?: {...}, "description"?: string}) | ...more)]. ? marks optional keys.',
+				'The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({"action"?: string, "action_parameters"?: {...}, "description"?: string, "enabled"?: boolean, "exposed_credential_check"?: {...}, ...more} & {"action"?: "block", "action_parameters"?: {...}, "description"?: string}) | ...more)]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -141,16 +138,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										description: argv["description"],
+										name: argv["name"],
 										kind: argv["kind"],
 										phase: argv["phase"],
 										rules: parseObjectArray(argv["rules"], "rules"),
@@ -198,16 +187,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					description: argv["description"],
+					name: argv["name"],
 					kind: argv["kind"],
 					phase: argv["phase"],
 					rules: parseObjectArray(argv["rules"], "rules"),

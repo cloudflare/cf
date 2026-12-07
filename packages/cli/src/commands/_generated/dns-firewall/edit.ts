@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -139,11 +138,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										ecs_fallback: argv["ecs-fallback"],
 										maximum_cache_ttl: argv["maximum-cache-ttl"],
 										minimum_cache_ttl: argv["minimum-cache-ttl"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										negative_cache_ttl: argv["negative-cache-ttl"],
 										ratelimit: argv["ratelimit"],
 										retries: argv["retries"],
@@ -182,11 +177,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ecs_fallback: argv["ecs-fallback"],
 					maximum_cache_ttl: argv["maximum-cache-ttl"],
 					minimum_cache_ttl: argv["minimum-cache-ttl"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					negative_cache_ttl: argv["negative-cache-ttl"],
 					ratelimit: argv["ratelimit"],
 					retries: argv["retries"],

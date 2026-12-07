@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-authorized-keys", {
 			type: "string",
 			description:
-				'The configuration.authorized_keys field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
+				'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
 		})
 		.option("configuration-command", {
 			type: "string",
@@ -48,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-environment-variables", {
 			type: "string",
 			description:
-				'Variant descriptions:\n- Container environment variables.\n- Container environment variables. Start options override matching application variable names. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string}].',
+				'Variant descriptions:\n- Container environment variables.\n- Container environment variables. Start options override matching application variable names. Provide as a JSON array of objects. Shape: [{"name": string, "value": string}].',
 		})
 		.option("configuration-image", {
 			type: "string",
@@ -68,9 +67,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"standard-4",
 			],
 		})
-		.coerce("configuration-instance-type", (value) =>
-			resolveFileToken(value, "configuration-instance-type", "text")
-		)
 		.option("configuration-observability-logs-enabled", {
 			type: "boolean",
 			description: "The configuration.observability.logs.enabled field",
@@ -148,9 +144,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `default`: Selects a scheduler-backed application. Use `default` when the Containers\nscheduler should maintain the requested number of instances and manage deployment\nconfiguration, placement, scaling, versions, and rollouts.\n- `durable_object`: Selects a Durable Object-managed application. Each Durable Object creates and\nmanages the lifecycle of its container instance. Configure application-wide\nobservability settings here. Deployment configuration, scaling, placement\nconstraints, versions, and rollouts do not apply.",
 			choices: ["default", "durable_object"],
 		})
-		.coerce("scheduling-policy", (value) =>
-			resolveFileToken(value, "scheduling-policy", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -324,11 +317,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["configuration-environment-variables"],
 												"configuration-environment-variables"
 											),
-											image: resolveFileToken(
-												argv["configuration-image"] as string | undefined,
-												"configuration-image",
-												"text"
-											),
+											image: argv["configuration-image"],
 											instance_type: argv["configuration-instance-type"],
 											observability: {
 												logs: {
@@ -347,43 +336,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 										},
 										constraints: {
-											jurisdiction: resolveFileToken(
-												argv["constraints-jurisdiction"] as string | undefined,
-												"constraints-jurisdiction",
-												"text"
-											),
+											jurisdiction: argv["constraints-jurisdiction"],
 											regions: argv["constraints-regions"],
 										},
 										durable_objects: {
-											namespace_id: resolveFileToken(
-												argv["durable-objects-namespace-id"] as
-													| string
-													| undefined,
-												"durable-objects-namespace-id",
-												"text"
-											),
-											class_name: resolveFileToken(
-												argv["durable-objects-class-name"] as
-													| string
-													| undefined,
-												"durable-objects-class-name",
-												"text"
-											),
-											script_name: resolveFileToken(
-												argv["durable-objects-script-name"] as
-													| string
-													| undefined,
-												"durable-objects-script-name",
-												"text"
-											),
+											namespace_id: argv["durable-objects-namespace-id"],
+											class_name: argv["durable-objects-class-name"],
+											script_name: argv["durable-objects-script-name"],
 										},
 										instances: argv["instances"],
 										max_instances: argv["max-instances"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										observability: {
 											logs: {
 												enabled: argv["observability-logs-enabled"],
@@ -425,11 +388,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["configuration-environment-variables"],
 							"configuration-environment-variables"
 						),
-						image: resolveFileToken(
-							argv["configuration-image"] as string | undefined,
-							"configuration-image",
-							"text"
-						),
+						image: argv["configuration-image"],
 						instance_type: argv["configuration-instance-type"],
 						observability: {
 							logs: {
@@ -447,37 +406,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 					constraints: {
-						jurisdiction: resolveFileToken(
-							argv["constraints-jurisdiction"] as string | undefined,
-							"constraints-jurisdiction",
-							"text"
-						),
+						jurisdiction: argv["constraints-jurisdiction"],
 						regions: argv["constraints-regions"],
 					},
 					durable_objects: {
-						namespace_id: resolveFileToken(
-							argv["durable-objects-namespace-id"] as string | undefined,
-							"durable-objects-namespace-id",
-							"text"
-						),
-						class_name: resolveFileToken(
-							argv["durable-objects-class-name"] as string | undefined,
-							"durable-objects-class-name",
-							"text"
-						),
-						script_name: resolveFileToken(
-							argv["durable-objects-script-name"] as string | undefined,
-							"durable-objects-script-name",
-							"text"
-						),
+						namespace_id: argv["durable-objects-namespace-id"],
+						class_name: argv["durable-objects-class-name"],
+						script_name: argv["durable-objects-script-name"],
 					},
 					instances: argv["instances"],
 					max_instances: argv["max-instances"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					observability: {
 						logs: {
 							enabled: argv["observability-logs-enabled"],

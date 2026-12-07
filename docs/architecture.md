@@ -249,7 +249,7 @@ from the running cf's, and never create missing ones
 | `oauth/`              | Thin façade over `@cloudflare/workers-auth/cf`: supplies cf's logger and prompt adapters while the shared package owns identity, scopes, callback handling, credential storage, refresh, and keyring support.                                                                                                                                                                                          |
 | `context.ts`          | `getAccountId` / `getZoneId` / `getComplianceRegion` runtime resolution                                                                                                                                                                                                                                                                                                                                |
 | `state.ts`            | Persists shell-completion and telemetry preferences in `~/.config/cloudflare/state.json`, using workers-auth's canonical cf path and JSON storage                                                                                                                                                                                                                                                      |
-| `body-parser.ts`      | JSON `--body` ingestion (including `@path`) and compacting; generated file handlers use `input-validation.ts` for `--file`                                                                                                                                                                                                                                                                             |
+| `body-parser.ts`      | Inline JSON `--body` parsing and compacting; generated file handlers use `input-validation.ts` for `--file`                                                                                                                                                                                                                                                                                            |
 | `request-headers.ts`  | User-Agent plus `X-CF-CLI-Mode` / detected-agent headers; authentication is owned by the API client/raw-fetch/auth layers                                                                                                                                                                                                                                                                              |
 | `runtime-headers.ts`  | Import-free names of the headers `request-headers.ts` sends on every request; the generator omits OpenAPI header parameters with these names, so no command asks for them as flags                                                                                                                                                                                                                     |
 | `dry-run.ts`          | `--dry-run` body-preview formatting (`bodyKind: 'json' \| 'multipart' \| 'octet-stream' \| 'none'`)                                                                                                                                                                                                                                                                                                    |
@@ -597,8 +597,7 @@ to know before editing `generator/plugin/`.
   fail with a clear "--body is required" error instead of an opaque
   EOF API error.
 - Per-field-flag `demandOption: true` is suppressed when `--body` is
-  also supported (so `--body @file` isn't rejected by yargs for
-  missing required fields — handler-time enforcement instead).
+  also supported. The handler enforces required fields.
 - Required body positionals remain mandatory when `--body` is supplied, even
   when the JSON contains the same fields. Body positionals merge into JSON
   `--body` input; conflicting values fail before authentication or a dry-run
@@ -635,19 +634,18 @@ and validation messages; supplied values are left to the server without local
 validation. This is intentional: API teams reuse response shapes and expect
 server-provided read-only fields to be ignored in requests.
 
-### `@file` token (universal file ingestion)
+### File inputs
 
-Every string-typed body flag (and multipart string field) accepts
-`--<flag> @path/to/file`. The leading `@` triggers
-`resolveFileToken(value, fieldName, format)` from `lib/input-validation.ts`,
-which reads the file with the requested format (`text`, `binary`,
-`base64`, `json`). Bare values without `@` pass through unchanged.
+Ordinary flag values preserve a leading `@` literally. JSON `--body` and
+structured JSON flags take inline JSON, including quoted JSON strings for
+operations that accept them. Raw `--body` passes the supplied text through.
 
-Format defaults to `text`; overlays opt into a different format via
-`paramOverride.fromFile = { format: 'json' | 'binary' | 'base64' }`,
-or opt out entirely via `fromFile: false`. Multipart string fields
-get the same treatment. Additional binary multipart fields also accept
-literal content or `@path`; file tokens preserve the file's bytes and filename.
+Forge overlays enable `--<flag> @path/to/file` on a specific field with
+`paramOverride.fromFile`. The format defaults to `text` and also supports
+`binary`, `base64`, and `json`.
+
+Dedicated binary multipart flags accept literal content or `@path`. File
+tokens preserve the file's bytes and filename.
 Both forms upload as file parts; inline content uses the original field name
 as its filename and preserves line endings.
 The primary payload retains the explicit `--file <path>` flag.
@@ -789,8 +787,8 @@ break at sunset; surfacing them encourages users to adopt doomed paths.
   deletes the resource. Continue?" fallback.
 - An OpenAPI body-schema `maxItems: N` on an array-typed JSON request body
   (surfaced as `opInfo.maxItems`) rejects arrays larger than N before sending
-  the request. The same limit applies to inline `--body`, `--body @file`,
-  and `--dry-run`; `maxItems: 0` permits only an empty array. Commands send
+  the request. The limit applies to `--body` during both execution and
+  `--dry-run`. With `maxItems: 0`, the only valid array is empty. Commands send
   each accepted body in one request. No automatic batching is inferred from
   schema limits.
 
@@ -929,7 +927,7 @@ There is no single global resolution order. Zone uses positional value → `--zo
 
 `--mode` is supplied through the CLI and is available as `ctx.mode` when function-form configuration exports are evaluated.
 
-Generated commands additionally get (per-command, not global): `--dry-run` on every command (mutating and read — reads omit the body preview), `--body` on almost every body-accepting operation, explicit `--file` on eligible upload shapes, and `--force` / `-f` on destructive operations. String-shaped body flags accept the general `@path` ingestion convention unless Forge opts out.
+Generated commands additionally get (per-command, not global): `--dry-run` on every command (mutating and read — reads omit the body preview), `--body` on almost every body-accepting operation, explicit `--file` on eligible upload shapes, and `--force` / `-f` on destructive operations. Forge can enable `@path` for individual field flags with `fromFile`.
 
 An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<key>.flagName`, then its Fern name, then its wire name, and the wire name never changes. Generation fails, naming the operation, field, and flag, when that flag is reserved (see below) or is one cf adds to the command: `--dry-run`, `--body`, and `--force`/`-f` on every command, and `--file`, `--text`, and the `--script-name` alias where cf adds them. Fix this with a descriptive `flagName` in the upstream OpenAPI schema or Forge annotations. Local patches in `generator/cli-compat.overlay.yaml` are a last resort requiring the strong justification documented in the root `AGENTS.md`; existing patches are not precedent for new ones. Runtime-schema commands (`cf ai run`, `cf registrar registrations create`) move such a field to `--input-<flag>`, or leave it to `--body` when that name is taken too.
 

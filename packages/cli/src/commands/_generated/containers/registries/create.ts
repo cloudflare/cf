@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -57,7 +56,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Registry provider. This must match `domain`: `DockerHub` for `docker.io`,\n`ECR` for AWS ECR, or `GAR` for Google Artifact Registry.\n",
 			choices: ["ECR", "DockerHub", "GAR"],
 		})
-		.coerce("kind", (value) => resolveFileToken(value, "kind", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -140,32 +138,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										auth: {
 											private_credential: {
-												secret_name: resolveFileToken(
-													argv["auth-private-credential-secret-name"] as
-														| string
-														| undefined,
-													"auth-private-credential-secret-name",
-													"text"
-												),
-												store_id: resolveFileToken(
-													argv["auth-private-credential-store-id"] as
-														| string
-														| undefined,
-													"auth-private-credential-store-id",
-													"text"
-												),
+												secret_name:
+													argv["auth-private-credential-secret-name"],
+												store_id: argv["auth-private-credential-store-id"],
 											},
-											public_credential: resolveFileToken(
-												argv["auth-public-credential"] as string | undefined,
-												"auth-public-credential",
-												"text"
-											),
+											public_credential: argv["auth-public-credential"],
 										},
-										domain: resolveFileToken(
-											argv["domain"] as string | undefined,
-											"domain",
-											"text"
-										),
+										domain: argv["domain"],
 										is_public: argv["is-public"],
 										kind: argv["kind"],
 									}),
@@ -192,30 +171,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					auth: {
 						private_credential: {
-							secret_name: resolveFileToken(
-								argv["auth-private-credential-secret-name"] as
-									| string
-									| undefined,
-								"auth-private-credential-secret-name",
-								"text"
-							),
-							store_id: resolveFileToken(
-								argv["auth-private-credential-store-id"] as string | undefined,
-								"auth-private-credential-store-id",
-								"text"
-							),
+							secret_name: argv["auth-private-credential-secret-name"],
+							store_id: argv["auth-private-credential-store-id"],
 						},
-						public_credential: resolveFileToken(
-							argv["auth-public-credential"] as string | undefined,
-							"auth-public-credential",
-							"text"
-						),
+						public_credential: argv["auth-public-credential"],
 					},
-					domain: resolveFileToken(
-						argv["domain"] as string | undefined,
-						"domain",
-						"text"
-					),
+					domain: argv["domain"],
 					is_public: argv["is-public"],
 					kind: argv["kind"],
 				});

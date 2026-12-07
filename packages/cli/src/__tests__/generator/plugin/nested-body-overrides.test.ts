@@ -39,7 +39,7 @@ describe("exact body-field overrides", () => {
 		{ choices: ["parent"] },
 		{ array: true },
 		{ required: false },
-		{ fromFile: false },
+		{ fromFile: { format: "text" } },
 		{ default: "parent" },
 	];
 	it.each(parentOverrides)(
@@ -53,6 +53,7 @@ describe("exact body-field overrides", () => {
 		[{ array: true }, { type: "array", fromFile: undefined }],
 		[{ required: true }, { required: true }],
 		[{ fromFile: { format: "json" } }, { fromFile: { format: "json" } }],
+		[{ fromFile: true }, { fromFile: { format: undefined } }],
 		[{ default: false }, { default: false }],
 	] as const)("applies the exact child override %j", (override, expected) => {
 		expect(
@@ -111,7 +112,7 @@ describe("exact body-field overrides", () => {
 			type: "string",
 			choices: undefined,
 			required: true,
-			fromFile: { format: "text" },
+			fromFile: undefined,
 			default: undefined,
 		});
 		expect(find(derived, "settings-sibling")).toEqual(
@@ -161,7 +162,7 @@ describe("emitted nested overrides and metadata", () => {
 									choices: ["parent"],
 									array: true,
 									required: true,
-									fromFile: false,
+									fromFile: { format: "text" },
 									default: "parent",
 								},
 								"settings.label": {
@@ -274,9 +275,8 @@ describe("emitted nested overrides and metadata", () => {
 				"--settings-enabled=false",
 			]);
 			const body = formatDryRun.mock.lastCall?.[0].body;
-			// Only the exact label override disables @file handling; a sibling retains it.
 			expect(body.settings.label).toBe("child");
-			expect(body.settings.sibling).toBe("file sibling");
+			expect(body.settings.sibling).toBe("@sibling value.txt");
 			expect(body.settings.enabled).toBe(false);
 			await expect(parse(["--settings-label", "parent"])).rejects.toThrow(
 				"Invalid values"

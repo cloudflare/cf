@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,9 +30,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["unrestricted", "us", "eu", "fedramp"],
 			default: "unrestricted",
 		})
-		.coerce("jurisdiction", (value) =>
-			resolveFileToken(value, "jurisdiction", "text")
-		)
 		.option("namespace", { type: "string", description: "The namespace field" })
 		.option("dry-run", {
 			type: "boolean",
@@ -88,11 +84,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										jurisdiction: argv["jurisdiction"],
-										namespace: resolveFileToken(
-											argv["namespace"] as string | undefined,
-											"namespace",
-											"text"
-										),
+										namespace: argv["namespace"],
 									}),
 					});
 					return;
@@ -116,11 +108,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					jurisdiction: argv["jurisdiction"],
-					namespace: resolveFileToken(
-						argv["namespace"] as string | undefined,
-						"namespace",
-						"text"
-					),
+					namespace: argv["namespace"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

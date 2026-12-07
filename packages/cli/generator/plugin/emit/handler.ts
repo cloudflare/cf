@@ -172,8 +172,6 @@ function parseBodyExpression(ctx: Ctx): string {
 	return `mergeBodyPositionals(${parsed}, [${values.join(", ")}])`;
 }
 
-const RAW_BODY_EXPRESSION = "resolveFileToken(argv.body, 'body', 'binary')";
-
 /** A multipart-only operation appends `--body` to its form as given. */
 const multipartTakesBody = (ctx: Ctx) =>
 	ctx.derived.multipart !== undefined &&
@@ -184,7 +182,7 @@ const multipartTakesBody = (ctx: Ctx) =>
  * body fails before anything else happens; `bodyBypass` sends the result.
  */
 const parsesBodyEarly = (ctx: Ctx) =>
-	ctx.derived.hasBody && !multipartTakesBody(ctx);
+	ctx.derived.hasBody && acceptsJson(ctx) && !multipartTakesBody(ctx);
 
 function preparsedBody(ctx: Ctx): string[] {
 	if (!parsesBodyEarly(ctx)) {
@@ -199,9 +197,7 @@ function preparsedBody(ctx: Ctx): string[] {
 		),
 		...(ctx.derived.hasFileUpload ? ["argv.file !== undefined"] : []),
 	];
-	const read = acceptsJson(ctx)
-		? `argv.body !== undefined ? ${parseBodyExpression(ctx)} : undefined`
-		: RAW_BODY_EXPRESSION;
+	const read = `argv.body !== undefined ? ${parseBodyExpression(ctx)} : undefined`;
 	const parsed =
 		earlierBranchReads.length === 0
 			? read
@@ -521,29 +517,25 @@ function multipart(ctx: Ctx): string[] {
 		`          formData.append('${payload}', argv.body);`,
 		"        }",
 	];
-	for (const { field: f, flag } of d.multipartFlagFields) {
+	for (const { field, flag, fromFile } of d.multipartFlagFields) {
 		const read = argvKey(flag);
-		switch (f.type) {
-			case "object":
-			case "array":
-				lines.push(`        if (${read} !== undefined) {`);
-				lines.push(
-					`          const v = typeof ${read} === 'string' ? resolveFileToken(${read}, '${flag}', 'text') : ${read};`
-				);
-				lines.push(
-					`          formData.append('${f.name}', typeof v === 'string' ? v : JSON.stringify(v));`
-				);
-				lines.push("        }");
-				break;
-			case "string":
-				lines.push(
-					`        if (${read} !== undefined) formData.append('${f.name}', String(resolveFileToken(${read} as string | undefined, '${flag}', 'text') ?? ''));`
-				);
-				break;
-			default:
-				lines.push(
-					`        if (${read} !== undefined) formData.append('${f.name}', String(${read}));`
-				);
+		const arg = bodyOptions(d).find((arg) => kebab(arg.name) === flag);
+		const coerced = arg?.fromFile !== undefined && hasChoices(arg);
+		const value =
+			fromFile !== undefined && !coerced
+				? `typeof ${read} === 'string' ? resolveFileToken(${read}, ${quote(flag)}, ${fileFormat({ fromFile })}) : ${read}`
+				: read;
+		if (field.type === "object" || field.type === "array") {
+			lines.push(`        if (${read} !== undefined) {`);
+			lines.push(`          const v = ${value};`);
+			lines.push(
+				`          formData.append(${quote(field.name)}, typeof v === 'string' ? v : JSON.stringify(v));`
+			);
+			lines.push("        }");
+		} else {
+			lines.push(
+				`        if (${read} !== undefined) formData.append(${quote(field.name)}, String(${value}));`
+			);
 		}
 	}
 	for (const { field, flag } of d.multipartFileFields) {
@@ -682,13 +674,7 @@ function bodyBypass(ctx: Ctx): string[] {
 	} else if (json) {
 		lines.push(`        const bodyData = ${parseBodyExpression(ctx)};`);
 	} else {
-		lines.push(
-			"        // Endpoint does not accept application/json — send --body as raw bytes,"
-		);
-		lines.push(
-			"        // resolving @file references as binary file contents."
-		);
-		lines.push(`        const bodyData = ${RAW_BODY_EXPRESSION};`);
+		lines.push("        const bodyData = argv.body;");
 	}
 	const headerParts = json ? [] : [`'Content-Type': '${rawCt}'`];
 	let headerOpt: string | undefined;
@@ -894,7 +880,7 @@ function requiredBody(ctx: Ctx): string[] {
 		.join(" && ");
 	const message = d.hasFileUpload
 		? "--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
-		: "--body is required for this command. Pass --body '<json>' or --body @path/to/file.json.";
+		: "--body is required for this command. Pass --body '<json>'.";
 	return [
 		`      if (${missing}) {`,
 		`        throw new Error(${quote(message)});`,
@@ -1199,13 +1185,10 @@ export function imports(ctx: Ctx): Imports {
 	}
 	const bodyFlags = bodyOptions(d);
 	const bodyArgs = [...bodyFlags, ...bodyFieldArgs(ctx).map(([arg]) => arg)];
-	const flagsNeedToken = bodyArgs.some((a) => a.fromFile !== undefined);
-	const nonJsonBody = d.hasBody && !acceptsJson(ctx);
 	const needsToken =
-		flagsNeedToken ||
-		d.multipartFlagFields.length > 0 ||
-		d.multipartFileFields.length > 0 ||
-		nonJsonBody;
+		bodyArgs.some((arg) => arg.fromFile !== undefined) ||
+		d.multipartFlagFields.some((field) => field.fromFile !== undefined) ||
+		d.multipartFileFields.length > 0;
 	if (needsToken || d.hasFileUpload) {
 		const names: string[] = [];
 		if (needsToken) {
@@ -1218,7 +1201,6 @@ export function imports(ctx: Ctx): Imports {
 	}
 	if (d.hasBody || d.hasBodyParams) {
 		const names: string[] = [];
-		// Non-JSON bodies are sent raw through resolveFileToken.
 		if (d.hasBody && acceptsJson(ctx)) {
 			names.push("parseBody");
 			if (bodyFieldArgs(ctx).length > 0) {

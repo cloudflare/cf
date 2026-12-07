@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -91,16 +90,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										severity: argv["severity"],
-										source: resolveFileToken(
-											argv["source"] as string | undefined,
-											"source",
-											"text"
-										),
-										state_correlation_id: resolveFileToken(
-											argv["state-correlation-id"] as string | undefined,
-											"state-correlation-id",
-											"text"
-										),
+										source: argv["source"],
+										state_correlation_id: argv["state-correlation-id"],
 										state_event: argv["state-event"],
 									}),
 					});
@@ -128,16 +119,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					severity: argv["severity"],
-					source: resolveFileToken(
-						argv["source"] as string | undefined,
-						"source",
-						"text"
-					),
-					state_correlation_id: resolveFileToken(
-						argv["state-correlation-id"] as string | undefined,
-						"state-correlation-id",
-						"text"
-					),
+					source: argv["source"],
+					state_correlation_id: argv["state-correlation-id"],
 					state_event: argv["state-event"],
 				});
 				const result = await withProgress(`Creating`, async () =>

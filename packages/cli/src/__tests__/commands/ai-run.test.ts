@@ -168,6 +168,19 @@ describe("cf ai run", () => {
 		expect(stdout()).toContain("hi");
 	});
 
+	it("passes a JSON string starting with @ as the model input", async () => {
+		writeFileSync("example.json", '{"from":"file"}');
+		server.use(runHandler());
+
+		await expect(run(MODEL, "--body", "@example.json")).rejects.toThrow(
+			"Invalid JSON in --body"
+		);
+		expect(runBodies).toEqual([]);
+
+		await run(MODEL, "--body", '"@example.json"');
+		expect(runBodies).toEqual(["@example.json"]);
+	});
+
 	it.each(["audio/mpeg", "audio/wav", "image/png", "application/octet-stream"])(
 		"writes %s model output as exact bytes",
 		async (contentType) => {

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -108,16 +107,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["interrupt-window-embargo-dates"],
 										interrupt_window_hour_of_day:
 											argv["interrupt-window-hour-of-day"],
-										notes: resolveFileToken(
-											argv["notes"] as string | undefined,
-											"notes",
-											"text"
-										),
-										timezone: resolveFileToken(
-											argv["timezone"] as string | undefined,
-											"timezone",
-											"text"
-										),
+										notes: argv["notes"],
+										timezone: argv["timezone"],
 										provision_license: argv["provision-license"],
 									}),
 					});
@@ -151,16 +142,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					interrupt_window_embargo_dates:
 						argv["interrupt-window-embargo-dates"],
 					interrupt_window_hour_of_day: argv["interrupt-window-hour-of-day"],
-					notes: resolveFileToken(
-						argv["notes"] as string | undefined,
-						"notes",
-						"text"
-					),
-					timezone: resolveFileToken(
-						argv["timezone"] as string | undefined,
-						"timezone",
-						"text"
-					),
+					notes: argv["notes"],
+					timezone: argv["timezone"],
 					provision_license: argv["provision-license"],
 				});
 				const result = await withProgress(`Updating`, async () =>

@@ -1,5 +1,5 @@
 /**
- * `@file` ingestion helpers for generated CLI commands.
+ * File ingestion helpers for explicit uploads and opted-in flags.
  *
  * cf does NOT pre-validate or "harden" resource ids, string flags, or
  * body values. It is a client-side CLI driving the user's own
@@ -9,9 +9,6 @@
  * path params are percent-encoded (`encodeURIComponent(...)`) and bodies
  * are JSON-serialised (control bytes escape into valid JSON), so the
  * API — not cf — is the authority on what a value may contain.
- *
- * What remains here is the curl-style `@file` ingestion used by body
- * flags.
  */
 
 import { readFileSync } from "node:fs";
@@ -32,7 +29,7 @@ import { resolve as resolvePath } from "node:path";
  *     that the API rejects with an opaque 500.
  *
  * The path is resolved relative to `process.cwd()`, matching shell
- * conventions and `resolveFileToken` above.
+ * conventions.
  */
 export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
 	let bytes: Buffer<ArrayBuffer>;
@@ -55,14 +52,8 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
  *   - any value not starting with `@` — pass through unchanged.
  *   - `value === undefined` — pass through unchanged.
  *
- * Applied to every string-typed body field by default (matching curl's
- * unconditional `-d` behaviour) unless the forge overlay opts out via
- * `params: { <field>: { fromFile: false } }`.  A literal value starting
- * with `@` cannot opt out for an opted-in flag — users who need a
- * literal `@` prefix should use `--body` (which preserves the value
- * verbatim) or shell-escape through a different flag.  This matches
- * curl: `curl -d @foo` always interprets `@`; the escape is
- * `--data-raw` instead.
+ * Generated field flags call this only when their Forge override
+ * explicitly enables `fromFile`.
  *
  * Errors:
  *   - File missing or unreadable → wrapped error with the flag name.

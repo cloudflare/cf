@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -102,11 +101,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										include_analytics_datasets:
 											argv["include-analytics-datasets"],
 										limit: argv["limit"],
-										query: resolveFileToken(
-											argv["query"] as string | undefined,
-											"query",
-											"text"
-										),
+										query: argv["query"],
 									}),
 					});
 					return;
@@ -132,11 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					entity_types: argv["entity-types"],
 					include_analytics_datasets: argv["include-analytics-datasets"],
 					limit: argv["limit"],
-					query: resolveFileToken(
-						argv["query"] as string | undefined,
-						"query",
-						"text"
-					),
+					query: argv["query"],
 				});
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,12 +58,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("remote-subnets", {
 			type: "string",
 			description:
-				'The remote_subnets field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"local_alias_prefix": string, "remote_prefix": string}].',
+				'The remote_subnets field. Provide as a JSON array of objects. Shape: [{"local_alias_prefix": string, "remote_prefix": string}].',
 		})
 		.option("routed-subnets", {
 			type: "string",
 			description:
-				'The routed_subnets field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"next_hop": string, "prefix": string, "nat"?: {...}}]. ? marks optional keys.',
+				'The routed_subnets field. Provide as a JSON array of objects. Shape: [{"next_hop": string, "prefix": string, "nat"?: {...}}]. ? marks optional keys.',
 		})
 		.option("static-addressing-address", {
 			type: "string",
@@ -78,7 +77,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("static-addressing-dhcp-server-dhcp-options", {
 			type: "string",
 			description:
-				'Optional list of custom DHCP options to include in DHCP responses. Only valid when DHCP server is enabled. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"code": number, "type": "text" | "hex" | "ip" | ...more, "value": string}].',
+				'Optional list of custom DHCP options to include in DHCP responses. Only valid when DHCP server is enabled. Provide as a JSON array of objects. Shape: [{"code": number, "type": "text" | "hex" | "ip" | ...more, "value": string}].',
 		})
 		.option("static-addressing-dhcp-server-dhcp-pool-end", {
 			type: "string",
@@ -100,7 +99,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("static-addressing-dhcp-server-reservations", {
 			type: "string",
 			description:
-				'Mapping of MAC addresses to IP addresses. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Mapping of MAC addresses to IP addresses. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("static-addressing-secondary-address", {
 			type: "string",
@@ -185,17 +184,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											ha_link: argv["ha-link"],
 											is_breakout: argv["is-breakout"],
 											is_prioritized: argv["is-prioritized"],
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											nat: {
-												static_prefix: resolveFileToken(
-													argv["nat-static-prefix"] as string | undefined,
-													"nat-static-prefix",
-													"text"
-												),
+												static_prefix: argv["nat-static-prefix"],
 											},
 											physport: argv["physport"],
 											remote_subnets: parseObjectArray(
@@ -207,13 +198,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"routed-subnets"
 											),
 											static_addressing: {
-												address: resolveFileToken(
-													argv["static-addressing-address"] as
-														| string
-														| undefined,
-													"static-addressing-address",
-													"text"
-												),
+												address: argv["static-addressing-address"],
 												dhcp_relay: {
 													server_addresses:
 														argv[
@@ -225,27 +210,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv["static-addressing-dhcp-server-dhcp-options"],
 														"static-addressing-dhcp-server-dhcp-options"
 													),
-													dhcp_pool_end: resolveFileToken(
-														argv[
-															"static-addressing-dhcp-server-dhcp-pool-end"
-														] as string | undefined,
-														"static-addressing-dhcp-server-dhcp-pool-end",
-														"text"
-													),
-													dhcp_pool_start: resolveFileToken(
+													dhcp_pool_end:
+														argv["static-addressing-dhcp-server-dhcp-pool-end"],
+													dhcp_pool_start:
 														argv[
 															"static-addressing-dhcp-server-dhcp-pool-start"
-														] as string | undefined,
-														"static-addressing-dhcp-server-dhcp-pool-start",
-														"text"
-													),
-													dns_server: resolveFileToken(
-														argv["static-addressing-dhcp-server-dns-server"] as
-															| string
-															| undefined,
-														"static-addressing-dhcp-server-dns-server",
-														"text"
-													),
+														],
+													dns_server:
+														argv["static-addressing-dhcp-server-dns-server"],
 													dns_servers:
 														argv["static-addressing-dhcp-server-dns-servers"],
 													reservations: parseJsonMap(
@@ -253,20 +225,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														"static-addressing-dhcp-server-reservations"
 													),
 												},
-												secondary_address: resolveFileToken(
-													argv["static-addressing-secondary-address"] as
-														| string
-														| undefined,
-													"static-addressing-secondary-address",
-													"text"
-												),
-												virtual_address: resolveFileToken(
-													argv["static-addressing-virtual-address"] as
-														| string
-														| undefined,
-													"static-addressing-virtual-address",
-													"text"
-												),
+												secondary_address:
+													argv["static-addressing-secondary-address"],
+												virtual_address:
+													argv["static-addressing-virtual-address"],
 											},
 											vlan_tag: argv["vlan-tag"],
 										},
@@ -301,17 +263,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						ha_link: argv["ha-link"],
 						is_breakout: argv["is-breakout"],
 						is_prioritized: argv["is-prioritized"],
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						name: argv["name"],
 						nat: {
-							static_prefix: resolveFileToken(
-								argv["nat-static-prefix"] as string | undefined,
-								"nat-static-prefix",
-								"text"
-							),
+							static_prefix: argv["nat-static-prefix"],
 						},
 						physport: argv["physport"],
 						remote_subnets: parseObjectArray(
@@ -323,11 +277,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"routed-subnets"
 						),
 						static_addressing: {
-							address: resolveFileToken(
-								argv["static-addressing-address"] as string | undefined,
-								"static-addressing-address",
-								"text"
-							),
+							address: argv["static-addressing-address"],
 							dhcp_relay: {
 								server_addresses:
 									argv["static-addressing-dhcp-relay-server-addresses"],
@@ -337,45 +287,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									argv["static-addressing-dhcp-server-dhcp-options"],
 									"static-addressing-dhcp-server-dhcp-options"
 								),
-								dhcp_pool_end: resolveFileToken(
-									argv["static-addressing-dhcp-server-dhcp-pool-end"] as
-										| string
-										| undefined,
-									"static-addressing-dhcp-server-dhcp-pool-end",
-									"text"
-								),
-								dhcp_pool_start: resolveFileToken(
-									argv["static-addressing-dhcp-server-dhcp-pool-start"] as
-										| string
-										| undefined,
-									"static-addressing-dhcp-server-dhcp-pool-start",
-									"text"
-								),
-								dns_server: resolveFileToken(
-									argv["static-addressing-dhcp-server-dns-server"] as
-										| string
-										| undefined,
-									"static-addressing-dhcp-server-dns-server",
-									"text"
-								),
+								dhcp_pool_end:
+									argv["static-addressing-dhcp-server-dhcp-pool-end"],
+								dhcp_pool_start:
+									argv["static-addressing-dhcp-server-dhcp-pool-start"],
+								dns_server: argv["static-addressing-dhcp-server-dns-server"],
 								dns_servers: argv["static-addressing-dhcp-server-dns-servers"],
 								reservations: parseJsonMap(
 									argv["static-addressing-dhcp-server-reservations"],
 									"static-addressing-dhcp-server-reservations"
 								),
 							},
-							secondary_address: resolveFileToken(
-								argv["static-addressing-secondary-address"] as
-									| string
-									| undefined,
-								"static-addressing-secondary-address",
-								"text"
-							),
-							virtual_address: resolveFileToken(
-								argv["static-addressing-virtual-address"] as string | undefined,
-								"static-addressing-virtual-address",
-								"text"
-							),
+							secondary_address: argv["static-addressing-secondary-address"],
+							virtual_address: argv["static-addressing-virtual-address"],
 						},
 						vlan_tag: argv["vlan-tag"],
 					},

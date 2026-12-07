@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,9 +31,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the type of metric to use calculating distance.",
 			choices: ["cosine", "euclidean", "dot-product"],
 		})
-		.coerce("index-config-metric", (value) =>
-			resolveFileToken(value, "index-config-metric", "text")
-		)
 		.option("index-config-preset", {
 			type: "string",
 			description: "Specifies the preset to use for the index.",
@@ -46,9 +42,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"cohere/embed-multilingual-v2.0",
 			],
 		})
-		.coerce("index-config-preset", (value) =>
-			resolveFileToken(value, "index-config-preset", "text")
-		)
 		.option("description", {
 			type: "string",
 			description: "Specifies the description of the index.",
@@ -119,16 +112,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											metric: argv["index-config-metric"],
 											preset: argv["index-config-preset"],
 										},
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										description: argv["description"],
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -156,16 +141,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						metric: argv["index-config-metric"],
 						preset: argv["index-config-preset"],
 					},
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					description: argv["description"],
+					name: argv["name"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -93,9 +92,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Whether the zone mode is a regular or CDN/DNS only zone.",
 			choices: ["standard", "cdn_only", "dns_only"],
 		})
-		.coerce("zone-defaults-zone-mode", (value) =>
-			resolveFileToken(value, "zone-defaults-zone-mode", "text")
-		)
 		.option("zone-defaults-nameservers-type", {
 			type: "string",
 			description: "Nameserver type",
@@ -107,9 +103,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"custom.tenant",
 			],
 		})
-		.coerce("zone-defaults-nameservers-type", (value) =>
-			resolveFileToken(value, "zone-defaults-nameservers-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -173,13 +166,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											flatten_all_cnames:
 												argv["zone-defaults-flatten-all-cnames"],
 											internal_dns: {
-												reference_zone_id: resolveFileToken(
-													argv[
-														"zone-defaults-internal-dns-reference-zone-id"
-													] as string | undefined,
-													"zone-defaults-internal-dns-reference-zone-id",
-													"text"
-												),
+												reference_zone_id:
+													argv["zone-defaults-internal-dns-reference-zone-id"],
 											},
 											multi_provider: argv["zone-defaults-multi-provider"],
 											ns_ttl: argv["zone-defaults-ns-ttl"],
@@ -188,18 +176,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											soa: {
 												expire: argv["zone-defaults-soa-expire"],
 												min_ttl: argv["zone-defaults-soa-min-ttl"],
-												mname: resolveFileToken(
-													argv["zone-defaults-soa-mname"] as string | undefined,
-													"zone-defaults-soa-mname",
-													"text"
-												),
+												mname: argv["zone-defaults-soa-mname"],
 												refresh: argv["zone-defaults-soa-refresh"],
 												retry: argv["zone-defaults-soa-retry"],
-												rname: resolveFileToken(
-													argv["zone-defaults-soa-rname"] as string | undefined,
-													"zone-defaults-soa-rname",
-													"text"
-												),
+												rname: argv["zone-defaults-soa-rname"],
 												ttl: argv["zone-defaults-soa-ttl"],
 											},
 											zone_mode: argv["zone-defaults-zone-mode"],
@@ -248,13 +228,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					zone_defaults: {
 						flatten_all_cnames: argv["zone-defaults-flatten-all-cnames"],
 						internal_dns: {
-							reference_zone_id: resolveFileToken(
-								argv["zone-defaults-internal-dns-reference-zone-id"] as
-									| string
-									| undefined,
-								"zone-defaults-internal-dns-reference-zone-id",
-								"text"
-							),
+							reference_zone_id:
+								argv["zone-defaults-internal-dns-reference-zone-id"],
 						},
 						multi_provider: argv["zone-defaults-multi-provider"],
 						ns_ttl: argv["zone-defaults-ns-ttl"],
@@ -262,18 +237,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						soa: {
 							expire: argv["zone-defaults-soa-expire"],
 							min_ttl: argv["zone-defaults-soa-min-ttl"],
-							mname: resolveFileToken(
-								argv["zone-defaults-soa-mname"] as string | undefined,
-								"zone-defaults-soa-mname",
-								"text"
-							),
+							mname: argv["zone-defaults-soa-mname"],
 							refresh: argv["zone-defaults-soa-refresh"],
 							retry: argv["zone-defaults-soa-retry"],
-							rname: resolveFileToken(
-								argv["zone-defaults-soa-rname"] as string | undefined,
-								"zone-defaults-soa-rname",
-								"text"
-							),
+							rname: argv["zone-defaults-soa-rname"],
 							ttl: argv["zone-defaults-soa-ttl"],
 						},
 						zone_mode: argv["zone-defaults-zone-mode"],

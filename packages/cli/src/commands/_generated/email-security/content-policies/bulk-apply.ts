@@ -27,22 +27,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deletes", {
 			type: "string",
 			description:
-				'IDs of the content policies to delete. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string}].',
+				'IDs of the content policies to delete. Provide as a JSON array of objects. Shape: [{"id": string}].',
 		})
 		.option("patches", {
 			type: "string",
 			description:
-				'Partial updates to apply — each entry carries the policy\'s ID and only the fields to change. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"enabled"?: boolean, "expires_at"?: (string | null), "name"?: string, "notes"?: (string | null), "pattern"?: string, ...more} & {"id": string})]. ? marks optional keys.',
+				'Partial updates to apply — each entry carries the policy\'s ID and only the fields to change. Provide as a JSON array of objects. Shape: [({"enabled"?: boolean, "expires_at"?: (string | null), "name"?: string, "notes"?: (string | null), "pattern"?: string, ...more} & {"id": string})]. ? marks optional keys.',
 		})
 		.option("posts", {
 			type: "string",
 			description:
-				'Content policies to create. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"enabled": boolean, "name": string, "pattern": string, "targets": ["SUBJECT" | "BODY"], "expires_at"?: (string | null), ...more}]. ? marks optional keys.',
+				'Content policies to create. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "name": string, "pattern": string, "targets": ["SUBJECT" | "BODY"], "expires_at"?: (string | null), ...more}]. ? marks optional keys.',
 		})
 		.option("puts", {
 			type: "string",
 			description:
-				'Full replacements to apply — each entry carries the policy\'s ID and every field of its new value. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"enabled": boolean, "name": string, "pattern": string, "targets": ["SUBJECT" | "BODY"], "expires_at"?: (string | null), ...more} & {"id": string})]. ? marks optional keys.',
+				'Full replacements to apply — each entry carries the policy\'s ID and every field of its new value. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "name": string, "pattern": string, "targets": ["SUBJECT" | "BODY"], "expires_at"?: (string | null), ...more} & {"id": string})]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -36,7 +35,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type of DNS record associated with the application.",
 			choices: ["CNAME", "ADDRESS"],
 		})
-		.coerce("dns-type", (value) => resolveFileToken(value, "dns-type", "text"))
 		.option("edge-alpn-protocols", {
 			type: "string",
 			array: true,
@@ -49,18 +47,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The IP versions supported for inbound connections on Spectrum anycast IPs.",
 			choices: ["all", "ipv4", "ipv6"],
 		})
-		.coerce("edge-ips-connectivity", (value) =>
-			resolveFileToken(value, "edge-ips-connectivity", "text")
-		)
 		.option("edge-ips-type", {
 			type: "string",
 			description:
 				"Variant descriptions:\n- `dynamic`: The type of edge IP configuration specified. Dynamically allocated edge IPs use Spectrum anycast IPs in accordance with the connectivity you specify. Only valid with CNAME DNS names.\n- `static`: The type of edge IP configuration specified. Statically allocated edge IPs use customer IPs in accordance with the ips array you specify. Only valid with ADDRESS DNS names.",
 			choices: ["dynamic", "static"],
 		})
-		.coerce("edge-ips-type", (value) =>
-			resolveFileToken(value, "edge-ips-type", "text")
-		)
 		.option("edge-ips-ips", {
 			type: "string",
 			array: true,
@@ -93,13 +85,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'The type of DNS record associated with the origin. "" is used to specify a combination of A/AAAA records.',
 			choices: ["A", "AAAA", "SRV"],
 		})
-		.coerce("origin-dns-type", (value) =>
-			resolveFileToken(value, "origin-dns-type", "text")
-		)
 		.option("origin-port", {
 			type: "string",
 			description:
-				'The destination port at the origin. Only specified in conjunction with origin_dns. May use an integer to specify a single origin port, for example `1000`, or a string to specify a range of origin ports, for example `"1000-2000"`.\nNotes: If specifying a port range, the number of ports in the range must match the number of ports specified in the "protocol" field. Accepts a JSON scalar or plain string, or @path/to/file.',
+				'The destination port at the origin. Only specified in conjunction with origin_dns. May use an integer to specify a single origin port, for example `1000`, or a string to specify a range of origin ports, for example `"1000-2000"`.\nNotes: If specifying a port range, the number of ports in the range must match the number of ports specified in the "protocol" field. Accepts a JSON scalar or plain string.',
 		})
 		.option("origin-worker-id", {
 			type: "string",
@@ -118,9 +107,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["off", "v1", "v2", "simple"],
 			default: "off",
 		})
-		.coerce("proxy-protocol", (value) =>
-			resolveFileToken(value, "proxy-protocol", "text")
-		)
 		.option("tls", {
 			type: "string",
 			description:
@@ -128,7 +114,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["off", "flexible", "full", "strict"],
 			default: "off",
 		})
-		.coerce("tls", (value) => resolveFileToken(value, "tls", "text"))
 		.option("traffic-type", {
 			type: "string",
 			description:
@@ -136,9 +121,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["direct", "http", "https", "worker"],
 			default: "direct",
 		})
-		.coerce("traffic-type", (value) =>
-			resolveFileToken(value, "traffic-type", "text")
-		)
 		.option("virtual-network-id", {
 			type: "string",
 			description:
@@ -223,11 +205,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										argo_smart_routing: argv["argo-smart-routing"],
 										dns: {
-											name: resolveFileToken(
-												argv["dns-name"] as string | undefined,
-												"dns-name",
-												"text"
-											),
+											name: argv["dns-name"],
 											type: argv["dns-type"],
 										},
 										edge_alpn_protocols: argv["edge-alpn-protocols"],
@@ -239,11 +217,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										ip_firewall: argv["ip-firewall"],
 										origin_direct: argv["origin-direct"],
 										origin_dns: {
-											name: resolveFileToken(
-												argv["origin-dns-name"] as string | undefined,
-												"origin-dns-name",
-												"text"
-											),
+											name: argv["origin-dns-name"],
 											ttl: argv["origin-dns-ttl"],
 											type: argv["origin-dns-type"],
 										},
@@ -251,24 +225,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["origin-port"],
 											"origin-port"
 										),
-										origin_worker_id: resolveFileToken(
-											argv["origin-worker-id"] as string | undefined,
-											"origin-worker-id",
-											"text"
-										),
-										protocol: resolveFileToken(
-											argv["protocol"] as string | undefined,
-											"protocol",
-											"text"
-										),
+										origin_worker_id: argv["origin-worker-id"],
+										protocol: argv["protocol"],
 										proxy_protocol: argv["proxy-protocol"],
 										tls: argv["tls"],
 										traffic_type: argv["traffic-type"],
-										virtual_network_id: resolveFileToken(
-											argv["virtual-network-id"] as string | undefined,
-											"virtual-network-id",
-											"text"
-										),
+										virtual_network_id: argv["virtual-network-id"],
 									}),
 					});
 					return;
@@ -295,11 +257,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					argo_smart_routing: argv["argo-smart-routing"],
 					dns: {
-						name: resolveFileToken(
-							argv["dns-name"] as string | undefined,
-							"dns-name",
-							"text"
-						),
+						name: argv["dns-name"],
 						type: argv["dns-type"],
 					},
 					edge_alpn_protocols: argv["edge-alpn-protocols"],
@@ -311,33 +269,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ip_firewall: argv["ip-firewall"],
 					origin_direct: argv["origin-direct"],
 					origin_dns: {
-						name: resolveFileToken(
-							argv["origin-dns-name"] as string | undefined,
-							"origin-dns-name",
-							"text"
-						),
+						name: argv["origin-dns-name"],
 						ttl: argv["origin-dns-ttl"],
 						type: argv["origin-dns-type"],
 					},
 					origin_port: parseScalarValue(argv["origin-port"], "origin-port"),
-					origin_worker_id: resolveFileToken(
-						argv["origin-worker-id"] as string | undefined,
-						"origin-worker-id",
-						"text"
-					),
-					protocol: resolveFileToken(
-						argv["protocol"] as string | undefined,
-						"protocol",
-						"text"
-					),
+					origin_worker_id: argv["origin-worker-id"],
+					protocol: argv["protocol"],
 					proxy_protocol: argv["proxy-protocol"],
 					tls: argv["tls"],
 					traffic_type: argv["traffic-type"],
-					virtual_network_id: resolveFileToken(
-						argv["virtual-network-id"] as string | undefined,
-						"virtual-network-id",
-						"text"
-					),
+					virtual_network_id: argv["virtual-network-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-authorized-keys", {
 			type: "string",
 			description:
-				'The configuration.authorized_keys field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
+				'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
 		})
 		.option("configuration-wrangler-ssh-enabled", {
 			type: "boolean",
@@ -126,11 +125,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 										},
 										constraints: {
-											jurisdiction: resolveFileToken(
-												argv["constraints-jurisdiction"] as string | undefined,
-												"constraints-jurisdiction",
-												"text"
-											),
+											jurisdiction: argv["constraints-jurisdiction"],
 											regions: argv["constraints-regions"],
 										},
 										max_instances: argv["max-instances"],
@@ -177,11 +172,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 					constraints: {
-						jurisdiction: resolveFileToken(
-							argv["constraints-jurisdiction"] as string | undefined,
-							"constraints-jurisdiction",
-							"text"
-						),
+						jurisdiction: argv["constraints-jurisdiction"],
 						regions: argv["constraints-regions"],
 					},
 					max_instances: argv["max-instances"],

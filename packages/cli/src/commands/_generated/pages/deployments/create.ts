@@ -180,81 +180,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("_headers", argv.body);
 					}
 					if (argv["branch"] !== undefined)
-						formData.append(
-							"branch",
-							String(
-								resolveFileToken(
-									argv["branch"] as string | undefined,
-									"branch",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("branch", String(argv["branch"]));
 					if (argv["commit-dirty"] !== undefined)
-						formData.append(
-							"commit_dirty",
-							String(
-								resolveFileToken(
-									argv["commit-dirty"] as string | undefined,
-									"commit-dirty",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("commit_dirty", String(argv["commit-dirty"]));
 					if (argv["commit-hash"] !== undefined)
-						formData.append(
-							"commit_hash",
-							String(
-								resolveFileToken(
-									argv["commit-hash"] as string | undefined,
-									"commit-hash",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("commit_hash", String(argv["commit-hash"]));
 					if (argv["commit-message"] !== undefined)
-						formData.append(
-							"commit_message",
-							String(
-								resolveFileToken(
-									argv["commit-message"] as string | undefined,
-									"commit-message",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("commit_message", String(argv["commit-message"]));
 					if (argv["manifest"] !== undefined)
-						formData.append(
-							"manifest",
-							String(
-								resolveFileToken(
-									argv["manifest"] as string | undefined,
-									"manifest",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("manifest", String(argv["manifest"]));
 					if (argv["pages-build-output-dir"] !== undefined)
 						formData.append(
 							"pages_build_output_dir",
-							String(
-								resolveFileToken(
-									argv["pages-build-output-dir"] as string | undefined,
-									"pages-build-output-dir",
-									"text"
-								) ?? ""
-							)
+							String(argv["pages-build-output-dir"])
 						);
 					if (argv["wrangler-config-hash"] !== undefined)
 						formData.append(
 							"wrangler_config_hash",
-							String(
-								resolveFileToken(
-									argv["wrangler-config-hash"] as string | undefined,
-									"wrangler-config-hash",
-									"text"
-								) ?? ""
-							)
+							String(argv["wrangler-config-hash"])
 						);
 					if (argv["redirects"] !== undefined) {
 						const value = String(argv["redirects"]);
@@ -373,9 +316,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

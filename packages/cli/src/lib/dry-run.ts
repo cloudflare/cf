@@ -45,8 +45,7 @@ export interface DryRunOutput {
 	 * - `json` (default): the `body` map is JSON-serialised as a single
 	 *   `application/json` payload.
 	 * - `multipart`: each entry of `body` becomes a separate
-	 *   `multipart/form-data` field. `@file` references are read at
-	 *   send time; the dry-run shows the path verbatim.
+	 *   `multipart/form-data` field. The preview shows file paths.
 	 * - `octet-stream`: `body` is sent as raw bytes
 	 *   (`application/octet-stream` or another non-JSON content type).
 	 * - `none`: no request body (GET / HEAD / DELETE without body).

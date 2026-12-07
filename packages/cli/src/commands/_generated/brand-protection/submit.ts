@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -108,11 +107,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										image_data: resolveFileToken(
-											argv["image-data"] as string | undefined,
-											"image-data",
-											"text"
-										),
+										image_data: argv["image-data"],
 										score_threshold: argv["score-threshold"],
 										top_k: argv["top-k"],
 									}),
@@ -146,11 +141,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					image_data: resolveFileToken(
-						argv["image-data"] as string | undefined,
-						"image-data",
-						"text"
-					),
+					image_data: argv["image-data"],
 					score_threshold: argv["score-threshold"],
 					top_k: argv["top-k"],
 				});

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -164,11 +163,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"ZW",
 			],
 		})
-		.coerce("country", (value) => resolveFileToken(value, "country", "text"))
 		.option("custom-headers", {
 			type: "string",
 			description:
-				'Set custom headers. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Set custom headers. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("customagent", {
 			type: "string",
@@ -189,9 +187,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["Public", "Unlisted"],
 			default: "Public",
 		})
-		.coerce("visibility", (value) =>
-			resolveFileToken(value, "visibility", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -248,22 +243,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["custom-headers"],
 												"custom-headers"
 											),
-											customagent: resolveFileToken(
-												argv["customagent"] as string | undefined,
-												"customagent",
-												"text"
-											),
-											referer: resolveFileToken(
-												argv["referer"] as string | undefined,
-												"referer",
-												"text"
-											),
+											customagent: argv["customagent"],
+											referer: argv["referer"],
 											screenshotsResolutions: argv["screenshots-resolutions"],
-											url: resolveFileToken(
-												argv["url"] as string | undefined,
-												"url",
-												"text"
-											),
+											url: argv["url"],
 											visibility: argv["visibility"],
 										},
 										[["customHeaders"]]
@@ -296,22 +279,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["custom-headers"],
 							"custom-headers"
 						),
-						customagent: resolveFileToken(
-							argv["customagent"] as string | undefined,
-							"customagent",
-							"text"
-						),
-						referer: resolveFileToken(
-							argv["referer"] as string | undefined,
-							"referer",
-							"text"
-						),
+						customagent: argv["customagent"],
+						referer: argv["referer"],
 						screenshotsResolutions: argv["screenshots-resolutions"],
-						url: resolveFileToken(
-							argv["url"] as string | undefined,
-							"url",
-							"text"
-						),
+						url: argv["url"],
 						visibility: argv["visibility"],
 					},
 					[["customHeaders"]]

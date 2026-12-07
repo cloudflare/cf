@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -70,16 +69,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("http-config-header", {
 			type: "string",
 			description:
-				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("http-config-method", {
 			type: "string",
 			description: "The HTTP method to use for the health check.",
 			choices: ["GET", "HEAD"],
 		})
-		.coerce("http-config-method", (value) =>
-			resolveFileToken(value, "http-config-method", "text")
-		)
 		.option("http-config-path", {
 			type: "string",
 			description: "The endpoint path to health check against.",
@@ -116,9 +112,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The TCP connection method to use for the health check.",
 			choices: ["connection_established"],
 		})
-		.coerce("tcp-config-method", (value) =>
-			resolveFileToken(value, "tcp-config-method", "text")
-		)
 		.option("tcp-config-port", {
 			type: "number",
 			description:
@@ -203,28 +196,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											address: resolveFileToken(
-												argv["address"] as string | undefined,
-												"address",
-												"text"
-											),
+											address: argv["address"],
 											check_regions: argv["check-regions"],
 											consecutive_fails: argv["consecutive-fails"],
 											consecutive_successes: argv["consecutive-successes"],
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
+											description: argv["description"],
 											http_config: {
 												allow_insecure: argv["http-config-allow-insecure"],
-												expected_body: resolveFileToken(
-													argv["http-config-expected-body"] as
-														| string
-														| undefined,
-													"http-config-expected-body",
-													"text"
-												),
+												expected_body: argv["http-config-expected-body"],
 												expected_codes: argv["http-config-expected-codes"],
 												follow_redirects: argv["http-config-follow-redirects"],
 												header: parseJsonMap(
@@ -232,19 +211,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													"http-config-header"
 												),
 												method: argv["http-config-method"],
-												path: resolveFileToken(
-													argv["http-config-path"] as string | undefined,
-													"http-config-path",
-													"text"
-												),
+												path: argv["http-config-path"],
 												port: argv["http-config-port"],
 											},
 											interval: argv["interval"],
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											retries: argv["retries"],
 											suspended: argv["suspended"],
 											tcp_config: {
@@ -252,11 +223,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												port: argv["tcp-config-port"],
 											},
 											timeout: argv["timeout"],
-											type: resolveFileToken(
-												argv["type"] as string | undefined,
-												"type",
-												"text"
-											),
+											type: argv["type"],
 										},
 										[["http_config", "header"]]
 									),
@@ -284,26 +251,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						address: resolveFileToken(
-							argv["address"] as string | undefined,
-							"address",
-							"text"
-						),
+						address: argv["address"],
 						check_regions: argv["check-regions"],
 						consecutive_fails: argv["consecutive-fails"],
 						consecutive_successes: argv["consecutive-successes"],
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
+						description: argv["description"],
 						http_config: {
 							allow_insecure: argv["http-config-allow-insecure"],
-							expected_body: resolveFileToken(
-								argv["http-config-expected-body"] as string | undefined,
-								"http-config-expected-body",
-								"text"
-							),
+							expected_body: argv["http-config-expected-body"],
 							expected_codes: argv["http-config-expected-codes"],
 							follow_redirects: argv["http-config-follow-redirects"],
 							header: parseJsonMap(
@@ -311,19 +266,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								"http-config-header"
 							),
 							method: argv["http-config-method"],
-							path: resolveFileToken(
-								argv["http-config-path"] as string | undefined,
-								"http-config-path",
-								"text"
-							),
+							path: argv["http-config-path"],
 							port: argv["http-config-port"],
 						},
 						interval: argv["interval"],
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						name: argv["name"],
 						retries: argv["retries"],
 						suspended: argv["suspended"],
 						tcp_config: {
@@ -331,11 +278,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							port: argv["tcp-config-port"],
 						},
 						timeout: argv["timeout"],
-						type: resolveFileToken(
-							argv["type"] as string | undefined,
-							"type",
-							"text"
-						),
+						type: argv["type"],
 					},
 					[["http_config", "header"]]
 				);

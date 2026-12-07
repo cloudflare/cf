@@ -142,8 +142,9 @@ describe("readFileForFlag", () => {
 	});
 });
 
-describe("generated enum file flags", () => {
+describe("file loading in generated flags", () => {
 	runInTempDir();
+	setupMsw();
 
 	let logSpy: ReturnType<typeof vi.spyOn>;
 	let errSpy: ReturnType<typeof vi.spyOn>;
@@ -158,31 +159,95 @@ describe("generated enum file flags", () => {
 		errSpy.mockRestore();
 	});
 
-	const ENV = { CLOUDFLARE_ACCOUNT_ID: "test-account" };
-	const args = ["r2", "buckets", "create", "--name", "example", "--dry-run"];
+	const ENV = {
+		CLOUDFLARE_ACCOUNT_ID: "test-account",
+		CLOUDFLARE_API_TOKEN: "test-token",
+		CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
+	};
+	const bucketArgs = [
+		"r2",
+		"buckets",
+		"create",
+		"--name",
+		"example",
+		"--dry-run",
+	];
 
-	it("validates the resolved value and passes it to the generated handler", async () => {
-		await seed({ "location.txt": "weur" });
-
+	it("passes a leading @ through even when the named file exists", async () => {
+		await seed({ "bucket.txt": "bucket-name" });
 		const { exitCode } = await runCf(
-			[...args, "--location-hint", "@location.txt"],
+			["r2", "buckets", "create", "--name", "@bucket.txt", "--dry-run"],
 			ENV
 		);
 		const output = String(logSpy.mock.calls[0]?.[0]);
 
 		expect(exitCode).toBe(0);
 		expect(JSON.parse(output)).toMatchObject({
-			body: { locationHint: "weur" },
+			body: { name: "@bucket.txt" },
 		});
 	});
 
-	it("rejects file contents that are not among the enum choices", async () => {
-		await seed({ "invalid-location.txt": "not-a-region" });
+	it("validates unannotated enum flags against their literal input", async () => {
+		await seed({ "location.txt": "weur" });
 
 		await expect(
-			runCf([...args, "--location-hint", "@invalid-location.txt"], ENV)
-		).rejects.toThrow('Given: "not-a-region"');
+			runCf([...bucketArgs, "--location-hint", "@location.txt"], ENV)
+		).rejects.toThrow('Given: "@location.txt"');
 		expect(logSpy).not.toHaveBeenCalled();
+	});
+
+	it("keeps multipart field values literal and still reads --file", async () => {
+		await seed({ "image.png": "image data", "creator.txt": "file contents" });
+		let body: FormData | undefined;
+		server.use(
+			http.post(
+				`${TEST_BASE_URL}/accounts/test-account/images/v1`,
+				async ({ request }) => {
+					body = await request.formData();
+					return HttpResponse.json({ success: true, result: null });
+				}
+			)
+		);
+		await runCf(
+			["images", "create", "--creator", "@creator.txt", "--file", "image.png"],
+			ENV
+		);
+		expect(body?.get("creator")).toBe("@creator.txt");
+		expect(await (body?.get("file") as File | undefined)?.text()).toBe(
+			"image data"
+		);
+	});
+
+	it("loads the opted-in workflow params flag in previews and requests", async () => {
+		await seed({ "params with spaces.json": '{"key":"@value"}' });
+		const args = [
+			"workflows",
+			"instances",
+			"create",
+			"example",
+			"--instance-id",
+			"@literal",
+			"--params",
+			"@params with spaces.json",
+		];
+		const expectedBody = { instance_id: "@literal", params: { key: "@value" } };
+		await runCf([...args, "--dry-run"], ENV);
+		expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({
+			body: expectedBody,
+		});
+
+		let body: unknown;
+		server.use(
+			http.post(
+				`${TEST_BASE_URL}/accounts/test-account/workflows/example/instances`,
+				async ({ request }) => {
+					body = await request.json();
+					return HttpResponse.json({ success: true, result: null });
+				}
+			)
+		);
+		await runCf(args, ENV);
+		expect(body).toMatchObject(expectedBody);
 	});
 });
 

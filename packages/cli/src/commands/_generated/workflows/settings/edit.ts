@@ -26,12 +26,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("default-retention-error-retention", {
 			type: "string",
 			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
 		})
 		.option("default-retention-success-retention", {
 			type: "string",
 			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
 		})
 		.option("dry-run", {
 			type: "boolean",

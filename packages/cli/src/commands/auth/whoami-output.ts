@@ -1,5 +1,10 @@
 import stringWidth from "string-width";
-import { theme } from "../../lib/ui/index.js";
+import {
+	formatNetworkErrorMessage,
+	getNetworkErrorHint,
+	sanitizeErrorText,
+} from "../../lib/network-errors.js";
+import { hint, theme } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { sanitizeTerminalText } from "../../lib/ui/sanitize.js";
 import { loadScopeCatalogue } from "./scope-catalogue.js";
@@ -36,6 +41,7 @@ export interface WhoamiSnapshot {
 	method: "api-token" | "oauth" | "none";
 	tokenVariable?: string;
 	accountsAvailable: boolean;
+	networkError?: Error;
 }
 
 const PROFILE_SOURCES = {
@@ -68,7 +74,13 @@ function authenticationMessage(
 }
 
 export async function printWhoamiSummary(
-	{ result, method, tokenVariable, accountsAvailable }: WhoamiSnapshot,
+	{
+		result,
+		method,
+		tokenVariable,
+		accountsAvailable,
+		networkError,
+	}: WhoamiSnapshot,
 	argv: ArgumentsCamelCase<CommonYargsOptions>
 ): Promise<void> {
 	const lines = [authenticationMessage(result, method)];
@@ -142,6 +154,11 @@ export async function printWhoamiSummary(
 		}
 	}
 	console.log(lines.join("\n"));
+	if (networkError) {
+		log.warn(
+			`Could not reach the Cloudflare API: ${sanitizeErrorText(formatNetworkErrorMessage(networkError))}`
+		);
+	}
 	if (method === "oauth" && result.scopes && hasProductScopes(result.scopes)) {
 		log.info(
 			"View granted permissions by product or list every scope:",
@@ -150,4 +167,10 @@ export async function printWhoamiSummary(
 		);
 	}
 	log.info(JSON_HINT);
+	if (networkError) {
+		const networkHint = getNetworkErrorHint(networkError);
+		if (networkHint) {
+			console.error("\n" + hint(networkHint));
+		}
+	}
 }

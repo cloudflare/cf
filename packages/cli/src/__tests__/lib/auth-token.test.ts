@@ -121,4 +121,23 @@ describe("getAuthToken", () => {
 		getOAuthToken.mockRejectedValue(error);
 		await expect(getAuthToken()).rejects.toBe(error);
 	});
+
+	it("propagates auth-server reachability errors without replacing them", async () => {
+		const unreachable = new Error(
+			"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (UNABLE_TO_GET_ISSUER_CERT_LOCALLY).",
+			{
+				cause: new TypeError("fetch failed", {
+					cause: Object.assign(
+						new Error("unable to get local issuer certificate"),
+						{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+					),
+				}),
+			}
+		);
+		unreachable.name = "ErrorAuthServerUnreachable";
+		getOAuthToken.mockRejectedValue(unreachable);
+		isOAuthLoggedIn.mockReturnValue(true);
+
+		await expect(getAuthToken()).rejects.toBe(unreachable);
+	});
 });

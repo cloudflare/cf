@@ -666,6 +666,56 @@ describe("handleError", () => {
 			expect(unwrapped).toContain("NODE_EXTRA_CA_CERTS");
 		});
 
+		it("surfaces ErrorAuthServerUnreachable TLS causes without duplicating the error code", () => {
+			const tlsErr = Object.assign(
+				new Error(
+					"unable to get local issuer certificate; if the root CA is installed locally, try running Node.js with --use-system-ca"
+				),
+				{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+			);
+			const err = new Error(
+				"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (UNABLE_TO_GET_ISSUER_CERT_LOCALLY).",
+				{ cause: new TypeError("fetch failed", { cause: tlsErr }) }
+			);
+			err.name = "ErrorAuthServerUnreachable";
+
+			handleError(err);
+			const unwrapped = stderr().replace(/\n│ /g, " ");
+			expect(unwrapped).toContain(
+				"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (UNABLE_TO_GET_ISSUER_CERT_LOCALLY). Cause: unable to get local issuer certificate"
+			);
+			expect(
+				unwrapped.match(/UNABLE_TO_GET_ISSUER_CERT_LOCALLY/g)?.length
+			).toBe(1);
+			expect(unwrapped).not.toContain("fetch failed");
+			expect(unwrapped).not.toContain("--use-system-ca");
+			expect(unwrapped).toContain("NODE_EXTRA_CA_CERTS");
+			expect(unwrapped).toContain("NODE_USE_SYSTEM_CA=1");
+		});
+
+		it("surfaces ErrorAuthServerUnreachable timeouts cleanly with a timeout hint", () => {
+			const err = new Error(
+				"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (timed out after 30 seconds).",
+				{
+					cause: new DOMException(
+						"The operation was aborted due to timeout",
+						"TimeoutError"
+					),
+				}
+			);
+			err.name = "ErrorAuthServerUnreachable";
+
+			handleError(err);
+			const unwrapped = stderr().replace(/\n│ /g, " ");
+			expect(unwrapped).toContain(
+				"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (timed out after 30 seconds)."
+			);
+			expect(unwrapped).not.toContain(
+				"The operation was aborted due to timeout"
+			);
+			expect(unwrapped).toContain("timed out before receiving a response");
+		});
+
 		it("hints about proxy settings when NODE_USE_ENV_PROXY=1 is enabled on connection errors", () => {
 			vi.stubEnv("HTTPS_PROXY", "http://127.0.0.1:8080");
 			vi.stubEnv("NODE_USE_ENV_PROXY", "1");

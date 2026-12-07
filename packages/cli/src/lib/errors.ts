@@ -6,6 +6,7 @@ import {
 	getNetworkErrorHint,
 	isNetworkError,
 	isTransportApiError,
+	sanitizeErrorText,
 } from "./network-errors.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
@@ -260,11 +261,11 @@ export function handleError(error: unknown): unknown {
 		const rawMessage = isNetworkError(error)
 			? formatNetworkErrorMessage(error)
 			: error.message;
-		const message = sanitize(rawMessage);
+		const message = sanitizeErrorText(rawMessage);
 		const debugDetails = process.env.DEBUG
 			? formatDebugErrorDetails(error)
 			: undefined;
-		const details = debugDetails ? sanitize(debugDetails) : undefined;
+		const details = debugDetails ? sanitizeErrorText(debugDetails) : undefined;
 		console.error(errorBlock(message, details));
 		if (isMissingCredentialsError(error)) {
 			console.error(
@@ -285,17 +286,6 @@ export function handleError(error: unknown): unknown {
 	// Handle unknown error types
 	console.error(errorBlock("An unexpected error occurred", String(error)));
 	return error;
-}
-
-/**
- * Sanitize potential tokens and embedded URL credentials from error output.
- * Redacts URL userinfo (`https://user:pass@host`) and anything that looks
- * like a token (40+ char alphanumeric strings).
- */
-function sanitize(text: string): string {
-	return text
-		.replace(/(https?:\/\/)([^/\s@]+)@/gi, "$1[REDACTED]@")
-		.replace(/[A-Za-z0-9_-]{40,}/g, "[REDACTED]");
 }
 
 /**

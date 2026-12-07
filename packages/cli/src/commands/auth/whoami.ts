@@ -5,6 +5,7 @@ import {
 import { detectAgentContext } from "../../lib/agent-context.js";
 import { getAuthToken } from "../../lib/auth-token.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
+import { isNetworkError } from "../../lib/network-errors.js";
 import {
 	fetchAuthorizedAccounts,
 	getConfigPath,
@@ -85,7 +86,10 @@ const whoamiCommand: CommandModule<object, WhoamiArgs> = {
 
 		try {
 			await getAuthToken();
-		} catch {
+		} catch (error) {
+			if (isNetworkError(error)) {
+				throw error;
+			}
 			const snapshot: WhoamiSnapshot = {
 				result: { authenticated: false, error: "Not logged in", profile },
 				method,
@@ -178,12 +182,26 @@ const whoamiCommand: CommandModule<object, WhoamiArgs> = {
 		if (json) {
 			formatOutput(output, { highlight: false });
 		} else {
+			const networkError =
+				tokenValid === null
+					? [verificationResult, userResult, accountsResult]
+							.filter(
+								(result): result is PromiseRejectedResult =>
+									result.status === "rejected"
+							)
+							.map((result) => result.reason)
+							.find(
+								(reason): reason is Error =>
+									reason instanceof Error && isNetworkError(reason)
+							)
+					: undefined;
 			await printWhoamiSummary(
 				{
 					result: output,
 					method,
 					tokenVariable,
 					accountsAvailable: accountsResult.status === "fulfilled",
+					networkError,
 				},
 				argv
 			);

@@ -610,6 +610,39 @@ describe("whoami output", () => {
 		expect(std.err).toContain("cf auth login --force");
 	});
 
+	it("warns with the cause and TLS hint when API verification probes hit a network error", async () => {
+		const originalFetch = globalThis.fetch;
+		const tlsErr = Object.assign(
+			new Error("unable to get local issuer certificate"),
+			{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+		);
+		vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+			const url =
+				typeof input === "string"
+					? input
+					: input instanceof URL
+						? input.toString()
+						: input.url;
+			if (url.startsWith(TEST_BASE_URL)) {
+				return Promise.reject(new TypeError("fetch failed", { cause: tlsErr }));
+			}
+			return originalFetch(input, init);
+		});
+
+		const { exitCode } = await runCf(["auth", "whoami"], {
+			CLOUDFLARE_API_TOKEN: "environment-token",
+		});
+
+		expect(exitCode).toBe(0);
+		expect(std.out).toContain("Unable to verify authentication via API Token");
+		expect(std.err).toContain("Could not reach the Cloudflare API:");
+		expect(std.err).toContain(
+			"unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
+		);
+		expect(std.err).toContain("NODE_EXTRA_CA_CERTS");
+		expect(std.err).toContain("NODE_USE_SYSTEM_CA=1");
+	});
+
 	it.each([{ flags: [] }, { flags: ["--json"] }, { flags: ["--no-json"] }])(
 		"shares output and flags with cf whoami $flags",
 		async ({ flags }) => {

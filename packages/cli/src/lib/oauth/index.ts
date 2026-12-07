@@ -271,7 +271,9 @@ export function resolveProfile(profile?: string, cwd = process.cwd()): string {
 
 /**
  * Read cf's stored OAuth access token, refreshing it first if expired.
- * Returns `undefined` when there is no stored token or the refresh fails.
+ * Returns `undefined` when there is no stored token or the refresh is rejected.
+ * Throws `ErrorAuthServerUnreachable` when the auth server cannot be reached
+ * during refresh (with `@cloudflare/workers-auth` 0.20+).
  */
 export function getValidToken(): Promise<string | undefined> {
 	return auth.getOAuthTokenFromLocalState();

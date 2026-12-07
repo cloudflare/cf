@@ -73,7 +73,7 @@ describe("createChildProcessController", () => {
 		expect(child.listenerCount("exit")).toBe(0);
 	});
 
-	it("forwards signals and force kills on a second signal", async ({
+	it("leaves the first SIGINT to the terminal and force kills on a second", async ({
 		expect,
 	}) => {
 		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
@@ -87,10 +87,36 @@ describe("createChildProcessController", () => {
 		const onSigInt = addedSignalListener("SIGINT", sigintListeners);
 
 		onSigInt("SIGINT");
+
+		expect(controller.terminationRequested).toBe(false);
+		expect(kill).not.toHaveBeenCalled();
+
 		onSigInt("SIGINT");
 
 		expect(controller.terminationRequested).toBe(true);
-		expect(kill).toHaveBeenNthCalledWith(1, "SIGINT");
+		expect(kill).toHaveBeenCalledExactlyOnceWith("SIGKILL");
+		exit(child, null, "SIGKILL");
+		await controller.exited;
+	});
+
+	it("forwards SIGTERM and force kills on a second signal", async ({
+		expect,
+	}) => {
+		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
+		const { child, kill } = createMockProcess();
+		const sigtermListeners = new Set<NodeJS.SignalsListener>(
+			process.listeners("SIGTERM") as NodeJS.SignalsListener[]
+		);
+		const controller = createChildProcessController(child, {
+			forwardSignals: true,
+		});
+		const onSigTerm = addedSignalListener("SIGTERM", sigtermListeners);
+
+		onSigTerm("SIGTERM");
+		onSigTerm("SIGTERM");
+
+		expect(controller.terminationRequested).toBe(true);
+		expect(kill).toHaveBeenNthCalledWith(1, "SIGTERM");
 		expect(kill).toHaveBeenNthCalledWith(2, "SIGKILL");
 		exit(child, null, "SIGKILL");
 		await controller.exited;

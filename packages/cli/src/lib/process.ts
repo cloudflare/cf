@@ -4,7 +4,12 @@ import type { ChildProcess } from "node:child_process";
 const DEFAULT_FORCE_KILL_AFTER_MS = 5_000;
 
 export interface ChildProcessControllerOptions {
-	/** Forward SIGINT and SIGTERM until shutdown completes. */
+	/**
+	 * Forward SIGINT and SIGTERM until shutdown completes. Without
+	 * `processGroup`, the child shares the terminal's foreground group and
+	 * receives Ctrl+C itself, so SIGINT is not relayed; a second SIGINT
+	 * force-kills it.
+	 */
 	forwardSignals?: boolean;
 	/** Control the whole command tree; POSIX children must use `detached: true`. */
 	processGroup?: boolean;
@@ -140,11 +145,24 @@ export function createChildProcessController(
 		}
 	};
 
+	let interrupted = false;
 	const forwardSignal = (signal: NodeJS.Signals): void => {
 		// Windows broadcasts Ctrl+C to every process sharing the console.
 		// Relaying it would forcefully terminate the child before its own
 		// SIGINT handler can finish graceful shutdown.
 		if (process.platform === "win32" && signal === "SIGINT") {
+			return;
+		}
+		// A child outside its own process group shares the terminal's foreground
+		// group, so Ctrl+C already delivered this SIGINT to it. Relaying it again
+		// would be a second SIGINT, which tools such as npm treat as "stop now",
+		// abandoning the rollback the first one started. Only a repeated SIGINT
+		// escalates.
+		if (signal === "SIGINT" && !options.processGroup && !terminationRequested) {
+			if (interrupted) {
+				terminate("SIGKILL");
+			}
+			interrupted = true;
 			return;
 		}
 		if (terminationRequested) {

@@ -74,6 +74,22 @@ export async function prepareStaticAssetsBuildOutput(
 		);
 	}
 
+	await writeStaticAssetsBuildOutput(directory, {
+		isPreview: context.isPreview,
+		mode: argv.mode,
+		quiet: argv.quiet,
+	});
+	return true;
+}
+
+/**
+ * Shared by `cf deploy <dir>` and detected static-site builds, so both write the same
+ * assets-only Build Output, with the Worker settings from `cloudflare.config.ts` if there is one.
+ */
+export async function writeStaticAssetsBuildOutput(
+	directory: string,
+	options: StaticAssetsBuildContext & { mode?: string; quiet?: boolean }
+): Promise<void> {
 	const root = await fsp.realpath(process.cwd());
 	const sourceDirectory = await resolveSourceDirectory(root, directory);
 	const buildOutputDirectory = path.resolve(root, BUILD_OUTPUT_ROOT);
@@ -93,11 +109,11 @@ export async function prepareStaticAssetsBuildOutput(
 	}
 
 	const projectConfig = await loadStaticAssetsProjectConfig(root, {
-		isPreview: context.isPreview,
-		mode: argv.mode,
+		isPreview: options.isPreview,
+		mode: options.mode,
 	});
 
-	if (!argv.quiet) {
+	if (!options.quiet) {
 		log.section("Static assets");
 		log.message(`Preparing an assets-only deployment from ${directory}`);
 	}
@@ -106,7 +122,7 @@ export async function prepareStaticAssetsBuildOutput(
 	await writeRootConfig({
 		root,
 		settings: projectConfig.settings,
-		buildContext: { isPreview: context.isPreview, mode: argv.mode },
+		buildContext: { isPreview: options.isPreview, mode: options.mode },
 		producer: { name: "cf", version: VERSION },
 	});
 	await writeWorkerConfig({ root, config: projectConfig.worker });
@@ -135,7 +151,7 @@ export async function prepareStaticAssetsBuildOutput(
 				return;
 			}
 			skipped++;
-			if (!argv.quiet && process.env.DEBUG) {
+			if (!options.quiet && process.env.DEBUG) {
 				log.message(
 					`Skipped static asset path: ${JSON.stringify(relativePath)}`
 				);
@@ -143,7 +159,7 @@ export async function prepareStaticAssetsBuildOutput(
 		},
 	});
 
-	if (!argv.quiet) {
+	if (!options.quiet) {
 		if (skipped > 0) {
 			const summary = `Skipped ${skipped} static asset ${skipped === 1 ? "path" : "paths"}`;
 			log.info(
@@ -159,7 +175,6 @@ export async function prepareStaticAssetsBuildOutput(
 		log.success(`Build Output written to ${BUILD_OUTPUT_ROOT}`);
 		log.message("");
 	}
-	return true;
 }
 
 async function loadStaticAssetsProjectConfig(
@@ -195,6 +210,29 @@ async function loadStaticAssetsProjectConfig(
 		settings: SettingsSchema.parse(config),
 		worker: worker ?? createDefaultWorkerConfig(root),
 	};
+}
+
+/**
+ * A project with a Worker entrypoint or Containers builds its own Build Output, so only an
+ * assets-only project is deployed from its static files.
+ */
+export async function isAssetsOnlyProject(
+	root: string,
+	context: StaticAssetsBuildContext & { mode?: string }
+): Promise<boolean> {
+	const configPath = findCloudflareConfig(root);
+	if (configPath === null) {
+		return true;
+	}
+	const { config } = await loadAndParseConfig(configPath, {
+		isPreview: context.isPreview,
+		mode: context.mode,
+	});
+	const { worker, containers } = config;
+	return (
+		worker?.entrypoint === undefined &&
+		(containers === undefined || containers.length === 0)
+	);
 }
 
 function createDefaultWorkerConfig(root: string): ParsedWorkerConfig {

@@ -383,6 +383,41 @@ describe("cf build", () => {
 		);
 	});
 
+	it("deploys a detected static site's build as assets", async () => {
+		await seed({
+			"cloudflare.config.ts":
+				'export default { worker: { name: "static-site", compatibilityDate: "2026-01-01" } };',
+			"astro.config.mjs":
+				'import { defineConfig } from "astro/config";\nexport default defineConfig({ output: "static" });',
+			"package.json": JSON.stringify({
+				name: "static-site",
+				dependencies: { astro: "^7.0.0" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/astro/package.json": JSON.stringify({
+				name: "astro",
+				version: "7.0.0",
+			}),
+			"node_modules/.bin/astro": nodeScript(
+				'const fs = require("node:fs"); fs.mkdirSync("dist", { recursive: true }); fs.writeFileSync("dist/index.html", "<h1>Static</h1>");'
+			),
+		});
+		chmod("node_modules/.bin/astro", true);
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(readdirSync(".cloudflare/output/v1/workers/default/assets")).toEqual(
+			["index.html"]
+		);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/worker.config.json",
+				"utf-8"
+			)
+		).toContain("static-site");
+	});
+
 	it("builds a workspace application with the hoisted framework executable", async () => {
 		await seed({
 			"package.json": JSON.stringify({

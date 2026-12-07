@@ -98,8 +98,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf browser-run script execute",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/script/${argv["session-id"] == null ? "<session-id>" : encodeURIComponent(String(argv["session-id"]))}`,
 						pathParams: { "session-id": String(argv["session-id"] ?? "") },

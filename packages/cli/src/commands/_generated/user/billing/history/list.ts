@@ -71,8 +71,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					action: argv["action"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf user billing history list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/user/billing/history`,
 						pathParams: {},

@@ -174,7 +174,7 @@ describe("JSON parameter shapes", () => {
 		const description = options?.find(
 			(option) => option.name === "quoted"
 		)?.description;
-		expect(description).toContain('Shape: [{"pattern": "\\\"?:"}].');
+		expect(description).toContain('Shape: [{"pattern": "\\"?:"}].');
 		expect(description).not.toContain("marks optional keys");
 	});
 });

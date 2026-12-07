@@ -54,8 +54,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar entities asns as-set",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/entities/asns/${argv["asn"] == null ? "<asn>" : encodeURIComponent(String(argv["asn"]))}/as_set`,
 						pathParams: { asn: String(argv["asn"] ?? "") },

@@ -58,8 +58,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf addressing loa-documents get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/addressing/loa_documents/${argv["loa-document-id"] == null ? "<loa-document-id>" : encodeURIComponent(String(argv["loa-document-id"]))}/download`,
 						pathParams: {

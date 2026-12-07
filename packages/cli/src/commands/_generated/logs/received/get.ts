@@ -81,8 +81,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					timestamps: argv["timestamps"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf logs received get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/logs/received`,
 						pathParams: {

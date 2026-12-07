@@ -957,7 +957,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 		}
 
 		if (argv.dryRun) {
-			formatDryRun({
+			await formatDryRun({
 				command: "cf registrar registrations create",
 				method: "POST",
 				url: `https://api.cloudflare.com/client/v4/accounts/${accountId}/registrar/registrations`,

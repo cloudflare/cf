@@ -3,7 +3,7 @@
  *
  * cf does not run a dev server itself. It first uses autoconfig to route to a
  * detected framework command. Otherwise it discovers an allowlisted
- * Cloudflare implementation from the project's npm, PyPI, or Cargo manifest
+ * Cloudflare implementation from the project's `package.json`
  * and spawns its delegate with inherited stdio and forwarded signals.
  */
 import { assertProjectCommandsAvailable } from "@cloudflare/autoconfig";
@@ -65,7 +65,7 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 
 	handler: async (argv: ArgumentsCamelCase<DevArgs>): Promise<void> => {
 		const cwd = process.cwd();
-		const { details } = await prepareProject(cwd);
+		const { details } = await prepareProject(cwd, { forDev: true });
 		if (details) {
 			assertProjectCommandsAvailable(details);
 		}

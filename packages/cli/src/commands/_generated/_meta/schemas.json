@@ -958,6 +958,35 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"accounts applications tags update": {
+			"operationId": "accounts.applications.tags.update",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/resource-library/applications/{id}/tags",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "tags",
+					"type": "string",
+					"required": true,
+					"description": "Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": string}."
+				}
+			]
+		},
 		"accounts applications update": {
 			"operationId": "accounts.applications.update",
 			"httpMethod": "PATCH",
@@ -3078,7 +3107,7 @@
 					"name": "allowed-origins",
 					"type": "string",
 					"required": false,
-					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. Use `[\"*\"]` to allow any origin. Ignored when `enabled` is `false`.\n"
+					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. To allow any origin, set a single `*` entry. Ignored when `enabled` is\n`false`.\n"
 				},
 				{
 					"name": "enabled",
@@ -8647,7 +8676,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
 				},
 				{
 					"name": "source-params-web-crawler-parse-options-content-selector",
@@ -10751,7 +10780,7 @@
 					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
 					"type": "string",
 					"required": false,
-					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
+					"description": "Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false."
 				},
 				{
 					"name": "source-params-web-crawler-parse-options-content-selector",
@@ -42777,8 +42806,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"firewall payload-logging update": {
-			"operationId": "firewall.payload-logging.update",
+		"firewall payload-logging replace": {
+			"operationId": "firewall.payload-logging.replace",
 			"httpMethod": "PUT",
 			"path": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
 			"pathParams": [
@@ -65803,46 +65832,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"pay-per-crawl zones get-can-be-enabled": {
-			"operationId": "pay-per-crawl.zones.get-can-be-enabled",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-crawl zones query-can-be-enabled": {
-			"operationId": "pay-per-crawl.zones.query-can-be-enabled",
-			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "zones",
-					"type": "string",
-					"required": false,
-					"description": "The zones field"
-				}
-			]
-		},
-		"pay-per-crawl zones set-can-be-enabled": {
-			"operationId": "pay-per-crawl.zones.set-can-be-enabled",
+		"pay-per-crawl zones eligibility bulk-edit": {
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-edit",
 			"httpMethod": "PATCH",
 			"path": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled",
 			"pathParams": [
@@ -65863,10 +65854,10 @@
 				}
 			]
 		},
-		"pay-per-use agreements create": {
-			"operationId": "pay-per-use.agreements.create",
+		"pay-per-crawl zones eligibility bulk-get": {
+			"operationId": "pay-per-crawl.zones.eligibility.bulk-get",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/pay-per-use/agreements",
+			"path": "/accounts/{account_id}/pay-per-crawl/zones_can_be_enabled/query",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -65878,23 +65869,247 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
-					"name": "price-usd-microcents",
+					"name": "zones",
+					"type": "string",
+					"required": false,
+					"description": "The zones field"
+				}
+			]
+		},
+		"pay-per-crawl zones eligibility get": {
+			"operationId": "pay-per-crawl.zones.eligibility.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use buyer configuration edit": {
+			"operationId": "pay-per-use.buyer.configuration.edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "default-price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Offered price per use in USD microcents. Omit it or send null when no price is agreed yet."
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The enabled field"
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name field"
+				}
+			]
+		},
+		"pay-per-use buyer configuration get": {
+			"operationId": "pay-per-use.buyer.configuration.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use buyer configuration replace": {
+			"operationId": "pay-per-use.buyer.configuration.replace",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "default-price-usd-microcents",
+					"type": "number",
+					"required": false,
+					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Optional: when omitted or null the operator is disabled."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "The name field"
+				}
+			]
+		},
+		"pay-per-use buyer usage-stats get": {
+			"operationId": "pay-per-use.buyer.usage-stats.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/buyer/usage-stats",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "since",
+					"flag": "since",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "until",
+					"flag": "until",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "publisher_id",
+					"flag": "publisher-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use deals accept": {
+			"operationId": "pay-per-use.deals.accept",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "deal_id",
+					"flag": "deal-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action",
+					"type": "string",
+					"required": true,
+					"description": "Publisher decision to accept the deal and all of its price agreements."
+				}
+			]
+		},
+		"pay-per-use deals create": {
+			"operationId": "pay-per-use.deals.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/pay-per-use/deals",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "labels",
+					"type": "string",
+					"required": false,
+					"description": "Labels that describe the deal. Each must be known to Cloudflare and listed once. The terms labels are refused, because they record an acceptance that only Cloudflare sets."
+				},
+				{
+					"name": "prices",
+					"type": "string",
+					"required": false,
+					"description": "0 to 20 price agreements. A deal with none, or with a price left empty, stays awaiting_cf until Cloudflare sets its prices, because Cloudflare cannot approve a deal before its price agreements each have a price and a label. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"description\"?: string, \"labels\"?: [string], \"price_usd_microcents\"?: (number | null), \"suggested_unit\"?: string}]. ? marks optional keys."
 				},
 				{
 					"name": "publisher-id",
 					"type": "string",
 					"required": true,
-					"description": "Identifier of the publisher the offer is made to."
+					"description": "Identifier of the publisher the deal is proposed to."
 				}
 			]
 		},
-		"pay-per-use agreements list": {
-			"operationId": "pay-per-use.agreements.list",
+		"pay-per-use deals get": {
+			"operationId": "pay-per-use.deals.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/pay-per-use/agreements",
+			"path": "/accounts/{account_id}/pay-per-use/deals/{deal_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "deal_id",
+					"flag": "deal-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use deals list": {
+			"operationId": "pay-per-use.deals.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/deals",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -65974,89 +66189,6 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"pay-per-use operator get-configuration": {
-			"operationId": "pay-per-use.operator.get-configuration",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use operator set-configuration": {
-			"operationId": "pay-per-use.operator.set-configuration",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": true,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": true,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": true,
-					"description": "The name field"
-				}
-			]
-		},
-		"pay-per-use operator update-configuration": {
-			"operationId": "pay-per-use.operator.update-configuration",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/pay-per-use/operator/configuration",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Default price in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The name field"
-				}
-			]
 		},
 		"pay-per-use pricing list-operators": {
 			"operationId": "pay-per-use.pricing.list-operators",
@@ -66142,7 +66274,7 @@
 					"name": "price-usd-microcents",
 					"type": "number",
 					"required": false,
-					"description": "Price in microcents. Must be a multiple of 100,000 ($0.001) between $0.001 and $9,999.999."
+					"description": "Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
 				}
 			]
 		},
@@ -66190,6 +66322,166 @@
 					"name": "page",
 					"flag": "page",
 					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher balance get": {
+			"operationId": "pay-per-use.publisher.balance.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/balance",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "billable",
+					"flag": "billable",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher configuration get": {
+			"operationId": "pay-per-use.publisher.configuration.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/configuration",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher suggested-pricing get": {
+			"operationId": "pay-per-use.publisher.suggested-pricing.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publisher suggested-pricing replace": {
+			"operationId": "pay-per-use.publisher.suggested-pricing.replace",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/suggested-pricing",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "prices",
+					"type": "string",
+					"required": true,
+					"description": "Complete ordered suggested-price list. An empty list clears all suggestions. Content type and unit pairs must be unique. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"content_type\": string, \"price_usd_microcents\": number, \"unit\": string, \"description\"?: string}]. ? marks optional keys."
+				}
+			]
+		},
+		"pay-per-use publisher usage-stats get": {
+			"operationId": "pay-per-use.publisher.usage-stats.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publisher/usage-stats",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "since",
+					"flag": "since",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "until",
+					"flag": "until",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "buyer_id",
+					"flag": "buyer-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use publishers list": {
+			"operationId": "pay-per-use.publishers.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/pay-per-use/publishers",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
 					"required": false
 				},
 				{
@@ -66262,62 +66554,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"pay-per-use zones get-can-be-enabled": {
-			"operationId": "pay-per-use.zones.get-can-be-enabled",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/can_be_enabled",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use zones get-configuration": {
-			"operationId": "pay-per-use.zones.get-configuration",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/configuration",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use zones set-can-be-enabled": {
-			"operationId": "pay-per-use.zones.set-can-be-enabled",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "zones",
-					"type": "string",
-					"required": true,
-					"description": "The zones field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"id\": string, \"can_be_enabled\"?: boolean}]. ? marks optional keys."
-				}
-			]
-		},
-		"pay-per-use zones update-configuration": {
-			"operationId": "pay-per-use.zones.update-configuration",
+		"pay-per-use zones configuration edit": {
+			"operationId": "pay-per-use.zones.configuration.edit",
 			"httpMethod": "PATCH",
 			"path": "/zones/{zone_id}/pay-per-use/configuration",
 			"pathParams": [
@@ -66338,6 +66576,60 @@
 					"description": "The enabled field"
 				}
 			]
+		},
+		"pay-per-use zones configuration get": {
+			"operationId": "pay-per-use.zones.configuration.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/pay-per-use/configuration",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"pay-per-use zones eligibility bulk-edit": {
+			"operationId": "pay-per-use.zones.eligibility.bulk-edit",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "zones",
+					"type": "string",
+					"required": true,
+					"description": "The zones field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"id\": string, \"can_be_enabled\"?: boolean}]. ? marks optional keys."
+				}
+			]
+		},
+		"pay-per-use zones eligibility get": {
+			"operationId": "pay-per-use.zones.eligibility.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/pay-per-use/can_be_enabled",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"pipelines create": {
 			"operationId": "pipelines.create",
@@ -67553,8 +67845,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"queues consumers update": {
-			"operationId": "queues.consumers.update",
+		"queues consumers replace": {
+			"operationId": "queues.consumers.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/queues/{queue_id}/consumers/{consumer_id}",
 			"pathParams": [
@@ -68363,8 +68655,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets cors update": {
-			"operationId": "r2.buckets.cors.update",
+		"r2 buckets cors replace": {
+			"operationId": "r2.buckets.cors.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/cors",
 			"pathParams": [
@@ -68529,6 +68821,53 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"r2 buckets domains custom edit": {
+			"operationId": "r2.buckets.domains.custom.edit",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "bucket_name",
+					"flag": "bucket-name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain",
+					"flag": "domain",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "ciphers",
+					"type": "string",
+					"required": false,
+					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to enable public bucket access at the specified custom domain."
+				},
+				{
+					"name": "min-tls",
+					"type": "string",
+					"required": false,
+					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value."
+				}
+			]
+		},
 		"r2 buckets domains custom get": {
 			"operationId": "r2.buckets.domains.custom.get",
 			"httpMethod": "GET",
@@ -68578,53 +68917,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets domains custom update": {
-			"operationId": "r2.buckets.domains.custom.update",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/custom/{domain}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "bucket_name",
-					"flag": "bucket-name",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "domain",
-					"flag": "domain",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "ciphers",
-					"type": "string",
-					"required": false,
-					"description": "An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Whether to enable public bucket access at the specified custom domain."
-				},
-				{
-					"name": "min-tls",
-					"type": "string",
-					"required": false,
-					"description": "Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value."
-				}
-			]
-		},
 		"r2 buckets domains managed get": {
 			"operationId": "r2.buckets.domains.managed.get",
 			"httpMethod": "GET",
@@ -68647,8 +68939,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets domains managed update": {
-			"operationId": "r2.buckets.domains.managed.update",
+		"r2 buckets domains managed replace": {
+			"operationId": "r2.buckets.domains.managed.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/domains/managed",
 			"pathParams": [
@@ -68697,6 +68989,41 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"r2 buckets event-notifications create": {
+			"operationId": "r2.buckets.event-notifications.create",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "bucket_name",
+					"flag": "bucket-name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "queue_id",
+					"flag": "queue-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "rules",
+					"type": "string",
+					"required": true,
+					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
+				}
+			]
 		},
 		"r2 buckets event-notifications delete": {
 			"operationId": "r2.buckets.event-notifications.delete",
@@ -68781,41 +69108,6 @@
 			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
-		},
-		"r2 buckets event-notifications update": {
-			"operationId": "r2.buckets.event-notifications.update",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/event_notifications/r2/{bucket_name}/configuration/queues/{queue_id}",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "bucket_name",
-					"flag": "bucket-name",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "queue_id",
-					"flag": "queue-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "rules",
-					"type": "string",
-					"required": true,
-					"description": "Array of rules to drive notifications. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"actions\": [\"PutObject\" | \"CopyObject\" | \"DeleteObject\" | ...more], \"description\"?: string, \"prefix\"?: string, \"suffix\"?: string}]. ? marks optional keys."
-				}
-			]
 		},
 		"r2 buckets get": {
 			"operationId": "r2.buckets.get",
@@ -68982,8 +69274,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets lifecycle update": {
-			"operationId": "r2.buckets.lifecycle.update",
+		"r2 buckets lifecycle replace": {
+			"operationId": "r2.buckets.lifecycle.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/lifecycle",
 			"pathParams": [
@@ -69085,8 +69377,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets local-uploads update": {
-			"operationId": "r2.buckets.local-uploads.update",
+		"r2 buckets local-uploads replace": {
+			"operationId": "r2.buckets.local-uploads.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/local-uploads",
 			"pathParams": [
@@ -69158,8 +69450,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"r2 buckets locks update": {
-			"operationId": "r2.buckets.locks.update",
+		"r2 buckets locks replace": {
+			"operationId": "r2.buckets.locks.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/r2/buckets/{bucket_name}/lock",
 			"pathParams": [
@@ -69273,7 +69565,7 @@
 					"name": "source-bucket",
 					"type": "string",
 					"required": false,
-					"description": "Variant descriptions:\n- Name of the AWS S3 bucket.\n- Name of the GCS bucket."
+					"description": "Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters."
 				},
 				{
 					"name": "source-provider",
@@ -69285,7 +69577,7 @@
 					"name": "source-region",
 					"type": "string",
 					"required": false,
-					"description": "AWS region containing the source S3 bucket."
+					"description": "AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`)."
 				},
 				{
 					"name": "source-secret-access-key",
@@ -69309,7 +69601,7 @@
 					"name": "source-bucket-url",
 					"type": "string",
 					"required": false,
-					"description": "URL to the S3-compatible API of the bucket."
+					"description": "URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n"
 				},
 				{
 					"name": "source-account-key",
@@ -69321,13 +69613,13 @@
 					"name": "source-account-name",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Storage account."
+					"description": "Name of the Azure Storage account. 3-24 lowercase letters and digits."
 				},
 				{
 					"name": "source-container",
 					"type": "string",
 					"required": false,
-					"description": "Name of the Azure Blob Storage container."
+					"description": "Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`."
 				},
 				{
 					"name": "source-sas-token",
@@ -74679,6 +74971,488 @@
 					"name": "uniqueEntries",
 					"flag": "unique-entries",
 					"type": "array",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves capecs get": {
+			"operationId": "radar.cves.capecs.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/capecs/{capec_id}",
+			"pathParams": [
+				{
+					"name": "capec_id",
+					"flag": "capec-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves cwes get": {
+			"operationId": "radar.cves.cwes.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/cwes/{cwe_id}",
+			"pathParams": [
+				{
+					"name": "cwe_id",
+					"flag": "cwe-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves epss get": {
+			"operationId": "radar.cves.epss.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/{cve_id}/epss",
+			"pathParams": [
+				{
+					"name": "cve_id",
+					"flag": "cve-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves get": {
+			"operationId": "radar.cves.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/{cve_id}",
+			"pathParams": [
+				{
+					"name": "cve_id",
+					"flag": "cve-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves list": {
+			"operationId": "radar.cves.list",
+			"httpMethod": "GET",
+			"path": "/radar/cves",
+			"pathParams": [],
+			"queryParams": [
+				{
+					"name": "query",
+					"flag": "query",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "scoreMin",
+					"flag": "score-min",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "scoreMax",
+					"flag": "score-max",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "sortBy",
+					"flag": "sort-by",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "sortOrder",
+					"flag": "sort-order",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves summary": {
+			"operationId": "radar.cves.summary",
+			"httpMethod": "GET",
+			"path": "/radar/cves/summary/{dimension}",
+			"pathParams": [
+				{
+					"name": "dimension",
+					"flag": "dimension",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "limitPerGroup",
+					"flag": "limit-per-group",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "normalization",
+					"flag": "normalization",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves timeseries": {
+			"operationId": "radar.cves.timeseries",
+			"httpMethod": "GET",
+			"path": "/radar/cves/timeseries",
+			"pathParams": [],
+			"queryParams": [
+				{
+					"name": "aggInterval",
+					"flag": "agg-interval",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves timeseries-groups": {
+			"operationId": "radar.cves.timeseries-groups",
+			"httpMethod": "GET",
+			"path": "/radar/cves/timeseries_groups/{dimension}",
+			"pathParams": [
+				{
+					"name": "dimension",
+					"flag": "dimension",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "aggInterval",
+					"flag": "agg-interval",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "limitPerGroup",
+					"flag": "limit-per-group",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "normalization",
+					"flag": "normalization",
+					"type": "string",
 					"required": false
 				},
 				{
@@ -96202,8 +96976,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"stream webhooks update": {
-			"operationId": "stream.webhooks.update",
+		"stream webhooks replace": {
+			"operationId": "stream.webhooks.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/stream/webhook",
 			"pathParams": [
@@ -121127,6 +121901,187 @@
 				}
 			]
 		},
+		"zero-trust gateway profiles create": {
+			"operationId": "zero-trust.gateway.profiles.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/gateway/profiles",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update."
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				}
+			]
+		},
+		"zero-trust gateway profiles delete": {
+			"operationId": "zero-trust.gateway.profiles.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "profile_id",
+					"flag": "profile-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust gateway profiles get": {
+			"operationId": "zero-trust.gateway.profiles.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "profile_id",
+					"flag": "profile-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust gateway profiles list": {
+			"operationId": "zero-trust.gateway.profiles.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/gateway/profiles",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "filter",
+					"flag": "filter",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by",
+					"flag": "order-by",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "direction",
+					"flag": "direction",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust gateway profiles references": {
+			"operationId": "zero-trust.gateway.profiles.references",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/gateway/profiles/{profile_id}/references",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "profile_id",
+					"flag": "profile-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust gateway profiles update": {
+			"operationId": "zero-trust.gateway.profiles.update",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "profile_id",
+					"flag": "profile-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update."
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				}
+			]
+		},
 		"zero-trust gateway proxy-endpoints create": {
 			"operationId": "zero-trust.gateway.proxy-endpoints.create",
 			"httpMethod": "POST",
@@ -121298,7 +122253,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "enabled",
@@ -121328,7 +122283,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "name",
@@ -121706,7 +122661,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				}
 			]
 		},
@@ -121868,7 +122823,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "enabled",
@@ -121898,7 +122853,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "name",
@@ -122276,7 +123231,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				}
 			]
 		},

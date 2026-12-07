@@ -18,19 +18,17 @@
  * forge-side representation for "which dev-server packages exist."
  */
 import { existsSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 
 /** The package ecosystems cf knows about. */
-export type Ecosystem = "npm" | "pypi" | "cargo";
+export type Ecosystem = "npm";
 
 /**
  * A known dev-server implementation.
  *
  * `binary(ctx)` resolves the impl's executable from a
- * discovery context; the discoverer fills in the right shape
- * (resolved package root for npm, Python environment hint for PyPI,
- * etc.). The function returns `null` when the impl is declared in the
+ * discovery context, which the discoverer fills in with the resolved
+ * package root. The function returns `null` when the impl is declared in the
  * manifest but the binary can't be located on disk — the caller
  * surfaces an impl-specific install hint.
  */
@@ -59,10 +57,7 @@ export interface KnownImpl {
 export interface ImplResolutionContext {
 	/** Project root (cwd at time of `cf dev` invocation). */
 	cwd: string;
-	/**
-	 * For npm impls: resolved package root inside `node_modules`.
-	 * For PyPI / Cargo impls: undefined (resolution is ecosystem-specific).
-	 */
+	/** Resolved package root inside `node_modules`. */
 	pkgRoot?: string;
 }
 
@@ -90,23 +85,6 @@ function npmBinaryResolver(
 }
 
 /**
- * Resolve the `cloudflare-rs-dev-server` binary in `$CARGO_HOME/bin`.
- *
- * The impl is a crate with a `[[bin]]` entry; users get it on PATH via
- * `cargo install cloudflare-rs-dev-server` or via cargo's per-project
- * `target/debug/` build (out of scope for v1 — the binary must be on
- * the global cargo bin path).
- */
-function resolveCargoBinary(): string | null {
-	const cargoHome = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
-	const candidate = join(cargoHome, "bin", "cloudflare-rs-dev-server");
-	if (existsSync(candidate)) {
-		return candidate;
-	}
-	return null;
-}
-
-/**
  * Static allowlist. Order is presentational only — used in install
  * hints when no impl is found, and to make multi-impl error output
  * deterministic.
@@ -124,29 +102,6 @@ export const KNOWN_IMPLS: readonly KnownImpl[] = [
 		manifest: "package.json",
 		binary: npmBinaryResolver("cf-wrangler.js"),
 		installCommands: ["npm install --save-dev wrangler@latest"],
-	},
-	{
-		ecosystem: "pypi",
-		pkg: "cloudflare-py-dev-server",
-		description: "Python dev server (Pyodide via workerd)",
-		manifest: "pyproject.toml",
-		// Resolved separately by the PyPI discoverer (uses the project's
-		// active Python environment). The discoverer fills in the binary
-		// path directly; this stub returns null and is unreachable in
-		// practice.
-		binary: () => null,
-		installCommands: [
-			"pip install cloudflare-py-dev-server",
-			"uv add --dev cloudflare-py-dev-server",
-		],
-	},
-	{
-		ecosystem: "cargo",
-		pkg: "cloudflare-rs-dev-server",
-		description: "Rust dev server (wasm-bindgen + workerd)",
-		manifest: "Cargo.toml",
-		binary: resolveCargoBinary,
-		installCommands: ["cargo install cloudflare-rs-dev-server"],
 	},
 ] as const;
 

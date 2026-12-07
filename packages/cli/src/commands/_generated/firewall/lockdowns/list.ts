@@ -103,8 +103,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ip_search: argv["ip-search"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf firewall lockdowns list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/firewall/lockdowns`,
 						pathParams: {

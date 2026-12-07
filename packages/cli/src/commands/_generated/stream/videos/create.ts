@@ -86,8 +86,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["Upload-Metadata"] = String(argv["upload-metadata"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf stream videos create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream`,
 						pathParams: {},

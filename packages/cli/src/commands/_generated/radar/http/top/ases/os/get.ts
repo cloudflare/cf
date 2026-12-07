@@ -201,8 +201,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar http top ases os get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/http/top/ases/os/${argv["os"] == null ? "<os>" : encodeURIComponent(String(argv["os"]))}`,
 						pathParams: { os: String(argv["os"] ?? "") },

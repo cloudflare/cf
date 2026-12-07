@@ -79,8 +79,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					pool_healthy: argv["pool-healthy"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf user load-balancing-analytics events list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/user/load_balancing_analytics/events`,
 						pathParams: {},

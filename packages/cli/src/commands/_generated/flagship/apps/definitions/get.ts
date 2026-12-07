@@ -59,8 +59,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["If-None-Match"] = String(argv["if-none-match"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf flagship apps definitions get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/flagship/apps/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/definitions`,
 						pathParams: { "app-id": String(argv["app-id"] ?? "") },

@@ -116,8 +116,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					state: argv["state"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf web-assets discovery operations list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/discovery/operations`,
 						pathParams: {

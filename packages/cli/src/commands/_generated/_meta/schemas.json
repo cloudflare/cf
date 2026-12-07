@@ -24114,8 +24114,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"cloudforce-one priority-intelligence profile update": {
-			"operationId": "cloudforce-one.priority-intelligence.profile.update",
+		"cloudforce-one priority-intelligence profile replace": {
+			"operationId": "cloudforce-one.priority-intelligence.profile.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/profile",
 			"pathParams": [
@@ -110161,16 +110161,15 @@
 					"required": true
 				}
 			],
-			"queryParams": [
-				{
-					"name": "devices",
-					"flag": "devices",
-					"type": "boolean",
-					"required": false
-				}
-			],
+			"queryParams": [],
 			"hasRequestBody": true,
 			"requestBodyFields": [
+				{
+					"name": "devices",
+					"type": "boolean",
+					"required": false,
+					"description": "When set to `true`, all devices associated with the user will be revoked."
+				},
 				{
 					"name": "email",
 					"type": "string",

@@ -310,16 +310,12 @@ describe("cf init", () => {
 				)};\n`,
 			});
 
-			const { result } = await loadAndParseConfig(
+			const { config } = await loadAndParseConfig(
 				resolve("my-app/cloudflare.config.ts"),
 				{ isPreview: false, mode: undefined }
 			);
 
-			expect(result.success).toBe(true);
-			if (!result.success) {
-				return;
-			}
-			expect(result.data.worker).toMatchObject({
+			expect(config.worker).toMatchObject({
 				name: "my-app",
 				compatibilityDate: DEFAULT_COMPAT_DATE,
 				entrypoint: resolve("my-app/src/index.ts"),

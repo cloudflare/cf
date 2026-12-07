@@ -102,6 +102,10 @@ describe("project settings", () => {
 };`
 		);
 
-		await expect(loadProjectSettings()).rejects.toThrow();
+		await expect(loadProjectSettings()).rejects.toMatchObject({
+			name: "ConfigValidationError",
+			message:
+				"Invalid `cloudflare.config.ts`:\n✖ Invalid input: expected string, received number\n  → at accountId",
+		});
 	});
 });

@@ -35,7 +35,7 @@ function probeResult(stdout: string, exitCode: number) {
 	}) as unknown as ReturnType<typeof x>;
 }
 
-describe("cf update", () => {
+describe("cf self-update", () => {
 	runInTempDir();
 	const std = mockOutputStreams();
 
@@ -70,12 +70,21 @@ describe("cf update", () => {
 		});
 	}
 
-	it("shows the update command in help without probing", async () => {
-		await expect(runCf(["update", "--help"])).resolves.toEqual({ exitCode: 0 });
-		expect(std.out).toContain("update [target]");
+	it("shows the self-update command in help without probing", async () => {
+		await expect(runCf(["self-update", "--help"])).resolves.toEqual({
+			exitCode: 0,
+		});
+		expect(std.out).toContain("self-update [target]");
 		expect(std.out).toContain("Update the current installation of cf");
 		expect(std.out).toContain("--dry-run");
 		expect(x).not.toHaveBeenCalled();
+	});
+
+	it("lists self-update in root help and hides its aliases", async () => {
+		await expect(runCf(["--help"])).resolves.toEqual({ exitCode: 0 });
+		expect(std.out).toContain("self-update [target]");
+		expect(std.out).not.toContain("self-upgrade");
+		expect(std.out).not.toMatch(/^\s+update \[target\]/m);
 	});
 
 	it.each([
@@ -94,7 +103,7 @@ describe("cf update", () => {
 			await mkdir("src");
 			process.chdir("src");
 
-			await expect(runCf(["update", "--dry-run"])).resolves.toEqual({
+			await expect(runCf(["self-update", "--dry-run"])).resolves.toEqual({
 				exitCode: 0,
 			});
 
@@ -119,7 +128,7 @@ describe("cf update", () => {
 			"node_modules/.pnpm/.modules.yaml": "",
 		});
 
-		await runCf(["update", "next", "--dry-run"]);
+		await runCf(["self-update", "next", "--dry-run"]);
 
 		expect(preview()).toMatchObject({
 			command: ["pnpm", "update", "cf@next"],
@@ -138,7 +147,7 @@ describe("cf update", () => {
 		});
 		process.chdir(join("apps", "web"));
 
-		await runCf(["update", "1.2.4", "--dry-run"]);
+		await runCf(["self-update", "1.2.4", "--dry-run"]);
 
 		expect(preview()).toMatchObject({
 			cwd: process.cwd(),
@@ -152,7 +161,7 @@ describe("cf update", () => {
 		await mkdir("src");
 		process.chdir("src");
 
-		const result = runCf(["update"]);
+		const result = runCf(["self-update"]);
 		await expect(result).rejects.toThrow(manifest);
 		await expect(result).rejects.toThrow("Fix the file or update cf manually.");
 		expect(x).not.toHaveBeenCalled();
@@ -197,7 +206,7 @@ describe("cf update", () => {
 				name === manager ? probeResult(output(root), 0) : probeResult("", 1)
 			);
 			await expect(
-				runCf(["update", "1.2.4", "--dry-run"], {
+				runCf(["self-update", "1.2.4", "--dry-run"], {
 					npm_config_user_agent: "npm/11.0.0",
 				})
 			).resolves.toEqual({ exitCode: 0 });
@@ -235,7 +244,7 @@ describe("cf update", () => {
 				: probeResult("", 1)
 		);
 
-		await runCf(["update", "--dry-run"]);
+		await runCf(["self-update", "--dry-run"]);
 
 		expect(preview()).toMatchObject({
 			command: ["pnpm", "update", "--global", "--latest", "cf"],
@@ -281,7 +290,7 @@ describe("cf update", () => {
 				: vpInstallId;
 			await mockVpInstall(prefix, listedInstallId);
 
-			await runCf(["update", "1.2.4", "--dry-run"]);
+			await runCf(["self-update", "1.2.4", "--dry-run"]);
 
 			expect(preview()).toEqual({
 				dryRun: true,
@@ -316,7 +325,7 @@ describe("cf update", () => {
 				: probeResult("", 1)
 		);
 
-		await runCf(["update", "1.2.4", "--dry-run"]);
+		await runCf(["self-update", "1.2.4", "--dry-run"]);
 
 		expect(preview()).toMatchObject({
 			command: ["vp", "add", "--global", "cf@1.2.4"],
@@ -329,7 +338,7 @@ describe("cf update", () => {
 			vpInstallId
 		);
 
-		await runCf(["update", "--dry-run"]);
+		await runCf(["self-update", "--dry-run"]);
 
 		expect(preview()).toMatchObject({
 			command: ["vp", "update", "--global", "--latest", "cf"],
@@ -342,7 +351,7 @@ describe("cf update", () => {
 			"0f8fad5b-d9cb-469f-a165-70867728950e"
 		);
 
-		await expect(runCf(["update"])).rejects.toThrow(
+		await expect(runCf(["self-update"])).rejects.toThrow(
 			"Could not identify the package manager"
 		);
 		expect(spawn).not.toHaveBeenCalled();
@@ -366,7 +375,7 @@ describe("cf update", () => {
 				: probeResult("", 1)
 		);
 
-		await expect(runCf(["update"])).rejects.toThrow(
+		await expect(runCf(["self-update"])).rejects.toThrow(
 			"own pnpm global install group"
 		);
 		expect(spawn).not.toHaveBeenCalled();
@@ -390,8 +399,8 @@ describe("cf update", () => {
 					: probeResult("", 1)
 			);
 
-			await expect(runCf(["update"])).rejects.toThrow(
-				`cf update could not parse ${join(root, "package.json")} as JSON. Fix the file or update cf manually.`
+			await expect(runCf(["self-update"])).rejects.toThrow(
+				`cf self-update could not parse ${join(root, "package.json")} as JSON. Fix the file or update cf manually.`
 			);
 			expect(spawn).not.toHaveBeenCalled();
 		}
@@ -411,7 +420,7 @@ describe("cf update", () => {
 				: probeResult("", 1)
 		);
 
-		await expect(runCf(["update"])).rejects.toThrow(
+		await expect(runCf(["self-update"])).rejects.toThrow(
 			"Could not identify the package manager"
 		);
 		expect(spawn).not.toHaveBeenCalled();
@@ -429,7 +438,7 @@ describe("cf update", () => {
 				: probeResult(root, 0)
 		);
 
-		await expect(runCf(["update"])).rejects.toThrow(
+		await expect(runCf(["self-update"])).rejects.toThrow(
 			"More than one package manager"
 		);
 		expect(spawn).not.toHaveBeenCalled();
@@ -442,7 +451,7 @@ describe("cf update", () => {
 			}),
 		});
 
-		await expect(runCf(["update"])).rejects.toThrow(
+		await expect(runCf(["self-update"])).rejects.toThrow(
 			"non-registry cf dependency"
 		);
 		expect(spawn).not.toHaveBeenCalled();
@@ -453,7 +462,7 @@ describe("cf update", () => {
 			join(process.cwd(), "_npx", "node_modules", "cf", "package.json")
 		);
 
-		await expect(runCf(["update"])).rejects.toThrow(
+		await expect(runCf(["self-update"])).rejects.toThrow(
 			"no persistent cf installation"
 		);
 		expect(x).not.toHaveBeenCalled();
@@ -462,7 +471,7 @@ describe("cf update", () => {
 
 	it("rejects a URL as an update target before looking for an install", async () => {
 		await expect(
-			runCf(["update", "https://example.com/cf.tgz", "--dry-run"])
+			runCf(["self-update", "https://example.com/cf.tgz", "--dry-run"])
 		).rejects.toThrow("Specify a release tag or an exact version");
 		expect(findOwnPackageJson).not.toHaveBeenCalled();
 	});
@@ -480,7 +489,7 @@ describe("cf update", () => {
 		});
 
 		await expect(
-			runCf(["update", "--quiet"], { CLOUDFLARE_API_TOKEN: undefined })
+			runCf(["self-update", "--quiet"], { CLOUDFLARE_API_TOKEN: undefined })
 		).resolves.toEqual({ exitCode: 42 });
 
 		expect(spawn).toHaveBeenCalledWith(
@@ -494,5 +503,57 @@ describe("cf update", () => {
 		expect(childToken).toBeUndefined();
 		expect(std.out).toBe("");
 		expect(std.err).toContain("bun add cf@latest --dev");
+	});
+
+	it("supports cf self-upgrade as a hidden alias without dotenv leakage", async () => {
+		await mockLocalInstall({
+			"package-lock.json": "{}",
+			".env": "CLOUDFLARE_API_TOKEN=should-not-be-inherited\n",
+		});
+		mockUpdateExit(0, null);
+		let childToken: string | undefined;
+		vi.mocked(spawn).mockImplementationOnce(() => {
+			childToken = process.env.CLOUDFLARE_API_TOKEN;
+			return {} as ChildProcess;
+		});
+
+		await expect(
+			runCf(["self-upgrade", "1.2.4"], { CLOUDFLARE_API_TOKEN: undefined })
+		).resolves.toEqual({ exitCode: 0 });
+
+		expect(spawn).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.arrayContaining(["install", "cf@1.2.4", "--save-dev"]),
+			expect.any(Object)
+		);
+		expect(childToken).toBeUndefined();
+		expect(std.err).not.toContain("is an alias for");
+	});
+
+	it("keeps cf update as a hidden compatibility alias with a notice", async () => {
+		await mockLocalInstall({
+			"package-lock.json": "{}",
+			".env": "CLOUDFLARE_API_TOKEN=should-not-be-inherited\n",
+		});
+
+		await expect(
+			runCf(["update", "--dry-run"], { CLOUDFLARE_API_TOKEN: undefined })
+		).resolves.toEqual({ exitCode: 0 });
+
+		expect(preview()).toMatchObject({
+			dryRun: true,
+			command: ["npm", "install", "cf@latest", "--save-dev"],
+		});
+		expect(std.err).toContain("cf update is an alias for cf self-update.");
+	});
+
+	it("suppresses the cf update alias notice with --quiet", async () => {
+		await mockLocalInstall({ "package-lock.json": "{}" });
+
+		await expect(runCf(["update", "--dry-run", "--quiet"])).resolves.toEqual({
+			exitCode: 0,
+		});
+
+		expect(std.err).toBe("");
 	});
 });

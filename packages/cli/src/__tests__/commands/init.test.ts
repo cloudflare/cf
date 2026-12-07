@@ -125,7 +125,9 @@ describe("cf init", () => {
 			expect(config).toContain('name: "my-app"');
 			expect(config).toContain(`compatibilityDate: "${DEFAULT_COMPAT_DATE}"`);
 			expect(config).toContain('WORLD: bindings.text("World")');
-			expect(readFileSync("my-app/src/index.ts", "utf8")).toContain(
+			const entrypoint = readFileSync("my-app/src/index.ts", "utf8");
+			expect(entrypoint).toContain("fetch(): Response");
+			expect(entrypoint).toContain(
 				"return new Response(`Hello ${env.WORLD}!`);"
 			);
 			expect(readFileSync("my-app/vite.config.ts", "utf8")).toContain(
@@ -193,9 +195,11 @@ describe("cf init", () => {
 				expect(readFileSync("my-app/vite.config.ts", "utf8")).toContain(
 					"typeAware: true, typeCheck: true"
 				);
-				expect(readFileSync("my-app/test/index.test.ts", "utf8")).toContain(
-					"SELF.fetch"
+				const starterTest = readFileSync("my-app/test/index.test.ts", "utf8");
+				expect(starterTest).toContain(
+					'import { exports } from "cloudflare:workers";'
 				);
+				expect(starterTest).toContain("exports.default.fetch(");
 			}
 		);
 

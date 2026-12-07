@@ -74954,6 +74954,488 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"radar cves capecs get": {
+			"operationId": "radar.cves.capecs.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/capecs/{capec_id}",
+			"pathParams": [
+				{
+					"name": "capec_id",
+					"flag": "capec-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves cwes get": {
+			"operationId": "radar.cves.cwes.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/cwes/{cwe_id}",
+			"pathParams": [
+				{
+					"name": "cwe_id",
+					"flag": "cwe-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves epss get": {
+			"operationId": "radar.cves.epss.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/{cve_id}/epss",
+			"pathParams": [
+				{
+					"name": "cve_id",
+					"flag": "cve-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves get": {
+			"operationId": "radar.cves.get",
+			"httpMethod": "GET",
+			"path": "/radar/cves/{cve_id}",
+			"pathParams": [
+				{
+					"name": "cve_id",
+					"flag": "cve-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves list": {
+			"operationId": "radar.cves.list",
+			"httpMethod": "GET",
+			"path": "/radar/cves",
+			"pathParams": [],
+			"queryParams": [
+				{
+					"name": "query",
+					"flag": "query",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "scoreMin",
+					"flag": "score-min",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "scoreMax",
+					"flag": "score-max",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "sortBy",
+					"flag": "sort-by",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "sortOrder",
+					"flag": "sort-order",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves summary": {
+			"operationId": "radar.cves.summary",
+			"httpMethod": "GET",
+			"path": "/radar/cves/summary/{dimension}",
+			"pathParams": [
+				{
+					"name": "dimension",
+					"flag": "dimension",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "limitPerGroup",
+					"flag": "limit-per-group",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "normalization",
+					"flag": "normalization",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves timeseries": {
+			"operationId": "radar.cves.timeseries",
+			"httpMethod": "GET",
+			"path": "/radar/cves/timeseries",
+			"pathParams": [],
+			"queryParams": [
+				{
+					"name": "aggInterval",
+					"flag": "agg-interval",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"radar cves timeseries-groups": {
+			"operationId": "radar.cves.timeseries-groups",
+			"httpMethod": "GET",
+			"path": "/radar/cves/timeseries_groups/{dimension}",
+			"pathParams": [
+				{
+					"name": "dimension",
+					"flag": "dimension",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "aggInterval",
+					"flag": "agg-interval",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateRange",
+					"flag": "date-range",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateStart",
+					"flag": "date-start",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "dateEnd",
+					"flag": "date-end",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "severity",
+					"flag": "severity",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "state",
+					"flag": "state",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "kev",
+					"flag": "kev",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "assigner",
+					"flag": "assigner",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cvssSource",
+					"flag": "cvss-source",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "limitPerGroup",
+					"flag": "limit-per-group",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "normalization",
+					"flag": "normalization",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"radar datasets download": {
 			"operationId": "radar.datasets.download",
 			"httpMethod": "POST",

@@ -2,6 +2,6 @@
 "cf": patch
 ---
 
-Hide unsupported local flags from `cf dev --help`
+Hide `--local` and `--persist-to` from `cf dev --help`
 
-`cf dev --help` no longer lists `--local` and `--persist-to`, which `cf dev` rejects. The help now states that local simulation is not supported by this command.
+`cf dev` rejects these cf flags, so its help no longer lists them. To pass a flag such as `--persist-to` to the dev server, put it after `--`, for example `cf dev -- --persist-to=./local-state`.

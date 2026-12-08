@@ -61,8 +61,7 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 						`Supported arguments depend on that server. ` +
 						`Use ${theme.brand("--")} to separate server arguments from cf options; ` +
 						`it does not bypass server validation. ` +
-						`${theme.brand("--mode")} is forwarded when the selected framework supports it.\n\n` +
-						`Local simulation (--local) is not supported by this command.`
+						`${theme.brand("--mode")} is forwarded when the selected framework supports it.`
 				) as Argv<DevArgs>
 		);
 	},

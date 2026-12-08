@@ -7,7 +7,7 @@
 		"check:type": "vp run task:check:type"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e",
+		"@cloudflare/vite-plugin": "2.0.0",
 		"@cloudflare/workers-types": "5.20261207.1",
 		"cf": "workspace:*",
 		"vite": "catalog:",

@@ -69,18 +69,18 @@
 		"test:imports": "vp run task:test:imports"
 	},
 	"dependencies": {
-		"@cloudflare/build-output-utils": "https://pkg.pr.new/@cloudflare/build-output-utils@65f1a9b01f5196d961e9a03488409be1fc32d94e",
-		"@cloudflare/config": "https://pkg.pr.new/@cloudflare/config@65f1a9b01f5196d961e9a03488409be1fc32d94e",
-		"@cloudflare/runtime-types": "https://pkg.pr.new/@cloudflare/runtime-types@65f1a9b01f5196d961e9a03488409be1fc32d94e",
-		"miniflare": "https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e"
+		"@cloudflare/build-output-utils": "^1.0.0",
+		"@cloudflare/config": "^1.0.0",
+		"@cloudflare/runtime-types": "^1.0.0",
+		"miniflare": "^5.20261207.0"
 	},
 	"devDependencies": {
 		"@bomb.sh/tab": "0.0.23",
 		"@bytecodealliance/jco": "1.43.0",
 		"@clack/core": "1.6.0",
 		"@clack/prompts": "^1.9.0",
-		"@cloudflare/autoconfig": "https://pkg.pr.new/@cloudflare/autoconfig@65f1a9b01f5196d961e9a03488409be1fc32d94e",
-		"@cloudflare/cli-shared-helpers": "https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b",
+		"@cloudflare/autoconfig": "0.17.1",
+		"@cloudflare/cli-shared-helpers": "0.4.3",
 		"@cloudflare/containers-shared": "0.28.4",
 		"@cloudflare/deploy-helpers": "0.33.1",
 		"@cloudflare/forge": "0.4.0",

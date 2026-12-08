@@ -10,24 +10,41 @@ const upgrades = JSON.parse(readFileSync(dataFile, "utf8"));
 if (!Array.isArray(upgrades)) {
 	throw new Error("Renovate upgrade data is invalid");
 }
+if (upgrades.length === 0) {
+	throw new Error("Renovate upgrade data is empty");
+}
+
+// cf is the only published package, so updates elsewhere, such as in the
+// Wrangler tests, don't need a release. Its devDependencies still count, because
+// cf bundles them.
+const cfPackageFile = "packages/cli/package.json";
 
 const details = new Set();
 
 for (const upgrade of upgrades) {
-	const { currentValue, depName, newValue } = upgrade;
+	const { currentValue, depName, newValue, packageFile } = upgrade;
 	if (
 		typeof currentValue !== "string" ||
 		typeof depName !== "string" ||
-		typeof newValue !== "string"
+		typeof newValue !== "string" ||
+		typeof packageFile !== "string"
 	) {
 		throw new Error("Renovate upgrade data is invalid");
+	}
+	if (packageFile !== cfPackageFile) {
+		continue;
+	}
+	// A lockfile-only update leaves cf's published package.json unchanged, so it
+	// doesn't need a release.
+	if (newValue === currentValue) {
+		continue;
 	}
 
 	details.add(`- \`${depName}\`: \`${currentValue}\` → \`${newValue}\``);
 }
 
 if (details.size === 0) {
-	throw new Error("Renovate upgrade data is empty");
+	process.exit(0);
 }
 
 const detailsText = [...details]

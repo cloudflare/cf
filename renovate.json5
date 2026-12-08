@@ -55,6 +55,17 @@
 			schedule: ["at any time"],
 		},
 		{
+			description: "Keep the minimum versions of cf's runtime dependencies low, so a project with the Vite plugin can share the plugin's copies",
+			matchPackageNames: [
+				"@cloudflare/build-output-utils",
+				"@cloudflare/config",
+				"@cloudflare/runtime-types",
+				"miniflare",
+			],
+			matchDepTypes: ["dependencies"],
+			rangeStrategy: "update-lockfile",
+		},
+		{
 			description: "Update workers-sdk dependencies used only by tests and fixtures together",
 			matchPackageNames: [
 				"@cloudflare/vite-plugin",
@@ -65,16 +76,6 @@
 			groupSlug: "workers-sdk-test-fixtures",
 			minimumReleaseAge: "0 minutes",
 			schedule: ["at any time"],
-		},
-		{
-			description: "Follow Miniflare's beta release",
-			matchPackageNames: ["miniflare"],
-			followTag: "beta",
-		},
-		{
-			description: "Follow the Vite plugin's release candidate",
-			matchPackageNames: ["@cloudflare/vite-plugin"],
-			followTag: "rc",
 		},
 		{
 			description: "Update pnpm",

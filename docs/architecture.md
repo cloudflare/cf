@@ -446,7 +446,7 @@ Autoconfig owns the dev/build command choice, including Vite versus Vite+.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum
-Vite plugin version for auth-profile support (`^2.0.0`).
+Vite plugin version (`^2.0.0`).
 Pages detection and migration checks take precedence over native fallbacks.
 Other unsupported frameworks can use a native fallback after the project has
 been configured for cf; their automatic setup restrictions still apply.
@@ -981,8 +981,14 @@ plugin that generates the commands, and `@cloudflare/forge/plugin`, the
 library the plugin is written with — is on npm as [`@cloudflare/forge`](https://www.npmjs.com/package/@cloudflare/forge), with
 the native binary split into six per-platform `optionalDependencies`
 (`@cloudflare/forge-<os>-<cpu>`). `packages/cli/package.json` pins an exact
-version. `build-output-utils`, `config`, `containers-shared`, `workers-auth`,
-`workers-utils`, and `deploy-helpers` are installed from npm at exact versions.
+version. The workers-sdk packages bundled into cf, such as `containers-shared`,
+`workers-auth`, `workers-utils`, and `deploy-helpers`, are installed from npm at
+exact versions. cf's runtime dependencies `build-output-utils`, `config`,
+`runtime-types`, and `miniflare` use caret ranges, so a project that also
+installs `@cloudflare/vite-plugin` can share the plugin's copies. Renovate
+updates only the lockfile while their new releases stay in range, so the
+minimum versions stay low. Raise a minimum by hand when cf needs a newer
+release.
 Dependency patches are registered in `pnpm-workspace.yaml` under
 `patchedDependencies`; workers-auth is not patched.
 

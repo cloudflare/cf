@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -66,7 +65,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type field",
 			choices: ["tcp", "http"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("http-port", { type: "number", description: "The http_port field" })
 		.option("https-port", {
 			type: "number",
@@ -77,9 +75,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The app_protocol field",
 			choices: ["postgresql", "mysql"],
 		})
-		.coerce("app-protocol", (value) =>
-			resolveFileToken(value, "app-protocol", "text")
-		)
 		.option("tcp-port", { type: "number", description: "The tcp_port field" })
 		.option("dry-run", {
 			type: "boolean",
@@ -189,67 +184,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										host: {
-											ipv4: resolveFileToken(
-												argv["host-ipv4"] as string | undefined,
-												"host-ipv4",
-												"text"
-											),
+											ipv4: argv["host-ipv4"],
 											network: {
-												tunnel_id: resolveFileToken(
-													argv["host-network-tunnel-id"] as string | undefined,
-													"host-network-tunnel-id",
-													"text"
-												),
+												tunnel_id: argv["host-network-tunnel-id"],
 											},
-											ipv6: resolveFileToken(
-												argv["host-ipv6"] as string | undefined,
-												"host-ipv6",
-												"text"
-											),
-											hostname: resolveFileToken(
-												argv["host-hostname"] as string | undefined,
-												"host-hostname",
-												"text"
-											),
+											ipv6: argv["host-ipv6"],
+											hostname: argv["host-hostname"],
 											resolver_network: {
 												resolver_ips:
 													argv["host-resolver-network-resolver-ips"],
-												tunnel_id: resolveFileToken(
-													argv["host-resolver-network-tunnel-id"] as
-														| string
-														| undefined,
-													"host-resolver-network-tunnel-id",
-													"text"
-												),
+												tunnel_id: argv["host-resolver-network-tunnel-id"],
 											},
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										tls_settings: {
-											cert_verification_mode: resolveFileToken(
-												argv["tls-settings-cert-verification-mode"] as
-													| string
-													| undefined,
-												"tls-settings-cert-verification-mode",
-												"text"
-											),
-											certificate_authority: resolveFileToken(
-												argv["tls-settings-certificate-authority"] as
-													| string
-													| undefined,
-												"tls-settings-certificate-authority",
-												"text"
-											),
-											client_certificate: resolveFileToken(
-												argv["tls-settings-client-certificate"] as
-													| string
-													| undefined,
-												"tls-settings-client-certificate",
-												"text"
-											),
+											cert_verification_mode:
+												argv["tls-settings-cert-verification-mode"],
+											certificate_authority:
+												argv["tls-settings-certificate-authority"],
+											client_certificate:
+												argv["tls-settings-client-certificate"],
 										},
 										type: argv["type"],
 										http_port: argv["http-port"],
@@ -279,58 +233,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					host: {
-						ipv4: resolveFileToken(
-							argv["host-ipv4"] as string | undefined,
-							"host-ipv4",
-							"text"
-						),
+						ipv4: argv["host-ipv4"],
 						network: {
-							tunnel_id: resolveFileToken(
-								argv["host-network-tunnel-id"] as string | undefined,
-								"host-network-tunnel-id",
-								"text"
-							),
+							tunnel_id: argv["host-network-tunnel-id"],
 						},
-						ipv6: resolveFileToken(
-							argv["host-ipv6"] as string | undefined,
-							"host-ipv6",
-							"text"
-						),
-						hostname: resolveFileToken(
-							argv["host-hostname"] as string | undefined,
-							"host-hostname",
-							"text"
-						),
+						ipv6: argv["host-ipv6"],
+						hostname: argv["host-hostname"],
 						resolver_network: {
 							resolver_ips: argv["host-resolver-network-resolver-ips"],
-							tunnel_id: resolveFileToken(
-								argv["host-resolver-network-tunnel-id"] as string | undefined,
-								"host-resolver-network-tunnel-id",
-								"text"
-							),
+							tunnel_id: argv["host-resolver-network-tunnel-id"],
 						},
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					tls_settings: {
-						cert_verification_mode: resolveFileToken(
-							argv["tls-settings-cert-verification-mode"] as string | undefined,
-							"tls-settings-cert-verification-mode",
-							"text"
-						),
-						certificate_authority: resolveFileToken(
-							argv["tls-settings-certificate-authority"] as string | undefined,
-							"tls-settings-certificate-authority",
-							"text"
-						),
-						client_certificate: resolveFileToken(
-							argv["tls-settings-client-certificate"] as string | undefined,
-							"tls-settings-client-certificate",
-							"text"
-						),
+						cert_verification_mode: argv["tls-settings-cert-verification-mode"],
+						certificate_authority: argv["tls-settings-certificate-authority"],
+						client_certificate: argv["tls-settings-client-certificate"],
 					},
 					type: argv["type"],
 					http_port: argv["http-port"],

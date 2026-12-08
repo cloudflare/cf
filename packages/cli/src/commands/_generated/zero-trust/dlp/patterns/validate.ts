@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -85,11 +84,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										max_match_bytes: argv["max-match-bytes"],
-										regex: resolveFileToken(
-											argv["regex"] as string | undefined,
-											"regex",
-											"text"
-										),
+										regex: argv["regex"],
 									}),
 					});
 					return;
@@ -113,11 +108,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					max_match_bytes: argv["max-match-bytes"],
-					regex: resolveFileToken(
-						argv["regex"] as string | undefined,
-						"regex",
-						"text"
-					),
+					regex: argv["regex"],
 				});
 				const result = await withProgress(`Validating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

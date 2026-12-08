@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -52,7 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				'A user modifiable key-value store used to reference other systems of record for managing live inputs. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A user modifiable key-value store used to reference other systems of record for managing live inputs. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("prefer-low-latency", {
 			type: "boolean",
@@ -77,9 +76,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specifies the recording behavior for the live input. Set this value to `off` to prevent a recording. Set the value to `automatic` to begin a recording and transition to on-demand after Stream Live stops receiving input.",
 			choices: ["off", "automatic"],
 		})
-		.coerce("recording-mode", (value) =>
-			resolveFileToken(value, "recording-mode", "text")
-		)
 		.option("recording-require-signed-urls", {
 			type: "boolean",
 			description:
@@ -142,11 +138,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											defaultCreator: resolveFileToken(
-												argv["default-creator"] as string | undefined,
-												"default-creator",
-												"text"
-											),
+											defaultCreator: argv["default-creator"],
 											deleteRecordingAfterDays:
 												argv["delete-recording-after-days"],
 											enabled: argv["enabled"],
@@ -193,15 +185,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["default-creator"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["defaultCreator"],
-						resolveFileToken(
-							argv["default-creator"] as string | undefined,
-							"default-creator",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["defaultCreator"], argv["default-creator"]);
 				if (argv["delete-recording-after-days"] !== undefined)
 					setNestedValue(
 						bodyData,

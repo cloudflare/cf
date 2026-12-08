@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -41,7 +40,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specify the target gateway of the hostname.",
 			choices: ["ethereum", "ipfs", "ipfs_universal_path"],
 		})
-		.coerce("target", (value) => resolveFileToken(value, "target", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -102,21 +100,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										dnslink: resolveFileToken(
-											argv["dnslink"] as string | undefined,
-											"dnslink",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										description: argv["description"],
+										dnslink: argv["dnslink"],
+										name: argv["name"],
 										target: argv["target"],
 									}),
 					});
@@ -142,21 +128,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					dnslink: resolveFileToken(
-						argv["dnslink"] as string | undefined,
-						"dnslink",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					description: argv["description"],
+					dnslink: argv["dnslink"],
+					name: argv["name"],
 					target: argv["target"],
 				});
 				const result = await withProgress(`Creating`, async () =>

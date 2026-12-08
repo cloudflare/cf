@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("acknowledgements", {
 			type: "string",
 			description:
-				'Provides user acknowledgements for a specific extension or premium\nregistration flow. The extension registration schema from the\nextension discovery endpoint identifies the required keys. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Provides user acknowledgements for a specific extension or premium\nregistration flow. The extension registration schema from the\nextension discovery endpoint identifies the required keys. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("auto-renew", {
 			type: "boolean",
@@ -49,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("contact-extensions", {
 			type: "string",
 			description:
-				'Provides registry-specific contact extension values for the registrant.\n`GET /accounts/{account_id}/registrar/extensions/{extension}` identifies\nthe required keys and allowed values for each extension in the\n`registration_schema.properties.contact_extensions` object.\n\nExamples include `.us` nexus fields, `.uk` registrant type fields,\nand `.ca` legal type fields. Omit this object when the extension\'s\nregistration schema excludes `contact_extensions`. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Provides registry-specific contact extension values for the registrant.\n`GET /accounts/{account_id}/registrar/extensions/{extension}` identifies\nthe required keys and allowed values for each extension in the\n`registration_schema.properties.contact_extensions` object.\n\nExamples include `.us` nexus fields, `.uk` registrant type fields,\nand `.ca` legal type fields. Omit this object when the extension\'s\nregistration schema excludes `contact_extensions`. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("contacts-administrator-email", {
 			type: "string",
@@ -163,9 +162,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["off", "redaction"],
 			default: "redaction",
 		})
-		.coerce("privacy-mode", (value) =>
-			resolveFileToken(value, "privacy-mode", "text")
-		)
 		.option("years", {
 			type: "number",
 			description:
@@ -326,165 +322,55 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											),
 											contacts: {
 												administrator: {
-													email: resolveFileToken(
-														argv["contacts-administrator-email"] as
-															| string
-															| undefined,
-														"contacts-administrator-email",
-														"text"
-													),
-													fax: resolveFileToken(
-														argv["contacts-administrator-fax"] as
-															| string
-															| undefined,
-														"contacts-administrator-fax",
-														"text"
-													),
-													phone: resolveFileToken(
-														argv["contacts-administrator-phone"] as
-															| string
-															| undefined,
-														"contacts-administrator-phone",
-														"text"
-													),
+													email: argv["contacts-administrator-email"],
+													fax: argv["contacts-administrator-fax"],
+													phone: argv["contacts-administrator-phone"],
 													postal_info: {
-														name: resolveFileToken(
-															argv[
-																"contacts-administrator-postal-info-name"
-															] as string | undefined,
-															"contacts-administrator-postal-info-name",
-															"text"
-														),
-														organization: resolveFileToken(
+														name: argv[
+															"contacts-administrator-postal-info-name"
+														],
+														organization:
 															argv[
 																"contacts-administrator-postal-info-organization"
-															] as string | undefined,
-															"contacts-administrator-postal-info-organization",
-															"text"
-														),
+															],
 													},
 												},
 												billing: {
-													email: resolveFileToken(
-														argv["contacts-billing-email"] as
-															| string
-															| undefined,
-														"contacts-billing-email",
-														"text"
-													),
-													fax: resolveFileToken(
-														argv["contacts-billing-fax"] as string | undefined,
-														"contacts-billing-fax",
-														"text"
-													),
-													phone: resolveFileToken(
-														argv["contacts-billing-phone"] as
-															| string
-															| undefined,
-														"contacts-billing-phone",
-														"text"
-													),
+													email: argv["contacts-billing-email"],
+													fax: argv["contacts-billing-fax"],
+													phone: argv["contacts-billing-phone"],
 													postal_info: {
-														name: resolveFileToken(
-															argv["contacts-billing-postal-info-name"] as
-																| string
-																| undefined,
-															"contacts-billing-postal-info-name",
-															"text"
-														),
-														organization: resolveFileToken(
-															argv[
-																"contacts-billing-postal-info-organization"
-															] as string | undefined,
-															"contacts-billing-postal-info-organization",
-															"text"
-														),
+														name: argv["contacts-billing-postal-info-name"],
+														organization:
+															argv["contacts-billing-postal-info-organization"],
 													},
 												},
 												registrant: {
-													email: resolveFileToken(
-														argv["contacts-registrant-email"] as
-															| string
-															| undefined,
-														"contacts-registrant-email",
-														"text"
-													),
-													fax: resolveFileToken(
-														argv["contacts-registrant-fax"] as
-															| string
-															| undefined,
-														"contacts-registrant-fax",
-														"text"
-													),
-													phone: resolveFileToken(
-														argv["contacts-registrant-phone"] as
-															| string
-															| undefined,
-														"contacts-registrant-phone",
-														"text"
-													),
+													email: argv["contacts-registrant-email"],
+													fax: argv["contacts-registrant-fax"],
+													phone: argv["contacts-registrant-phone"],
 													postal_info: {
-														name: resolveFileToken(
-															argv["contacts-registrant-postal-info-name"] as
-																| string
-																| undefined,
-															"contacts-registrant-postal-info-name",
-															"text"
-														),
-														organization: resolveFileToken(
+														name: argv["contacts-registrant-postal-info-name"],
+														organization:
 															argv[
 																"contacts-registrant-postal-info-organization"
-															] as string | undefined,
-															"contacts-registrant-postal-info-organization",
-															"text"
-														),
+															],
 													},
 												},
 												technical: {
-													email: resolveFileToken(
-														argv["contacts-technical-email"] as
-															| string
-															| undefined,
-														"contacts-technical-email",
-														"text"
-													),
-													fax: resolveFileToken(
-														argv["contacts-technical-fax"] as
-															| string
-															| undefined,
-														"contacts-technical-fax",
-														"text"
-													),
-													phone: resolveFileToken(
-														argv["contacts-technical-phone"] as
-															| string
-															| undefined,
-														"contacts-technical-phone",
-														"text"
-													),
+													email: argv["contacts-technical-email"],
+													fax: argv["contacts-technical-fax"],
+													phone: argv["contacts-technical-phone"],
 													postal_info: {
-														name: resolveFileToken(
-															argv["contacts-technical-postal-info-name"] as
-																| string
-																| undefined,
-															"contacts-technical-postal-info-name",
-															"text"
-														),
-														organization: resolveFileToken(
+														name: argv["contacts-technical-postal-info-name"],
+														organization:
 															argv[
 																"contacts-technical-postal-info-organization"
-															] as string | undefined,
-															"contacts-technical-postal-info-organization",
-															"text"
-														),
+															],
 													},
 												},
 											},
-											domain_name: resolveFileToken(
-												argv["domain-name"] as string | undefined,
-												"domain-name",
-												"text"
-											),
+											domain_name: argv["domain-name"],
 											privacy_mode: argv["privacy-mode"],
 											years: argv["years"],
 										},
@@ -537,43 +423,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["contacts", "administrator", "email"],
-						resolveFileToken(
-							argv["contacts-administrator-email"] as string | undefined,
-							"contacts-administrator-email",
-							"text"
-						)
+						argv["contacts-administrator-email"]
 					);
 				if (argv["contacts-administrator-fax"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "administrator", "fax"],
-						resolveFileToken(
-							argv["contacts-administrator-fax"] as string | undefined,
-							"contacts-administrator-fax",
-							"text"
-						)
+						argv["contacts-administrator-fax"]
 					);
 				if (argv["contacts-administrator-phone"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "administrator", "phone"],
-						resolveFileToken(
-							argv["contacts-administrator-phone"] as string | undefined,
-							"contacts-administrator-phone",
-							"text"
-						)
+						argv["contacts-administrator-phone"]
 					);
 				if (argv["contacts-administrator-postal-info-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "administrator", "postal_info", "name"],
-						resolveFileToken(
-							argv["contacts-administrator-postal-info-name"] as
-								| string
-								| undefined,
-							"contacts-administrator-postal-info-name",
-							"text"
-						)
+						argv["contacts-administrator-postal-info-name"]
 					);
 				if (
 					argv["contacts-administrator-postal-info-organization"] !== undefined
@@ -581,182 +449,100 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["contacts", "administrator", "postal_info", "organization"],
-						resolveFileToken(
-							argv["contacts-administrator-postal-info-organization"] as
-								| string
-								| undefined,
-							"contacts-administrator-postal-info-organization",
-							"text"
-						)
+						argv["contacts-administrator-postal-info-organization"]
 					);
 				if (argv["contacts-billing-email"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "billing", "email"],
-						resolveFileToken(
-							argv["contacts-billing-email"] as string | undefined,
-							"contacts-billing-email",
-							"text"
-						)
+						argv["contacts-billing-email"]
 					);
 				if (argv["contacts-billing-fax"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "billing", "fax"],
-						resolveFileToken(
-							argv["contacts-billing-fax"] as string | undefined,
-							"contacts-billing-fax",
-							"text"
-						)
+						argv["contacts-billing-fax"]
 					);
 				if (argv["contacts-billing-phone"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "billing", "phone"],
-						resolveFileToken(
-							argv["contacts-billing-phone"] as string | undefined,
-							"contacts-billing-phone",
-							"text"
-						)
+						argv["contacts-billing-phone"]
 					);
 				if (argv["contacts-billing-postal-info-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "billing", "postal_info", "name"],
-						resolveFileToken(
-							argv["contacts-billing-postal-info-name"] as string | undefined,
-							"contacts-billing-postal-info-name",
-							"text"
-						)
+						argv["contacts-billing-postal-info-name"]
 					);
 				if (argv["contacts-billing-postal-info-organization"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "billing", "postal_info", "organization"],
-						resolveFileToken(
-							argv["contacts-billing-postal-info-organization"] as
-								| string
-								| undefined,
-							"contacts-billing-postal-info-organization",
-							"text"
-						)
+						argv["contacts-billing-postal-info-organization"]
 					);
 				if (argv["contacts-registrant-email"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "registrant", "email"],
-						resolveFileToken(
-							argv["contacts-registrant-email"] as string | undefined,
-							"contacts-registrant-email",
-							"text"
-						)
+						argv["contacts-registrant-email"]
 					);
 				if (argv["contacts-registrant-fax"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "registrant", "fax"],
-						resolveFileToken(
-							argv["contacts-registrant-fax"] as string | undefined,
-							"contacts-registrant-fax",
-							"text"
-						)
+						argv["contacts-registrant-fax"]
 					);
 				if (argv["contacts-registrant-phone"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "registrant", "phone"],
-						resolveFileToken(
-							argv["contacts-registrant-phone"] as string | undefined,
-							"contacts-registrant-phone",
-							"text"
-						)
+						argv["contacts-registrant-phone"]
 					);
 				if (argv["contacts-registrant-postal-info-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "registrant", "postal_info", "name"],
-						resolveFileToken(
-							argv["contacts-registrant-postal-info-name"] as
-								| string
-								| undefined,
-							"contacts-registrant-postal-info-name",
-							"text"
-						)
+						argv["contacts-registrant-postal-info-name"]
 					);
 				if (argv["contacts-registrant-postal-info-organization"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "registrant", "postal_info", "organization"],
-						resolveFileToken(
-							argv["contacts-registrant-postal-info-organization"] as
-								| string
-								| undefined,
-							"contacts-registrant-postal-info-organization",
-							"text"
-						)
+						argv["contacts-registrant-postal-info-organization"]
 					);
 				if (argv["contacts-technical-email"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "technical", "email"],
-						resolveFileToken(
-							argv["contacts-technical-email"] as string | undefined,
-							"contacts-technical-email",
-							"text"
-						)
+						argv["contacts-technical-email"]
 					);
 				if (argv["contacts-technical-fax"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "technical", "fax"],
-						resolveFileToken(
-							argv["contacts-technical-fax"] as string | undefined,
-							"contacts-technical-fax",
-							"text"
-						)
+						argv["contacts-technical-fax"]
 					);
 				if (argv["contacts-technical-phone"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "technical", "phone"],
-						resolveFileToken(
-							argv["contacts-technical-phone"] as string | undefined,
-							"contacts-technical-phone",
-							"text"
-						)
+						argv["contacts-technical-phone"]
 					);
 				if (argv["contacts-technical-postal-info-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "technical", "postal_info", "name"],
-						resolveFileToken(
-							argv["contacts-technical-postal-info-name"] as string | undefined,
-							"contacts-technical-postal-info-name",
-							"text"
-						)
+						argv["contacts-technical-postal-info-name"]
 					);
 				if (argv["contacts-technical-postal-info-organization"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["contacts", "technical", "postal_info", "organization"],
-						resolveFileToken(
-							argv["contacts-technical-postal-info-organization"] as
-								| string
-								| undefined,
-							"contacts-technical-postal-info-organization",
-							"text"
-						)
+						argv["contacts-technical-postal-info-organization"]
 					);
 				if (argv["domain-name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["domain_name"],
-						resolveFileToken(
-							argv["domain-name"] as string | undefined,
-							"domain-name",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["domain_name"], argv["domain-name"]);
 				if (argv["privacy-mode"] !== undefined)
 					setNestedValue(bodyData, ["privacy_mode"], argv["privacy-mode"]);
 				if (argv["years"] !== undefined)

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -70,9 +69,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"VERIFY_IDENTITY",
 			],
 		})
-		.coerce("mtls-sslmode", (value) =>
-			resolveFileToken(value, "mtls-sslmode", "text")
-		)
 		.option("name", {
 			type: "string",
 			description:
@@ -93,9 +89,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specifies the URL scheme used to connect to your origin database.",
 			choices: ["postgres", "postgresql", "mysql"],
 		})
-		.coerce("origin-scheme", (value) =>
-			resolveFileToken(value, "origin-scheme", "text")
-		)
 		.option("origin-user", {
 			type: "string",
 			description: "Set the user of your origin database.",
@@ -248,63 +241,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["caching-stale-while-revalidate"],
 										},
 										mtls: {
-											ca_certificate_id: resolveFileToken(
-												argv["mtls-ca-certificate-id"] as string | undefined,
-												"mtls-ca-certificate-id",
-												"text"
-											),
-											mtls_certificate_id: resolveFileToken(
-												argv["mtls-certificate-id"] as string | undefined,
-												"mtls-certificate-id",
-												"text"
-											),
+											ca_certificate_id: argv["mtls-ca-certificate-id"],
+											mtls_certificate_id: argv["mtls-certificate-id"],
 											sslmode: argv["mtls-sslmode"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										origin: {
-											database: resolveFileToken(
-												argv["origin-database"] as string | undefined,
-												"origin-database",
-												"text"
-											),
-											password: resolveFileToken(
-												argv["origin-password"] as string | undefined,
-												"origin-password",
-												"text"
-											),
+											database: argv["origin-database"],
+											password: argv["origin-password"],
 											scheme: argv["origin-scheme"],
-											user: resolveFileToken(
-												argv["origin-user"] as string | undefined,
-												"origin-user",
-												"text"
-											),
-											host: resolveFileToken(
-												argv["origin-host"] as string | undefined,
-												"origin-host",
-												"text"
-											),
+											user: argv["origin-user"],
+											host: argv["origin-host"],
 											port: argv["origin-port"],
-											access_client_id: resolveFileToken(
-												argv["origin-access-client-id"] as string | undefined,
-												"origin-access-client-id",
-												"text"
-											),
-											access_client_secret: resolveFileToken(
-												argv["origin-access-client-secret"] as
-													| string
-													| undefined,
-												"origin-access-client-secret",
-												"text"
-											),
-											service_id: resolveFileToken(
-												argv["origin-service-id"] as string | undefined,
-												"origin-service-id",
-												"text"
-											),
+											access_client_id: argv["origin-access-client-id"],
+											access_client_secret: argv["origin-access-client-secret"],
+											service_id: argv["origin-service-id"],
 										},
 										origin_connection_limit: argv["origin-connection-limit"],
 									}),
@@ -343,61 +294,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						stale_while_revalidate: argv["caching-stale-while-revalidate"],
 					},
 					mtls: {
-						ca_certificate_id: resolveFileToken(
-							argv["mtls-ca-certificate-id"] as string | undefined,
-							"mtls-ca-certificate-id",
-							"text"
-						),
-						mtls_certificate_id: resolveFileToken(
-							argv["mtls-certificate-id"] as string | undefined,
-							"mtls-certificate-id",
-							"text"
-						),
+						ca_certificate_id: argv["mtls-ca-certificate-id"],
+						mtls_certificate_id: argv["mtls-certificate-id"],
 						sslmode: argv["mtls-sslmode"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					origin: {
-						database: resolveFileToken(
-							argv["origin-database"] as string | undefined,
-							"origin-database",
-							"text"
-						),
-						password: resolveFileToken(
-							argv["origin-password"] as string | undefined,
-							"origin-password",
-							"text"
-						),
+						database: argv["origin-database"],
+						password: argv["origin-password"],
 						scheme: argv["origin-scheme"],
-						user: resolveFileToken(
-							argv["origin-user"] as string | undefined,
-							"origin-user",
-							"text"
-						),
-						host: resolveFileToken(
-							argv["origin-host"] as string | undefined,
-							"origin-host",
-							"text"
-						),
+						user: argv["origin-user"],
+						host: argv["origin-host"],
 						port: argv["origin-port"],
-						access_client_id: resolveFileToken(
-							argv["origin-access-client-id"] as string | undefined,
-							"origin-access-client-id",
-							"text"
-						),
-						access_client_secret: resolveFileToken(
-							argv["origin-access-client-secret"] as string | undefined,
-							"origin-access-client-secret",
-							"text"
-						),
-						service_id: resolveFileToken(
-							argv["origin-service-id"] as string | undefined,
-							"origin-service-id",
-							"text"
-						),
+						access_client_id: argv["origin-access-client-id"],
+						access_client_secret: argv["origin-access-client-secret"],
+						service_id: argv["origin-service-id"],
 					},
 					origin_connection_limit: argv["origin-connection-limit"],
 				});

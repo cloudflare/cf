@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -52,7 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("orders", {
 			type: "string",
 			description:
-				'Ordering specifications for the export. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"direction": "asc" | "desc", "name": "asset.name" | "affliction_date"}].',
+				'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset.name" | "affliction_date"}].',
 		})
 		.option("search", { type: "string", description: "A search term." })
 		.option("dry-run", {
@@ -102,22 +101,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										archived: argv["archived"],
-										max_affliction_date: resolveFileToken(
-											argv["max-affliction-date"] as string | undefined,
-											"max-affliction-date",
-											"text"
-										),
-										min_affliction_date: resolveFileToken(
-											argv["min-affliction-date"] as string | undefined,
-											"min-affliction-date",
-											"text"
-										),
+										max_affliction_date: argv["max-affliction-date"],
+										min_affliction_date: argv["min-affliction-date"],
 										orders: parseObjectArray(argv["orders"], "orders"),
-										search: resolveFileToken(
-											argv["search"] as string | undefined,
-											"search",
-											"text"
-										),
+										search: argv["search"],
 									}),
 					});
 					return;
@@ -150,21 +137,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["max_affliction_date"],
-						resolveFileToken(
-							argv["max-affliction-date"] as string | undefined,
-							"max-affliction-date",
-							"text"
-						)
+						argv["max-affliction-date"]
 					);
 				if (argv["min-affliction-date"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["min_affliction_date"],
-						resolveFileToken(
-							argv["min-affliction-date"] as string | undefined,
-							"min-affliction-date",
-							"text"
-						)
+						argv["min-affliction-date"]
 					);
 				if (argv["orders"] !== undefined)
 					setNestedValue(
@@ -173,15 +152,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						parseObjectArray(argv["orders"], "orders")
 					);
 				if (argv["search"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["search"],
-						resolveFileToken(
-							argv["search"] as string | undefined,
-							"search",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["search"], argv["search"]);
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

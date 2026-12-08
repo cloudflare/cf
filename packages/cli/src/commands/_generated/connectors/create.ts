@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -99,17 +98,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										device: {
-											id: resolveFileToken(
-												argv["device-id"] as string | undefined,
-												"device-id",
-												"text"
-											),
+											id: argv["device-id"],
 											provision_license: argv["device-provision-license"],
-											serial_number: resolveFileToken(
-												argv["device-serial-number"] as string | undefined,
-												"device-serial-number",
-												"text"
-											),
+											serial_number: argv["device-serial-number"],
 										},
 										activated: argv["activated"],
 										interrupt_window_days_of_week:
@@ -120,16 +111,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["interrupt-window-embargo-dates"],
 										interrupt_window_hour_of_day:
 											argv["interrupt-window-hour-of-day"],
-										notes: resolveFileToken(
-											argv["notes"] as string | undefined,
-											"notes",
-											"text"
-										),
-										timezone: resolveFileToken(
-											argv["timezone"] as string | undefined,
-											"timezone",
-											"text"
-										),
+										notes: argv["notes"],
+										timezone: argv["timezone"],
 									}),
 					});
 					return;
@@ -152,17 +135,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					device: {
-						id: resolveFileToken(
-							argv["device-id"] as string | undefined,
-							"device-id",
-							"text"
-						),
+						id: argv["device-id"],
 						provision_license: argv["device-provision-license"],
-						serial_number: resolveFileToken(
-							argv["device-serial-number"] as string | undefined,
-							"device-serial-number",
-							"text"
-						),
+						serial_number: argv["device-serial-number"],
 					},
 					activated: argv["activated"],
 					interrupt_window_days_of_week: argv["interrupt-window-days-of-week"],
@@ -171,16 +146,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					interrupt_window_embargo_dates:
 						argv["interrupt-window-embargo-dates"],
 					interrupt_window_hour_of_day: argv["interrupt-window-hour-of-day"],
-					notes: resolveFileToken(
-						argv["notes"] as string | undefined,
-						"notes",
-						"text"
-					),
-					timezone: resolveFileToken(
-						argv["timezone"] as string | undefined,
-						"timezone",
-						"text"
-					),
+					notes: argv["notes"],
+					timezone: argv["timezone"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

@@ -74,11 +74,6 @@ export interface Arg {
 	conflicts?: string[];
 	implies?: string[];
 	secret: boolean;
-	/**
-	 * How `@file` values are read, for string body flags: `format` is
-	 * undefined for an override without one.
-	 */
-	fromFile?: { readonly format: string | undefined };
 	isZone: boolean;
 	isWorkerName: boolean;
 }
@@ -93,12 +88,6 @@ export function isBody(arg: Arg): boolean {
 
 export function hasChoices(arg: Arg): boolean {
 	return arg.choices !== undefined && arg.choices.length > 0;
-}
-
-/** The emitted `format` argument of `resolveFileToken` for `arg`. */
-export function fileFormat(arg: Arg): string {
-	const format = arg.fromFile?.format;
-	return format === undefined ? "undefined" : JSON.stringify(format);
 }
 
 export function bodyPath(arg: Arg): readonly string[] | undefined {
@@ -128,7 +117,7 @@ export interface Derived {
 	multipart?: MultipartInfo;
 	/** Form fields besides the payload that take a value. */
 	multipartFlagFields: MultipartFieldFlag[];
-	/** Binary form fields taking literal content or `@file`, including payload arrays. */
+	/** Binary form fields taking file paths, including payload arrays. */
 	multipartFileFields: MultipartFieldFlag[];
 }
 
@@ -140,7 +129,7 @@ export interface MultipartFieldFlag {
 
 export function multipartFileFlagDescription(field: MultipartField): string {
 	const repeat = field.type === "array" ? " Repeat for multiple files." : "";
-	return `Literal content or @path/to/file for the \`${field.name}\` form field.${repeat} ${field.description}`;
+	return `File path for the \`${field.name}\` form field.${repeat} ${field.description}`;
 }
 
 export const positionals = (d: Derived): Arg[] =>
@@ -715,7 +704,6 @@ function arg(
 		conflicts: undefined,
 		implies: undefined,
 		secret: false,
-		fromFile: undefined,
 		isZone: cls.isZone,
 		isWorkerName: cls.isWorkerName,
 	};
@@ -943,18 +931,6 @@ function bodyParams(
 		const effectiveType = o.get("array") === true ? "array" : bp.type;
 		const r = o.nullish("required");
 		const required = r === undefined ? bp.required : truthy(r);
-		const fromFileOverride = o.nullish("fromFile");
-		let fromFile: Arg["fromFile"];
-		if (effectiveType !== "string" || fromFileOverride === false) {
-			fromFile = undefined;
-		} else if (truthy(fromFileOverride)) {
-			const format = get(fromFileOverride, "format");
-			fromFile = {
-				format: format === undefined ? undefined : stringOf(format),
-			};
-		} else {
-			fromFile = { format: "text" };
-		}
 		const hasDefaultOverride = o.present() && o.get("default") !== undefined;
 		let effectiveDefault: Value | undefined;
 		if (hasDefaultOverride) {
@@ -979,16 +955,16 @@ function bodyParams(
 		let description = base;
 		if (type === "objectArray") {
 			const separator = /[.!?]\s*$/.test(base) ? " " : ". ";
-			const nullable = bp.nullable ? ", null," : "";
-			description = `${base.trimEnd()}${separator}Provide as a JSON array of objects${nullable} or @path/to/file.json.`;
+			const nullable = bp.nullable ? " or null" : "";
+			description = `${base.trimEnd()}${separator}Provide as a JSON array of objects${nullable}.`;
 		}
 		if (type === "nestedArray") {
 			const separator = /[.!?]\s*$/.test(base) ? " " : ". ";
-			description = `${base.trimEnd()}${separator}Provide as a JSON array of arrays or @path/to/file.json.`;
+			description = `${base.trimEnd()}${separator}Provide as a JSON array of arrays.`;
 		}
 		if (type === "objectMap") {
 			const separator = /[.!?]\s*$/.test(base) ? " " : ". ";
-			description = `${base.trimEnd()}${separator}Provide as a JSON object or @path/to/file.json.`;
+			description = `${base.trimEnd()}${separator}Provide as a JSON object.`;
 		}
 		if (
 			bp.jsonShape !== undefined &&
@@ -1001,7 +977,7 @@ function bodyParams(
 		}
 		if (type === "scalarUnion") {
 			const separator = /[.!?]\s*$/.test(base) ? " " : ". ";
-			description = `${base.trimEnd()}${separator}Accepts a JSON scalar or plain string, or @path/to/file.`;
+			description = `${base.trimEnd()}${separator}Accepts a JSON scalar or plain string.`;
 		}
 		const a = arg(
 			name,
@@ -1020,7 +996,6 @@ function bodyParams(
 		}
 		a.nullable = type === "objectArray" && bp.nullable;
 		a.default = dflt;
-		a.fromFile = fromFile;
 		a.conflicts = bp.conflicts;
 		a.implies = bp.implies;
 		a.secret = bp.sensitive;

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
@@ -26,7 +25,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Controls HTTP/2 Prioritization behavior:\n- "off": Use browser default prioritization.\n- "on": Use Cloudflare\'s optimized prioritization.\n- "custom": Use custom prioritization rules.\n',
 			choices: ["off", "on", "custom"],
 		})
-		.coerce("value", (value) => resolveFileToken(value, "value", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

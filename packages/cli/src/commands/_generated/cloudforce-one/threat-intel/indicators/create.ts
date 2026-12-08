@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("related-events", {
 			type: "string",
 			description:
-				'The relatedEvents field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"datasetId": string, "eventId": string}].',
+				'The relatedEvents field. Provide as a JSON array of objects. Shape: [{"datasetId": string, "eventId": string}].',
 		})
 		.option("tlp", {
 			type: "string",
@@ -109,25 +108,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										autoCreateType: argv["auto-create-type"],
-										indicatorType: resolveFileToken(
-											argv["indicator-type"] as string | undefined,
-											"indicator-type",
-											"text"
-										),
+										indicatorType: argv["indicator-type"],
 										relatedEvents: parseObjectArray(
 											argv["related-events"],
 											"related-events"
 										),
-										tlp: resolveFileToken(
-											argv["tlp"] as string | undefined,
-											"tlp",
-											"text"
-										),
-										value: resolveFileToken(
-											argv["value"] as string | undefined,
-											"value",
-											"text"
-										),
+										tlp: argv["tlp"],
+										value: argv["value"],
 									}),
 					});
 					return;
@@ -155,25 +142,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					autoCreateType: argv["auto-create-type"],
-					indicatorType: resolveFileToken(
-						argv["indicator-type"] as string | undefined,
-						"indicator-type",
-						"text"
-					),
+					indicatorType: argv["indicator-type"],
 					relatedEvents: parseObjectArray(
 						argv["related-events"],
 						"related-events"
 					),
-					tlp: resolveFileToken(
-						argv["tlp"] as string | undefined,
-						"tlp",
-						"text"
-					),
-					value: resolveFileToken(
-						argv["value"] as string | undefined,
-						"value",
-						"text"
-					),
+					tlp: argv["tlp"],
+					value: argv["value"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

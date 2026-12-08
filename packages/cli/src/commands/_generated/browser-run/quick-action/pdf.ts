@@ -19,7 +19,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,12 +48,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("add-script-tag", {
 			type: "string",
 			description:
-				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
+				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
 		})
 		.option("add-style-tag", {
 			type: "string",
 			description:
-				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
+				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
 		})
 		.option("allow-request-pattern", {
 			type: "string",
@@ -83,7 +82,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cookies", {
 			type: "string",
 			description:
-				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
+				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
 		})
 		.option("emulate-media-type", {
 			type: "string",
@@ -131,9 +130,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"a6",
 			],
 		})
-		.coerce("pdf-options-format", (value) =>
-			resolveFileToken(value, "pdf-options-format", "text")
-		)
 		.option("pdf-options-header-template", {
 			type: "string",
 			description: "HTML template for the print header.",
@@ -141,7 +137,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-height", {
 			type: "string",
 			description:
-				"Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-landscape", {
 			type: "boolean",
@@ -150,22 +146,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-margin-bottom", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-margin-left", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.left field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.left field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-margin-right", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.right field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.right field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-margin-top", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.top field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.top field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-omit-background", {
 			type: "boolean",
@@ -204,7 +200,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-width", {
 			type: "string",
 			description:
-				"Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string.",
 		})
 		.option("reject-request-pattern", {
 			type: "string",
@@ -221,7 +217,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("set-extra-httpheaders", {
 			type: "string",
 			description:
-				'The setExtraHTTPHeaders field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'The setExtraHTTPHeaders field. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("set-java-script-enabled", {
 			type: "boolean",
@@ -422,62 +418,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											allowRequestPattern: argv["allow-request-pattern"],
 											allowResourceTypes: argv["allow-resource-types"],
 											authenticate: {
-												password: resolveFileToken(
-													argv["authenticate-password"] as string | undefined,
-													"authenticate-password",
-													"text"
-												),
-												username: resolveFileToken(
-													argv["authenticate-username"] as string | undefined,
-													"authenticate-username",
-													"text"
-												),
+												password: argv["authenticate-password"],
+												username: argv["authenticate-username"],
 											},
 											bestAttempt: argv["best-attempt"],
 											cookies: parseObjectArray(argv["cookies"], "cookies"),
-											emulateMediaType: resolveFileToken(
-												argv["emulate-media-type"] as string | undefined,
-												"emulate-media-type",
-												"text"
-											),
+											emulateMediaType: argv["emulate-media-type"],
 											gotoOptions: {
-												referer: resolveFileToken(
-													argv["goto-options-referer"] as string | undefined,
-													"goto-options-referer",
-													"text"
-												),
-												referrerPolicy: resolveFileToken(
-													argv["goto-options-referrer-policy"] as
-														| string
-														| undefined,
-													"goto-options-referrer-policy",
-													"text"
-												),
+												referer: argv["goto-options-referer"],
+												referrerPolicy: argv["goto-options-referrer-policy"],
 												timeout: argv["goto-options-timeout"],
 											},
-											html: resolveFileToken(
-												argv["html"] as string | undefined,
-												"html",
-												"text"
-											),
+											html: argv["html"],
 											pdfOptions: {
 												displayHeaderFooter:
 													argv["pdf-options-display-header-footer"],
-												footerTemplate: resolveFileToken(
-													argv["pdf-options-footer-template"] as
-														| string
-														| undefined,
-													"pdf-options-footer-template",
-													"text"
-												),
+												footerTemplate: argv["pdf-options-footer-template"],
 												format: argv["pdf-options-format"],
-												headerTemplate: resolveFileToken(
-													argv["pdf-options-header-template"] as
-														| string
-														| undefined,
-													"pdf-options-header-template",
-													"text"
-												),
+												headerTemplate: argv["pdf-options-header-template"],
 												height: parseScalarValue(
 													argv["pdf-options-height"],
 													"pdf-options-height"
@@ -503,11 +461,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 												omitBackground: argv["pdf-options-omit-background"],
 												outline: argv["pdf-options-outline"],
-												pageRanges: resolveFileToken(
-													argv["pdf-options-page-ranges"] as string | undefined,
-													"pdf-options-page-ranges",
-													"text"
-												),
+												pageRanges: argv["pdf-options-page-ranges"],
 												preferCSSPageSize:
 													argv["pdf-options-prefer-csspage-size"],
 												printBackground: argv["pdf-options-print-background"],
@@ -526,16 +480,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"set-extra-httpheaders"
 											),
 											setJavaScriptEnabled: argv["set-java-script-enabled"],
-											url: resolveFileToken(
-												argv["url"] as string | undefined,
-												"url",
-												"text"
-											),
-											userAgent: resolveFileToken(
-												argv["user-agent"] as string | undefined,
-												"user-agent",
-												"text"
-											),
+											url: argv["url"],
+											userAgent: argv["user-agent"],
 											viewport: {
 												deviceScaleFactor: argv["viewport-device-scale-factor"],
 												hasTouch: argv["viewport-has-touch"],
@@ -546,13 +492,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											waitForSelector: {
 												hidden: argv["wait-for-selector-hidden"],
-												selector: resolveFileToken(
-													argv["wait-for-selector-selector"] as
-														| string
-														| undefined,
-													"wait-for-selector-selector",
-													"text"
-												),
+												selector: argv["wait-for-selector-selector"],
 												timeout: argv["wait-for-selector-timeout"],
 												visible: argv["wait-for-selector-visible"],
 											},
@@ -627,21 +567,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["authenticate", "password"],
-						resolveFileToken(
-							argv["authenticate-password"] as string | undefined,
-							"authenticate-password",
-							"text"
-						)
+						argv["authenticate-password"]
 					);
 				if (argv["authenticate-username"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["authenticate", "username"],
-						resolveFileToken(
-							argv["authenticate-username"] as string | undefined,
-							"authenticate-username",
-							"text"
-						)
+						argv["authenticate-username"]
 					);
 				if (argv["best-attempt"] !== undefined)
 					setNestedValue(bodyData, ["bestAttempt"], argv["best-attempt"]);
@@ -655,31 +587,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["emulateMediaType"],
-						resolveFileToken(
-							argv["emulate-media-type"] as string | undefined,
-							"emulate-media-type",
-							"text"
-						)
+						argv["emulate-media-type"]
 					);
 				if (argv["goto-options-referer"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["gotoOptions", "referer"],
-						resolveFileToken(
-							argv["goto-options-referer"] as string | undefined,
-							"goto-options-referer",
-							"text"
-						)
+						argv["goto-options-referer"]
 					);
 				if (argv["goto-options-referrer-policy"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["gotoOptions", "referrerPolicy"],
-						resolveFileToken(
-							argv["goto-options-referrer-policy"] as string | undefined,
-							"goto-options-referrer-policy",
-							"text"
-						)
+						argv["goto-options-referrer-policy"]
 					);
 				if (argv["goto-options-timeout"] !== undefined)
 					setNestedValue(
@@ -688,11 +608,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["goto-options-timeout"]
 					);
 				if (argv["html"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["html"],
-						resolveFileToken(argv["html"] as string | undefined, "html", "text")
-					);
+					setNestedValue(bodyData, ["html"], argv["html"]);
 				if (argv["pdf-options-display-header-footer"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -703,11 +619,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["pdfOptions", "footerTemplate"],
-						resolveFileToken(
-							argv["pdf-options-footer-template"] as string | undefined,
-							"pdf-options-footer-template",
-							"text"
-						)
+						argv["pdf-options-footer-template"]
 					);
 				if (argv["pdf-options-format"] !== undefined)
 					setNestedValue(
@@ -719,11 +631,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["pdfOptions", "headerTemplate"],
-						resolveFileToken(
-							argv["pdf-options-header-template"] as string | undefined,
-							"pdf-options-header-template",
-							"text"
-						)
+						argv["pdf-options-header-template"]
 					);
 				if (argv["pdf-options-height"] !== undefined)
 					setNestedValue(
@@ -789,11 +697,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["pdfOptions", "pageRanges"],
-						resolveFileToken(
-							argv["pdf-options-page-ranges"] as string | undefined,
-							"pdf-options-page-ranges",
-							"text"
-						)
+						argv["pdf-options-page-ranges"]
 					);
 				if (argv["pdf-options-prefer-csspage-size"] !== undefined)
 					setNestedValue(
@@ -856,21 +760,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["set-java-script-enabled"]
 					);
 				if (argv["url"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["url"],
-						resolveFileToken(argv["url"] as string | undefined, "url", "text")
-					);
+					setNestedValue(bodyData, ["url"], argv["url"]);
 				if (argv["user-agent"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["userAgent"],
-						resolveFileToken(
-							argv["user-agent"] as string | undefined,
-							"user-agent",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["userAgent"], argv["user-agent"]);
 				if (argv["viewport-device-scale-factor"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -917,11 +809,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["waitForSelector", "selector"],
-						resolveFileToken(
-							argv["wait-for-selector-selector"] as string | undefined,
-							"wait-for-selector-selector",
-							"text"
-						)
+						argv["wait-for-selector-selector"]
 					);
 				if (argv["wait-for-selector-timeout"] !== undefined)
 					setNestedValue(

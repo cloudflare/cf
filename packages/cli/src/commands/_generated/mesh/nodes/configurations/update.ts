@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,12 +37,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("mesh-config-vips", {
 			type: "string",
 			description:
-				'VIPs to assign on the CloudflareWARP interface. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"address": string}].',
+				'VIPs to assign on the CloudflareWARP interface. Provide as a JSON array of objects. Shape: [{"address": string}].',
 		})
 		.option("mesh-config-vips-previous", {
 			type: "string",
 			description:
-				'VIPs to clean up on demotion or version drift. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"address": string}].',
+				'VIPs to clean up on demotion or version drift. Provide as a JSON array of objects. Shape: [{"address": string}].',
 		})
 		.option("ha-mode", {
 			type: "string",
@@ -51,7 +50,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"High-availability mode for the Mesh node. `none` means HA is enabled but no provider is configured yet (newly created nodes default to this). `disabled` means HA is explicitly turned off. `aws` uses AWS ENI move for failover. `local` uses virtual IPs (VIPs) on the local interface.",
 			choices: ["none", "disabled", "aws", "local"],
 		})
-		.coerce("ha-mode", (value) => resolveFileToken(value, "ha-mode", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -113,11 +111,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										config: {
-											fnr_id: resolveFileToken(
-												argv["mesh-config-fnr-id"] as string | undefined,
-												"mesh-config-fnr-id",
-												"text"
-											),
+											fnr_id: argv["mesh-config-fnr-id"],
 											vips: parseObjectArray(
 												argv["mesh-config-vips"],
 												"mesh-config-vips"
@@ -155,11 +149,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					config: {
-						fnr_id: resolveFileToken(
-							argv["mesh-config-fnr-id"] as string | undefined,
-							"mesh-config-fnr-id",
-							"text"
-						),
+						fnr_id: argv["mesh-config-fnr-id"],
 						vips: parseObjectArray(
 							argv["mesh-config-vips"],
 							"mesh-config-vips"

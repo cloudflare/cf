@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,7 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The minTLS field",
 			choices: ["1.0", "1.1", "1.2", "1.3"],
 		})
-		.coerce("min-tls", (value) => resolveFileToken(value, "min-tls", "text"))
 		.option("zone-id", {
 			type: "string",
 			description:
@@ -103,17 +101,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										domain: resolveFileToken(
-											argv["domain"] as string | undefined,
-											"domain",
-											"text"
-										),
+										domain: argv["domain"],
 										minTLS: argv["min-tls"],
-										zone_id: resolveFileToken(
-											argv["zone-id"] as string | undefined,
-											"zone-id",
-											"text"
-										),
+										zone_id: argv["zone-id"],
 									}),
 					});
 					return;
@@ -140,17 +130,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					domain: resolveFileToken(
-						argv["domain"] as string | undefined,
-						"domain",
-						"text"
-					),
+					domain: argv["domain"],
 					minTLS: argv["min-tls"],
-					zone_id: resolveFileToken(
-						argv["zone-id"] as string | undefined,
-						"zone-id",
-						"text"
-					),
+					zone_id: argv["zone-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

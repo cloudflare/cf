@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -58,19 +57,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The order field",
 			choices: ["asc", "desc"],
 		})
-		.coerce("order", (value) => resolveFileToken(value, "order", "text"))
 		.option("order-by", { type: "string", description: "The orderBy field" })
 		.option("page", { type: "number", description: "The page field" })
 		.option("page-size", { type: "number", description: "The pageSize field" })
 		.option("search", {
 			type: "string",
 			description:
-				'Structured search as a JSON array of {field, op, value} objects, AND\'d together. Max 10 conditions per request. `in` and `notIn` take an array of up to 100 values. `containsAny` takes an array of up to 50 strings and matches when the field contains any of them; it is not supported for `indicator`, `date`, `killChain`, or `hasChildren`. Exclusions: `not` drops events without a value for the field; `notIn` and `notContains` keep them. On intelligence datasets, a `notIn` list containing `"unknown"` also drops them; analytics datasets treat `"unknown"` as a literal value. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)].',
+				'Structured search as a JSON array of {field, op, value} objects, AND\'d together. Max 10 conditions per request. `in` and `notIn` take an array of up to 100 values. `containsAny` takes an array of up to 50 strings and matches when the field contains any of them; it is not supported for `indicator`, `date`, `killChain`, or `hasChildren`. Exclusions: `not` drops events without a value for the field; `notIn` and `notContains` keep them. On intelligence datasets, a `notIn` list containing `"unknown"` also drops them; analytics datasets treat `"unknown"` as a literal value. Provide as a JSON array of objects. Shape: [({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)].',
 		})
 		.option("search-branches", {
 			type: "string",
 			description:
-				'OR branches of structured search filters. Filters within a branch are AND\'d, branches are OR\'d, and the result is AND\'d with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays or @path/to/file.json. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
+				'OR branches of structured search filters. Filters within a branch are AND\'d, branches are OR\'d, and the result is AND\'d with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -119,18 +117,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										cursor: resolveFileToken(
-											argv["cursor"] as string | undefined,
-											"cursor",
-											"text"
-										),
+										cursor: argv["cursor"],
 										datasetId: argv["dataset-id"],
 										order: argv["order"],
-										orderBy: resolveFileToken(
-											argv["order-by"] as string | undefined,
-											"order-by",
-											"text"
-										),
+										orderBy: argv["order-by"],
 										page: argv["page"],
 										pageSize: argv["page-size"],
 										search: parseObjectArray(argv["search"], "search"),
@@ -168,18 +158,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					cursor: resolveFileToken(
-						argv["cursor"] as string | undefined,
-						"cursor",
-						"text"
-					),
+					cursor: argv["cursor"],
 					datasetId: argv["dataset-id"],
 					order: argv["order"],
-					orderBy: resolveFileToken(
-						argv["order-by"] as string | undefined,
-						"order-by",
-						"text"
-					),
+					orderBy: argv["order-by"],
 					page: argv["page"],
 					pageSize: argv["page-size"],
 					search: parseObjectArray(argv["search"], "search"),

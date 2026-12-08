@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("catch-all-rules", {
 			type: "string",
 			description:
-				'Desired catch-all Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"rule": {...}, "target": string}].',
+				'Desired catch-all Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects. Shape: [{"rule": {...}, "target": string}].',
 		})
 		.option("owner-worker-tag", {
 			type: "string",
@@ -38,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rules", {
 			type: "string",
 			description:
-				'Desired normal Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"actions": [{...}], "matchers": [{...}], "enabled"?: true | false}]. ? marks optional keys.',
+				'Desired normal Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects. Shape: [{"actions": [{...}], "matchers": [{...}], "enabled"?: true | false}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -96,11 +95,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["catch-all-rules"],
 											"catch-all-rules"
 										),
-										owner_worker_tag: resolveFileToken(
-											argv["owner-worker-tag"] as string | undefined,
-											"owner-worker-tag",
-											"text"
-										),
+										owner_worker_tag: argv["owner-worker-tag"],
 										rules: parseObjectArray(argv["rules"], "rules"),
 									}),
 					});
@@ -128,11 +123,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["catch-all-rules"],
 						"catch-all-rules"
 					),
-					owner_worker_tag: resolveFileToken(
-						argv["owner-worker-tag"] as string | undefined,
-						"owner-worker-tag",
-						"text"
-					),
+					owner_worker_tag: argv["owner-worker-tag"],
 					rules: parseObjectArray(argv["rules"], "rules"),
 				});
 				const result = await withProgress(`Creating`, async () =>

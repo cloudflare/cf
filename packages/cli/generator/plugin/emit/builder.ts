@@ -1,6 +1,5 @@
 /** Emits a command's yargs builder: a port of cf's `emit/builder.ts`. */
 import {
-	fileFormat,
 	hasChoices,
 	isBody,
 	multipartFileFlagDescription,
@@ -103,13 +102,6 @@ export function builderLines(ctx: Ctx): string[] {
 		if (arg.isWorkerName && arg.positional) {
 			lines.push(`.group(${stringify(name)}, theme.brand('Options'))`);
 		}
-		// Resolve `@file` before yargs validates `choices` against the value,
-		// so the handler gets the file's contents without reading it twice.
-		if (arg.fromFile !== undefined && hasChoices(arg)) {
-			lines.push(
-				`.coerce(${stringify(name)}, (value) => resolveFileToken(value, ${stringify(name)}, ${fileFormat(arg)}))`
-			);
-		}
 	}
 	lines.push(
 		`.option("dry-run", {"type":"boolean","description":"Validate and show what would happen without executing","default":false})`
@@ -163,7 +155,7 @@ export function builderLines(ctx: Ctx): string[] {
 			option(flag, [
 				["type", "string"],
 				["array", field.type === "array" ? true : undefined],
-				["requiresArg", field.type === "array" ? true : undefined],
+				["requiresArg", true],
 				["description", multipartFileFlagDescription(field)],
 			])
 		);

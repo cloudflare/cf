@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -84,11 +83,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										cidr: resolveFileToken(
-											argv["cidr"] as string | undefined,
-											"cidr",
-											"text"
-										),
+										cidr: argv["cidr"],
 									}),
 					});
 					return;
@@ -117,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					cidr: resolveFileToken(
-						argv["cidr"] as string | undefined,
-						"cidr",
-						"text"
-					),
+					cidr: argv["cidr"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

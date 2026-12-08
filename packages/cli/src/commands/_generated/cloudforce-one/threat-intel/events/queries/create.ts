@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -121,22 +120,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										alert_enabled: argv["alert-enabled"],
 										alert_rollup_enabled: argv["alert-rollup-enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										query_json: resolveFileToken(
-											argv["query-json"] as string | undefined,
-											"query-json",
-											"text"
-										),
+										name: argv["name"],
+										query_json: argv["query-json"],
 										rule_enabled: argv["rule-enabled"],
-										rule_scope: resolveFileToken(
-											argv["rule-scope"] as string | undefined,
-											"rule-scope",
-											"text"
-										),
+										rule_scope: argv["rule-scope"],
 									}),
 					});
 					return;
@@ -161,22 +148,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					alert_enabled: argv["alert-enabled"],
 					alert_rollup_enabled: argv["alert-rollup-enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					query_json: resolveFileToken(
-						argv["query-json"] as string | undefined,
-						"query-json",
-						"text"
-					),
+					name: argv["name"],
+					query_json: argv["query-json"],
 					rule_enabled: argv["rule-enabled"],
-					rule_scope: resolveFileToken(
-						argv["rule-scope"] as string | undefined,
-						"rule-scope",
-						"text"
-					),
+					rule_scope: argv["rule-scope"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

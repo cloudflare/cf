@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -121,18 +120,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										enabled: argv["enabled"],
-										endpoint: resolveFileToken(
-											argv["endpoint"] as string | undefined,
-											"endpoint",
-											"text"
-										),
+										endpoint: argv["endpoint"],
 										forwardClientIpHeaders: argv["forward-client-ip-headers"],
 										hideOriginalIp: argv["hide-original-ip"],
-										measurementId: resolveFileToken(
-											argv["measurement-id"] as string | undefined,
-											"measurement-id",
-											"text"
-										),
+										measurementId: argv["measurement-id"],
 										setUpTag: argv["set-up-tag"],
 									}),
 					});
@@ -159,18 +150,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					enabled: argv["enabled"],
-					endpoint: resolveFileToken(
-						argv["endpoint"] as string | undefined,
-						"endpoint",
-						"text"
-					),
+					endpoint: argv["endpoint"],
 					forwardClientIpHeaders: argv["forward-client-ip-headers"],
 					hideOriginalIp: argv["hide-original-ip"],
-					measurementId: resolveFileToken(
-						argv["measurement-id"] as string | undefined,
-						"measurement-id",
-						"text"
-					),
+					measurementId: argv["measurement-id"],
 					setUpTag: argv["set-up-tag"],
 				});
 				const result = await withProgress(`Updating`, async () =>

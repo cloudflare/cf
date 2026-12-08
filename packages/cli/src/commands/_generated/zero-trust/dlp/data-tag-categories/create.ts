@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tags", {
 			type: "string",
 			description:
-				'Tags to create with the category. Mutually exclusive with `template_id`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "description"?: (string | null)}]. ? marks optional keys.',
+				'Tags to create with the category. Mutually exclusive with `template_id`. Provide as a JSON array of objects. Shape: [{"name": string, "description"?: (string | null)}]. ? marks optional keys.',
 		})
 		.option("template-id", {
 			type: "string",
@@ -92,22 +91,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										description: argv["description"],
+										name: argv["name"],
 										tags: parseObjectArray(argv["tags"], "tags"),
-										template_id: resolveFileToken(
-											argv["template-id"] as string | undefined,
-											"template-id",
-											"text"
-										),
+										template_id: argv["template-id"],
 									}),
 					});
 					return;
@@ -130,22 +117,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					description: argv["description"],
+					name: argv["name"],
 					tags: parseObjectArray(argv["tags"], "tags"),
-					template_id: resolveFileToken(
-						argv["template-id"] as string | undefined,
-						"template-id",
-						"text"
-					),
+					template_id: argv["template-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

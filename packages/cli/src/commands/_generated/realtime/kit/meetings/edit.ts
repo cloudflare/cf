@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -51,18 +50,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"code_review",
 			],
 		})
-		.coerce("ai-config-summarization-summary-type", (value) =>
-			resolveFileToken(value, "ai-config-summarization-summary-type", "text")
-		)
 		.option("ai-config-summarization-text-format", {
 			type: "string",
 			description:
 				"Determines the text format of the summary, such as plain text or markdown.",
 			choices: ["plain_text", "markdown"],
 		})
-		.coerce("ai-config-summarization-text-format", (value) =>
-			resolveFileToken(value, "ai-config-summarization-text-format", "text")
-		)
 		.option("ai-config-summarization-word-limit", {
 			type: "number",
 			description: "Sets the maximum number of words in the meeting summary.",
@@ -90,9 +83,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"nl",
 			],
 		})
-		.coerce("ai-config-transcription-language", (value) =>
-			resolveFileToken(value, "ai-config-transcription-language", "text")
-		)
 		.option("ai-config-transcription-profanity-filter", {
 			type: "boolean",
 			description:
@@ -124,18 +114,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Audio signal pathway within an audio file that carries a specific sound source.",
 			choices: ["mono", "stereo"],
 		})
-		.coerce("recording-config-audio-config-channel", (value) =>
-			resolveFileToken(value, "recording-config-audio-config-channel", "text")
-		)
 		.option("recording-config-audio-config-codec", {
 			type: "string",
 			description:
 				"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
 			choices: ["MP3", "AAC"],
 		})
-		.coerce("recording-config-audio-config-codec", (value) =>
-			resolveFileToken(value, "recording-config-audio-config-codec", "text")
-		)
 		.option("recording-config-audio-config-export-file", {
 			type: "boolean",
 			description: "Controls whether to export audio file seperately",
@@ -164,17 +148,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The recording_config.storage_config.type field",
 			choices: ["gcs", "aws", "azure", "digitalocean", "sftp", "cloudflare"],
 		})
-		.coerce("recording-config-storage-config-type", (value) =>
-			resolveFileToken(value, "recording-config-storage-config-type", "text")
-		)
 		.option("recording-config-video-config-codec", {
 			type: "string",
 			description: "Codec using which the recording will be encoded.",
 			choices: ["H264", "VP8", "VP9"],
 		})
-		.coerce("recording-config-video-config-codec", (value) =>
-			resolveFileToken(value, "recording-config-video-config-codec", "text")
-		)
 		.option("recording-config-video-config-export-file", {
 			type: "boolean",
 			description: "Controls whether to export video file seperately",
@@ -188,13 +166,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Position of the watermark",
 			choices: ["left top", "right top", "left bottom", "right bottom"],
 		})
-		.coerce("recording-config-video-config-watermark-position", (value) =>
-			resolveFileToken(
-				value,
-				"recording-config-video-config-watermark-position",
-				"text"
-			)
-		)
 		.option("recording-config-video-config-watermark-url", {
 			type: "string",
 			description: "URL of the watermark image",
@@ -214,7 +185,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Whether the meeting is `ACTIVE` or `INACTIVE`. Users will not be able to join an `INACTIVE` meeting.",
 			choices: ["ACTIVE", "INACTIVE"],
 		})
-		.coerce("status", (value) => resolveFileToken(value, "status", "text"))
 		.option("summarize-on-end", {
 			type: "boolean",
 			description:
@@ -317,21 +287,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												export_file:
 													argv["recording-config-audio-config-export-file"],
 											},
-											file_name_prefix: resolveFileToken(
-												argv["recording-config-file-name-prefix"] as
-													| string
-													| undefined,
-												"recording-config-file-name-prefix",
-												"text"
-											),
+											file_name_prefix:
+												argv["recording-config-file-name-prefix"],
 											live_streaming_config: {
-												rtmp_url: resolveFileToken(
+												rtmp_url:
 													argv[
 														"recording-config-live-streaming-config-rtmp-url"
-													] as string | undefined,
-													"recording-config-live-streaming-config-rtmp-url",
-													"text"
-												),
+													],
 											},
 											max_seconds: argv["recording-config-max-seconds"],
 											realtimekit_bucket_config: {
@@ -353,13 +315,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv[
 															"recording-config-video-config-watermark-position"
 														],
-													url: resolveFileToken(
-														argv[
-															"recording-config-video-config-watermark-url"
-														] as string | undefined,
-														"recording-config-video-config-watermark-url",
-														"text"
-													),
+													url: argv[
+														"recording-config-video-config-watermark-url"
+													],
 												},
 												width: argv["recording-config-video-config-width"],
 											},
@@ -368,11 +326,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["session-keep-alive-time-in-secs"],
 										status: argv["status"],
 										summarize_on_end: argv["summarize-on-end"],
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										title: argv["title"],
 										transcribe_on_end: argv["transcribe-on-end"],
 									}),
 					});
@@ -423,19 +377,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							codec: argv["recording-config-audio-config-codec"],
 							export_file: argv["recording-config-audio-config-export-file"],
 						},
-						file_name_prefix: resolveFileToken(
-							argv["recording-config-file-name-prefix"] as string | undefined,
-							"recording-config-file-name-prefix",
-							"text"
-						),
+						file_name_prefix: argv["recording-config-file-name-prefix"],
 						live_streaming_config: {
-							rtmp_url: resolveFileToken(
-								argv["recording-config-live-streaming-config-rtmp-url"] as
-									| string
-									| undefined,
-								"recording-config-live-streaming-config-rtmp-url",
-								"text"
-							),
+							rtmp_url: argv["recording-config-live-streaming-config-rtmp-url"],
 						},
 						max_seconds: argv["recording-config-max-seconds"],
 						realtimekit_bucket_config: {
@@ -452,13 +396,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							watermark: {
 								position:
 									argv["recording-config-video-config-watermark-position"],
-								url: resolveFileToken(
-									argv["recording-config-video-config-watermark-url"] as
-										| string
-										| undefined,
-									"recording-config-video-config-watermark-url",
-									"text"
-								),
+								url: argv["recording-config-video-config-watermark-url"],
 							},
 							width: argv["recording-config-video-config-width"],
 						},
@@ -467,11 +405,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["session-keep-alive-time-in-secs"],
 					status: argv["status"],
 					summarize_on_end: argv["summarize-on-end"],
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					title: argv["title"],
 					transcribe_on_end: argv["transcribe-on-end"],
 				});
 				const result = await withProgress(`Updating`, async () =>

@@ -12,7 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -120,16 +120,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("file", argv.body);
 					}
 					if (argv["source"] !== undefined)
-						formData.append(
-							"source",
-							String(
-								resolveFileToken(
-									argv["source"] as string | undefined,
-									"source",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("source", String(argv["source"]));
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -146,9 +137,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,

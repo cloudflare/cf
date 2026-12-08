@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -22,33 +21,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the enablement value of Cache Reserve.",
 			choices: ["on", "off"],
 		})
-		.coerce("cache-reserve-value", (value) =>
-			resolveFileToken(value, "cache-reserve-value", "text")
-		)
 		.option("regional-tiered-cache-value", {
 			type: "string",
 			description: "Specifies the enablement value of Regional Tiered Cache.",
 			choices: ["on", "off"],
 		})
-		.coerce("regional-tiered-cache-value", (value) =>
-			resolveFileToken(value, "regional-tiered-cache-value", "text")
-		)
 		.option("smart-routing-value", {
 			type: "string",
 			description: "Specifies the enablement value of Smart Routing.",
 			choices: ["on", "off"],
 		})
-		.coerce("smart-routing-value", (value) =>
-			resolveFileToken(value, "smart-routing-value", "text")
-		)
 		.option("smart-tiered-cache-value", {
 			type: "string",
 			description: "Specifies the enablement value of Smart Tiered Cache.",
 			choices: ["on", "off"],
 		})
-		.coerce("smart-tiered-cache-value", (value) =>
-			resolveFileToken(value, "smart-tiered-cache-value", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

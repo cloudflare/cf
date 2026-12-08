@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("approval-groups", {
 			type: "string",
 			description:
-				'Administrators who can approve a temporary authentication request. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"approvals_needed": number, "email_addresses"?: [string], "email_list_uuid"?: string}]. ? marks optional keys.',
+				'Administrators who can approve a temporary authentication request. Provide as a JSON array of objects. Shape: [{"approvals_needed": number, "email_addresses"?: [string], "email_list_uuid"?: string}]. ? marks optional keys.',
 		})
 		.option("approval-required", {
 			type: "boolean",
@@ -91,16 +90,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The action Access will take if a user matches this policy. Infrastructure application policies can only use the Allow action.",
 			choices: ["allow", "deny", "non_identity", "bypass"],
 		})
-		.coerce("decision", (value) => resolveFileToken(value, "decision", "text"))
 		.option("exclude", {
 			type: "string",
 			description:
-				'Rules evaluated with a NOT logical operator. To match the policy, a user cannot meet any of the Exclude rules. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"group": {...}} | {"any_valid_service_token": {...}} | {"auth_context": {...}} | ...more)].',
+				'Rules evaluated with a NOT logical operator. To match the policy, a user cannot meet any of the Exclude rules. Provide as a JSON array of objects. Shape: [({"group": {...}} | {"any_valid_service_token": {...}} | {"auth_context": {...}} | ...more)].',
 		})
 		.option("include", {
 			type: "string",
 			description:
-				'Rules evaluated with an OR logical operator. A user needs to meet only one of the Include rules. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"group": {...}} | {"any_valid_service_token": {...}} | {"auth_context": {...}} | ...more)].',
+				'Rules evaluated with an OR logical operator. A user needs to meet only one of the Include rules. Provide as a JSON array of objects. Shape: [({"group": {...}} | {"any_valid_service_token": {...}} | {"auth_context": {...}} | ...more)].',
 		})
 		.option("name", {
 			type: "string",
@@ -114,7 +112,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("require", {
 			type: "string",
 			description:
-				'Rules evaluated with an AND logical operator. To match the policy, a user must meet all of the Require rules. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"group": {...}} | {"any_valid_service_token": {...}} | {"auth_context": {...}} | ...more)].',
+				'Rules evaluated with an AND logical operator. To match the policy, a user must meet all of the Require rules. Provide as a JSON array of objects. Shape: [({"group": {...}} | {"any_valid_service_token": {...}} | {"auth_context": {...}} | ...more)].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -209,43 +207,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											allowed_authenticators:
 												argv["mfa-config-allowed-authenticators"],
 											mfa_disabled: argv["mfa-config-mfa-disabled"],
-											session_duration: resolveFileToken(
-												argv["mfa-config-session-duration"] as
-													| string
-													| undefined,
-												"mfa-config-session-duration",
-												"text"
-											),
+											session_duration: argv["mfa-config-session-duration"],
 										},
-										purpose_justification_prompt: resolveFileToken(
-											argv["purpose-justification-prompt"] as
-												| string
-												| undefined,
-											"purpose-justification-prompt",
-											"text"
-										),
+										purpose_justification_prompt:
+											argv["purpose-justification-prompt"],
 										purpose_justification_required:
 											argv["purpose-justification-required"],
-										session_duration: resolveFileToken(
-											argv["session-duration"] as string | undefined,
-											"session-duration",
-											"text"
-										),
+										session_duration: argv["session-duration"],
 										decision: argv["decision"],
 										exclude: parseObjectArray(argv["exclude"], "exclude"),
 										include: parseObjectArray(argv["include"], "include"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										policy_resolution_account_id: resolveFileToken(
-											argv["policy-resolution-account-id"] as
-												| string
-												| undefined,
-											"policy-resolution-account-id",
-											"text"
-										),
+										name: argv["name"],
+										policy_resolution_account_id:
+											argv["policy-resolution-account-id"],
 										require: parseObjectArray(argv["require"], "require"),
 									}),
 					});
@@ -290,37 +264,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					mfa_config: {
 						allowed_authenticators: argv["mfa-config-allowed-authenticators"],
 						mfa_disabled: argv["mfa-config-mfa-disabled"],
-						session_duration: resolveFileToken(
-							argv["mfa-config-session-duration"] as string | undefined,
-							"mfa-config-session-duration",
-							"text"
-						),
+						session_duration: argv["mfa-config-session-duration"],
 					},
-					purpose_justification_prompt: resolveFileToken(
-						argv["purpose-justification-prompt"] as string | undefined,
-						"purpose-justification-prompt",
-						"text"
-					),
+					purpose_justification_prompt: argv["purpose-justification-prompt"],
 					purpose_justification_required:
 						argv["purpose-justification-required"],
-					session_duration: resolveFileToken(
-						argv["session-duration"] as string | undefined,
-						"session-duration",
-						"text"
-					),
+					session_duration: argv["session-duration"],
 					decision: argv["decision"],
 					exclude: parseObjectArray(argv["exclude"], "exclude"),
 					include: parseObjectArray(argv["include"], "include"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					policy_resolution_account_id: resolveFileToken(
-						argv["policy-resolution-account-id"] as string | undefined,
-						"policy-resolution-account-id",
-						"text"
-					),
+					name: argv["name"],
+					policy_resolution_account_id: argv["policy-resolution-account-id"],
 					require: parseObjectArray(argv["require"], "require"),
 				});
 				const result = await withProgress(`Creating`, async () =>

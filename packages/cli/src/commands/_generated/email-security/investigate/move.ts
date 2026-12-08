@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,9 +35,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"RecoverableItemsPurges",
 			],
 		})
-		.coerce("destination", (value) =>
-			resolveFileToken(value, "destination", "text")
-		)
 		.option("expected-disposition", {
 			type: "string",
 			description: "Nonfunctional field. End of life: December 1, 2026.",
@@ -55,9 +51,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"NONE",
 			],
 		})
-		.coerce("expected-disposition", (value) =>
-			resolveFileToken(value, "expected-disposition", "text")
-		)
 		.option("ids", {
 			type: "string",
 			array: true,

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -29,18 +28,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Whether C2PA signing is enabled for image transformations.",
 			choices: ["off", "on"],
 		})
-		.coerce("value-c2pa", (value) =>
-			resolveFileToken(value, "value-c2pa", "text")
-		)
 		.option("value-transformations", {
 			type: "string",
 			description:
 				'Controls Image Transformations behavior:\n- "off": Feature disabled.\n- "on": Transformations enabled for same-zone images only.\n- "open": Transformations enabled for images from any origin.\n- "latest": Transformations enabled using the latest version.\n',
 			choices: ["off", "on", "open", "latest"],
 		})
-		.coerce("value-transformations", (value) =>
-			resolveFileToken(value, "value-transformations", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -84,11 +77,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										value: {
-											allowed_origins: resolveFileToken(
-												argv["value-allowed-origins"] as string | undefined,
-												"value-allowed-origins",
-												"text"
-											),
+											allowed_origins: argv["value-allowed-origins"],
 											c2pa: argv["value-c2pa"],
 											transformations: argv["value-transformations"],
 										},
@@ -116,11 +105,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					value: {
-						allowed_origins: resolveFileToken(
-							argv["value-allowed-origins"] as string | undefined,
-							"value-allowed-origins",
-							"text"
-						),
+						allowed_origins: argv["value-allowed-origins"],
 						c2pa: argv["value-c2pa"],
 						transformations: argv["value-transformations"],
 					},

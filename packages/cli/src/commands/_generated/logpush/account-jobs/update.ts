@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -55,16 +54,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"This field is deprecated. Please use `max_upload_*` parameters instead. . The frequency at which Cloudflare sends batches of logs to your destination. Setting frequency to high sends your logs in larger quantities of smaller files. Setting frequency to low sends logs in smaller quantities of larger files.",
 			choices: ["high", "low"],
 		})
-		.coerce("frequency", (value) =>
-			resolveFileToken(value, "frequency", "text")
-		)
 		.option("kind", {
 			type: "string",
 			description:
 				"The kind parameter (optional) is used to differentiate between Logpush and Edge Log Delivery jobs (when supported by the dataset).",
 			choices: ["edge"],
 		})
-		.coerce("kind", (value) => resolveFileToken(value, "kind", "text"))
 		.option("logpull-options", {
 			type: "string",
 			description:
@@ -125,9 +120,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specifies the output type, such as `ndjson` or `csv`. This sets default values for the rest of the settings, depending on the chosen output type. Some formatting rules, like string quoting, are different between output types.",
 			choices: ["ndjson", "csv"],
 		})
-		.coerce("output-options-output-type", (value) =>
-			resolveFileToken(value, "output-options-output-type", "text")
-		)
 		.option("output-options-record-delimiter", {
 			type: "string",
 			description: "String to be inserted in-between the records as separator.",
@@ -156,9 +148,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"String to specify the format for timestamps, such as `unixnano`, `unix`, `rfc3339`, `rfc3339ms` or `rfc3339ns`.",
 			choices: ["unixnano", "unix", "rfc3339", "rfc3339ms", "rfc3339ns"],
 		})
-		.coerce("output-options-timestamp-format", (value) =>
-			resolveFileToken(value, "output-options-timestamp-format", "text")
-		)
 		.option("ownership-challenge", {
 			type: "string",
 			description: "Ownership challenge token to prove destination ownership.",
@@ -224,97 +213,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										destination_conf: resolveFileToken(
-											argv["destination-conf"] as string | undefined,
-											"destination-conf",
-											"text"
-										),
+										destination_conf: argv["destination-conf"],
 										enabled: argv["enabled"],
-										filter: resolveFileToken(
-											argv["filter"] as string | undefined,
-											"filter",
-											"text"
-										),
+										filter: argv["filter"],
 										filter_attack_traffic: argv["filter-attack-traffic"],
 										frequency: argv["frequency"],
 										kind: argv["kind"],
-										logpull_options: resolveFileToken(
-											argv["logpull-options"] as string | undefined,
-											"logpull-options",
-											"text"
-										),
+										logpull_options: argv["logpull-options"],
 										max_upload_bytes: argv["max-upload-bytes"],
 										max_upload_interval_seconds:
 											argv["max-upload-interval-seconds"],
 										max_upload_records: argv["max-upload-records"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										output_options: {
 											"CVE-2021-44228": argv["output-options-cve-2021-44228"],
-											batch_prefix: resolveFileToken(
-												argv["output-options-batch-prefix"] as
-													| string
-													| undefined,
-												"output-options-batch-prefix",
-												"text"
-											),
-											batch_suffix: resolveFileToken(
-												argv["output-options-batch-suffix"] as
-													| string
-													| undefined,
-												"output-options-batch-suffix",
-												"text"
-											),
-											field_delimiter: resolveFileToken(
-												argv["output-options-field-delimiter"] as
-													| string
-													| undefined,
-												"output-options-field-delimiter",
-												"text"
-											),
+											batch_prefix: argv["output-options-batch-prefix"],
+											batch_suffix: argv["output-options-batch-suffix"],
+											field_delimiter: argv["output-options-field-delimiter"],
 											field_names: argv["output-options-field-names"],
 											merge_subrequests:
 												argv["output-options-merge-subrequests"],
 											output_type: argv["output-options-output-type"],
-											record_delimiter: resolveFileToken(
-												argv["output-options-record-delimiter"] as
-													| string
-													| undefined,
-												"output-options-record-delimiter",
-												"text"
-											),
-											record_prefix: resolveFileToken(
-												argv["output-options-record-prefix"] as
-													| string
-													| undefined,
-												"output-options-record-prefix",
-												"text"
-											),
-											record_suffix: resolveFileToken(
-												argv["output-options-record-suffix"] as
-													| string
-													| undefined,
-												"output-options-record-suffix",
-												"text"
-											),
-											record_template: resolveFileToken(
-												argv["output-options-record-template"] as
-													| string
-													| undefined,
-												"output-options-record-template",
-												"text"
-											),
+											record_delimiter: argv["output-options-record-delimiter"],
+											record_prefix: argv["output-options-record-prefix"],
+											record_suffix: argv["output-options-record-suffix"],
+											record_template: argv["output-options-record-template"],
 											sample_rate: argv["output-options-sample-rate"],
 											timestamp_format: argv["output-options-timestamp-format"],
 										},
-										ownership_challenge: resolveFileToken(
-											argv["ownership-challenge"] as string | undefined,
-											"ownership-challenge",
-											"text"
-										),
+										ownership_challenge: argv["ownership-challenge"],
 									}),
 						sensitiveBodyPaths: [["destination_conf"], ["ownership_challenge"]],
 					});
@@ -354,81 +281,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					destination_conf: resolveFileToken(
-						argv["destination-conf"] as string | undefined,
-						"destination-conf",
-						"text"
-					),
+					destination_conf: argv["destination-conf"],
 					enabled: argv["enabled"],
-					filter: resolveFileToken(
-						argv["filter"] as string | undefined,
-						"filter",
-						"text"
-					),
+					filter: argv["filter"],
 					filter_attack_traffic: argv["filter-attack-traffic"],
 					frequency: argv["frequency"],
 					kind: argv["kind"],
-					logpull_options: resolveFileToken(
-						argv["logpull-options"] as string | undefined,
-						"logpull-options",
-						"text"
-					),
+					logpull_options: argv["logpull-options"],
 					max_upload_bytes: argv["max-upload-bytes"],
 					max_upload_interval_seconds: argv["max-upload-interval-seconds"],
 					max_upload_records: argv["max-upload-records"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					output_options: {
 						"CVE-2021-44228": argv["output-options-cve-2021-44228"],
-						batch_prefix: resolveFileToken(
-							argv["output-options-batch-prefix"] as string | undefined,
-							"output-options-batch-prefix",
-							"text"
-						),
-						batch_suffix: resolveFileToken(
-							argv["output-options-batch-suffix"] as string | undefined,
-							"output-options-batch-suffix",
-							"text"
-						),
-						field_delimiter: resolveFileToken(
-							argv["output-options-field-delimiter"] as string | undefined,
-							"output-options-field-delimiter",
-							"text"
-						),
+						batch_prefix: argv["output-options-batch-prefix"],
+						batch_suffix: argv["output-options-batch-suffix"],
+						field_delimiter: argv["output-options-field-delimiter"],
 						field_names: argv["output-options-field-names"],
 						merge_subrequests: argv["output-options-merge-subrequests"],
 						output_type: argv["output-options-output-type"],
-						record_delimiter: resolveFileToken(
-							argv["output-options-record-delimiter"] as string | undefined,
-							"output-options-record-delimiter",
-							"text"
-						),
-						record_prefix: resolveFileToken(
-							argv["output-options-record-prefix"] as string | undefined,
-							"output-options-record-prefix",
-							"text"
-						),
-						record_suffix: resolveFileToken(
-							argv["output-options-record-suffix"] as string | undefined,
-							"output-options-record-suffix",
-							"text"
-						),
-						record_template: resolveFileToken(
-							argv["output-options-record-template"] as string | undefined,
-							"output-options-record-template",
-							"text"
-						),
+						record_delimiter: argv["output-options-record-delimiter"],
+						record_prefix: argv["output-options-record-prefix"],
+						record_suffix: argv["output-options-record-suffix"],
+						record_template: argv["output-options-record-template"],
 						sample_rate: argv["output-options-sample-rate"],
 						timestamp_format: argv["output-options-timestamp-format"],
 					},
-					ownership_challenge: resolveFileToken(
-						argv["ownership-challenge"] as string | undefined,
-						"ownership-challenge",
-						"text"
-					),
+					ownership_challenge: argv["ownership-challenge"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

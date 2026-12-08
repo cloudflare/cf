@@ -14,7 +14,6 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -40,9 +39,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period.",
 			choices: ["no-limit", "block", "limit"],
 		})
-		.coerce("action-type", (value) =>
-			resolveFileToken(value, "action-type", "text")
-		)
 		.option("action-except", {
 			type: "boolean",
 			description:
@@ -51,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("action-alerts", {
 			type: "string",
 			description:
-				'Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"percentage": number}].',
+				'Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{"percentage": number}].',
 		})
 		.option("action-amount", {
 			type: "number",
@@ -63,18 +59,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"A UTC calendar period. Required for `named-interval`, and only for it.",
 			choices: ["monthly", "weekly", "daily", "hourly"],
 		})
-		.coerce("action-period", (value) =>
-			resolveFileToken(value, "action-period", "text")
-		)
 		.option("action-technique", {
 			type: "string",
 			description:
 				"How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`.",
 			choices: ["fixed", "sliding", "named-interval"],
 		})
-		.coerce("action-technique", (value) =>
-			resolveFileToken(value, "action-technique", "text")
-		)
 		.option("action-window", {
 			type: "number",
 			description:
@@ -269,22 +259,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												technique: argv["action-technique"],
 												window: argv["action-window"],
 											},
-											actor: resolveFileToken(
-												argv["actor"] as string | undefined,
-												"actor",
-												"text"
-											),
-											condition: resolveFileToken(
-												argv["condition"] as string | undefined,
-												"condition",
-												"text"
-											),
+											actor: argv["actor"],
+											condition: argv["condition"],
 											enabled: argv["enabled"],
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											resource: {
 												models: argv["resource-models"],
 												providers: argv["resource-providers"],
@@ -326,22 +304,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						technique: argv["action-technique"],
 						window: argv["action-window"],
 					},
-					actor: resolveFileToken(
-						argv["actor"] as string | undefined,
-						"actor",
-						"text"
-					),
-					condition: resolveFileToken(
-						argv["condition"] as string | undefined,
-						"condition",
-						"text"
-					),
+					actor: argv["actor"],
+					condition: argv["condition"],
 					enabled: argv["enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					resource: {
 						models: argv["resource-models"],
 						providers: argv["resource-providers"],

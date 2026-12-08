@@ -12,7 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -118,10 +118,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					});
 					return;
 				}
-				const parsedBody =
-					argv["metadata"] !== undefined || argv.file !== undefined
-						? undefined
-						: resolveFileToken(argv.body, "body", "binary");
 				const client = await createCommandClient(argv);
 				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
 				argv.accountId = accountId;
@@ -139,16 +135,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("value", argv.body);
 					}
 					if (argv["metadata"] !== undefined)
-						formData.append(
-							"metadata",
-							String(
-								resolveFileToken(
-									argv["metadata"] as string | undefined,
-									"metadata",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("metadata", String(argv["metadata"]));
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -179,7 +166,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					const bodyData = parsedBody;
+					const bodyData = argv.body;
 					const qs = new URLSearchParams(
 						Object.entries(queryParams)
 							.filter(([, v]) => v !== undefined)

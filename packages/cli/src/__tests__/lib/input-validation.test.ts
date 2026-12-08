@@ -8,10 +8,7 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import {
-	readFileForFlag,
-	resolveFileToken,
-} from "../../lib/input-validation.js";
+import { readFileForFlag } from "../../lib/input-validation.js";
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
 
@@ -22,8 +19,7 @@ import { runCf } from "../helpers/run-cf.js";
  * It's a client-side CLI driving the user's own credentials — there's
  * no trust boundary, so rejecting `..` / control chars / `?#%` in a
  * path param guards nothing the user couldn't do by hitting the API
- * directly. The module's remaining job is curl-style `@file` ingestion
- * for body flags.
+ * directly. This module reads files for dedicated file inputs.
  *
  * Correct URL construction means percent-encoding path params so a value
  * reaches the API verbatim. The first describe pins that contract through
@@ -142,8 +138,9 @@ describe("readFileForFlag", () => {
 	});
 });
 
-describe("generated enum file flags", () => {
+describe("literal @ values in generated flags", () => {
 	runInTempDir();
+	setupMsw();
 
 	let logSpy: ReturnType<typeof vi.spyOn>;
 	let errSpy: ReturnType<typeof vi.spyOn>;
@@ -158,93 +155,97 @@ describe("generated enum file flags", () => {
 		errSpy.mockRestore();
 	});
 
-	const ENV = { CLOUDFLARE_ACCOUNT_ID: "test-account" };
-	const args = ["r2", "buckets", "create", "--name", "example", "--dry-run"];
+	const ENV = {
+		CLOUDFLARE_ACCOUNT_ID: "test-account",
+		CLOUDFLARE_API_TOKEN: "test-token",
+		CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
+	};
+	const bucketArgs = [
+		"r2",
+		"buckets",
+		"create",
+		"--name",
+		"example",
+		"--dry-run",
+	];
 
-	it("validates the resolved value and passes it to the generated handler", async () => {
-		await seed({ "location.txt": "weur" });
-
+	it("passes a leading @ through even when the named file exists", async () => {
+		await seed({ "bucket.txt": "bucket-name" });
 		const { exitCode } = await runCf(
-			[...args, "--location-hint", "@location.txt"],
+			["r2", "buckets", "create", "--name", "@bucket.txt", "--dry-run"],
 			ENV
 		);
 		const output = String(logSpy.mock.calls[0]?.[0]);
 
 		expect(exitCode).toBe(0);
 		expect(JSON.parse(output)).toMatchObject({
-			body: { locationHint: "weur" },
+			body: { name: "@bucket.txt" },
 		});
 	});
 
-	it("rejects file contents that are not among the enum choices", async () => {
-		await seed({ "invalid-location.txt": "not-a-region" });
+	it("validates enum flags against their literal input", async () => {
+		await seed({ "location.txt": "weur" });
 
 		await expect(
-			runCf([...args, "--location-hint", "@invalid-location.txt"], ENV)
-		).rejects.toThrow('Given: "not-a-region"');
+			runCf([...bucketArgs, "--location-hint", "@location.txt"], ENV)
+		).rejects.toThrow('Given: "@location.txt"');
 		expect(logSpy).not.toHaveBeenCalled();
 	});
-});
 
-describe("resolveFileToken", () => {
-	runInTempDir();
-
-	it("passes undefined through unchanged", () => {
-		expect(resolveFileToken(undefined, "data")).toBeUndefined();
-	});
-
-	it("passes a literal (non-@) value through verbatim, control chars and all", () => {
-		expect(resolveFileToken("literal", "data")).toBe("literal");
-		expect(resolveFileToken("bad\u0000", "data")).toBe("bad\u0000");
-	});
-
-	it("reads `@file` as UTF-8 text by default", async () => {
-		await seed({ "note.txt": "hello from file" });
-		expect(resolveFileToken("@note.txt", "data")).toBe("hello from file");
-	});
-
-	it("reads a text `@file` verbatim, including control chars", async () => {
-		await seed({ "ctrl.txt": "ok\u0000bad" });
-		expect(resolveFileToken("@ctrl.txt", "data")).toBe("ok\u0000bad");
-	});
-
-	it("returns a Buffer for binary format", async () => {
-		await seed({ "blob.bin": "\u0000\u0001\u0002raw" });
-		const out = resolveFileToken("@blob.bin", "data", "binary");
-		expect(Buffer.isBuffer(out)).toBe(true);
-	});
-
-	it("base64-encodes file contents for base64 format", async () => {
-		await seed({ "b.txt": "hi" });
-		expect(resolveFileToken("@b.txt", "data", "base64")).toBe(
-			Buffer.from("hi").toString("base64")
+	it("keeps multipart field values literal and still reads --file", async () => {
+		await seed({ "image.png": "image data", "creator.txt": "file contents" });
+		let body: FormData | undefined;
+		server.use(
+			http.post(
+				`${TEST_BASE_URL}/accounts/test-account/images/v1`,
+				async ({ request }) => {
+					body = await request.formData();
+					return HttpResponse.json({ success: true, result: null });
+				}
+			)
+		);
+		await runCf(
+			["images", "create", "--creator", "@creator.txt", "--file", "image.png"],
+			ENV
+		);
+		expect(body?.get("creator")).toBe("@creator.txt");
+		expect(await (body?.get("file") as File | undefined)?.text()).toBe(
+			"image data"
 		);
 	});
 
-	it("parses JSON for json format", async () => {
-		await seed({ "obj.json": '{"a":1,"b":["x"]}' });
-		expect(resolveFileToken("@obj.json", "data", "json")).toEqual({
-			a: 1,
-			b: ["x"],
+	it("passes workflow params through literally in previews and requests", async () => {
+		await seed({ "params with spaces.json": '{"key":"@value"}' });
+		const args = [
+			"workflows",
+			"instances",
+			"create",
+			"example",
+			"--instance-id",
+			"@literal",
+			"--params",
+			"@params with spaces.json",
+		];
+		const expectedBody = {
+			instance_id: "@literal",
+			params: "@params with spaces.json",
+		};
+		await runCf([...args, "--dry-run"], ENV);
+		expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({
+			body: expectedBody,
 		});
-	});
 
-	it("wraps invalid JSON with the flag name", async () => {
-		await seed({ "bad.json": "{not json" });
-		expect(() => resolveFileToken("@bad.json", "data", "json")).toThrow(
-			/--data: file at 'bad\.json' is not valid JSON/
+		let body: unknown;
+		server.use(
+			http.post(
+				`${TEST_BASE_URL}/accounts/test-account/workflows/example/instances`,
+				async ({ request }) => {
+					body = await request.json();
+					return HttpResponse.json({ success: true, result: null });
+				}
+			)
 		);
-	});
-
-	it("errors on a bare `@` with no path", () => {
-		expect(() => resolveFileToken("@", "data")).toThrow(
-			"--data '@' must be followed by a file path (got empty path)"
-		);
-	});
-
-	it("wraps a missing-file read error with the flag name and path", () => {
-		expect(() => resolveFileToken("@nope.txt", "data")).toThrow(
-			/--data: cannot read file at 'nope\.txt'/
-		);
+		await runCf(args, ENV);
+		expect(body).toMatchObject(expectedBody);
 	});
 });

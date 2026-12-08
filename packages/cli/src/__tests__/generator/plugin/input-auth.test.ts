@@ -3,7 +3,6 @@ import { Script } from "node:vm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { handler } from "../../../../generator/plugin/emit/handler.js";
 import { compactBody, parseBody } from "../../../lib/body-parser.js";
-import { resolveFileToken } from "../../../lib/input-validation.js";
 import {
 	bodyParam,
 	context,
@@ -66,7 +65,6 @@ describe("authentication before required input", () => {
 			promptForRequiredField,
 			compactBody,
 			parseBody,
-			resolveFileToken,
 			operation: {},
 			formatDryRun,
 			formatOutput: () => {},

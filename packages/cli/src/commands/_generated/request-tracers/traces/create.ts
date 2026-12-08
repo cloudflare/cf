@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body-json", {
 			type: "string",
 			description:
-				'Arbitrary json as request body. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Arbitrary json as request body. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("body-plain-text", {
 			type: "string",
@@ -95,12 +94,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cookies", {
 			type: "string",
 			description:
-				'Cookies added to tracing request. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Cookies added to tracing request. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("headers", {
 			type: "string",
 			description:
-				'Headers added to tracing request. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Headers added to tracing request. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("method", {
 			type: "string",
@@ -184,93 +183,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											body: {
-												base64: resolveFileToken(
-													argv["body-base64"] as string | undefined,
-													"body-base64",
-													"text"
-												),
+												base64: argv["body-base64"],
 												json: parseJsonMap(argv["body-json"], "body-json"),
-												plain_text: resolveFileToken(
-													argv["body-plain-text"] as string | undefined,
-													"body-plain-text",
-													"text"
-												),
+												plain_text: argv["body-plain-text"],
 											},
 											context: {
 												bot_score: argv["context-bot-score"],
 												geoloc: {
-													city: resolveFileToken(
-														argv["context-geoloc-city"] as string | undefined,
-														"context-geoloc-city",
-														"text"
-													),
-													continent: resolveFileToken(
-														argv["context-geoloc-continent"] as
-															| string
-															| undefined,
-														"context-geoloc-continent",
-														"text"
-													),
+													city: argv["context-geoloc-city"],
+													continent: argv["context-geoloc-continent"],
 													is_eu_country: argv["context-geoloc-is-eu-country"],
-													iso_code: resolveFileToken(
-														argv["context-geoloc-iso-code"] as
-															| string
-															| undefined,
-														"context-geoloc-iso-code",
-														"text"
-													),
+													iso_code: argv["context-geoloc-iso-code"],
 													latitude: argv["context-geoloc-latitude"],
 													longitude: argv["context-geoloc-longitude"],
-													postal_code: resolveFileToken(
-														argv["context-geoloc-postal-code"] as
-															| string
-															| undefined,
-														"context-geoloc-postal-code",
-														"text"
-													),
-													region_code: resolveFileToken(
-														argv["context-geoloc-region-code"] as
-															| string
-															| undefined,
-														"context-geoloc-region-code",
-														"text"
-													),
-													subdivision_2_iso_code: resolveFileToken(
-														argv["context-geoloc-subdivision-2-iso-code"] as
-															| string
-															| undefined,
-														"context-geoloc-subdivision-2-iso-code",
-														"text"
-													),
-													timezone: resolveFileToken(
-														argv["context-geoloc-timezone"] as
-															| string
-															| undefined,
-														"context-geoloc-timezone",
-														"text"
-													),
+													postal_code: argv["context-geoloc-postal-code"],
+													region_code: argv["context-geoloc-region-code"],
+													subdivision_2_iso_code:
+														argv["context-geoloc-subdivision-2-iso-code"],
+													timezone: argv["context-geoloc-timezone"],
 												},
 												skip_challenge: argv["context-skip-challenge"],
 												threat_score: argv["context-threat-score"],
 											},
 											cookies: parseJsonMap(argv["cookies"], "cookies"),
 											headers: parseJsonMap(argv["headers"], "headers"),
-											method: resolveFileToken(
-												argv["method"] as string | undefined,
-												"method",
-												"text"
-											),
-											protocol: resolveFileToken(
-												argv["protocol"] as string | undefined,
-												"protocol",
-												"text"
-											),
+											method: argv["method"],
+											protocol: argv["protocol"],
 											skip_response: argv["skip-response"],
-											url: resolveFileToken(
-												argv["url"] as string | undefined,
-												"url",
-												"text"
-											),
+											url: argv["url"],
 										},
 										[["body", "json"], ["cookies"], ["headers"]]
 									),
@@ -297,83 +237,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						body: {
-							base64: resolveFileToken(
-								argv["body-base64"] as string | undefined,
-								"body-base64",
-								"text"
-							),
+							base64: argv["body-base64"],
 							json: parseJsonMap(argv["body-json"], "body-json"),
-							plain_text: resolveFileToken(
-								argv["body-plain-text"] as string | undefined,
-								"body-plain-text",
-								"text"
-							),
+							plain_text: argv["body-plain-text"],
 						},
 						context: {
 							bot_score: argv["context-bot-score"],
 							geoloc: {
-								city: resolveFileToken(
-									argv["context-geoloc-city"] as string | undefined,
-									"context-geoloc-city",
-									"text"
-								),
-								continent: resolveFileToken(
-									argv["context-geoloc-continent"] as string | undefined,
-									"context-geoloc-continent",
-									"text"
-								),
+								city: argv["context-geoloc-city"],
+								continent: argv["context-geoloc-continent"],
 								is_eu_country: argv["context-geoloc-is-eu-country"],
-								iso_code: resolveFileToken(
-									argv["context-geoloc-iso-code"] as string | undefined,
-									"context-geoloc-iso-code",
-									"text"
-								),
+								iso_code: argv["context-geoloc-iso-code"],
 								latitude: argv["context-geoloc-latitude"],
 								longitude: argv["context-geoloc-longitude"],
-								postal_code: resolveFileToken(
-									argv["context-geoloc-postal-code"] as string | undefined,
-									"context-geoloc-postal-code",
-									"text"
-								),
-								region_code: resolveFileToken(
-									argv["context-geoloc-region-code"] as string | undefined,
-									"context-geoloc-region-code",
-									"text"
-								),
-								subdivision_2_iso_code: resolveFileToken(
-									argv["context-geoloc-subdivision-2-iso-code"] as
-										| string
-										| undefined,
-									"context-geoloc-subdivision-2-iso-code",
-									"text"
-								),
-								timezone: resolveFileToken(
-									argv["context-geoloc-timezone"] as string | undefined,
-									"context-geoloc-timezone",
-									"text"
-								),
+								postal_code: argv["context-geoloc-postal-code"],
+								region_code: argv["context-geoloc-region-code"],
+								subdivision_2_iso_code:
+									argv["context-geoloc-subdivision-2-iso-code"],
+								timezone: argv["context-geoloc-timezone"],
 							},
 							skip_challenge: argv["context-skip-challenge"],
 							threat_score: argv["context-threat-score"],
 						},
 						cookies: parseJsonMap(argv["cookies"], "cookies"),
 						headers: parseJsonMap(argv["headers"], "headers"),
-						method: resolveFileToken(
-							argv["method"] as string | undefined,
-							"method",
-							"text"
-						),
-						protocol: resolveFileToken(
-							argv["protocol"] as string | undefined,
-							"protocol",
-							"text"
-						),
+						method: argv["method"],
+						protocol: argv["protocol"],
 						skip_response: argv["skip-response"],
-						url: resolveFileToken(
-							argv["url"] as string | undefined,
-							"url",
-							"text"
-						),
+						url: argv["url"],
 					},
 					[["body", "json"], ["cookies"], ["headers"]]
 				);

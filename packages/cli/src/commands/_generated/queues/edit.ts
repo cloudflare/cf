@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,9 +33,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The jurisdiction field",
 			choices: ["eu", "us", "fedramp"],
 		})
-		.coerce("jurisdiction", (value) =>
-			resolveFileToken(value, "jurisdiction", "text")
-		)
 		.option("queue-name", {
 			type: "string",
 			description: "The queue_name field",
@@ -98,11 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										jurisdiction: argv["jurisdiction"],
-										queue_name: resolveFileToken(
-											argv["queue-name"] as string | undefined,
-											"queue-name",
-											"text"
-										),
+										queue_name: argv["queue-name"],
 										settings: {
 											delivery_delay: argv["settings-delivery-delay"],
 											delivery_paused: argv["settings-delivery-paused"],
@@ -135,11 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					jurisdiction: argv["jurisdiction"],
-					queue_name: resolveFileToken(
-						argv["queue-name"] as string | undefined,
-						"queue-name",
-						"text"
-					),
+					queue_name: argv["queue-name"],
 					settings: {
 						delivery_delay: argv["settings-delivery-delay"],
 						delivery_paused: argv["settings-delivery-paused"],

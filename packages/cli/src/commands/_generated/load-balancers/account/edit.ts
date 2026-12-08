@@ -19,7 +19,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("country-pools", {
 			type: "string",
 			description:
-				'A mapping of country codes to a list of pool IDs (ordered by their failover priority) for the given country. Any country not explicitly defined will fall back to using the corresponding region_pool mapping if it exists else to default_pools. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'A mapping of country codes to a list of pool IDs (ordered by their failover priority) for the given country. Any country not explicitly defined will fall back to using the corresponding region_pool mapping if it exists else to default_pools. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("default-pools", {
 			type: "string",
@@ -70,18 +69,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Determines the authoritative location when ECS is not preferred, does not exist in the request, or its GeoIP lookup is unsuccessful.\n- `"pop"`: Use the Cloudflare PoP location.\n- `"resolver_ip"`: Use the DNS resolver GeoIP location. If the GeoIP lookup is unsuccessful, use the Cloudflare PoP location.',
 			choices: ["pop", "resolver_ip"],
 		})
-		.coerce("location-strategy-mode", (value) =>
-			resolveFileToken(value, "location-strategy-mode", "text")
-		)
 		.option("location-strategy-prefer-ecs", {
 			type: "string",
 			description:
 				'Whether the EDNS Client Subnet (ECS) GeoIP should be preferred as the authoritative location.\n- `"always"`: Always prefer ECS.\n- `"never"`: Never prefer ECS.\n- `"proximity"`: Prefer ECS only when `steering_policy="proximity"`.\n- `"geo"`: Prefer ECS only when `steering_policy="geo"`.',
 			choices: ["always", "never", "proximity", "geo"],
 		})
-		.coerce("location-strategy-prefer-ecs", (value) =>
-			resolveFileToken(value, "location-strategy-prefer-ecs", "text")
-		)
 		.option("name", {
 			type: "string",
 			description:
@@ -95,12 +88,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pool-sets", {
 			type: "string",
 			description:
-				'An optional list of pool sets, evaluated in array order with first match wins. Pool sets are independent from the standard steering fields (`region_pools` / `country_pools` / `pop_pools` / `default_pools` / `steering_policy` / `random_steering` / `fallback_pool` / `rules`). On a PATCH, an empty array (`pool_sets: []`) clears all pool sets, while omitting the field leaves existing pool sets unchanged. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"disabled"?: boolean, "fixed_response"?: {...}, "match"?: {...}, "name"?: string, "overrides"?: {...}}]. ? marks optional keys.',
+				'An optional list of pool sets, evaluated in array order with first match wins. Pool sets are independent from the standard steering fields (`region_pools` / `country_pools` / `pop_pools` / `default_pools` / `steering_policy` / `random_steering` / `fallback_pool` / `rules`). On a PATCH, an empty array (`pool_sets: []`) clears all pool sets, while omitting the field leaves existing pool sets unchanged. Provide as a JSON array of objects. Shape: [{"disabled"?: boolean, "fixed_response"?: {...}, "match"?: {...}, "name"?: string, "overrides"?: {...}}]. ? marks optional keys.',
 		})
 		.option("pop-pools", {
 			type: "string",
 			description:
-				'Enterprise only: A mapping of Cloudflare PoP identifiers to a list of pool IDs (ordered by their failover priority) for the PoP (datacenter). Any PoPs not explicitly defined will fall back to using the corresponding country_pool, then region_pool mapping if it exists else to default_pools. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'Enterprise only: A mapping of Cloudflare PoP identifiers to a list of pool IDs (ordered by their failover priority) for the PoP (datacenter). Any PoPs not explicitly defined will fall back to using the corresponding country_pool, then region_pool mapping if it exists else to default_pools. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("proxied", {
 			type: "boolean",
@@ -115,17 +108,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("random-steering-pool-weights", {
 			type: "string",
 			description:
-				'A mapping of pool IDs to custom weights. The weight is relative to other pools in the load balancer. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": number}.',
+				'A mapping of pool IDs to custom weights. The weight is relative to other pools in the load balancer. Provide as a JSON object. Shape: {"<key>": number}.',
 		})
 		.option("region-pools", {
 			type: "string",
 			description:
-				'A mapping of region codes to a list of pool IDs (ordered by their failover priority) for the given region. Any regions not explicitly defined will fall back to using default_pools. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'A mapping of region codes to a list of pool IDs (ordered by their failover priority) for the given region. Any regions not explicitly defined will fall back to using default_pools. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("rules", {
 			type: "string",
 			description:
-				'BETA Field Not General Access: A list of rules for this load balancer to execute. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"condition"?: string, "disabled"?: boolean, "fixed_response"?: {...}, "name"?: string, "overrides"?: {...}, ...more}]. ? marks optional keys.',
+				'BETA Field Not General Access: A list of rules for this load balancer to execute. Provide as a JSON array of objects. Shape: [{"condition"?: string, "disabled"?: boolean, "fixed_response"?: {...}, "name"?: string, "overrides"?: {...}, ...more}]. ? marks optional keys.',
 		})
 		.option("session-affinity", {
 			type: "string",
@@ -133,9 +126,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Specifies the type of session affinity the load balancer should use unless specified as `"none"`. The supported types are: - `"cookie"`: On the first request to a proxied load balancer, a cookie is generated, encoding information of which origin the request will be forwarded to. Subsequent requests, by the same client to the same load balancer, will be sent to the origin server the cookie encodes, for the duration of the cookie and as long as the origin server remains healthy. If the cookie has expired or the origin server is unhealthy, then a new origin server is calculated and used. - `"ip_cookie"`: Behaves the same as `"cookie"` except the initial origin selection is stable and based on the client\'s ip address. - `"header"`: On the first request to a proxied load balancer, a session key based on the configured HTTP headers (see `session_affinity_attributes.headers`) is generated, encoding the request headers used for storing in the load balancer session state which origin the request will be forwarded to. Subsequent requests to the load balancer with the same headers will be sent to the same origin server, for the duration of the session and as long as the origin server remains healthy. If the session has been idle for the duration of `session_affinity_ttl` seconds or the origin server is unhealthy, then a new origin server is calculated and used. See `headers` in `session_affinity_attributes` for additional required configuration.',
 			choices: ["none", "cookie", "ip_cookie", "header"],
 		})
-		.coerce("session-affinity", (value) =>
-			resolveFileToken(value, "session-affinity", "text")
-		)
 		.option("session-affinity-attributes-drain-duration", {
 			type: "number",
 			description:
@@ -158,31 +148,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Configures the SameSite attribute on session affinity cookie. Value "Auto" will be translated to "Lax" or "None" depending if Always Use HTTPS is enabled. Note: when using value "None", the secure attribute can not be set to "Never".',
 			choices: ["Auto", "Lax", "None", "Strict"],
 		})
-		.coerce("session-affinity-attributes-samesite", (value) =>
-			resolveFileToken(value, "session-affinity-attributes-samesite", "text")
-		)
 		.option("session-affinity-attributes-secure", {
 			type: "string",
 			description:
 				'Configures the Secure attribute on session affinity cookie. Value "Always" indicates the Secure attribute will be set in the Set-Cookie header, "Never" indicates the Secure attribute will not be set, and "Auto" will set the Secure attribute depending if Always Use HTTPS is enabled.',
 			choices: ["Auto", "Always", "Never"],
 		})
-		.coerce("session-affinity-attributes-secure", (value) =>
-			resolveFileToken(value, "session-affinity-attributes-secure", "text")
-		)
 		.option("session-affinity-attributes-zero-downtime-failover", {
 			type: "string",
 			description:
 				'Configures the zero-downtime failover between origins within a pool when session affinity is enabled. This feature is currently incompatible with Argo, Tiered Cache, and Bandwidth Alliance. The supported values are: - `"none"`: No failover takes place for sessions pinned to the origin (default). - `"temporary"`: Traffic will be sent to another other healthy origin until the originally pinned origin is available; note that this can potentially result in heavy origin flapping. - `"sticky"`: The session affinity cookie is updated and subsequent requests are sent to the new origin. Note: Zero-downtime failover with sticky sessions is currently not supported for session affinity by header.',
 			choices: ["none", "temporary", "sticky"],
 		})
-		.coerce("session-affinity-attributes-zero-downtime-failover", (value) =>
-			resolveFileToken(
-				value,
-				"session-affinity-attributes-zero-downtime-failover",
-				"text"
-			)
-		)
 		.option("session-affinity-ttl", {
 			type: "number",
 			description:
@@ -202,9 +179,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"least_connections",
 			],
 		})
-		.coerce("steering-policy", (value) =>
-			resolveFileToken(value, "steering-policy", "text")
-		)
 		.option("ttl", {
 			type: "number",
 			description:
@@ -284,26 +258,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"country-pools"
 											),
 											default_pools: argv["default-pools"],
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
+											description: argv["description"],
 											enabled: argv["enabled"],
-											fallback_pool: resolveFileToken(
-												argv["fallback-pool"] as string | undefined,
-												"fallback-pool",
-												"text"
-											),
+											fallback_pool: argv["fallback-pool"],
 											location_strategy: {
 												mode: argv["location-strategy-mode"],
 												prefer_ecs: argv["location-strategy-prefer-ecs"],
 											},
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											networks: argv["networks"],
 											pool_sets: parseObjectArray(
 												argv["pool-sets"],
@@ -394,26 +356,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						country_pools: parseJsonMap(argv["country-pools"], "country-pools"),
 						default_pools: argv["default-pools"],
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
+						description: argv["description"],
 						enabled: argv["enabled"],
-						fallback_pool: resolveFileToken(
-							argv["fallback-pool"] as string | undefined,
-							"fallback-pool",
-							"text"
-						),
+						fallback_pool: argv["fallback-pool"],
 						location_strategy: {
 							mode: argv["location-strategy-mode"],
 							prefer_ecs: argv["location-strategy-prefer-ecs"],
 						},
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						name: argv["name"],
 						networks: argv["networks"],
 						pool_sets: parseObjectArray(argv["pool-sets"], "pool-sets"),
 						pop_pools: parseJsonMap(argv["pop-pools"], "pop-pools"),

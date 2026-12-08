@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,9 +43,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"ab02a976-0a20-5c76-a553-7f6325afacfe",
 			],
 		})
-		.coerce("category-id", (value) =>
-			resolveFileToken(value, "category-id", "text")
-		)
 		.option("display-name", {
 			type: "string",
 			description:
@@ -114,19 +110,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										category_id: argv["category-id"],
-										display_name: resolveFileToken(
-											argv["display-name"] as string | undefined,
-											"display-name",
-											"text"
-										),
+										display_name: argv["display-name"],
 										enabled: argv["enabled"],
 										poll_interval_s: argv["poll-interval-s"],
 										tagging_enabled: argv["tagging-enabled"],
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										title: argv["title"],
 									}),
 					});
 					return;
@@ -153,19 +141,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					category_id: argv["category-id"],
-					display_name: resolveFileToken(
-						argv["display-name"] as string | undefined,
-						"display-name",
-						"text"
-					),
+					display_name: argv["display-name"],
 					enabled: argv["enabled"],
 					poll_interval_s: argv["poll-interval-s"],
 					tagging_enabled: argv["tagging-enabled"],
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					title: argv["title"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

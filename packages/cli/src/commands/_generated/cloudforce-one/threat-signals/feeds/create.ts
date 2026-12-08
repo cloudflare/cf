@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"ab02a976-0a20-5c76-a553-7f6325afacfe",
 			],
 		})
-		.coerce("category-id", (value) =>
-			resolveFileToken(value, "category-id", "text")
-		)
 		.option("curated-feed-id", {
 			type: "string",
 			description:
@@ -121,29 +117,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										category_id: argv["category-id"],
-										curated_feed_id: resolveFileToken(
-											argv["curated-feed-id"] as string | undefined,
-											"curated-feed-id",
-											"text"
-										),
-										display_name: resolveFileToken(
-											argv["display-name"] as string | undefined,
-											"display-name",
-											"text"
-										),
+										curated_feed_id: argv["curated-feed-id"],
+										display_name: argv["display-name"],
 										enabled: argv["enabled"],
 										poll_interval_s: argv["poll-interval-s"],
 										tagging_enabled: argv["tagging-enabled"],
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
-										url: resolveFileToken(
-											argv["url"] as string | undefined,
-											"url",
-											"text"
-										),
+										title: argv["title"],
+										url: argv["url"],
 									}),
 					});
 					return;
@@ -166,29 +146,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					category_id: argv["category-id"],
-					curated_feed_id: resolveFileToken(
-						argv["curated-feed-id"] as string | undefined,
-						"curated-feed-id",
-						"text"
-					),
-					display_name: resolveFileToken(
-						argv["display-name"] as string | undefined,
-						"display-name",
-						"text"
-					),
+					curated_feed_id: argv["curated-feed-id"],
+					display_name: argv["display-name"],
 					enabled: argv["enabled"],
 					poll_interval_s: argv["poll-interval-s"],
 					tagging_enabled: argv["tagging-enabled"],
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
-					url: resolveFileToken(
-						argv["url"] as string | undefined,
-						"url",
-						"text"
-					),
+					title: argv["title"],
+					url: argv["url"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

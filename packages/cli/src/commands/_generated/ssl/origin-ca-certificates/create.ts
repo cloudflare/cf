@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -40,9 +39,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Signature type desired on certificate ("origin-rsa" (rsa), "origin-ecc" (ecdsa), or "keyless-certificate" (for Keyless SSL servers).',
 			choices: ["origin-rsa", "origin-ecc", "keyless-certificate"],
 		})
-		.coerce("request-type", (value) =>
-			resolveFileToken(value, "request-type", "text")
-		)
 		.option("requested-validity", {
 			type: "number",
 			description:
@@ -117,19 +113,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										csr: resolveFileToken(
-											argv["csr"] as string | undefined,
-											"csr",
-											"text"
-										),
+										csr: argv["csr"],
 										hostnames: argv["hostnames"],
 										request_type: argv["request-type"],
 										requested_validity: argv["requested-validity"],
-										zone_id: resolveFileToken(
-											argv["zone-id"] as string | undefined,
-											"zone-id",
-											"text"
-										),
+										zone_id: argv["zone-id"],
 									}),
 					});
 					return;
@@ -150,19 +138,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					csr: resolveFileToken(
-						argv["csr"] as string | undefined,
-						"csr",
-						"text"
-					),
+					csr: argv["csr"],
 					hostnames: argv["hostnames"],
 					request_type: argv["request-type"],
 					requested_validity: argv["requested-validity"],
-					zone_id: resolveFileToken(
-						argv["zone-id"] as string | undefined,
-						"zone-id",
-						"text"
-					),
+					zone_id: argv["zone-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })

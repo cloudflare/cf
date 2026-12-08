@@ -12,7 +12,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,7 +40,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Library the script runs with. Defaults to raw CDP when omitted.",
 			choices: ["playwright", "puppeteer"],
 		})
-		.coerce("library", (value) => resolveFileToken(value, "library", "text"))
 		.option("target-id", {
 			type: "string",
 			description:
@@ -110,17 +108,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										code: resolveFileToken(
-											argv["code"] as string | undefined,
-											"code",
-											"text"
-										),
+										code: argv["code"],
 										library: argv["library"],
-										targetId: resolveFileToken(
-											argv["target-id"] as string | undefined,
-											"target-id",
-											"text"
-										),
+										targetId: argv["target-id"],
 										timeout: argv["timeout"],
 									}),
 					});
@@ -156,23 +146,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["code"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["code"],
-						resolveFileToken(argv["code"] as string | undefined, "code", "text")
-					);
+					setNestedValue(bodyData, ["code"], argv["code"]);
 				if (argv["library"] !== undefined)
 					setNestedValue(bodyData, ["library"], argv["library"]);
 				if (argv["target-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["targetId"],
-						resolveFileToken(
-							argv["target-id"] as string | undefined,
-							"target-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["targetId"], argv["target-id"]);
 				if (argv["timeout"] !== undefined)
 					setNestedValue(bodyData, ["timeout"], argv["timeout"]);
 				const __cfRawBytes = await withProgress(`Creating`, async () =>

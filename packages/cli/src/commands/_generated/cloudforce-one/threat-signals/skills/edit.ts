@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -93,27 +92,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										config: resolveFileToken(
-											argv["skill-config"] as string | undefined,
-											"skill-config",
-											"text"
-										),
+										config: argv["skill-config"],
 										is_active: argv["is-active"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										output_schema: resolveFileToken(
-											argv["output-schema"] as string | undefined,
-											"output-schema",
-											"text"
-										),
-										prompt: resolveFileToken(
-											argv["prompt"] as string | undefined,
-											"prompt",
-											"text"
-										),
+										name: argv["name"],
+										output_schema: argv["output-schema"],
+										prompt: argv["prompt"],
 									}),
 					});
 					return;
@@ -139,27 +122,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					config: resolveFileToken(
-						argv["skill-config"] as string | undefined,
-						"skill-config",
-						"text"
-					),
+					config: argv["skill-config"],
 					is_active: argv["is-active"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					output_schema: resolveFileToken(
-						argv["output-schema"] as string | undefined,
-						"output-schema",
-						"text"
-					),
-					prompt: resolveFileToken(
-						argv["prompt"] as string | undefined,
-						"prompt",
-						"text"
-					),
+					name: argv["name"],
+					output_schema: argv["output-schema"],
+					prompt: argv["prompt"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

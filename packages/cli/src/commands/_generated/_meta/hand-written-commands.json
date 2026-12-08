@@ -270,7 +270,7 @@
 					"name": "body",
 					"type": "string",
 					"required": false,
-					"description": "Raw JSON request body, or @path to a JSON file. Use instead of the model's input flags."
+					"description": "Inline JSON request body. Use instead of the model's input flags."
 				},
 				{
 					"name": "dry-run",
@@ -1451,7 +1451,7 @@
 			"name": "tail",
 			"fullPath": ["observability", "tail"],
 			"category": "read",
-			"description": "Stream live observability events as newline-delimited JSON. Select --all for all events, --worker for a deployed Worker, --zone for a zone and its subdomains, or --filters for matching observability events. Use --filters alone or with --worker or --zone. Filters accept a JSON object or @file with filterCombination and filters; conditions can be nested in groups. Run cf observability tail --help for filter shapes and examples. Worker events require Workers logs. Each user can run one live tail per Worker and one account live tail. Streaming connections use HTTPS_PROXY and NO_PROXY. --worker requires Worker metadata access. --zone requires Zone read access. Use cf o11y telemetry keys and cf o11y telemetry values to discover fields and values.",
+			"description": "Stream live observability events as newline-delimited JSON. Select --all for all events, --worker for a deployed Worker, --zone for a zone and its subdomains, or --filters for matching observability events. Use --filters alone or with --worker or --zone. Filters accept an inline JSON object with filterCombination and filters. Conditions can be nested in groups. Run cf observability tail --help for filter shapes and examples. Worker events require Workers logs. Each user can run one live tail per Worker and one account live tail. Streaming connections use HTTPS_PROXY and NO_PROXY. --worker requires Worker metadata access. --zone requires Zone read access. Use cf o11y telemetry keys and cf o11y telemetry values to discover fields and values.",
 			"summary": "Stream observability events",
 			"search": {
 				"keywords": [
@@ -1485,7 +1485,7 @@
 					"name": "filters",
 					"type": "string",
 					"required": false,
-					"description": "Filters to narrow live tail events. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as a JSON object or @path/to/file.json. Shape: {\"filterCombination\": \"and\" | \"or\", \"filters\": [{...}]}."
+					"description": "Filters to narrow live tail events. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as an inline JSON object. Shape: {\"filterCombination\": \"and\" | \"or\", \"filters\": [{...}]}."
 				},
 				{
 					"name": "dry-run",
@@ -1598,7 +1598,7 @@
 			"command": "cf registrar registrations create",
 			"name": "create",
 			"fullPath": ["registrar", "registrations", "create"],
-			"description": "Register a domain. Billable and non-refundable — a successful registration charges the account's default payment method. Input fields are extension-specific: they come from `GET /registrar/extensions/{name}` at run time. Humans can run `create <domain> --help` and use prompts; reusable contacts can be passed as `--contacts @contacts.json`. Agents should call with `--dry-run --body '<json>'`: incomplete input returns structured `missingFields` with paths, choices, labels, and acknowledgement text without submitting. Retain the other input, collect the missing values, and repeat the dry run before checking availability and creating with explicit confirmation. Inspect unfinished workflows with `cf registrar registrations get-registration-status <domain>`.",
+			"description": "Register a domain. Billable and non-refundable — a successful registration charges the account's default payment method. Input fields are extension-specific: they come from `GET /registrar/extensions/{name}` at run time. Humans can run `create <domain> --help` and use prompts. Pass contacts as an inline JSON object with `--contacts`. Agents should call with `--dry-run --body '<json>'`: incomplete input returns structured `missingFields` with paths, choices, labels, and acknowledgement text without submitting. Retain the other input, collect the missing values, and repeat the dry run before checking availability and creating with explicit confirmation. Inspect unfinished workflows with `cf registrar registrations get-registration-status <domain>`.",
 			"summary": "Create Registration",
 			"usage": "cf registrar registrations create [domain-name] [--<field> ...] [options]",
 			"arguments": [
@@ -1633,13 +1633,13 @@
 					"name": "contacts",
 					"type": "string",
 					"required": false,
-					"description": "Registrant contacts as inline JSON or @path to a reusable JSON file. The JSON value is inserted as the request's `contacts` field, so the file has no outer `contacts` wrapper."
+					"description": "Registrant contacts as an inline JSON object. The object becomes the request's `contacts` field."
 				},
 				{
 					"name": "body",
 					"type": "string",
 					"required": false,
-					"description": "Raw JSON request body, or @path to a JSON file. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body."
+					"description": "Inline JSON request body. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body."
 				},
 				{
 					"name": "dry-run",

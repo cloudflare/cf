@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -52,7 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("metadata", {
 			type: "string",
 			description:
-				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object or @path/to/file.json. Shape: {"<key>": (boolean | string | number)}.',
+				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -99,16 +98,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											default_variation: resolveFileToken(
-												argv["default-variation"] as string | undefined,
-												"default-variation",
-												"text"
-											),
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
+											default_variation: argv["default-variation"],
+											description: argv["description"],
 											enabled: argv["enabled"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
 										},
@@ -140,16 +131,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						default_variation: resolveFileToken(
-							argv["default-variation"] as string | undefined,
-							"default-variation",
-							"text"
-						),
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
+						default_variation: argv["default-variation"],
+						description: argv["description"],
 						enabled: argv["enabled"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
 					},

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -20,7 +19,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configurations", {
 			type: "string",
 			description:
-				'A list of IP addresses or CIDR ranges that will be allowed to access the URLs specified in the Zone Lockdown rule. You can include any number of `ip` or `ip_range` configurations. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"target"?: "ip", "value"?: string} | {"target"?: "ip_range", "value"?: string})]. ? marks optional keys.',
+				'A list of IP addresses or CIDR ranges that will be allowed to access the URLs specified in the Zone Lockdown rule. You can include any number of `ip` or `ip_range` configurations. Provide as a JSON array of objects. Shape: [({"target"?: "ip", "value"?: string} | {"target"?: "ip_range", "value"?: string})]. ? marks optional keys.',
 		})
 		.option("description", {
 			type: "string",
@@ -103,11 +102,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["configurations"],
 											"configurations"
 										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										paused: argv["paused"],
 										priority: argv["priority"],
 										urls: argv["urls"],
@@ -139,11 +134,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["configurations"],
 						"configurations"
 					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					paused: argv["paused"],
 					priority: argv["priority"],
 					urls: argv["urls"],

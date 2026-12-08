@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, it } from "vite-plus/test";
@@ -551,7 +551,7 @@ describe("workers secrets", () => {
 			writeFileSync("secret.json", "bad file content");
 			await expect(
 				runWrangler(
-					"workers secrets bulk-edit --worker script-name --body @secret.json"
+					`workers secrets bulk-edit --worker script-name --body '${readFileSync("secret.json", "utf8")}'`
 				)
 			).rejects.toThrow(/Invalid JSON in --body/);
 		});

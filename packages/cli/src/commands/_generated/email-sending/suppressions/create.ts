@@ -14,7 +14,6 @@ import {
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -46,9 +45,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `account`: Blocks the recipient for every sending domain of the account.\n- `sending_domain`: Blocks the recipient only for mail whose envelope MAIL FROM uses `value`.",
 			choices: ["account", "sending_domain"],
 		})
-		.coerce("scope-type", (value) =>
-			resolveFileToken(value, "scope-type", "text")
-		)
 		.option("scope-value", {
 			type: "string",
 			description:
@@ -150,28 +146,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: validateBodyUnions(
 										compactBody({
-											email: resolveFileToken(
-												argv["email"] as string | undefined,
-												"email",
-												"text"
-											),
-											expires_at: resolveFileToken(
-												argv["expires-at"] as string | undefined,
-												"expires-at",
-												"text"
-											),
-											note: resolveFileToken(
-												argv["note"] as string | undefined,
-												"note",
-												"text"
-											),
+											email: argv["email"],
+											expires_at: argv["expires-at"],
+											note: argv["note"],
 											scope: {
 												type: argv["scope-type"],
-												value: resolveFileToken(
-													argv["scope-value"] as string | undefined,
-													"scope-value",
-													"text"
-												),
+												value: argv["scope-value"],
 											},
 										}),
 										bodyUnions
@@ -197,28 +177,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					email: resolveFileToken(
-						argv["email"] as string | undefined,
-						"email",
-						"text"
-					),
-					expires_at: resolveFileToken(
-						argv["expires-at"] as string | undefined,
-						"expires-at",
-						"text"
-					),
-					note: resolveFileToken(
-						argv["note"] as string | undefined,
-						"note",
-						"text"
-					),
+					email: argv["email"],
+					expires_at: argv["expires-at"],
+					note: argv["note"],
 					scope: {
 						type: argv["scope-type"],
-						value: resolveFileToken(
-							argv["scope-value"] as string | undefined,
-							"scope-value",
-							"text"
-						),
+						value: argv["scope-value"],
 					},
 				});
 				validateBodyUnions(bodyData, bodyUnions);

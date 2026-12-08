@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,8 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("default", {
 			type: "string",
-			description:
-				"The default field. Accepts a JSON scalar or plain string, or @path/to/file.",
+			description: "The default field. Accepts a JSON scalar or plain string.",
 		})
 		.option("name", {
 			type: "string",
@@ -104,16 +102,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										default: parseScalarValue(argv["default"], "default"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										script_tag: resolveFileToken(
-											argv["script-tag"] as string | undefined,
-											"script-tag",
-											"text"
-										),
+										name: argv["name"],
+										script_tag: argv["script-tag"],
 									}),
 					});
 					return;
@@ -141,16 +131,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					default: parseScalarValue(argv["default"], "default"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					script_tag: resolveFileToken(
-						argv["script-tag"] as string | undefined,
-						"script-tag",
-						"text"
-					),
+					name: argv["name"],
+					script_tag: argv["script-tag"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

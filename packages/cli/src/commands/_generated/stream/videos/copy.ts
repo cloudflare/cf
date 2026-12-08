@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,9 +49,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["default", "previewFirst"],
 			default: "default",
 		})
-		.coerce("encoding-mode", (value) =>
-			resolveFileToken(value, "encoding-mode", "text")
-		)
 		.option("input", {
 			type: "string",
 			description:
@@ -61,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("name", {
 			type: "string",
@@ -140,41 +136,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											allowedOrigins: argv["allowed-origins"],
-											creator: resolveFileToken(
-												argv["creator"] as string | undefined,
-												"creator",
-												"text"
-											),
+											creator: argv["creator"],
 											encodingMode: argv["encoding-mode"],
-											input: resolveFileToken(
-												argv["input"] as string | undefined,
-												"input",
-												"text"
-											),
+											input: argv["input"],
 											meta: parseJsonMap(argv["meta"], "meta"),
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											requireSignedURLs: argv["require-signed-urls"],
-											scheduledDeletion: resolveFileToken(
-												argv["scheduled-deletion"] as string | undefined,
-												"scheduled-deletion",
-												"text"
-											),
+											scheduledDeletion: argv["scheduled-deletion"],
 											thumbnailTimestampPct: argv["thumbnail-timestamp-pct"],
-											url: resolveFileToken(
-												argv["url"] as string | undefined,
-												"url",
-												"text"
-											),
+											url: argv["url"],
 											watermark: {
-												uid: resolveFileToken(
-													argv["watermark-uid"] as string | undefined,
-													"watermark-uid",
-													"text"
-												),
+												uid: argv["watermark-uid"],
 											},
 										},
 										[["meta"]]
@@ -210,27 +182,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["allowed-origins"] !== undefined)
 					setNestedValue(bodyData, ["allowedOrigins"], argv["allowed-origins"]);
 				if (argv["creator"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["creator"],
-						resolveFileToken(
-							argv["creator"] as string | undefined,
-							"creator",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["creator"], argv["creator"]);
 				if (argv["encoding-mode"] !== undefined)
 					setNestedValue(bodyData, ["encodingMode"], argv["encoding-mode"]);
 				if (argv["input"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["input"],
-						resolveFileToken(
-							argv["input"] as string | undefined,
-							"input",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["input"], argv["input"]);
 				if (argv["meta"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -238,11 +194,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						parseJsonMap(argv["meta"], "meta")
 					);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["require-signed-urls"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -253,11 +205,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["scheduledDeletion"],
-						resolveFileToken(
-							argv["scheduled-deletion"] as string | undefined,
-							"scheduled-deletion",
-							"text"
-						)
+						argv["scheduled-deletion"]
 					);
 				if (argv["thumbnail-timestamp-pct"] !== undefined)
 					setNestedValue(
@@ -266,21 +214,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["thumbnail-timestamp-pct"]
 					);
 				if (argv["url"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["url"],
-						resolveFileToken(argv["url"] as string | undefined, "url", "text")
-					);
+					setNestedValue(bodyData, ["url"], argv["url"]);
 				if (argv["watermark-uid"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["watermark", "uid"],
-						resolveFileToken(
-							argv["watermark-uid"] as string | undefined,
-							"watermark-uid",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["watermark", "uid"], argv["watermark-uid"]);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "type of check to perform",
 			choices: ["icmp"],
 		})
-		.coerce("check-type", (value) =>
-			resolveFileToken(value, "check-type", "text")
-		)
 		.option("endpoint", {
 			type: "string",
 			description: "the IP address of the host to perform checks against",
@@ -109,16 +105,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										check_type: argv["check-type"],
-										endpoint: resolveFileToken(
-											argv["endpoint"] as string | undefined,
-											"endpoint",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										endpoint: argv["endpoint"],
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -146,16 +134,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					check_type: argv["check-type"],
-					endpoint: resolveFileToken(
-						argv["endpoint"] as string | undefined,
-						"endpoint",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					endpoint: argv["endpoint"],
+					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

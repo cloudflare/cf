@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -71,31 +70,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										country: resolveFileToken(
-											argv["country"] as string | undefined,
-											"country",
-											"text"
-										),
-										first_name: resolveFileToken(
-											argv["first-name"] as string | undefined,
-											"first-name",
-											"text"
-										),
-										last_name: resolveFileToken(
-											argv["last-name"] as string | undefined,
-											"last-name",
-											"text"
-										),
-										telephone: resolveFileToken(
-											argv["telephone"] as string | undefined,
-											"telephone",
-											"text"
-										),
-										zipcode: resolveFileToken(
-											argv["zipcode"] as string | undefined,
-											"zipcode",
-											"text"
-										),
+										country: argv["country"],
+										first_name: argv["first-name"],
+										last_name: argv["last-name"],
+										telephone: argv["telephone"],
+										zipcode: argv["zipcode"],
 									}),
 					});
 					return;
@@ -115,31 +94,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					country: resolveFileToken(
-						argv["country"] as string | undefined,
-						"country",
-						"text"
-					),
-					first_name: resolveFileToken(
-						argv["first-name"] as string | undefined,
-						"first-name",
-						"text"
-					),
-					last_name: resolveFileToken(
-						argv["last-name"] as string | undefined,
-						"last-name",
-						"text"
-					),
-					telephone: resolveFileToken(
-						argv["telephone"] as string | undefined,
-						"telephone",
-						"text"
-					),
-					zipcode: resolveFileToken(
-						argv["zipcode"] as string | undefined,
-						"zipcode",
-						"text"
-					),
+					country: argv["country"],
+					first_name: argv["first-name"],
+					last_name: argv["last-name"],
+					telephone: argv["telephone"],
+					zipcode: argv["zipcode"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData })

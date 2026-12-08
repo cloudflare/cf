@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -91,11 +90,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										active_timeout: argv["active-timeout"],
-										collector_ip: resolveFileToken(
-											argv["collector-ip"] as string | undefined,
-											"collector-ip",
-											"text"
-										),
+										collector_ip: argv["collector-ip"],
 										collector_port: argv["collector-port"],
 										inactive_timeout: argv["inactive-timeout"],
 										sampling_rate: argv["sampling-rate"],
@@ -125,11 +120,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					active_timeout: argv["active-timeout"],
-					collector_ip: resolveFileToken(
-						argv["collector-ip"] as string | undefined,
-						"collector-ip",
-						"text"
-					),
+					collector_ip: argv["collector-ip"],
 					collector_port: argv["collector-port"],
 					inactive_timeout: argv["inactive-timeout"],
 					sampling_rate: argv["sampling-rate"],

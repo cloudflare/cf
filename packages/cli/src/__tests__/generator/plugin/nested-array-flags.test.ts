@@ -1,6 +1,6 @@
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
-import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import {
@@ -10,7 +10,6 @@ import {
 	parseObjectArray,
 	setNestedValue,
 } from "../../../lib/body-parser.js";
-import { resolveFileToken } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -122,7 +121,6 @@ describe.each([true, false])(
 					parseNestedArray,
 					parseObjectArray,
 					setNestedValue,
-					resolveFileToken,
 					formatDryRun,
 					createCommandClient: async () => ({ send }),
 					requestApi,
@@ -173,12 +171,8 @@ describe.each([true, false])(
 			});
 
 			it.each([false, true])(
-				`${method} accepts complete inline, file, and --body inputs (dry run: %s)`,
+				`${method} accepts inline flags and JSON --body inputs (dry run: %s)`,
 				async (dryRun) => {
-					await seed({
-						"rules file.json": JSON.stringify(rules),
-						"groups file.json": JSON.stringify(groups),
-					});
 					const expected = {
 						name: "thing",
 						details: { rules, tags: ["tag"] },
@@ -192,16 +186,6 @@ describe.each([true, false])(
 							"tag",
 							"--query-groups",
 							JSON.stringify(groups),
-							"--query-version",
-							"2",
-						],
-						[
-							"--details-rules",
-							"@rules file.json",
-							"--details-tags",
-							"tag",
-							"--query-groups",
-							"@groups file.json",
 							"--query-version",
 							"2",
 						],
@@ -238,10 +222,8 @@ describe.each([true, false])(
 			});
 
 			it(`${method} preserves explicit null for a nullable object-array flag`, async () => {
-				await seed({ "reset.json": "null" });
 				for (const [input, expected] of [
 					["null", null],
-					["@reset.json", null],
 					["[]", []],
 				] as const) {
 					const body = { name: "thing", overrides: expected };

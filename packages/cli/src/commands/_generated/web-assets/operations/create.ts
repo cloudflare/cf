@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -44,7 +43,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"TRACE",
 			],
 		})
-		.coerce("method", (value) => resolveFileToken(value, "method", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -121,16 +119,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										endpoint: resolveFileToken(
-											argv["endpoint"] as string | undefined,
-											"endpoint",
-											"text"
-										),
-										host: resolveFileToken(
-											argv["host"] as string | undefined,
-											"host",
-											"text"
-										),
+										endpoint: argv["endpoint"],
+										host: argv["host"],
 										method: argv["method"],
 									}),
 					});
@@ -156,16 +146,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					endpoint: resolveFileToken(
-						argv["endpoint"] as string | undefined,
-						"endpoint",
-						"text"
-					),
-					host: resolveFileToken(
-						argv["host"] as string | undefined,
-						"host",
-						"text"
-					),
+					endpoint: argv["endpoint"],
+					host: argv["host"],
 					method: argv["method"],
 				});
 				const result = await withProgress(`Creating`, async () =>

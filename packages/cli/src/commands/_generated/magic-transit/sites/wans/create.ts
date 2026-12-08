@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,9 +35,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["low", "mid", "high"],
 			default: "mid",
 		})
-		.coerce("health-check-rate", (value) =>
-			resolveFileToken(value, "health-check-rate", "text")
-		)
 		.option("load-balance-inner-flows", {
 			type: "boolean",
 			description: "The load_balance_inner_flows field",
@@ -155,43 +151,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										health_check_rate: argv["health-check-rate"],
 										load_balance_inner_flows: argv["load-balance-inner-flows"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										physport: argv["physport"],
 										priority: argv["priority"],
 										provisioned_download_kbps:
 											argv["provisioned-download-kbps"],
 										provisioned_upload_kbps: argv["provisioned-upload-kbps"],
 										static_addressing: {
-											address: resolveFileToken(
-												argv["static-addressing-address"] as string | undefined,
-												"static-addressing-address",
-												"text"
-											),
-											gateway_address: resolveFileToken(
-												argv["static-addressing-gateway-address"] as
-													| string
-													| undefined,
-												"static-addressing-gateway-address",
-												"text"
-											),
-											secondary_address: resolveFileToken(
-												argv["static-addressing-secondary-address"] as
-													| string
-													| undefined,
-												"static-addressing-secondary-address",
-												"text"
-											),
-											secondary_gateway_address: resolveFileToken(
-												argv["static-addressing-secondary-gateway-address"] as
-													| string
-													| undefined,
-												"static-addressing-secondary-gateway-address",
-												"text"
-											),
+											address: argv["static-addressing-address"],
+											gateway_address:
+												argv["static-addressing-gateway-address"],
+											secondary_address:
+												argv["static-addressing-secondary-address"],
+											secondary_gateway_address:
+												argv["static-addressing-secondary-gateway-address"],
 										},
 										vlan_tag: argv["vlan-tag"],
 									}),
@@ -222,38 +195,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					health_check_rate: argv["health-check-rate"],
 					load_balance_inner_flows: argv["load-balance-inner-flows"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					physport: argv["physport"],
 					priority: argv["priority"],
 					provisioned_download_kbps: argv["provisioned-download-kbps"],
 					provisioned_upload_kbps: argv["provisioned-upload-kbps"],
 					static_addressing: {
-						address: resolveFileToken(
-							argv["static-addressing-address"] as string | undefined,
-							"static-addressing-address",
-							"text"
-						),
-						gateway_address: resolveFileToken(
-							argv["static-addressing-gateway-address"] as string | undefined,
-							"static-addressing-gateway-address",
-							"text"
-						),
-						secondary_address: resolveFileToken(
-							argv["static-addressing-secondary-address"] as string | undefined,
-							"static-addressing-secondary-address",
-							"text"
-						),
-						secondary_gateway_address: resolveFileToken(
-							argv["static-addressing-secondary-gateway-address"] as
-								| string
-								| undefined,
-							"static-addressing-secondary-gateway-address",
-							"text"
-						),
+						address: argv["static-addressing-address"],
+						gateway_address: argv["static-addressing-gateway-address"],
+						secondary_address: argv["static-addressing-secondary-address"],
+						secondary_gateway_address:
+							argv["static-addressing-secondary-gateway-address"],
 					},
 					vlan_tag: argv["vlan-tag"],
 				});

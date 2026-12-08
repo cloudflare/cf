@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -104,9 +103,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specify whether to redirect users to a Cloudflare-hosted block page or a customer-provided URI.",
 			choices: ["customized_block_page", "redirect_uri"],
 		})
-		.coerce("settings-block-page-mode", (value) =>
-			resolveFileToken(value, "settings-block-page-mode", "text")
-		)
 		.option("settings-block-page-name", {
 			type: "string",
 			description:
@@ -127,9 +123,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specify the inspection mode as either `deep` or `shallow`.",
 			choices: ["deep", "shallow"],
 		})
-		.coerce("settings-body-scanning-inspection-mode", (value) =>
-			resolveFileToken(value, "settings-body-scanning-inspection-mode", "text")
-		)
 		.option("settings-browser-isolation-non-identity-enabled", {
 			type: "boolean",
 			description:
@@ -175,9 +168,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Define the proxy inspection mode. 1. static: Gateway applies static inspection to HTTP on TCP(80). With TLS decryption on, Gateway inspects HTTPS traffic on TCP(443) and UDP(443). 2. dynamic: Gateway applies protocol detection to inspect HTTP and HTTPS traffic on any port. TLS decryption must remain on to inspect HTTPS traffic.",
 			choices: ["static", "dynamic"],
 		})
-		.coerce("settings-inspection-mode", (value) =>
-			resolveFileToken(value, "settings-inspection-mode", "text")
-		)
 		.option("settings-max-ttl-secs", {
 			type: "number",
 			description:
@@ -191,7 +181,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("settings-regions", {
 			type: "string",
 			description:
-				'Specify per-region TLS interception and certificate settings for Gateway, keyed by Data Localization Suite region key. Relies on the Zero Trust account region setting  (`GET`/`PUT /accounts/{account_id}/zerotrust/region`) - the account must select a region before Gateway applies these settings for it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Specify per-region TLS interception and certificate settings for Gateway, keyed by Data Localization Suite region key. Relies on the Zero Trust account region setting  (`GET`/`PUT /accounts/{account_id}/zerotrust/region`) - the account must select a region before Gateway applies these settings for it. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("settings-sandbox-enabled", {
 			type: "boolean",
@@ -203,9 +193,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specify the action to take when the system cannot scan the file.",
 			choices: ["allow", "block"],
 		})
-		.coerce("settings-sandbox-fallback-action", (value) =>
-			resolveFileToken(value, "settings-sandbox-fallback-action", "text")
-		)
 		.option("settings-tls-decrypt-enabled", {
 			type: "boolean",
 			description: "Specify whether to inspect encrypted HTTP traffic.",
@@ -313,85 +300,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 															argv[
 																"settings-antivirus-notification-settings-include-context"
 															],
-														msg: resolveFileToken(
-															argv[
-																"settings-antivirus-notification-settings-msg"
-															] as string | undefined,
-															"settings-antivirus-notification-settings-msg",
-															"text"
-														),
-														support_url: resolveFileToken(
+														msg: argv[
+															"settings-antivirus-notification-settings-msg"
+														],
+														support_url:
 															argv[
 																"settings-antivirus-notification-settings-support-url"
-															] as string | undefined,
-															"settings-antivirus-notification-settings-support-url",
-															"text"
-														),
+															],
 													},
 												},
 												block_page: {
-													background_color: resolveFileToken(
-														argv["settings-block-page-background-color"] as
-															| string
-															| undefined,
-														"settings-block-page-background-color",
-														"text"
-													),
+													background_color:
+														argv["settings-block-page-background-color"],
 													enabled: argv["settings-block-page-enabled"],
-													footer_text: resolveFileToken(
-														argv["settings-block-page-footer-text"] as
-															| string
-															| undefined,
-														"settings-block-page-footer-text",
-														"text"
-													),
-													header_text: resolveFileToken(
-														argv["settings-block-page-header-text"] as
-															| string
-															| undefined,
-														"settings-block-page-header-text",
-														"text"
-													),
+													footer_text: argv["settings-block-page-footer-text"],
+													header_text: argv["settings-block-page-header-text"],
 													include_context:
 														argv["settings-block-page-include-context"],
-													logo_path: resolveFileToken(
-														argv["settings-block-page-logo-path"] as
-															| string
-															| undefined,
-														"settings-block-page-logo-path",
-														"text"
-													),
-													mailto_address: resolveFileToken(
-														argv["settings-block-page-mailto-address"] as
-															| string
-															| undefined,
-														"settings-block-page-mailto-address",
-														"text"
-													),
-													mailto_subject: resolveFileToken(
-														argv["settings-block-page-mailto-subject"] as
-															| string
-															| undefined,
-														"settings-block-page-mailto-subject",
-														"text"
-													),
+													logo_path: argv["settings-block-page-logo-path"],
+													mailto_address:
+														argv["settings-block-page-mailto-address"],
+													mailto_subject:
+														argv["settings-block-page-mailto-subject"],
 													mode: argv["settings-block-page-mode"],
-													name: resolveFileToken(
-														argv["settings-block-page-name"] as
-															| string
-															| undefined,
-														"settings-block-page-name",
-														"text"
-													),
+													name: argv["settings-block-page-name"],
 													suppress_footer:
 														argv["settings-block-page-suppress-footer"],
-													target_uri: resolveFileToken(
-														argv["settings-block-page-target-uri"] as
-															| string
-															| undefined,
-														"settings-block-page-target-uri",
-														"text"
-													),
+													target_uri: argv["settings-block-page-target-uri"],
 												},
 												body_scanning: {
 													inspection_mode:
@@ -408,23 +343,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														],
 												},
 												certificate: {
-													id: resolveFileToken(
-														argv["settings-certificate-id"] as
-															| string
-															| undefined,
-														"settings-certificate-id",
-														"text"
-													),
+													id: argv["settings-certificate-id"],
 												},
 												custom_certificate: {
 													enabled: argv["settings-custom-certificate-enabled"],
-													id: resolveFileToken(
-														argv["settings-custom-certificate-id"] as
-															| string
-															| undefined,
-														"settings-custom-certificate-id",
-														"text"
-													),
+													id: argv["settings-custom-certificate-id"],
 												},
 												extended_email_matching: {
 													enabled:
@@ -497,73 +420,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										argv[
 											"settings-antivirus-notification-settings-include-context"
 										],
-									msg: resolveFileToken(
-										argv["settings-antivirus-notification-settings-msg"] as
-											| string
-											| undefined,
-										"settings-antivirus-notification-settings-msg",
-										"text"
-									),
-									support_url: resolveFileToken(
+									msg: argv["settings-antivirus-notification-settings-msg"],
+									support_url:
 										argv[
 											"settings-antivirus-notification-settings-support-url"
-										] as string | undefined,
-										"settings-antivirus-notification-settings-support-url",
-										"text"
-									),
+										],
 								},
 							},
 							block_page: {
-								background_color: resolveFileToken(
-									argv["settings-block-page-background-color"] as
-										| string
-										| undefined,
-									"settings-block-page-background-color",
-									"text"
-								),
+								background_color: argv["settings-block-page-background-color"],
 								enabled: argv["settings-block-page-enabled"],
-								footer_text: resolveFileToken(
-									argv["settings-block-page-footer-text"] as string | undefined,
-									"settings-block-page-footer-text",
-									"text"
-								),
-								header_text: resolveFileToken(
-									argv["settings-block-page-header-text"] as string | undefined,
-									"settings-block-page-header-text",
-									"text"
-								),
+								footer_text: argv["settings-block-page-footer-text"],
+								header_text: argv["settings-block-page-header-text"],
 								include_context: argv["settings-block-page-include-context"],
-								logo_path: resolveFileToken(
-									argv["settings-block-page-logo-path"] as string | undefined,
-									"settings-block-page-logo-path",
-									"text"
-								),
-								mailto_address: resolveFileToken(
-									argv["settings-block-page-mailto-address"] as
-										| string
-										| undefined,
-									"settings-block-page-mailto-address",
-									"text"
-								),
-								mailto_subject: resolveFileToken(
-									argv["settings-block-page-mailto-subject"] as
-										| string
-										| undefined,
-									"settings-block-page-mailto-subject",
-									"text"
-								),
+								logo_path: argv["settings-block-page-logo-path"],
+								mailto_address: argv["settings-block-page-mailto-address"],
+								mailto_subject: argv["settings-block-page-mailto-subject"],
 								mode: argv["settings-block-page-mode"],
-								name: resolveFileToken(
-									argv["settings-block-page-name"] as string | undefined,
-									"settings-block-page-name",
-									"text"
-								),
+								name: argv["settings-block-page-name"],
 								suppress_footer: argv["settings-block-page-suppress-footer"],
-								target_uri: resolveFileToken(
-									argv["settings-block-page-target-uri"] as string | undefined,
-									"settings-block-page-target-uri",
-									"text"
-								),
+								target_uri: argv["settings-block-page-target-uri"],
 							},
 							body_scanning: {
 								inspection_mode: argv["settings-body-scanning-inspection-mode"],
@@ -577,19 +453,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									],
 							},
 							certificate: {
-								id: resolveFileToken(
-									argv["settings-certificate-id"] as string | undefined,
-									"settings-certificate-id",
-									"text"
-								),
+								id: argv["settings-certificate-id"],
 							},
 							custom_certificate: {
 								enabled: argv["settings-custom-certificate-enabled"],
-								id: resolveFileToken(
-									argv["settings-custom-certificate-id"] as string | undefined,
-									"settings-custom-certificate-id",
-									"text"
-								),
+								id: argv["settings-custom-certificate-id"],
 							},
 							extended_email_matching: {
 								enabled: argv["settings-extended-email-matching-enabled"],

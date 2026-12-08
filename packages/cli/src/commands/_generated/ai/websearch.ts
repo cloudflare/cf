@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -94,31 +93,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										byokAlias: resolveFileToken(
-											argv["byok-alias"] as string | undefined,
-											"byok-alias",
-											"text"
-										),
+										byokAlias: argv["byok-alias"],
 										limit: argv["limit"],
 										options: {
 											gateway: {
-												id: resolveFileToken(
-													argv["options-gateway-id"] as string | undefined,
-													"options-gateway-id",
-													"text"
-												),
+												id: argv["options-gateway-id"],
 											},
 										},
-										provider: resolveFileToken(
-											argv["provider"] as string | undefined,
-											"provider",
-											"text"
-										),
-										query: resolveFileToken(
-											argv["query"] as string | undefined,
-											"query",
-											"text"
-										),
+										provider: argv["provider"],
+										query: argv["query"],
 									}),
 					});
 					return;
@@ -141,31 +124,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					byokAlias: resolveFileToken(
-						argv["byok-alias"] as string | undefined,
-						"byok-alias",
-						"text"
-					),
+					byokAlias: argv["byok-alias"],
 					limit: argv["limit"],
 					options: {
 						gateway: {
-							id: resolveFileToken(
-								argv["options-gateway-id"] as string | undefined,
-								"options-gateway-id",
-								"text"
-							),
+							id: argv["options-gateway-id"],
 						},
 					},
-					provider: resolveFileToken(
-						argv["provider"] as string | undefined,
-						"provider",
-						"text"
-					),
-					query: resolveFileToken(
-						argv["query"] as string | undefined,
-						"query",
-						"text"
-					),
+					provider: argv["provider"],
+					query: argv["query"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

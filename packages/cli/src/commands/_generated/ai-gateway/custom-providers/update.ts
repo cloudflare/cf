@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -95,54 +94,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										base_url: resolveFileToken(
-											argv["base-url"] as string | undefined,
-											"base-url",
-											"text"
-										),
+										base_url: argv["base-url"],
 										beta: argv["beta"],
-										curl_example: resolveFileToken(
-											argv["curl-example"] as string | undefined,
-											"curl-example",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										curl_example: argv["curl-example"],
+										description: argv["description"],
 										enable: argv["enable"],
-										headers: resolveFileToken(
-											argv["headers"] as string | undefined,
-											"headers",
-											"text"
-										),
-										js_example: resolveFileToken(
-											argv["js-example"] as string | undefined,
-											"js-example",
-											"text"
-										),
-										link: resolveFileToken(
-											argv["link"] as string | undefined,
-											"link",
-											"text"
-										),
-										logo: resolveFileToken(
-											argv["logo"] as string | undefined,
-											"logo",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										headers: argv["headers"],
+										js_example: argv["js-example"],
+										link: argv["link"],
+										logo: argv["logo"],
+										name: argv["name"],
 										position: argv["position"],
-										slug: resolveFileToken(
-											argv["slug"] as string | undefined,
-											"slug",
-											"text"
-										),
+										slug: argv["slug"],
 									}),
 						sensitiveBodyPaths: [["headers"]],
 					});
@@ -169,54 +132,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					base_url: resolveFileToken(
-						argv["base-url"] as string | undefined,
-						"base-url",
-						"text"
-					),
+					base_url: argv["base-url"],
 					beta: argv["beta"],
-					curl_example: resolveFileToken(
-						argv["curl-example"] as string | undefined,
-						"curl-example",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					curl_example: argv["curl-example"],
+					description: argv["description"],
 					enable: argv["enable"],
-					headers: resolveFileToken(
-						argv["headers"] as string | undefined,
-						"headers",
-						"text"
-					),
-					js_example: resolveFileToken(
-						argv["js-example"] as string | undefined,
-						"js-example",
-						"text"
-					),
-					link: resolveFileToken(
-						argv["link"] as string | undefined,
-						"link",
-						"text"
-					),
-					logo: resolveFileToken(
-						argv["logo"] as string | undefined,
-						"logo",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					headers: argv["headers"],
+					js_example: argv["js-example"],
+					link: argv["link"],
+					logo: argv["logo"],
+					name: argv["name"],
 					position: argv["position"],
-					slug: resolveFileToken(
-						argv["slug"] as string | undefined,
-						"slug",
-						"text"
-					),
+					slug: argv["slug"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

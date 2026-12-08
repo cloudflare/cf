@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -44,9 +43,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"When inbound trace context may be continued. Authenticated propagation is not supported yet.",
 			choices: ["accept", "authenticated", "reject"],
 		})
-		.coerce("propagation-policy", (value) =>
-			resolveFileToken(value, "propagation-policy", "text")
-		)
 		.option("sampling-ratio", {
 			type: "number",
 			description: "The ratio of requests sampled for tracing, from 0 to 1.",

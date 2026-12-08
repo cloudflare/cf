@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,7 +33,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The action taken when the threshold is reached. `notification` sends an email to `notification_email`. `usage_block` blocks further usage of the product until the end of the billing period. Raising the threshold above the current balance, disabling the policy, or deleting it lifts the block early.",
 			choices: ["notification", "usage_block"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("enabled", {
 			type: "boolean",
 			description: "Whether the policy is evaluated.",
@@ -55,9 +53,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The product the policy applies to: `workers` or `durable_objects`. Each product's balance and policies are separate. Both products support `notification` and `usage_block` policies on create and update.",
 			choices: ["workers", "durable_objects"],
 		})
-		.coerce("product-id", (value) =>
-			resolveFileToken(value, "product-id", "text")
-		)
 		.option("threshold-cents", {
 			type: "number",
 			description:
@@ -142,16 +137,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										action: argv["action"],
 										enabled: argv["enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										notification_email: resolveFileToken(
-											argv["notification-email"] as string | undefined,
-											"notification-email",
-											"text"
-										),
+										name: argv["name"],
+										notification_email: argv["notification-email"],
 										product_id: argv["product-id"],
 										threshold_cents: argv["threshold-cents"],
 									}),
@@ -178,16 +165,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					action: argv["action"],
 					enabled: argv["enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					notification_email: resolveFileToken(
-						argv["notification-email"] as string | undefined,
-						"notification-email",
-						"text"
-					),
+					name: argv["name"],
+					notification_email: argv["notification-email"],
 					product_id: argv["product-id"],
 					threshold_cents: argv["threshold-cents"],
 				});

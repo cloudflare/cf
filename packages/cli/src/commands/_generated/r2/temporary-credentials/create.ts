@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -58,9 +57,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"object-read-only",
 			],
 		})
-		.coerce("permission", (value) =>
-			resolveFileToken(value, "permission", "text")
-		)
 		.option("prefixes", {
 			type: "string",
 			array: true,
@@ -139,17 +135,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										actions: argv["actions"],
-										bucket: resolveFileToken(
-											argv["bucket"] as string | undefined,
-											"bucket",
-											"text"
-										),
+										bucket: argv["bucket"],
 										objects: argv["objects"],
-										parentAccessKeyId: resolveFileToken(
-											argv["parent-access-key-id"] as string | undefined,
-											"parent-access-key-id",
-											"text"
-										),
+										parentAccessKeyId: argv["parent-access-key-id"],
 										permission: argv["permission"],
 										prefixes: argv["prefixes"],
 										ttlSeconds: argv["ttl-seconds"],
@@ -186,26 +174,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["actions"] !== undefined)
 					setNestedValue(bodyData, ["actions"], argv["actions"]);
 				if (argv["bucket"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["bucket"],
-						resolveFileToken(
-							argv["bucket"] as string | undefined,
-							"bucket",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["bucket"], argv["bucket"]);
 				if (argv["objects"] !== undefined)
 					setNestedValue(bodyData, ["objects"], argv["objects"]);
 				if (argv["parent-access-key-id"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["parentAccessKeyId"],
-						resolveFileToken(
-							argv["parent-access-key-id"] as string | undefined,
-							"parent-access-key-id",
-							"text"
-						)
+						argv["parent-access-key-id"]
 					);
 				if (argv["permission"] !== undefined)
 					setNestedValue(bodyData, ["permission"], argv["permission"]);

@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -57,7 +56,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"forward",
 			],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("description", {
 			type: "string",
 			description: "Specify the rule description.",
@@ -104,7 +102,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rule-settings-add-headers", {
 			type: "string",
 			description:
-				'Add custom headers to allowed requests as key-value pairs. Use header names as keys that map to arrays of header values. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'Add custom headers to allowed requests as key-value pairs. Use header names as keys that map to arrays of header values. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("rule-settings-allow-child-bypass", {
 			type: "boolean",
@@ -117,9 +115,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Configure copy behavior. If set to remote_only, users cannot copy isolated content from the remote browser to the local clipboard. If this field is absent, copying remains enabled. Applies only when version == "v2".',
 			choices: ["enabled", "disabled", "remote_only"],
 		})
-		.coerce("rule-settings-biso-admin-controls-copy", (value) =>
-			resolveFileToken(value, "rule-settings-biso-admin-controls-copy", "text")
-		)
 		.option("rule-settings-biso-admin-controls-dcp", {
 			type: "boolean",
 			description:
@@ -141,13 +136,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Configure download behavior. When set to remote_only, users can view downloads but cannot save them. If this field is absent, downloading remains enabled. Applies only when version == "v2".',
 			choices: ["enabled", "disabled", "remote_only"],
 		})
-		.coerce("rule-settings-biso-admin-controls-download", (value) =>
-			resolveFileToken(
-				value,
-				"rule-settings-biso-admin-controls-download",
-				"text"
-			)
-		)
 		.option("rule-settings-biso-admin-controls-dp", {
 			type: "boolean",
 			description:
@@ -164,61 +152,30 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Configure keyboard usage behavior. When set to enable_read_only_actions, only approved browser commands (find, copy, print, zoom, and select-all) may execute; other keyboard input is blocked from reaching the page. Copy and print remain subject to their independent controls. If this field is absent, keyboard usage remains enabled. Applies only when version == "v2". The enable_read_only_actions value requires an explicit version of "v2".',
 			choices: ["enabled", "disabled", "enable_read_only_actions"],
 		})
-		.coerce("rule-settings-biso-admin-controls-keyboard", (value) =>
-			resolveFileToken(
-				value,
-				"rule-settings-biso-admin-controls-keyboard",
-				"text"
-			)
-		)
 		.option("rule-settings-biso-admin-controls-paste", {
 			type: "string",
 			description:
 				'Configure paste behavior. If set to remote_only, users cannot paste content from the local clipboard into isolated pages. If this field is absent, pasting remains enabled. Applies only when version == "v2".',
 			choices: ["enabled", "disabled", "remote_only"],
 		})
-		.coerce("rule-settings-biso-admin-controls-paste", (value) =>
-			resolveFileToken(value, "rule-settings-biso-admin-controls-paste", "text")
-		)
 		.option("rule-settings-biso-admin-controls-printing", {
 			type: "string",
 			description:
 				'Configure print behavior. Default, Printing is enabled. Applies only when version == "v2".',
 			choices: ["enabled", "disabled"],
 		})
-		.coerce("rule-settings-biso-admin-controls-printing", (value) =>
-			resolveFileToken(
-				value,
-				"rule-settings-biso-admin-controls-printing",
-				"text"
-			)
-		)
 		.option("rule-settings-biso-admin-controls-upload", {
 			type: "string",
 			description:
 				'Configure upload behavior. If this field is absent, uploading remains enabled. Applies only when version == "v2".',
 			choices: ["enabled", "disabled"],
 		})
-		.coerce("rule-settings-biso-admin-controls-upload", (value) =>
-			resolveFileToken(
-				value,
-				"rule-settings-biso-admin-controls-upload",
-				"text"
-			)
-		)
 		.option("rule-settings-biso-admin-controls-version", {
 			type: "string",
 			description:
 				"Indicate which version of the browser isolation controls should apply.",
 			choices: ["v1", "v2"],
 		})
-		.coerce("rule-settings-biso-admin-controls-version", (value) =>
-			resolveFileToken(
-				value,
-				"rule-settings-biso-admin-controls-version",
-				"text"
-			)
-		)
 		.option("rule-settings-biso-admin-controls-wm-id", {
 			type: "string",
 			description:
@@ -266,12 +223,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rule-settings-dns-resolvers-ipv4", {
 			type: "string",
 			description:
-				'The rule_settings.dns_resolvers.ipv4 field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
+				'The rule_settings.dns_resolvers.ipv4 field. Provide as a JSON array of objects. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
 		})
 		.option("rule-settings-dns-resolvers-ipv6", {
 			type: "string",
 			description:
-				'The rule_settings.dns_resolvers.ipv6 field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
+				'The rule_settings.dns_resolvers.ipv6 field. Provide as a JSON array of objects. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
 		})
 		.option("rule-settings-egress-ipv4", {
 			type: "string",
@@ -380,13 +337,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specify the fallback behavior to apply when the internal DNS response code differs from 'NOERROR' or when the response data contains only CNAME records for 'A' or 'AAAA' queries.",
 			choices: ["none", "public_dns"],
 		})
-		.coerce("rule-settings-resolve-dns-internally-fallback", (value) =>
-			resolveFileToken(
-				value,
-				"rule-settings-resolve-dns-internally-fallback",
-				"text"
-			)
-		)
 		.option("rule-settings-resolve-dns-internally-view-id", {
 			type: "string",
 			description:
@@ -400,7 +350,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rule-settings-set-headers", {
 			type: "string",
 			description:
-				'Replace existing headers on allowed requests with the specified key-value pairs. If a header does not exist, it is added. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'Replace existing headers on allowed requests with the specified key-value pairs. If a header does not exist, it is added. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("rule-settings-untrusted-cert-action", {
 			type: "string",
@@ -408,9 +358,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Defines the action performed when an untrusted certificate seen. The default action an error with HTTP code 526.",
 			choices: ["pass_through", "block", "error"],
 		})
-		.coerce("rule-settings-untrusted-cert-action", (value) =>
-			resolveFileToken(value, "rule-settings-untrusted-cert-action", "text")
-		)
 		.option("schedule-fri", {
 			type: "string",
 			description:
@@ -621,36 +568,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											action: argv["action"],
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											device_posture: resolveFileToken(
-												argv["device-posture"] as string | undefined,
-												"device-posture",
-												"text"
-											),
+											description: argv["description"],
+											device_posture: argv["device-posture"],
 											enabled: argv["enabled"],
 											expiration: {
 												duration: argv["expiration-duration"],
-												expires_at: resolveFileToken(
-													argv["expiration-expires-at"] as string | undefined,
-													"expiration-expires-at",
-													"text"
-												),
+												expires_at: argv["expiration-expires-at"],
 											},
 											filters: argv["filters"],
-											identity: resolveFileToken(
-												argv["identity"] as string | undefined,
-												"identity",
-												"text"
-											),
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											identity: argv["identity"],
+											name: argv["name"],
 											precedence: argv["precedence"],
 											rule_settings: {
 												add_headers: parseJsonMap(
@@ -678,44 +605,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv["rule-settings-biso-admin-controls-upload"],
 													version:
 														argv["rule-settings-biso-admin-controls-version"],
-													wm_id: resolveFileToken(
-														argv["rule-settings-biso-admin-controls-wm-id"] as
-															| string
-															| undefined,
-														"rule-settings-biso-admin-controls-wm-id",
-														"text"
-													),
+													wm_id:
+														argv["rule-settings-biso-admin-controls-wm-id"],
 												},
 												block_page: {
 													include_context:
 														argv["rule-settings-block-page-include-context"],
-													target_uri: resolveFileToken(
-														argv["rule-settings-block-page-target-uri"] as
-															| string
-															| undefined,
-														"rule-settings-block-page-target-uri",
-														"text"
-													),
+													target_uri:
+														argv["rule-settings-block-page-target-uri"],
 												},
 												block_page_enabled:
 													argv["rule-settings-block-page-enabled"],
-												block_reason: resolveFileToken(
-													argv["rule-settings-block-reason"] as
-														| string
-														| undefined,
-													"rule-settings-block-reason",
-													"text"
-												),
+												block_reason: argv["rule-settings-block-reason"],
 												bypass_parent_rule:
 													argv["rule-settings-bypass-parent-rule"],
 												check_session: {
-													duration: resolveFileToken(
-														argv["rule-settings-check-session-duration"] as
-															| string
-															| undefined,
-														"rule-settings-check-session-duration",
-														"text"
-													),
+													duration:
+														argv["rule-settings-check-session-duration"],
 													enforce: argv["rule-settings-check-session-enforce"],
 												},
 												delete_headers: argv["rule-settings-delete-headers"],
@@ -730,39 +636,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													),
 												},
 												egress: {
-													ipv4: resolveFileToken(
-														argv["rule-settings-egress-ipv4"] as
-															| string
-															| undefined,
-														"rule-settings-egress-ipv4",
-														"text"
-													),
-													ipv4_fallback: resolveFileToken(
-														argv["rule-settings-egress-ipv4-fallback"] as
-															| string
-															| undefined,
-														"rule-settings-egress-ipv4-fallback",
-														"text"
-													),
-													ipv6: resolveFileToken(
-														argv["rule-settings-egress-ipv6"] as
-															| string
-															| undefined,
-														"rule-settings-egress-ipv6",
-														"text"
-													),
+													ipv4: argv["rule-settings-egress-ipv4"],
+													ipv4_fallback:
+														argv["rule-settings-egress-ipv4-fallback"],
+													ipv6: argv["rule-settings-egress-ipv6"],
 												},
 												forensic_copy: {
 													enabled: argv["rule-settings-forensic-copy-enabled"],
 												},
 												forward: {
-													worker_id: resolveFileToken(
-														argv["rule-settings-forward-worker-id"] as
-															| string
-															| undefined,
-														"rule-settings-forward-worker-id",
-														"text"
-													),
+													worker_id: argv["rule-settings-forward-worker-id"],
 												},
 												ignore_cname_category_matches:
 													argv["rule-settings-ignore-cname-category-matches"],
@@ -774,13 +657,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												ip_indicator_feeds:
 													argv["rule-settings-ip-indicator-feeds"],
 												l4override: {
-													ip: resolveFileToken(
-														argv["rule-settings-l4override-ip"] as
-															| string
-															| undefined,
-														"rule-settings-l4override-ip",
-														"text"
-													),
+													ip: argv["rule-settings-l4override-ip"],
 													port: argv["rule-settings-l4override-port"],
 												},
 												notification_settings: {
@@ -790,28 +667,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv[
 															"rule-settings-notification-settings-include-context"
 														],
-													msg: resolveFileToken(
-														argv["rule-settings-notification-settings-msg"] as
-															| string
-															| undefined,
-														"rule-settings-notification-settings-msg",
-														"text"
-													),
-													support_url: resolveFileToken(
+													msg: argv["rule-settings-notification-settings-msg"],
+													support_url:
 														argv[
 															"rule-settings-notification-settings-support-url"
-														] as string | undefined,
-														"rule-settings-notification-settings-support-url",
-														"text"
-													),
+														],
 												},
-												override_host: resolveFileToken(
-													argv["rule-settings-override-host"] as
-														| string
-														| undefined,
-													"rule-settings-override-host",
-													"text"
-												),
+												override_host: argv["rule-settings-override-host"],
 												override_ips: argv["rule-settings-override-ips"],
 												payload_log: {
 													enabled: argv["rule-settings-payload-log-enabled"],
@@ -827,26 +689,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv[
 															"rule-settings-redirect-preserve-path-and-query"
 														],
-													target_uri: resolveFileToken(
-														argv["rule-settings-redirect-target-uri"] as
-															| string
-															| undefined,
-														"rule-settings-redirect-target-uri",
-														"text"
-													),
+													target_uri: argv["rule-settings-redirect-target-uri"],
 												},
 												resolve_dns_internally: {
 													fallback:
 														argv[
 															"rule-settings-resolve-dns-internally-fallback"
 														],
-													view_id: resolveFileToken(
+													view_id:
 														argv[
 															"rule-settings-resolve-dns-internally-view-id"
-														] as string | undefined,
-														"rule-settings-resolve-dns-internally-view-id",
-														"text"
-													),
+														],
 												},
 												resolve_dns_through_cloudflare:
 													argv["rule-settings-resolve-dns-through-cloudflare"],
@@ -859,52 +712,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 											},
 											schedule: {
-												fri: resolveFileToken(
-													argv["schedule-fri"] as string | undefined,
-													"schedule-fri",
-													"text"
-												),
-												mon: resolveFileToken(
-													argv["schedule-mon"] as string | undefined,
-													"schedule-mon",
-													"text"
-												),
-												sat: resolveFileToken(
-													argv["schedule-sat"] as string | undefined,
-													"schedule-sat",
-													"text"
-												),
-												sun: resolveFileToken(
-													argv["schedule-sun"] as string | undefined,
-													"schedule-sun",
-													"text"
-												),
-												thu: resolveFileToken(
-													argv["schedule-thu"] as string | undefined,
-													"schedule-thu",
-													"text"
-												),
-												time_zone: resolveFileToken(
-													argv["schedule-time-zone"] as string | undefined,
-													"schedule-time-zone",
-													"text"
-												),
-												tue: resolveFileToken(
-													argv["schedule-tue"] as string | undefined,
-													"schedule-tue",
-													"text"
-												),
-												wed: resolveFileToken(
-													argv["schedule-wed"] as string | undefined,
-													"schedule-wed",
-													"text"
-												),
+												fri: argv["schedule-fri"],
+												mon: argv["schedule-mon"],
+												sat: argv["schedule-sat"],
+												sun: argv["schedule-sun"],
+												thu: argv["schedule-thu"],
+												time_zone: argv["schedule-time-zone"],
+												tue: argv["schedule-tue"],
+												wed: argv["schedule-wed"],
 											},
-											traffic: resolveFileToken(
-												argv["traffic"] as string | undefined,
-												"traffic",
-												"text"
-											),
+											traffic: argv["traffic"],
 										},
 										[
 											["rule_settings", "add_headers"],
@@ -934,36 +751,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						action: argv["action"],
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						device_posture: resolveFileToken(
-							argv["device-posture"] as string | undefined,
-							"device-posture",
-							"text"
-						),
+						description: argv["description"],
+						device_posture: argv["device-posture"],
 						enabled: argv["enabled"],
 						expiration: {
 							duration: argv["expiration-duration"],
-							expires_at: resolveFileToken(
-								argv["expiration-expires-at"] as string | undefined,
-								"expiration-expires-at",
-								"text"
-							),
+							expires_at: argv["expiration-expires-at"],
 						},
 						filters: argv["filters"],
-						identity: resolveFileToken(
-							argv["identity"] as string | undefined,
-							"identity",
-							"text"
-						),
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						identity: argv["identity"],
+						name: argv["name"],
 						precedence: argv["precedence"],
 						rule_settings: {
 							add_headers: parseJsonMap(
@@ -984,40 +781,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								printing: argv["rule-settings-biso-admin-controls-printing"],
 								upload: argv["rule-settings-biso-admin-controls-upload"],
 								version: argv["rule-settings-biso-admin-controls-version"],
-								wm_id: resolveFileToken(
-									argv["rule-settings-biso-admin-controls-wm-id"] as
-										| string
-										| undefined,
-									"rule-settings-biso-admin-controls-wm-id",
-									"text"
-								),
+								wm_id: argv["rule-settings-biso-admin-controls-wm-id"],
 							},
 							block_page: {
 								include_context:
 									argv["rule-settings-block-page-include-context"],
-								target_uri: resolveFileToken(
-									argv["rule-settings-block-page-target-uri"] as
-										| string
-										| undefined,
-									"rule-settings-block-page-target-uri",
-									"text"
-								),
+								target_uri: argv["rule-settings-block-page-target-uri"],
 							},
 							block_page_enabled: argv["rule-settings-block-page-enabled"],
-							block_reason: resolveFileToken(
-								argv["rule-settings-block-reason"] as string | undefined,
-								"rule-settings-block-reason",
-								"text"
-							),
+							block_reason: argv["rule-settings-block-reason"],
 							bypass_parent_rule: argv["rule-settings-bypass-parent-rule"],
 							check_session: {
-								duration: resolveFileToken(
-									argv["rule-settings-check-session-duration"] as
-										| string
-										| undefined,
-									"rule-settings-check-session-duration",
-									"text"
-								),
+								duration: argv["rule-settings-check-session-duration"],
 								enforce: argv["rule-settings-check-session-enforce"],
 							},
 							delete_headers: argv["rule-settings-delete-headers"],
@@ -1032,33 +807,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								),
 							},
 							egress: {
-								ipv4: resolveFileToken(
-									argv["rule-settings-egress-ipv4"] as string | undefined,
-									"rule-settings-egress-ipv4",
-									"text"
-								),
-								ipv4_fallback: resolveFileToken(
-									argv["rule-settings-egress-ipv4-fallback"] as
-										| string
-										| undefined,
-									"rule-settings-egress-ipv4-fallback",
-									"text"
-								),
-								ipv6: resolveFileToken(
-									argv["rule-settings-egress-ipv6"] as string | undefined,
-									"rule-settings-egress-ipv6",
-									"text"
-								),
+								ipv4: argv["rule-settings-egress-ipv4"],
+								ipv4_fallback: argv["rule-settings-egress-ipv4-fallback"],
+								ipv6: argv["rule-settings-egress-ipv6"],
 							},
 							forensic_copy: {
 								enabled: argv["rule-settings-forensic-copy-enabled"],
 							},
 							forward: {
-								worker_id: resolveFileToken(
-									argv["rule-settings-forward-worker-id"] as string | undefined,
-									"rule-settings-forward-worker-id",
-									"text"
-								),
+								worker_id: argv["rule-settings-forward-worker-id"],
 							},
 							ignore_cname_category_matches:
 								argv["rule-settings-ignore-cname-category-matches"],
@@ -1067,37 +824,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							ip_categories: argv["rule-settings-ip-categories"],
 							ip_indicator_feeds: argv["rule-settings-ip-indicator-feeds"],
 							l4override: {
-								ip: resolveFileToken(
-									argv["rule-settings-l4override-ip"] as string | undefined,
-									"rule-settings-l4override-ip",
-									"text"
-								),
+								ip: argv["rule-settings-l4override-ip"],
 								port: argv["rule-settings-l4override-port"],
 							},
 							notification_settings: {
 								enabled: argv["rule-settings-notification-settings-enabled"],
 								include_context:
 									argv["rule-settings-notification-settings-include-context"],
-								msg: resolveFileToken(
-									argv["rule-settings-notification-settings-msg"] as
-										| string
-										| undefined,
-									"rule-settings-notification-settings-msg",
-									"text"
-								),
-								support_url: resolveFileToken(
-									argv["rule-settings-notification-settings-support-url"] as
-										| string
-										| undefined,
-									"rule-settings-notification-settings-support-url",
-									"text"
-								),
+								msg: argv["rule-settings-notification-settings-msg"],
+								support_url:
+									argv["rule-settings-notification-settings-support-url"],
 							},
-							override_host: resolveFileToken(
-								argv["rule-settings-override-host"] as string | undefined,
-								"rule-settings-override-host",
-								"text"
-							),
+							override_host: argv["rule-settings-override-host"],
 							override_ips: argv["rule-settings-override-ips"],
 							payload_log: {
 								enabled: argv["rule-settings-payload-log-enabled"],
@@ -1109,23 +847,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								include_context: argv["rule-settings-redirect-include-context"],
 								preserve_path_and_query:
 									argv["rule-settings-redirect-preserve-path-and-query"],
-								target_uri: resolveFileToken(
-									argv["rule-settings-redirect-target-uri"] as
-										| string
-										| undefined,
-									"rule-settings-redirect-target-uri",
-									"text"
-								),
+								target_uri: argv["rule-settings-redirect-target-uri"],
 							},
 							resolve_dns_internally: {
 								fallback: argv["rule-settings-resolve-dns-internally-fallback"],
-								view_id: resolveFileToken(
-									argv["rule-settings-resolve-dns-internally-view-id"] as
-										| string
-										| undefined,
-									"rule-settings-resolve-dns-internally-view-id",
-									"text"
-								),
+								view_id: argv["rule-settings-resolve-dns-internally-view-id"],
 							},
 							resolve_dns_through_cloudflare:
 								argv["rule-settings-resolve-dns-through-cloudflare"],
@@ -1138,52 +864,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							},
 						},
 						schedule: {
-							fri: resolveFileToken(
-								argv["schedule-fri"] as string | undefined,
-								"schedule-fri",
-								"text"
-							),
-							mon: resolveFileToken(
-								argv["schedule-mon"] as string | undefined,
-								"schedule-mon",
-								"text"
-							),
-							sat: resolveFileToken(
-								argv["schedule-sat"] as string | undefined,
-								"schedule-sat",
-								"text"
-							),
-							sun: resolveFileToken(
-								argv["schedule-sun"] as string | undefined,
-								"schedule-sun",
-								"text"
-							),
-							thu: resolveFileToken(
-								argv["schedule-thu"] as string | undefined,
-								"schedule-thu",
-								"text"
-							),
-							time_zone: resolveFileToken(
-								argv["schedule-time-zone"] as string | undefined,
-								"schedule-time-zone",
-								"text"
-							),
-							tue: resolveFileToken(
-								argv["schedule-tue"] as string | undefined,
-								"schedule-tue",
-								"text"
-							),
-							wed: resolveFileToken(
-								argv["schedule-wed"] as string | undefined,
-								"schedule-wed",
-								"text"
-							),
+							fri: argv["schedule-fri"],
+							mon: argv["schedule-mon"],
+							sat: argv["schedule-sat"],
+							sun: argv["schedule-sun"],
+							thu: argv["schedule-thu"],
+							time_zone: argv["schedule-time-zone"],
+							tue: argv["schedule-tue"],
+							wed: argv["schedule-wed"],
 						},
-						traffic: resolveFileToken(
-							argv["traffic"] as string | undefined,
-							"traffic",
-							"text"
-						),
+						traffic: argv["traffic"],
 					},
 					[
 						["rule_settings", "add_headers"],

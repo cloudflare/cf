@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -66,9 +65,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"SNOOPY-GOOGLE_DIRECTORY",
 			],
 		})
-		.coerce("provenance", (value) =>
-			resolveFileToken(value, "provenance", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -133,29 +129,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
+										comments: argv["comments"],
 										directory_id: argv["directory-id"],
 										directory_node_id: argv["directory-node-id"],
-										email: resolveFileToken(
-											argv["email"] as string | undefined,
-											"email",
-											"text"
-										),
-										external_directory_node_id: resolveFileToken(
-											argv["external-directory-node-id"] as string | undefined,
-											"external-directory-node-id",
-											"text"
-										),
+										email: argv["email"],
+										external_directory_node_id:
+											argv["external-directory-node-id"],
 										is_email_regex: argv["is-email-regex"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										provenance: argv["provenance"],
 									}),
 					});
@@ -179,29 +160,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comments: resolveFileToken(
-						argv["comments"] as string | undefined,
-						"comments",
-						"text"
-					),
+					comments: argv["comments"],
 					directory_id: argv["directory-id"],
 					directory_node_id: argv["directory-node-id"],
-					email: resolveFileToken(
-						argv["email"] as string | undefined,
-						"email",
-						"text"
-					),
-					external_directory_node_id: resolveFileToken(
-						argv["external-directory-node-id"] as string | undefined,
-						"external-directory-node-id",
-						"text"
-					),
+					email: argv["email"],
+					external_directory_node_id: argv["external-directory-node-id"],
 					is_email_regex: argv["is-email-regex"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					provenance: argv["provenance"],
 				});
 				const result = await withProgress(`Creating`, async () =>

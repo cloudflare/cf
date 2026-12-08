@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -117,27 +116,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										disable_for_time: argv["disable-for-time"],
 										external_emergency_signal_enabled:
 											argv["external-emergency-signal-enabled"],
-										external_emergency_signal_fingerprint: resolveFileToken(
-											argv["external-emergency-signal-fingerprint"] as
-												| string
-												| undefined,
-											"external-emergency-signal-fingerprint",
-											"text"
-										),
-										external_emergency_signal_interval: resolveFileToken(
-											argv["external-emergency-signal-interval"] as
-												| string
-												| undefined,
-											"external-emergency-signal-interval",
-											"text"
-										),
-										external_emergency_signal_url: resolveFileToken(
-											argv["external-emergency-signal-url"] as
-												| string
-												| undefined,
-											"external-emergency-signal-url",
-											"text"
-										),
+										external_emergency_signal_fingerprint:
+											argv["external-emergency-signal-fingerprint"],
+										external_emergency_signal_interval:
+											argv["external-emergency-signal-interval"],
+										external_emergency_signal_url:
+											argv["external-emergency-signal-url"],
 										gateway_proxy_enabled: argv["gateway-proxy-enabled"],
 										gateway_udp_proxy_enabled:
 											argv["gateway-udp-proxy-enabled"],
@@ -168,21 +152,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					disable_for_time: argv["disable-for-time"],
 					external_emergency_signal_enabled:
 						argv["external-emergency-signal-enabled"],
-					external_emergency_signal_fingerprint: resolveFileToken(
-						argv["external-emergency-signal-fingerprint"] as string | undefined,
-						"external-emergency-signal-fingerprint",
-						"text"
-					),
-					external_emergency_signal_interval: resolveFileToken(
-						argv["external-emergency-signal-interval"] as string | undefined,
-						"external-emergency-signal-interval",
-						"text"
-					),
-					external_emergency_signal_url: resolveFileToken(
-						argv["external-emergency-signal-url"] as string | undefined,
-						"external-emergency-signal-url",
-						"text"
-					),
+					external_emergency_signal_fingerprint:
+						argv["external-emergency-signal-fingerprint"],
+					external_emergency_signal_interval:
+						argv["external-emergency-signal-interval"],
+					external_emergency_signal_url: argv["external-emergency-signal-url"],
 					gateway_proxy_enabled: argv["gateway-proxy-enabled"],
 					gateway_udp_proxy_enabled: argv["gateway-udp-proxy-enabled"],
 					root_certificate_installation_enabled:

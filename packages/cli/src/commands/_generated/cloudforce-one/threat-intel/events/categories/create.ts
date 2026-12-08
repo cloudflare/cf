@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -101,16 +100,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										killChain: argv["kill-chain"],
 										mitreAttack: argv["mitre-attack"],
 										mitreCapec: argv["mitre-capec"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										shortname: resolveFileToken(
-											argv["shortname"] as string | undefined,
-											"shortname",
-											"text"
-										),
+										name: argv["name"],
+										shortname: argv["shortname"],
 									}),
 					});
 					return;
@@ -136,16 +127,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					killChain: argv["kill-chain"],
 					mitreAttack: argv["mitre-attack"],
 					mitreCapec: argv["mitre-capec"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					shortname: resolveFileToken(
-						argv["shortname"] as string | undefined,
-						"shortname",
-						"text"
-					),
+					name: argv["name"],
+					shortname: argv["shortname"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

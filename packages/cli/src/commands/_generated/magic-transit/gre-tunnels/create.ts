@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -85,9 +84,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How frequent the health check is run. The default value is `mid`.",
 			choices: ["low", "mid", "high"],
 		})
-		.coerce("health-check-rate", (value) =>
-			resolveFileToken(value, "health-check-rate", "text")
-		)
 		.option("health-check-target-saved", {
 			type: "string",
 			description:
@@ -99,18 +95,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The type of healthcheck to run, reply or request. The default value is `reply`.",
 			choices: ["reply", "request"],
 		})
-		.coerce("health-check-type", (value) =>
-			resolveFileToken(value, "health-check-type", "text")
-		)
 		.option("health-check-direction", {
 			type: "string",
 			description:
 				"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
 			choices: ["unidirectional", "bidirectional"],
 		})
-		.coerce("health-check-direction", (value) =>
-			resolveFileToken(value, "health-check-direction", "text")
-		)
 		.option("interface-address", {
 			type: "string",
 			description:
@@ -242,69 +232,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										automatic_return_routing: argv["automatic-return-routing"],
 										bgp: {
 											customer_asn: argv["bgp-customer-asn"],
-											export_filter_id: resolveFileToken(
-												argv["bgp-export-filter-id"] as string | undefined,
-												"bgp-export-filter-id",
-												"text"
-											),
+											export_filter_id: argv["bgp-export-filter-id"],
 											extra_prefixes: argv["bgp-extra-prefixes"],
-											import_filter_id: resolveFileToken(
-												argv["bgp-import-filter-id"] as string | undefined,
-												"bgp-import-filter-id",
-												"text"
-											),
-											md5_key: resolveFileToken(
-												argv["bgp-md5-key"] as string | undefined,
-												"bgp-md5-key",
-												"text"
-											),
+											import_filter_id: argv["bgp-import-filter-id"],
+											md5_key: argv["bgp-md5-key"],
 										},
-										cloudflare_gre_endpoint: resolveFileToken(
-											argv["cloudflare-gre-endpoint"] as string | undefined,
-											"cloudflare-gre-endpoint",
-											"text"
-										),
-										customer_gre_endpoint: resolveFileToken(
-											argv["customer-gre-endpoint"] as string | undefined,
-											"customer-gre-endpoint",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										cloudflare_gre_endpoint: argv["cloudflare-gre-endpoint"],
+										customer_gre_endpoint: argv["customer-gre-endpoint"],
+										description: argv["description"],
 										health_check: {
 											enabled: argv["health-check-enabled"],
 											rate: argv["health-check-rate"],
 											target: {
-												saved: resolveFileToken(
-													argv["health-check-target-saved"] as
-														| string
-														| undefined,
-													"health-check-target-saved",
-													"text"
-												),
+												saved: argv["health-check-target-saved"],
 											},
 											type: argv["health-check-type"],
 											direction: argv["health-check-direction"],
 										},
-										interface_address: resolveFileToken(
-											argv["interface-address"] as string | undefined,
-											"interface-address",
-											"text"
-										),
-										interface_address6: resolveFileToken(
-											argv["interface-address6"] as string | undefined,
-											"interface-address6",
-											"text"
-										),
+										interface_address: argv["interface-address"],
+										interface_address6: argv["interface-address6"],
 										mtu: argv["mtu"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										ttl: argv["ttl"],
 									}),
 					});
@@ -352,11 +300,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["bgp", "export_filter_id"],
-						resolveFileToken(
-							argv["bgp-export-filter-id"] as string | undefined,
-							"bgp-export-filter-id",
-							"text"
-						)
+						argv["bgp-export-filter-id"]
 					);
 				if (argv["bgp-extra-prefixes"] !== undefined)
 					setNestedValue(
@@ -368,52 +312,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["bgp", "import_filter_id"],
-						resolveFileToken(
-							argv["bgp-import-filter-id"] as string | undefined,
-							"bgp-import-filter-id",
-							"text"
-						)
+						argv["bgp-import-filter-id"]
 					);
 				if (argv["bgp-md5-key"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["bgp", "md5_key"],
-						resolveFileToken(
-							argv["bgp-md5-key"] as string | undefined,
-							"bgp-md5-key",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["bgp", "md5_key"], argv["bgp-md5-key"]);
 				if (argv["cloudflare-gre-endpoint"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["cloudflare_gre_endpoint"],
-						resolveFileToken(
-							argv["cloudflare-gre-endpoint"] as string | undefined,
-							"cloudflare-gre-endpoint",
-							"text"
-						)
+						argv["cloudflare-gre-endpoint"]
 					);
 				if (argv["customer-gre-endpoint"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["customer_gre_endpoint"],
-						resolveFileToken(
-							argv["customer-gre-endpoint"] as string | undefined,
-							"customer-gre-endpoint",
-							"text"
-						)
+						argv["customer-gre-endpoint"]
 					);
 				if (argv["description"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["description"],
-						resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["description"], argv["description"]);
 				if (argv["health-check-enabled"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -430,11 +346,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["health_check", "target", "saved"],
-						resolveFileToken(
-							argv["health-check-target-saved"] as string | undefined,
-							"health-check-target-saved",
-							"text"
-						)
+						argv["health-check-target-saved"]
 					);
 				if (argv["health-check-type"] !== undefined)
 					setNestedValue(
@@ -452,30 +364,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["interface_address"],
-						resolveFileToken(
-							argv["interface-address"] as string | undefined,
-							"interface-address",
-							"text"
-						)
+						argv["interface-address"]
 					);
 				if (argv["interface-address6"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["interface_address6"],
-						resolveFileToken(
-							argv["interface-address6"] as string | undefined,
-							"interface-address6",
-							"text"
-						)
+						argv["interface-address6"]
 					);
 				if (argv["mtu"] !== undefined)
 					setNestedValue(bodyData, ["mtu"], argv["mtu"]);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["ttl"] !== undefined)
 					setNestedValue(bodyData, ["ttl"], argv["ttl"]);
 				const result = await withProgress(`Creating`, async () =>

@@ -54,6 +54,7 @@ export async function runCloudflared(
 	});
 	const controller = createChildProcessController(child, {
 		forwardSignals: true,
+		sharesForegroundTerminal: true,
 		forceKillAfterMs,
 	});
 	const { code, signal } = await controller.exited;

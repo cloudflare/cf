@@ -49,6 +49,7 @@ describe("runCloudflared", () => {
 		);
 		expect(createChildProcessController).toHaveBeenCalledWith(child, {
 			forwardSignals: true,
+			sharesForegroundTerminal: true,
 			forceKillAfterMs: 123,
 		});
 	});

@@ -123,27 +123,32 @@ describe("createChildProcessController", () => {
 		await controller.exited;
 	});
 
-	it("relays a direct POSIX SIGINT even when a terminal is attached", async ({
-		expect,
-	}) => {
-		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
-		setTerminal(true);
-		const { child, kill } = createMockProcess();
-		const sigintListeners = new Set<NodeJS.SignalsListener>(
-			process.listeners("SIGINT") as NodeJS.SignalsListener[]
-		);
-		const controller = createChildProcessController(child, {
-			forwardSignals: true,
-		});
-		const onSigInt = addedSignalListener("SIGINT", sigintListeners);
-		onSigInt("SIGINT");
+	it.for([false, true])(
+		"relays POSIX SIGINT unless the child shares the foreground terminal (%s)",
+		async (sharesForegroundTerminal, { expect }) => {
+			vi.spyOn(process, "platform", "get").mockReturnValue("linux");
+			setTerminal(true);
+			const { child, kill } = createMockProcess();
+			const sigintListeners = new Set<NodeJS.SignalsListener>(
+				process.listeners("SIGINT") as NodeJS.SignalsListener[]
+			);
+			const controller = createChildProcessController(child, {
+				forwardSignals: true,
+				sharesForegroundTerminal,
+			});
+			const onSigInt = addedSignalListener("SIGINT", sigintListeners);
+			onSigInt("SIGINT");
 
-		expect(controller.terminationRequested).toBe(true);
-		expect(kill).toHaveBeenCalledOnce();
-		expect(kill).toHaveBeenCalledWith("SIGINT");
-		exit(child, null, "SIGINT");
-		await controller.exited;
-	});
+			expect(controller.terminationRequested).toBe(!sharesForegroundTerminal);
+			if (sharesForegroundTerminal) {
+				expect(kill).not.toHaveBeenCalled();
+			} else {
+				expect(kill).toHaveBeenCalledExactlyOnceWith("SIGINT");
+			}
+			exit(child, null, "SIGINT");
+			await controller.exited;
+		}
+	);
 
 	it("forwards SIGINT once without SIGKILL escalation when configured for graceful cleanup", async ({
 		expect,

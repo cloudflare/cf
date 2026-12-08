@@ -6,6 +6,8 @@ const DEFAULT_FORCE_KILL_AFTER_MS = 5_000;
 export interface ChildProcessControllerOptions {
 	/** Forward SIGINT and SIGTERM until shutdown completes. */
 	forwardSignals?: boolean;
+	/** On POSIX with a TTY, assume the child receives terminal SIGINT directly. */
+	sharesForegroundTerminal?: boolean;
 	/** Control the whole command tree; POSIX children must use `detached: true`. */
 	processGroup?: boolean;
 	/**
@@ -156,7 +158,14 @@ export function createChildProcessController(
 			options.onInterrupt?.();
 		}
 		// Windows broadcasts Ctrl+C to every process sharing the console.
-		if (signal === "SIGINT" && process.platform === "win32") {
+		if (
+			signal === "SIGINT" &&
+			(process.platform === "win32" ||
+				(options.sharesForegroundTerminal &&
+					(process.stdin.isTTY ||
+						process.stdout.isTTY ||
+						process.stderr.isTTY)))
+		) {
 			return;
 		}
 		if (terminationRequested) {

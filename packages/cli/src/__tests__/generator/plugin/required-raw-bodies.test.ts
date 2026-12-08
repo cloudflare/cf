@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import {
 	readFileForFlag,
-	resolveFileToken,
+	readMultipartFile,
 } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
@@ -35,7 +35,7 @@ function setup(files: Map<string, string>, name = "update") {
 		resolveAccountIdSilent: async () => "account",
 		requestApi,
 		readFileForFlag,
-		resolveFileToken,
+		readMultipartFile,
 		formatOutput,
 		formatDryRun,
 		withProgress: async (_label: string, task: () => Promise<unknown>) =>
@@ -269,7 +269,7 @@ describe("mixed raw and multipart bodies", () => {
 	it.each([
 		["metadata", "@literal", "@literal"],
 		["note", "@literal", "@literal"],
-		["attachment", "inline attachment", "inline attachment"],
+		["attachment", "literal", "file contents"],
 	])(
 		"keeps --body literal when --%s selects multipart",
 		async (flag, value, expected) => {
@@ -349,7 +349,10 @@ describe("multipart bodies", () => {
 			expect(code).not.toContain(`.option('${field}',`);
 			expect(code).not.toContain(`formData.append('${field}',`);
 		}
-		await seed({ "payload.txt": "writable content" });
+		await seed({
+			"payload.txt": "writable content",
+			"attachment.txt": "extra content",
+		});
 		const { run, requestApi } = setup(files);
 		await run([
 			"--file",
@@ -357,7 +360,7 @@ describe("multipart bodies", () => {
 			"--label",
 			"preview",
 			"--attachment",
-			"extra content",
+			"attachment.txt",
 		]);
 		const form = requestApi.mock.calls[0]?.[3].body as FormData;
 		expect([...form.keys()]).toEqual(["file", "label", "attachment"]);

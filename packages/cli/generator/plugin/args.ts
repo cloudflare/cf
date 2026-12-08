@@ -117,7 +117,7 @@ export interface Derived {
 	multipart?: MultipartInfo;
 	/** Form fields besides the payload that take a value. */
 	multipartFlagFields: MultipartFieldFlag[];
-	/** Binary form fields taking literal content or `@file`, including payload arrays. */
+	/** Binary form fields taking file paths, including payload arrays. */
 	multipartFileFields: MultipartFieldFlag[];
 }
 
@@ -129,7 +129,7 @@ export interface MultipartFieldFlag {
 
 export function multipartFileFlagDescription(field: MultipartField): string {
 	const repeat = field.type === "array" ? " Repeat for multiple files." : "";
-	return `Literal content or @path/to/file for the \`${field.name}\` form field.${repeat} ${field.description}`;
+	return `File path for the \`${field.name}\` form field.${repeat} ${field.description}`;
 }
 
 export const positionals = (d: Derived): Arg[] =>

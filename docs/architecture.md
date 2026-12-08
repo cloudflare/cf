@@ -276,7 +276,7 @@ from the running cf's, and never create missing ones
 | `ui/theme.ts`         | background-neutral semantic colour palette and Chalk wrapper                                                                                                                                                                                                                                                                                                                                           |
 | `ui/format.ts`        | one-line `success`, `warning`, and `hint` helpers                                                                                                                                                                                                                                                                                                                                                      |
 | `ui/log.ts`           | stderr messages: clack notices (hidden by `--quiet`), warnings and flow lines, each notice or warning optionally followed by copyable commands; not re-exported from `ui/index.ts`                                                                                                                                                                                                                     |
-| `input-validation.ts` | Reads dedicated file inputs via `readFileForFlag(filePath)` and `resolveFileToken(value, fieldName, format)`                                                                                                                                                                                                                                                                                           |
+| `input-validation.ts` | Reads files from paths supplied to upload flags                                                                                                                                                                                                                                                                                                                                                        |
 | `resolve.ts`          | URL templating (path-param substitution), `isId`, `isValidDomainName`                                                                                                                                                                                                                                                                                                                                  |
 
 ## Critical Invariants
@@ -640,17 +640,10 @@ Ordinary flag values preserve a leading `@` literally. JSON `--body` and
 structured JSON flags take inline JSON, including quoted JSON strings for
 operations that accept them. Raw `--body` passes the supplied text through.
 
-Dedicated binary multipart flags accept literal content or `@path`. File
-tokens preserve the file's bytes and filename.
-Both forms upload as file parts; inline content uses the original field name
-as its filename and preserves line endings.
-The primary payload retains the explicit `--file <path>` flag.
-Arrays of binary multipart fields also expose their own array flag, including
-the primary payload: `cf ai to-markdown --files @first.html @second.pdf`.
-Each value becomes a separate file part under the original field name; the
-flag can also be repeated. `--file <path>` supplies one primary file as before.
-
-`cf complete` currently completes commands, flags, and enum choices. It does not attach filesystem-completion metadata to `@file` values; users type the path themselves (and `@<TAB>` is not a documented completion contract).
+Binary multipart field flags take plain file paths. Each part preserves the
+file's bytes and uses its basename as the filename. Array flags accept
+multiple paths, as in `cf ai to-markdown --files first.html second.pdf`.
+Use `--file <path>` for the primary payload.
 
 ### Hand-written command directories
 

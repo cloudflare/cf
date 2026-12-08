@@ -155,7 +155,7 @@ export function builderLines(ctx: Ctx): string[] {
 			option(flag, [
 				["type", "string"],
 				["array", field.type === "array" ? true : undefined],
-				["requiresArg", field.type === "array" ? true : undefined],
+				["requiresArg", true],
 				["description", multipartFileFlagDescription(field)],
 			])
 		);

@@ -8,10 +8,7 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import {
-	readFileForFlag,
-	resolveFileToken,
-} from "../../lib/input-validation.js";
+import { readFileForFlag } from "../../lib/input-validation.js";
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
 
@@ -250,61 +247,5 @@ describe("literal @ values in generated flags", () => {
 		);
 		await runCf(args, ENV);
 		expect(body).toMatchObject(expectedBody);
-	});
-});
-
-describe("resolveFileToken", () => {
-	runInTempDir();
-
-	it("passes undefined through unchanged", () => {
-		expect(resolveFileToken(undefined, "data")).toBeUndefined();
-	});
-
-	it("passes a literal (non-@) value through verbatim, control chars and all", () => {
-		expect(resolveFileToken("literal", "data")).toBe("literal");
-		expect(resolveFileToken("bad\u0000", "data")).toBe("bad\u0000");
-	});
-
-	it("reads `@file` as UTF-8 text by default", async () => {
-		await seed({ "note.txt": "hello from file" });
-		expect(resolveFileToken("@note.txt", "data")).toBe("hello from file");
-	});
-
-	it("reads a text `@file` verbatim, including control chars", async () => {
-		await seed({ "ctrl.txt": "ok\u0000bad" });
-		expect(resolveFileToken("@ctrl.txt", "data")).toBe("ok\u0000bad");
-	});
-
-	it("returns a Buffer for binary format", async () => {
-		await seed({ "blob.bin": "\u0000\u0001\u0002raw" });
-		const out = resolveFileToken("@blob.bin", "data", "binary");
-		expect(Buffer.isBuffer(out)).toBe(true);
-	});
-
-	it("parses JSON for json format", async () => {
-		await seed({ "obj.json": '{"a":1,"b":["x"]}' });
-		expect(resolveFileToken("@obj.json", "data", "json")).toEqual({
-			a: 1,
-			b: ["x"],
-		});
-	});
-
-	it("wraps invalid JSON with the flag name", async () => {
-		await seed({ "bad.json": "{not json" });
-		expect(() => resolveFileToken("@bad.json", "data", "json")).toThrow(
-			/--data: file at 'bad\.json' is not valid JSON/
-		);
-	});
-
-	it("errors on a bare `@` with no path", () => {
-		expect(() => resolveFileToken("@", "data")).toThrow(
-			"--data '@' must be followed by a file path (got empty path)"
-		);
-	});
-
-	it("wraps a missing-file read error with the flag name and path", () => {
-		expect(() => resolveFileToken("@nope.txt", "data")).toThrow(
-			/--data: cannot read file at 'nope\.txt'/
-		);
 	});
 });

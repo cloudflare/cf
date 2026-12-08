@@ -532,27 +532,17 @@ function multipart(ctx: Ctx): string[] {
 	}
 	for (const { field, flag } of d.multipartFileFields) {
 		const read = argvKey(flag);
+		const appendFile = (filePath: string) =>
+			`formData.append(${quote(field.name)}, readMultipartFile(${filePath}, ${quote(flag)}));`;
 		lines.push(`        if (${read} !== undefined) {`);
-		lines.push(
-			field.type === "array"
-				? `          for (const value of ${read}) {`
-				: `          const value = String(${read});`
-		);
-		lines.push("          if (value.startsWith('@')) {");
-		lines.push("            const filePath = value.slice(1);");
-		lines.push(
-			`            const fileContent = resolveFileToken(value, ${quote(flag)}, 'binary') as Buffer<ArrayBuffer>;`
-		);
-		lines.push(
-			`            formData.append(${quote(field.name)}, new Blob([fileContent]), filePath.split(/[\\\\/]/).filter(Boolean).pop());`
-		);
-		lines.push("          } else {");
-		lines.push(
-			`            formData.append(${quote(field.name)}, new Blob([value]), ${quote(field.name)});`
-		);
-		lines.push("          }");
 		if (field.type === "array") {
-			lines.push("          }");
+			lines.push(
+				`          for (const filePath of ${read}) {`,
+				`            ${appendFile("filePath")}`,
+				"          }"
+			);
+		} else {
+			lines.push(`          ${appendFile(read)}`);
 		}
 		lines.push("        }");
 	}
@@ -1173,11 +1163,11 @@ export function imports(ctx: Ctx): Imports {
 	}
 	const bodyFlags = bodyOptions(d);
 	const bodyArgs = [...bodyFlags, ...bodyFieldArgs(ctx).map(([arg]) => arg)];
-	if (d.multipartFileFields.length > 0) {
-		i.from(`${lib}/input-validation.js`, ["resolveFileToken"]);
-	}
 	if (d.hasFileUpload) {
 		i.from(`${lib}/input-validation.js`, ["readFileForFlag"]);
+	}
+	if (d.multipartFileFields.length > 0) {
+		i.from(`${lib}/input-validation.js`, ["readMultipartFile"]);
 	}
 	if (d.hasBody || d.hasBodyParams) {
 		const names: string[] = [];

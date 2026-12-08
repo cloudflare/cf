@@ -204,7 +204,7 @@ describe("binary multipart file flags", () => {
 				requestApi,
 				confirmDelete,
 				readFileForFlag: () => fileContent,
-				resolveFileToken: (value: string) => value,
+				readMultipartFile: (path: string) => new File([fileContent], path),
 				withProgress: async (_label: string, task: () => Promise<unknown>) =>
 					task(),
 				formatOutput: () => {},

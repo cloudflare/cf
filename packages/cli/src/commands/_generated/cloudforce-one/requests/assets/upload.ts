@@ -13,7 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,8 +59,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("source", {
 			type: "string",
+			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `source` form field. The file to upload (can also use 'file')",
+				"File path for the `source` form field. The file to upload (can also use 'file')",
 		});
 }
 
@@ -130,22 +131,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["metadata"] !== undefined)
 						formData.append("metadata", String(argv["metadata"]));
 					if (argv["source"] !== undefined) {
-						const value = String(argv["source"]);
-						if (value.startsWith("@")) {
-							const filePath = value.slice(1);
-							const fileContent = resolveFileToken(
-								value,
-								"source",
-								"binary"
-							) as Buffer<ArrayBuffer>;
-							formData.append(
-								"source",
-								new Blob([fileContent]),
-								filePath.split(/[\\/]/).filter(Boolean).pop()
-							);
-						} else {
-							formData.append("source", new Blob([value]), "source");
-						}
+						formData.append(
+							"source",
+							readMultipartFile(argv["source"], "source")
+						);
 					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(

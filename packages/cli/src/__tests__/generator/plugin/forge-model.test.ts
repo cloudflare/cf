@@ -163,7 +163,10 @@ describe("the forge model", () => {
 				expect(code).toContain(
 					`.option('${field}', {"type":"string","array":true`
 				);
-				expect(code).toContain(`for (const value of argv["${field}"])`);
+				expect(code).toContain(`for (const filePath of argv["${field}"])`);
+				expect(code).toContain(
+					`formData.append("${field}", readMultipartFile(filePath, "${field}"))`
+				);
 			}
 			expect(code).toContain(
 				"formData.append('files', new Blob([fileContent])"

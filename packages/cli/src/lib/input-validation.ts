@@ -1,18 +1,5 @@
-/**
- * File ingestion helpers for dedicated file inputs.
- *
- * cf does NOT pre-validate or "harden" resource ids, string flags, or
- * body values. It is a client-side CLI driving the user's own
- * credentials — there is no trust boundary, so rejecting `..`, control
- * chars, or `?#%` guards nothing the user couldn't achieve by calling
- * the API directly. Correct wire encoding is the client's responsibility:
- * path params are percent-encoded (`encodeURIComponent(...)`) and bodies
- * are JSON-serialised (control bytes escape into valid JSON), so the
- * API — not cf — is the authority on what a value may contain.
- */
-
 import { readFileSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
+import { basename, resolve as resolvePath } from "node:path";
 
 /**
  * Read a `--file <path>` flag value into a Buffer, with friendly errors.
@@ -44,70 +31,15 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
 	return bytes;
 }
 
-/**
- * Resolve a CLI flag value that may carry an `@path/to/file` token.
- *
- * Follows curl's `-d @file` convention:
- *   - `@path`  — read the file at `path` and substitute its contents.
- *   - any value not starting with `@` — pass through unchanged.
- *   - `value === undefined` — pass through unchanged.
- *
- * Used by binary multipart flags and hand-written file inputs.
- *
- * Errors:
- *   - File missing or unreadable → wrapped error with the flag name.
- *   - JSON format on invalid JSON → wrapped error with the flag name.
- *
- * Path resolution is relative to `process.cwd()`, matching shell
- * conventions.  No path-traversal or content hardening — this reads
- * from the user's own machine on behalf of an interactive user.
- */
-export function resolveFileToken(
-	value: string | undefined,
-	fieldName: string,
-	format: "text" | "binary" | "json" = "text"
-): unknown {
-	if (value === undefined) {
-		return value;
-	}
-	if (!value.startsWith("@")) {
-		// Literal value passes through unchanged.
-		return value;
-	}
-	const path = value.slice(1);
-	if (path.length === 0) {
-		throw new Error(
-			`--${fieldName} '@' must be followed by a file path (got empty path)`
-		);
-	}
-	const abs = resolvePath(path);
-	let bytes: Buffer;
+/** Read a multipart field's file, preserving its name and accepting empty files. */
+export function readMultipartFile(filePath: string, flagName: string): File {
 	try {
-		bytes = readFileSync(abs);
+		return new File([readFileSync(filePath)], basename(filePath));
 	} catch (err) {
 		const reason = err instanceof Error ? err.message : "unknown read error";
 		throw new Error(
-			`--${fieldName}: cannot read file at '${path}': ${reason}`,
+			`--${flagName}: cannot read file at '${filePath}': ${reason}`,
 			{ cause: err }
 		);
-	}
-	switch (format) {
-		case "text":
-			return bytes.toString("utf-8");
-		case "binary":
-			return bytes;
-		case "json": {
-			const text = bytes.toString("utf-8");
-			try {
-				return JSON.parse(text);
-			} catch (err) {
-				const reason =
-					err instanceof Error ? err.message : "unknown JSON parse error";
-				throw new Error(
-					`--${fieldName}: file at '${path}' is not valid JSON: ${reason}`,
-					{ cause: err }
-				);
-			}
-		}
 	}
 }

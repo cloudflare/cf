@@ -74,10 +74,6 @@ export interface Arg {
 	conflicts?: string[];
 	implies?: string[];
 	secret: boolean;
-	/**
-	 * Explicit `@file` support for a string body flag.
-	 */
-	fromFile?: { readonly format: string | undefined };
 	isZone: boolean;
 	isWorkerName: boolean;
 }
@@ -92,12 +88,6 @@ export function isBody(arg: Arg): boolean {
 
 export function hasChoices(arg: Arg): boolean {
 	return arg.choices !== undefined && arg.choices.length > 0;
-}
-
-/** The emitted `format` argument of `resolveFileToken` for `arg`. */
-export function fileFormat(arg: Pick<Arg, "fromFile">): string {
-	const format = arg.fromFile?.format;
-	return format === undefined ? "undefined" : JSON.stringify(format);
 }
 
 export function bodyPath(arg: Arg): readonly string[] | undefined {
@@ -126,7 +116,7 @@ export interface Derived {
 	hasFileUpload: boolean;
 	multipart?: MultipartInfo;
 	/** Form fields besides the payload that take a value. */
-	multipartFlagFields: (MultipartFieldFlag & Pick<Arg, "fromFile">)[];
+	multipartFlagFields: MultipartFieldFlag[];
 	/** Binary form fields taking literal content or `@file`, including payload arrays. */
 	multipartFileFields: MultipartFieldFlag[];
 }
@@ -373,15 +363,6 @@ class Override {
 	}
 }
 
-function fileSource(override: Override): Arg["fromFile"] {
-	const fromFile = override.get("fromFile");
-	if (!truthy(fromFile)) {
-		return undefined;
-	}
-	const format = get(fromFile, "format");
-	return { format: format === undefined ? undefined : stringOf(format) };
-}
-
 type FieldLocation = Origin | { readonly in: "form"; readonly name: string };
 
 function overrideKey(at: FieldLocation): string {
@@ -555,7 +536,7 @@ export function derive(
 		? op.multipart
 		: undefined;
 	const multipartFlagFields = multipart
-		? formTextFlags(multipart, args, names, overrides)
+		? formTextFlags(multipart, args, names)
 		: [];
 	const multipartFileFields = multipart
 		? formFileFlags(multipart, args, multipartFlagFields, names)
@@ -579,10 +560,9 @@ export function derive(
 function formTextFlags(
 	multipart: MultipartInfo,
 	args: readonly Arg[],
-	names: FlagNames,
-	overrides: Overrides
-): Derived["multipartFlagFields"] {
-	const out: Derived["multipartFlagFields"] = [];
+	names: FlagNames
+): MultipartFieldFlag[] {
+	const out: MultipartFieldFlag[] = [];
 	for (const field of multipart.fields) {
 		if (
 			field.readOnly ||
@@ -601,11 +581,7 @@ function formTextFlags(
 			twin === undefined
 				? names.name({ in: "form", name: field.name }, kebab(field.name))
 				: twin.name;
-		const fromFile =
-			field.type === "number" || field.type === "boolean"
-				? undefined
-				: fileSource(Override.of(overrides, field.name));
-		out.push({ field, flag: kebab(flag), fromFile });
+		out.push({ field, flag: kebab(flag) });
 	}
 	return out;
 }
@@ -728,7 +704,6 @@ function arg(
 		conflicts: undefined,
 		implies: undefined,
 		secret: false,
-		fromFile: undefined,
 		isZone: cls.isZone,
 		isWorkerName: cls.isWorkerName,
 	};
@@ -1021,7 +996,6 @@ function bodyParams(
 		}
 		a.nullable = type === "objectArray" && bp.nullable;
 		a.default = dflt;
-		a.fromFile = effectiveType === "string" ? fileSource(o) : undefined;
 		a.conflicts = bp.conflicts;
 		a.implies = bp.implies;
 		a.secret = bp.sensitive;

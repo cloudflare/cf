@@ -1,5 +1,5 @@
 /**
- * File ingestion helpers for explicit uploads and opted-in flags.
+ * File ingestion helpers for dedicated file inputs.
  *
  * cf does NOT pre-validate or "harden" resource ids, string flags, or
  * body values. It is a client-side CLI driving the user's own
@@ -52,8 +52,7 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
  *   - any value not starting with `@` — pass through unchanged.
  *   - `value === undefined` — pass through unchanged.
  *
- * Generated field flags call this only when their Forge override
- * explicitly enables `fromFile`.
+ * Used by binary multipart flags and hand-written file inputs.
  *
  * Errors:
  *   - File missing or unreadable → wrapped error with the flag name.
@@ -66,7 +65,7 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
 export function resolveFileToken(
 	value: string | undefined,
 	fieldName: string,
-	format: "text" | "binary" | "base64" | "json" = "text"
+	format: "text" | "binary" | "json" = "text"
 ): unknown {
 	if (value === undefined) {
 		return value;
@@ -97,8 +96,6 @@ export function resolveFileToken(
 			return bytes.toString("utf-8");
 		case "binary":
 			return bytes;
-		case "base64":
-			return bytes.toString("base64");
 		case "json": {
 			const text = bytes.toString("utf-8");
 			try {

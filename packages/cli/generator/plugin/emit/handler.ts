@@ -5,8 +5,6 @@ import {
 	type Arg,
 	bodyOptions,
 	bodyPath,
-	fileFormat,
-	hasChoices,
 	headerArgs,
 	isBody,
 	isPath,
@@ -517,24 +515,18 @@ function multipart(ctx: Ctx): string[] {
 		`          formData.append('${payload}', argv.body);`,
 		"        }",
 	];
-	for (const { field, flag, fromFile } of d.multipartFlagFields) {
+	for (const { field, flag } of d.multipartFlagFields) {
 		const read = argvKey(flag);
-		const arg = bodyOptions(d).find((arg) => kebab(arg.name) === flag);
-		const coerced = arg?.fromFile !== undefined && hasChoices(arg);
-		const value =
-			fromFile !== undefined && !coerced
-				? `typeof ${read} === 'string' ? resolveFileToken(${read}, ${quote(flag)}, ${fileFormat({ fromFile })}) : ${read}`
-				: read;
 		if (field.type === "object" || field.type === "array") {
 			lines.push(`        if (${read} !== undefined) {`);
-			lines.push(`          const v = ${value};`);
+			lines.push(`          const v = ${read};`);
 			lines.push(
 				`          formData.append(${quote(field.name)}, typeof v === 'string' ? v : JSON.stringify(v));`
 			);
 			lines.push("        }");
 		} else {
 			lines.push(
-				`        if (${read} !== undefined) formData.append(${quote(field.name)}, String(${value}));`
+				`        if (${read} !== undefined) formData.append(${quote(field.name)}, String(${read}));`
 			);
 		}
 	}
@@ -786,10 +778,6 @@ function bodyArgValue(arg: Arg, read: string): string {
 	}
 	if (arg.type === "objectMap") {
 		return `parseJsonMap(${read}, ${quote(arg.name)}${arg.required ? ", true" : ""})`;
-	}
-	// Enum flags resolve `@file` in their builder's coerce, before validation.
-	if (arg.fromFile !== undefined && !hasChoices(arg)) {
-		return `resolveFileToken(${read} as string | undefined, ${quote(arg.name)}, ${fileFormat(arg)})`;
 	}
 	return read;
 }
@@ -1185,19 +1173,11 @@ export function imports(ctx: Ctx): Imports {
 	}
 	const bodyFlags = bodyOptions(d);
 	const bodyArgs = [...bodyFlags, ...bodyFieldArgs(ctx).map(([arg]) => arg)];
-	const needsToken =
-		bodyArgs.some((arg) => arg.fromFile !== undefined) ||
-		d.multipartFlagFields.some((field) => field.fromFile !== undefined) ||
-		d.multipartFileFields.length > 0;
-	if (needsToken || d.hasFileUpload) {
-		const names: string[] = [];
-		if (needsToken) {
-			names.push("resolveFileToken");
-		}
-		if (d.hasFileUpload) {
-			names.push("readFileForFlag");
-		}
-		i.from(`${lib}/input-validation.js`, names);
+	if (d.multipartFileFields.length > 0) {
+		i.from(`${lib}/input-validation.js`, ["resolveFileToken"]);
+	}
+	if (d.hasFileUpload) {
+		i.from(`${lib}/input-validation.js`, ["readFileForFlag"]);
 	}
 	if (d.hasBody || d.hasBodyParams) {
 		const names: string[] = [];

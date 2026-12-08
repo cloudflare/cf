@@ -240,7 +240,6 @@ describe("mixed raw and multipart bodies", () => {
 					"x-fern-sdk-group-name": "things",
 					"x-fern-sdk-method-name": "update",
 					summary: "Update a thing",
-					"x-forge-params": { note: { fromFile: true } },
 					requestBody: {
 						required: true,
 						content: {
@@ -269,7 +268,7 @@ describe("mixed raw and multipart bodies", () => {
 
 	it.each([
 		["metadata", "@literal", "@literal"],
-		["note", "@literal", "file contents"],
+		["note", "@literal", "@literal"],
 		["attachment", "inline attachment", "inline attachment"],
 	])(
 		"keeps --body literal when --%s selects multipart",

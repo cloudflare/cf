@@ -22,8 +22,7 @@ import { runCf } from "../helpers/run-cf.js";
  * It's a client-side CLI driving the user's own credentials — there's
  * no trust boundary, so rejecting `..` / control chars / `?#%` in a
  * path param guards nothing the user couldn't do by hitting the API
- * directly. The module's remaining job is curl-style `@file` ingestion
- * for body flags.
+ * directly. This module reads files for dedicated file inputs.
  *
  * Correct URL construction means percent-encoding path params so a value
  * reaches the API verbatim. The first describe pins that contract through
@@ -142,7 +141,7 @@ describe("readFileForFlag", () => {
 	});
 });
 
-describe("file loading in generated flags", () => {
+describe("literal @ values in generated flags", () => {
 	runInTempDir();
 	setupMsw();
 
@@ -187,7 +186,7 @@ describe("file loading in generated flags", () => {
 		});
 	});
 
-	it("validates unannotated enum flags against their literal input", async () => {
+	it("validates enum flags against their literal input", async () => {
 		await seed({ "location.txt": "weur" });
 
 		await expect(
@@ -218,7 +217,7 @@ describe("file loading in generated flags", () => {
 		);
 	});
 
-	it("loads the opted-in workflow params flag in previews and requests", async () => {
+	it("passes workflow params through literally in previews and requests", async () => {
 		await seed({ "params with spaces.json": '{"key":"@value"}' });
 		const args = [
 			"workflows",
@@ -230,7 +229,10 @@ describe("file loading in generated flags", () => {
 			"--params",
 			"@params with spaces.json",
 		];
-		const expectedBody = { instance_id: "@literal", params: { key: "@value" } };
+		const expectedBody = {
+			instance_id: "@literal",
+			params: "@params with spaces.json",
+		};
 		await runCf([...args, "--dry-run"], ENV);
 		expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toMatchObject({
 			body: expectedBody,
@@ -277,13 +279,6 @@ describe("resolveFileToken", () => {
 		await seed({ "blob.bin": "\u0000\u0001\u0002raw" });
 		const out = resolveFileToken("@blob.bin", "data", "binary");
 		expect(Buffer.isBuffer(out)).toBe(true);
-	});
-
-	it("base64-encodes file contents for base64 format", async () => {
-		await seed({ "b.txt": "hi" });
-		expect(resolveFileToken("@b.txt", "data", "base64")).toBe(
-			Buffer.from("hi").toString("base64")
-		);
 	});
 
 	it("parses JSON for json format", async () => {

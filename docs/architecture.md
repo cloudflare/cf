@@ -276,7 +276,7 @@ from the running cf's, and never create missing ones
 | `ui/theme.ts`         | background-neutral semantic colour palette and Chalk wrapper                                                                                                                                                                                                                                                                                                                                           |
 | `ui/format.ts`        | one-line `success`, `warning`, and `hint` helpers                                                                                                                                                                                                                                                                                                                                                      |
 | `ui/log.ts`           | stderr messages: clack notices (hidden by `--quiet`), warnings and flow lines, each notice or warning optionally followed by copyable commands; not re-exported from `ui/index.ts`                                                                                                                                                                                                                     |
-| `input-validation.ts` | yargs-time arg coercion + `resolveFileToken(value, fieldName, format)` for `@<path>` ingestion; runtime body/path validation                                                                                                                                                                                                                                                                           |
+| `input-validation.ts` | Reads dedicated file inputs via `readFileForFlag(filePath)` and `resolveFileToken(value, fieldName, format)`                                                                                                                                                                                                                                                                                           |
 | `resolve.ts`          | URL templating (path-param substitution), `isId`, `isValidDomainName`                                                                                                                                                                                                                                                                                                                                  |
 
 ## Critical Invariants
@@ -640,10 +640,6 @@ Ordinary flag values preserve a leading `@` literally. JSON `--body` and
 structured JSON flags take inline JSON, including quoted JSON strings for
 operations that accept them. Raw `--body` passes the supplied text through.
 
-Forge overlays enable `--<flag> @path/to/file` on a specific field with
-`paramOverride.fromFile`. The format defaults to `text` and also supports
-`binary`, `base64`, and `json`.
-
 Dedicated binary multipart flags accept literal content or `@path`. File
 tokens preserve the file's bytes and filename.
 Both forms upload as file parts; inline content uses the original field name
@@ -927,7 +923,7 @@ There is no single global resolution order. Zone uses positional value → `--zo
 
 `--mode` is supplied through the CLI and is available as `ctx.mode` when function-form configuration exports are evaluated.
 
-Generated commands additionally get (per-command, not global): `--dry-run` on every command (mutating and read — reads omit the body preview), `--body` on almost every body-accepting operation, explicit `--file` on eligible upload shapes, and `--force` / `-f` on destructive operations. Forge can enable `@path` for individual field flags with `fromFile`.
+Generated commands additionally get (per-command, not global): `--dry-run` on every command (mutating and read — reads omit the body preview), `--body` on almost every body-accepting operation, explicit `--file` on eligible upload shapes, and `--force` / `-f` on destructive operations.
 
 An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<key>.flagName`, then its Fern name, then its wire name, and the wire name never changes. Generation fails, naming the operation, field, and flag, when that flag is reserved (see below) or is one cf adds to the command: `--dry-run`, `--body`, and `--force`/`-f` on every command, and `--file`, `--text`, and the `--script-name` alias where cf adds them. Fix this with a descriptive `flagName` in the upstream OpenAPI schema or Forge annotations. Local patches in `generator/cli-compat.overlay.yaml` are a last resort requiring the strong justification documented in the root `AGENTS.md`; existing patches are not precedent for new ones. Runtime-schema commands (`cf ai run`, `cf registrar registrations create`) move such a field to `--input-<flag>`, or leave it to `--body` when that name is taken too.
 
@@ -1050,7 +1046,6 @@ over adding switches in cf src/.
 | `x-forge-require-confirmation: 'This …'`                                           | live   | Require confirmation with the supplied message and expose `--force`; pick action labels from the HTTP method |
 | response MIME `application/octet-stream`                                           | live   | Bypass the client envelope; write response body verbatim to stdout (derived from response content type)      |
 | known text response MIME types (`text/plain`, `text/csv`, `text/html`, `text/vtt`) | live   | Same, but UTF-8 decode the body                                                                              |
-| `paramOverride.fromFile`                                                           | live   | Body string field accepts `--<flag> @path` with `format: text \| binary \| base64 \| json`                   |
 | `paramOverride.hidden`                                                             | live   | Param accepted but not surfaced in `--help`                                                                  |
 | `paramOverride.required`                                                           | live   | Promote optional OpenAPI param to required CLI flag                                                          |
 | `paramOverride.positional: true`                                                   | live   | Promote top-level body field to positional (NOT for path params)                                             |

@@ -251,9 +251,7 @@ describe("wrangler pipelines", () => {
 			});
 		});
 
-		// Wrangler-only: cf doesn't accept --sql-file. The forge overlay
-		// would need a paramOverride.fromFile annotation on `sql` to
-		// support `--sql @file.sql`; that's tracked elsewhere.
+		// Wrangler-only: cf takes inline SQL via --sql.
 		it.skip("should create pipeline from SQL file", async () => {});
 
 		// Wrangler-only: cf doesn't pre-validate SQL via

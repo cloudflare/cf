@@ -2,12 +2,13 @@
 "cf": minor
 ---
 
-Require opt-in for `@file` loading on request field flags
+Remove automatic `@file` loading from request values
 
-Flags that accept text now keep leading `@` characters literal by default.
-JSON `--body` and structured JSON field flags take inline JSON. Update existing `--body @file` calls to pass the file's
-contents as JSON on the command line. Forge fields
-that declare `fromFile` continue to load files, as in
-`cf workflows instances create my-workflow --params @payload.json`.
-Commands with dedicated file inputs, including `--file <path>` on upload
-commands, still accept files.
+Ordinary flags now pass leading `@` characters through literally, including
+`--params` on `cf workflows instances create`. Pass inline JSON to `--body` and
+structured JSON flags. For example, use `--body '{"params":{"key":"value"}}'`
+to send an object to a workflow. On commands that accept JSON string bodies,
+use `--body '"@example"'` to send the string `@example`.
+
+Dedicated file inputs, such as `--file <path>` on upload commands, still accept
+files.

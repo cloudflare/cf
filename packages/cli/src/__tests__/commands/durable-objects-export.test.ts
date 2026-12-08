@@ -140,7 +140,14 @@ describe("cf durable-objects export", () => {
 	});
 
 	it("exports an object by Worker, class and name", async () => {
-		const { exitCode } = await run("chat", "Room", "lobby");
+		const { exitCode } = await run(
+			"--worker",
+			"chat",
+			"--class",
+			"Room",
+			"--name",
+			"lobby"
+		);
 		expect(exitCode).toBe(0);
 		expect(exports).toEqual([
 			"ns-room?durable_object_name=lobby&jurisdiction=none",
@@ -151,83 +158,170 @@ describe("cf durable-objects export", () => {
 	});
 
 	it("exports an object by ID", async () => {
-		await run("chat", "Room", "--id", "abc", "-o", "x.db");
+		await run(
+			"--worker",
+			"chat",
+			"--class",
+			"Room",
+			"--id",
+			"abc",
+			"-o",
+			"x.db"
+		);
 		expect(exports).toEqual(["ns-room?durable_object_id=abc"]);
 		expect(rows("x.db").ids).toEqual([1, 2, 3]);
 	});
 
 	it("takes a namespace ID in place of the Worker and class", async () => {
-		await run("--namespace-id", "ns-b", "lobby", "--jurisdiction", "eu");
+		await run(
+			"--namespace-id",
+			"ns-b",
+			"--name",
+			"lobby",
+			"--jurisdiction",
+			"eu"
+		);
 		expect(exports).toEqual(["ns-b?durable_object_name=lobby&jurisdiction=eu"]);
 	});
 
+	it("exports by namespace ID and object ID", async () => {
+		await run("--namespace-id", "ns-b", "--id", "abc");
+		expect(exports).toEqual(["ns-b?durable_object_id=abc"]);
+	});
+
 	it("passes the us jurisdiction", async () => {
-		await run("chat", "Room", "lobby", "--jurisdiction", "us");
+		await run(
+			"--worker",
+			"chat",
+			"--class",
+			"Room",
+			"--name",
+			"lobby",
+			"--jurisdiction",
+			"us"
+		);
 		expect(exports).toEqual([
 			"ns-room?durable_object_name=lobby&jurisdiction=us",
 		]);
 	});
 
 	it("keeps a name from escaping the current directory", async () => {
-		await run("chat", "Room", "../a/b");
+		await run("--worker", "chat", "--class", "Room", "--name", "../a/b");
 		expect(existsSync(".._a_b.sqlite")).toBe(true);
 	});
 
 	it("lists the Worker's classes when the class is wrong", async () => {
-		await expect(run("chat", "Rooms", "lobby")).rejects.toThrow(
+		await expect(
+			run("--worker", "chat", "--class", "Rooms", "--name", "lobby")
+		).rejects.toThrow(
 			/^Worker chat has no Durable Object class Rooms\. Its classes:\n {2}Room\n {2}Legacy$/
 		);
-		await expect(run("chats", "Room", "lobby")).rejects.toThrow(
-			/No Worker chats with Durable Object classes/
-		);
+		await expect(
+			run("--worker", "chats", "--class", "Room", "--name", "lobby")
+		).rejects.toThrow(/No Worker chats with Durable Object classes/);
 		expect(exports).toEqual([]);
 	});
 
 	it("explains a 404 as a likely mistyped name", async () => {
-		await expect(run("chat", "Room", "typo")).rejects.toThrow(
+		await expect(
+			run("--worker", "chat", "--class", "Room", "--name", "typo")
+		).rejects.toThrow(
 			/Durable Object typo has no stored data\. Names are exact/
 		);
 		expect(existsSync("typo.sqlite")).toBe(false);
-		await expect(run("--namespace-id", "ns-x", "typo")).rejects.toThrow(
-			/check it, --namespace-id, and --jurisdiction/
-		);
+		await expect(
+			run("--namespace-id", "ns-x", "--name", "typo")
+		).rejects.toThrow(/check it, --namespace-id, and --jurisdiction/);
 	});
 
 	it("asks to retry when the service is busy", async () => {
-		await expect(run("chat", "Room", "busy")).rejects.toThrow(/Try again/);
+		await expect(
+			run("--worker", "chat", "--class", "Room", "--name", "busy")
+		).rejects.toThrow(/Try again/);
 	});
 
 	it("refuses key-value namespaces", async () => {
-		await expect(run("chat", "Legacy", "x")).rejects.toThrow(/key-value/);
+		await expect(
+			run("--worker", "chat", "--class", "Legacy", "--name", "x")
+		).rejects.toThrow(/key-value/);
 	});
 
 	it("asks for --namespace-id when the Worker and class are ambiguous", async () => {
-		await expect(run("wfp", "Room", "x")).rejects.toThrow(
-			/`--namespace-id` from:\n {2}ns-a\n {2}ns-b/
-		);
+		await expect(
+			run("--worker", "wfp", "--class", "Room", "--name", "x")
+		).rejects.toThrow(/`--namespace-id` from:\n {2}ns-a\n {2}ns-b/);
 	});
 
-	it("requires the object", async () => {
-		await expect(run("chat", "Room")).rejects.toThrow(/--id/);
-		await expect(run("chat")).rejects.toThrow(/--namespace-id/);
-		await expect(run("chat", "Room", "lobby", "--id", "abc")).rejects.toThrow(
-			/Unexpected argument: lobby/
+	it.each([
+		["--worker", "chat"],
+		["--class", "Room"],
+	])(
+		"requires both --worker and --class without --namespace-id (%s alone)",
+		async (flag, value) => {
+			await expect(run(flag, value, "--name", "lobby")).rejects.toThrow(
+				/Pass --worker and --class, or pass --namespace-id/
+			);
+			expect(exports).toEqual([]);
+		}
+	);
+
+	it("requires --name or --id", async () => {
+		await expect(run("--namespace-id", "ns-b")).rejects.toThrow(
+			/Pass --name or --id/
 		);
+		expect(exports).toEqual([]);
+	});
+
+	it("refuses --name with --id", async () => {
 		await expect(
-			run("--namespace-id", "ns-b", "Room", "lobby")
-		).rejects.toThrow(/Unexpected argument: lobby/);
+			run("--namespace-id", "ns-b", "--name", "lobby", "--id", "abc")
+		).rejects.toThrow(/mutually exclusive/);
+		expect(exports).toEqual([]);
+	});
+
+	it.each([
+		["--worker", "chat"],
+		["--class", "Room"],
+	])("refuses %s with --namespace-id", async (flag, value) => {
+		await expect(
+			run("--namespace-id", "ns-b", flag, value, "--name", "lobby")
+		).rejects.toThrow(/mutually exclusive/);
+		expect(exports).toEqual([]);
+	});
+
+	it("rejects the old positional syntax", async () => {
+		await expect(run("chat", "Room", "lobby")).rejects.toThrow(
+			/Unknown commands: chat, Room, lobby/
+		);
 		expect(exports).toEqual([]);
 	});
 
 	it("refuses --jurisdiction with --id", async () => {
 		await expect(
-			run("chat", "Room", "--id", "abc", "--jurisdiction", "eu")
+			run(
+				"--worker",
+				"chat",
+				"--class",
+				"Room",
+				"--id",
+				"abc",
+				"--jurisdiction",
+				"eu"
+			)
 		).rejects.toThrow(/mutually exclusive/);
 		expect(exports).toEqual([]);
 	});
 
 	it("shows the request on --dry-run without sending it", async () => {
-		const { exitCode } = await run("chat", "Room", "lobby", "--dry-run");
+		const { exitCode } = await run(
+			"--worker",
+			"chat",
+			"--class",
+			"Room",
+			"--name",
+			"lobby",
+			"--dry-run"
+		);
 		expect(exitCode).toBe(0);
 		expect(exports).toEqual([]);
 		expect(existsSync("lobby.sqlite")).toBe(false);

@@ -719,13 +719,13 @@
 					"name": "explanation",
 					"type": "string",
 					"required": false,
-					"description": "Optional explanation for a \"content_removed\" appeal, such as how the content was removed. Not accepted for other appeal types."
+					"description": "Optional explanation for a \"content_removed\" appeal, such as how the content was removed, or for a \"misclassified\" appeal, such as why the report is a mistake. Not accepted for \"counter_notice\"."
 				},
 				{
 					"name": "type",
 					"type": "string",
 					"required": false,
-					"description": "The type of appeal being submitted."
+					"description": "The type of appeal being submitted. \"misclassified\" says the report is a mistake (shown as \"False positive\")."
 				}
 			]
 		},

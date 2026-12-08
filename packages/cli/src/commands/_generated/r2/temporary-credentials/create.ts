@@ -1,4 +1,3 @@
-import operation from "../../_operations/r2/temporary-credentials/create.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
@@ -9,9 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody } from "#lib/body-parser.js";
+import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
@@ -23,8 +23,13 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 r2 temporary-credentials create\n\nCreates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions."
+			"$0 r2 temporary-credentials create\n\nCreates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions. Set `cf-r2-jurisdiction` to the bucket's jurisdiction; without the header the default jurisdiction is used. Credentials created for a non-default jurisdiction only work on that jurisdiction's S3 endpoint."
 		)
+		.option("cf-r2-jurisdiction", {
+			type: "string",
+			description:
+				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+		})
 		.option("actions", {
 			type: "string",
 			array: true,
@@ -94,6 +99,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const headers: Record<string, string> = {};
+				if (argv["cf-r2-jurisdiction"] !== undefined)
+					headers["cf-r2-jurisdiction"] = String(argv["cf-r2-jurisdiction"]);
 				const resolveRequiredFields = async (): Promise<void> => {
 					if (argv["bucket"] === undefined) {
 						argv["bucket"] = await promptForRequiredField(
@@ -158,7 +166,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
 					const result = await withProgress(`Creating`, async () =>
-						client.send(operation, { body: bodyData, account_id: accountId })
+						requestApi<unknown>(
+							client,
+							"POST",
+							`/accounts/${accountId}/r2/temp-access-credentials`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						)
 					);
 					formatOutput(result, { successLabel: `Created` });
 					return;
@@ -166,25 +182,47 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					actions: argv["actions"],
-					bucket: resolveFileToken(
-						argv["bucket"] as string | undefined,
-						"bucket",
-						"text"
-					),
-					objects: argv["objects"],
-					parentAccessKeyId: resolveFileToken(
-						argv["parent-access-key-id"] as string | undefined,
-						"parent-access-key-id",
-						"text"
-					),
-					permission: argv["permission"],
-					prefixes: argv["prefixes"],
-					ttlSeconds: argv["ttl-seconds"],
-				});
+				const bodyData: Record<string, unknown> = {};
+				if (argv["actions"] !== undefined)
+					setNestedValue(bodyData, ["actions"], argv["actions"]);
+				if (argv["bucket"] !== undefined)
+					setNestedValue(
+						bodyData,
+						["bucket"],
+						resolveFileToken(
+							argv["bucket"] as string | undefined,
+							"bucket",
+							"text"
+						)
+					);
+				if (argv["objects"] !== undefined)
+					setNestedValue(bodyData, ["objects"], argv["objects"]);
+				if (argv["parent-access-key-id"] !== undefined)
+					setNestedValue(
+						bodyData,
+						["parentAccessKeyId"],
+						resolveFileToken(
+							argv["parent-access-key-id"] as string | undefined,
+							"parent-access-key-id",
+							"text"
+						)
+					);
+				if (argv["permission"] !== undefined)
+					setNestedValue(bodyData, ["permission"], argv["permission"]);
+				if (argv["prefixes"] !== undefined)
+					setNestedValue(bodyData, ["prefixes"], argv["prefixes"]);
+				if (argv["ttl-seconds"] !== undefined)
+					setNestedValue(bodyData, ["ttlSeconds"], argv["ttl-seconds"]);
 				const result = await withProgress(`Creating`, async () =>
-					client.send(operation, { body: bodyData, account_id: accountId })
+					requestApi<unknown>(
+						client,
+						"POST",
+						`/accounts/${accountId}/r2/temp-access-credentials`,
+						{
+							body: bodyData,
+							headers: Object.keys(headers).length > 0 ? headers : undefined,
+						}
+					)
 				);
 				formatOutput(result, { successLabel: `Created` });
 			}

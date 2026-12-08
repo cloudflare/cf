@@ -221,16 +221,13 @@ overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
   vitest@*: 5.1.2
 
-patchedDependencies:
-  '@changesets/cli@2.31.0': 059d085279022eeb7f92871a182f71310e4891b62871cfedccb21b34f4bfcd27
-
 importers:
 
   .:
     devDependencies:
       '@changesets/cli':
         specifier: 2.31.0
-        version: 2.31.0(patch_hash=059d085279022eeb7f92871a182f71310e4891b62871cfedccb21b34f4bfcd27)(@types/node@26.6.11)
+        version: 2.31.0(@types/node@26.6.11)
       '@cloudflare/oxlint-config':
         specifier: 0.2.0
         version: 0.2.0(oxlint@1.96.0(vite-plus@1.9.0(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@7.1.0-beta.tsrs7)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.28.2)(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@7.1.0-beta.tsrs7)(tsx@4.21.0)(typescript@7.0.2))(supports-color@10.2.2)(typescript@7.0.2))(tsx@4.21.0)(typescript@7.0.2)(vitest@5.1.2)))(tsrs@0.18.0-ts7.1.0-dev.20260929)(vite-plus@1.9.0(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@7.1.0-beta.tsrs7)(tsx@4.21.0)(typescript@7.0.2))(esbuild@0.28.2)(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@7.1.0-beta.tsrs7)(tsx@4.21.0)(typescript@7.0.2))(supports-color@10.2.2)(typescript@7.0.2))(tsx@4.21.0)(typescript@7.0.2)(vitest@5.1.2))
@@ -250,8 +247,8 @@ importers:
   fixtures/vite-container-project:
     devDependencies:
       '@cloudflare/vite-plugin':
-        specifier: 2.0.0-rc.10
-        version: 2.0.0-rc.10(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261203.1)
+        specifier: https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261203.1)
       '@cloudflare/workers-types':
         specifier: 5.20261207.1
         version: 5.20261207.1
@@ -268,8 +265,8 @@ importers:
   fixtures/vite-plugin-project:
     devDependencies:
       '@cloudflare/vite-plugin':
-        specifier: 2.0.0-rc.10
-        version: 2.0.0-rc.10(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261203.1)
+        specifier: https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261207.1)
       '@cloudflare/workers-types':
         specifier: 5.20261207.1
         version: 5.20261207.1
@@ -298,17 +295,17 @@ importers:
   packages/cli:
     dependencies:
       '@cloudflare/build-output-utils':
-        specifier: 1.0.0-rc.9
-        version: 1.0.0-rc.9
+        specifier: https://pkg.pr.new/@cloudflare/build-output-utils@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/@cloudflare/build-output-utils@65f1a9b01f5196d961e9a03488409be1fc32d94e
       '@cloudflare/config':
-        specifier: 1.0.0-rc.8
-        version: 1.0.0-rc.8
+        specifier: https://pkg.pr.new/@cloudflare/config@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/@cloudflare/config@65f1a9b01f5196d961e9a03488409be1fc32d94e
       '@cloudflare/runtime-types':
-        specifier: 0.2.0
-        version: 0.2.0(@types/node@26.6.11)
+        specifier: https://pkg.pr.new/@cloudflare/runtime-types@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/@cloudflare/runtime-types@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)
       miniflare:
-        specifier: 5.20261203.0-beta
-        version: 5.20261203.0-beta(@types/node@26.6.11)
+        specifier: https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)
     devDependencies:
       '@bomb.sh/tab':
         specifier: 0.0.23
@@ -323,11 +320,11 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0
       '@cloudflare/autoconfig':
-        specifier: 0.17.0
-        version: 0.17.0(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
+        specifier: https://pkg.pr.new/@cloudflare/autoconfig@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/@cloudflare/autoconfig@65f1a9b01f5196d961e9a03488409be1fc32d94e(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
       '@cloudflare/cli-shared-helpers':
-        specifier: 0.4.3
-        version: 0.4.3(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
+        specifier: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b
+        version: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
       '@cloudflare/containers-shared':
         specifier: 0.28.4
         version: 0.28.4(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
@@ -440,8 +437,8 @@ importers:
         specifier: ^7.2.0
         version: 7.2.0
       miniflare:
-        specifier: 5.20261203.0-beta
-        version: 5.20261203.0-beta(@types/node@26.6.11)
+        specifier: https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e
+        version: https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)
       msw:
         specifier: 3.0.8
         version: 3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3)
@@ -800,17 +797,38 @@ packages:
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@cloudflare/autoconfig@0.17.0':
-    resolution: {integrity: sha512-aw7KWEoR5uBGYl4VSlM2lH/zO9whuuvsaVSyYzqHONXStgsXaQZFFbTKZoxByd51fCMiEEC+JNz53nHrrXYaBw==}
+  '@cloudflare/autoconfig@https://pkg.pr.new/@cloudflare/autoconfig@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    resolution: {integrity: sha512-YS4PUTGtdAcwFdsOW+GvWHfeqDqlrkcwbbvs5Gq+GqCh4MFZstVj9n93klEpLVW2pXadEgEFFe2D45NkQbr8sQ==, tarball: https://pkg.pr.new/@cloudflare/autoconfig@65f1a9b01f5196d961e9a03488409be1fc32d94e}
+    version: 0.17.0
 
   '@cloudflare/build-output-utils@1.0.0-rc.9':
     resolution: {integrity: sha512-GHvwRjQP58Ai7MVEDJYKw7RUgYgT9IgY8Yqx6L30rvRQH+1bFabjKF3/iaC3cWut5L9TSqHVR2qqz+BCaz+Tvw==}
 
+  '@cloudflare/build-output-utils@https://pkg.pr.new/@cloudflare/build-output-utils@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    resolution: {integrity: sha512-xfu1YIaAg+mLE8WSBKzoHrqY7fAr0xRA7ac1vuYhfh1MvhRG58IT0k2W9z3ArjAVu52WFEDV0j4XAuZjPKKGBg==, tarball: https://pkg.pr.new/@cloudflare/build-output-utils@65f1a9b01f5196d961e9a03488409be1fc32d94e}
+    version: 1.0.0-rc.9
+
+  '@cloudflare/build-output-utils@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/build-output-utils@65f1a9b':
+    resolution: {integrity: sha512-xfu1YIaAg+mLE8WSBKzoHrqY7fAr0xRA7ac1vuYhfh1MvhRG58IT0k2W9z3ArjAVu52WFEDV0j4XAuZjPKKGBg==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/build-output-utils@65f1a9b}
+    version: 1.0.0-rc.9
+
   '@cloudflare/cli-shared-helpers@0.4.3':
     resolution: {integrity: sha512-t+MrAT/w/Yo8GRGtw/ZYi6gM0rr+hmmxeOxIfY3/GKElYvhHaHnicH0FKo98sumweL6F1yo3+E6vuPOtk3BqJQ==}
 
+  '@cloudflare/cli-shared-helpers@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b':
+    resolution: {integrity: sha512-EWiHhr5DZcTvzsrqwRrbNwyWRwc3dbuAqmORGCWfPpTteT1RiILrNwzRrSBRp2TuMH7RK+bfO7y5DxSNSmrp9g==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b}
+    version: 0.4.3
+
   '@cloudflare/config@1.0.0-rc.8':
     resolution: {integrity: sha512-p1sLbx4AMApoaCMAyFbsCRxpsR2Cdb8fYFvU4O8ia7a6+IF2EGH2W8qF2W68elSmvvxCVuRzMPBertN0tK9hRQ==}
+
+  '@cloudflare/config@https://pkg.pr.new/@cloudflare/config@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    resolution: {integrity: sha512-y2T0PgxC5HfmMhjz/r3KLsrtsWpLmD32BD0KjrQWoao/jCDJE9OsJ0z7FnhWrt3iexFoK8TNQ/DsXG3jP9j75w==, tarball: https://pkg.pr.new/@cloudflare/config@65f1a9b01f5196d961e9a03488409be1fc32d94e}
+    version: 1.0.0-rc.8
+
+  '@cloudflare/config@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b':
+    resolution: {integrity: sha512-y2T0PgxC5HfmMhjz/r3KLsrtsWpLmD32BD0KjrQWoao/jCDJE9OsJ0z7FnhWrt3iexFoK8TNQ/DsXG3jP9j75w==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b}
+    version: 1.0.0-rc.8
 
   '@cloudflare/containers-shared@0.28.4':
     resolution: {integrity: sha512-SjW7nRI1sDdBjvJFKz+V6bc89DZNgSn+MXNV6U+IVl4VumuFHpcMooEr4nsbC1BfADNVdnD5N9D38GN4BLLV9A==}
@@ -878,8 +896,13 @@ packages:
       vite-plus:
         optional: true
 
-  '@cloudflare/runtime-types@0.2.0':
-    resolution: {integrity: sha512-u86bRC4WD0elVNNwejjgGqfFGRd4ZAfqg6/dgeMzik6iKy1RhUM66M9JTbQWlWnRNsPSlvmGQPJENlUhWuCpfg==}
+  '@cloudflare/runtime-types@https://pkg.pr.new/@cloudflare/runtime-types@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    resolution: {integrity: sha512-+pEaoT2GxQnerYbi4/YJmnK6OhPger+Au4X0dcWtZLGURrdekndNm0o4SDOZEs99cu59+5S5/+JRSPFDaBacwg==, tarball: https://pkg.pr.new/@cloudflare/runtime-types@65f1a9b01f5196d961e9a03488409be1fc32d94e}
+    version: 0.2.0
+
+  '@cloudflare/runtime-types@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/runtime-types@65f1a9b':
+    resolution: {integrity: sha512-+pEaoT2GxQnerYbi4/YJmnK6OhPger+Au4X0dcWtZLGURrdekndNm0o4SDOZEs99cu59+5S5/+JRSPFDaBacwg==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/runtime-types@65f1a9b}
+    version: 0.2.0
 
   '@cloudflare/unenv-preset@2.16.2':
     resolution: {integrity: sha512-JBP1+Z7ZSNG/d4mRP+y8VC5dka3tZVMLEZRvS+rzQ4DGV1EoxRFQckcJTTkXbHSQiTj0DtNI01Zwb/V2fX0mvQ==}
@@ -890,13 +913,30 @@ packages:
       workerd:
         optional: true
 
-  '@cloudflare/vite-plugin@2.0.0-rc.10':
-    resolution: {integrity: sha512-2Z2wwT+t1GUUQFqXqt6d8v8sGr3PNwP4GY3dZUmcap6tknnV33gkMGkLb0ZUo33xiZLbuoiyouF0wD48Aqbk8w==}
+  '@cloudflare/unenv-preset@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/unenv-preset@65f1a9b':
+    resolution: {integrity: sha512-0FfHlTgG17Ts5+xhCJOLH29QvHmjhME81bOEWGd3iCKKFWoYos5YqT2yv9ug4oXHEaI35yjM4JPYZDuDrgoNRQ==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/unenv-preset@65f1a9b}
+    version: 2.16.2
+    peerDependencies:
+      unenv: 2.0.0-rc.24
+      workerd: '>1.20260305.0 <2.0.0-0'
+    peerDependenciesMeta:
+      workerd:
+        optional: true
+
+  '@cloudflare/vite-plugin@https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    resolution: {integrity: sha512-3xul6AeF3bjQ1yC4EtwbBHfzwU//PGGXBX8MR6FHcvebAKU33xtJgkMr0Ab2jOmo0IqJVhAOESR3GIv6BMSYIA==, tarball: https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e}
+    version: 2.0.0-rc.10
     peerDependencies:
       vite: ^7.0.0 || ^8.0.0
 
   '@cloudflare/workerd-darwin-64@1.20261203.1':
     resolution: {integrity: sha512-Fnzz5tu3EecxZbbiK5gEmHHBB7P2elVu52J8CiJcErHjXC3Dcw1ttsT/KOcaab0Ahu67wCmspr9+SeKSZVU5jA==}
+    engines: {node: '>=16'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@cloudflare/workerd-darwin-64@1.20261207.1':
+    resolution: {integrity: sha512-qu50Q/S1Mu0cNsMIyTWNkivDJGw/qtKDwAxAAFqtpDJg8Lkr89Ju+jTHA6t00h3YurWGlddAImvXZ0ULUWPCig==}
     engines: {node: '>=16'}
     cpu: [x64]
     os: [darwin]
@@ -907,8 +947,20 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@cloudflare/workerd-darwin-arm64@1.20261207.1':
+    resolution: {integrity: sha512-cq+QaA2PwSBqY9EKo64Bol0L7pph5+qZb1vA4i/piMjRHZ02ZoQ0Xyg/Ta4cLvUkuuYeRHzrTfMiYIWgjU14RQ==}
+    engines: {node: '>=16'}
+    cpu: [arm64]
+    os: [darwin]
+
   '@cloudflare/workerd-linux-64@1.20261203.1':
     resolution: {integrity: sha512-HrQXjSuLzo3pC5N3ACkpXUcwwlq9BAmhr3dO4GVkKdn+IvQzQ7s6WWzTjt8Wv4ONdHAarxEijShs9L0uPOZ0TA==}
+    engines: {node: '>=16'}
+    cpu: [x64]
+    os: [linux]
+
+  '@cloudflare/workerd-linux-64@1.20261207.1':
+    resolution: {integrity: sha512-Qd+FSYICDSqzPAQZ0MZFD1zlItH9WFq8fA37sHAQeeqqk/wHF+1FFNHHpYooS7bep8UkYcRCWedI7Yv18ghXtQ==}
     engines: {node: '>=16'}
     cpu: [x64]
     os: [linux]
@@ -919,8 +971,20 @@ packages:
     cpu: [arm64]
     os: [linux]
 
+  '@cloudflare/workerd-linux-arm64@1.20261207.1':
+    resolution: {integrity: sha512-Eu69QZ6Ul9Y2dLcNssadWDyQsQfYjmlRFD2FAIzaozyF6xGJJK2sRAWW9xUStnfRn48YswK04G5heCx3a4BKCA==}
+    engines: {node: '>=16'}
+    cpu: [arm64]
+    os: [linux]
+
   '@cloudflare/workerd-windows-64@1.20261203.1':
     resolution: {integrity: sha512-CAWQIeInbesMRimI8mMdu7vMQF3/qSawVH0TWXX86yPb8z1hX/EY260GmtaD1FPKC/n6b06qmrSAPQCaFaL+lw==}
+    engines: {node: '>=16'}
+    cpu: [x64]
+    os: [win32]
+
+  '@cloudflare/workerd-windows-64@1.20261207.1':
+    resolution: {integrity: sha512-0YR5+B8FxK+f6sM9XqSHB0mlS+51pCVfWnnX+wOk2rElwDjU/NbrMX6ftuRsBErup/nFnpQpqhgxGSR7o76oIA==}
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
@@ -941,6 +1005,15 @@ packages:
 
   '@cloudflare/workers-utils@0.62.0':
     resolution: {integrity: sha512-yGG24Wt9gvUckpe+BpseyKWt+q1GjstUofD6hxpkRWw3P2jXZ+ZqxzGLwI3tZVaN1A1gfl45kfjzCIyXorUyBA==}
+    peerDependencies:
+      vitest: 5.1.2
+    peerDependenciesMeta:
+      vitest:
+        optional: true
+
+  '@cloudflare/workers-utils@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/workers-utils@65f1a9b':
+    resolution: {integrity: sha512-BBdFmFs5pXxkfOG5c0s88iGG7Ec1PJtf5BtmwvFieZItxEZjisc+3Qc5ZkZy6Hhkm/9nCP8STxezYXMZd3AVZA==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/workers-utils@65f1a9b}
+    version: 0.62.0
     peerDependencies:
       vitest: 5.1.2
     peerDependenciesMeta:
@@ -2420,6 +2493,9 @@ packages:
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
+  '@types/ws@8.5.10':
+    resolution: {integrity: sha512-vmQSUcfalpIq0R9q7uTo2lXs6eGIpt9wtnLdMv9LVpIjCA/+ufZRozlVoVelIYixx1ugCBKDhn89vnsEGOCx9A==}
+
   '@types/yargs-parser@21.0.3':
     resolution: {integrity: sha512-I4q9QU9MQv4oEOz4tAHJtNz1cwuLxn2F3xcc2iV5WdqLPpUnj30aUuxt1mAxYTG+oe8CZMV/+6rU4S4gRDzqtQ==}
 
@@ -3366,6 +3442,26 @@ packages:
       kerberos:
         optional: true
 
+  miniflare@https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b:
+    resolution: {integrity: sha512-6BuXdhpF786dS7JWQ+4sR0tIfVou0zgoapsOrItki43QWJjTy6qwzKcyq9JdptH8LF3VVSpaNf/LXuBQ3yX/aw==, tarball: https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b}
+    version: 5.20261203.0-beta
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      kerberos: ^2.0.0
+    peerDependenciesMeta:
+      kerberos:
+        optional: true
+
+  miniflare@https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e:
+    resolution: {integrity: sha512-6BuXdhpF786dS7JWQ+4sR0tIfVou0zgoapsOrItki43QWJjTy6qwzKcyq9JdptH8LF3VVSpaNf/LXuBQ3yX/aw==, tarball: https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e}
+    version: 5.20261203.0-beta
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      kerberos: ^2.0.0
+    peerDependenciesMeta:
+      kerberos:
+        optional: true
+
   minimatch@10.2.6:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
@@ -4005,6 +4101,11 @@ packages:
     engines: {node: '>=16'}
     hasBin: true
 
+  workerd@1.20261207.1:
+    resolution: {integrity: sha512-vOuf9okxAHmCPuWjlH1sb/iM/1K/GWMOv9IKXujErf8fSoZ/Gt7MEHmTBG8cMQImEVECo4yd9jPfaCgm3lRZwA==}
+    engines: {node: '>=16'}
+    hasBin: true
+
   wrangler@4.171.1:
     resolution: {integrity: sha512-oNxKYoWvdbeplwx7SxfgZBDj4ODGsp0h53Ickuv/I4PpQ4zQqjgp1MZIJnl3V+NpTXp4WJS58STIFmN6ASZg6g==}
     engines: {node: '>=22.12.0'}
@@ -4310,7 +4411,7 @@ snapshots:
     dependencies:
       '@changesets/types': 6.1.0
 
-  '@changesets/cli@2.31.0(patch_hash=059d085279022eeb7f92871a182f71310e4891b62871cfedccb21b34f4bfcd27)(@types/node@26.6.11)':
+  '@changesets/cli@2.31.0(@types/node@26.6.11)':
     dependencies:
       '@changesets/apply-release-plan': 7.1.1
       '@changesets/assemble-release-plan': 6.0.10
@@ -4442,11 +4543,11 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
 
-  '@cloudflare/autoconfig@0.17.0(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
+  '@cloudflare/autoconfig@https://pkg.pr.new/@cloudflare/autoconfig@65f1a9b01f5196d961e9a03488409be1fc32d94e(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
     dependencies:
-      '@cloudflare/cli-shared-helpers': 0.4.3(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
-      '@cloudflare/config': 1.0.0-rc.8
-      '@cloudflare/workers-utils': 0.62.0(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
+      '@cloudflare/cli-shared-helpers': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
+      '@cloudflare/config': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b
+      '@cloudflare/workers-utils': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/workers-utils@65f1a9b(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
     transitivePeerDependencies:
       - '@vitest/browser-preview'
       - '@vitest/ui'
@@ -4457,6 +4558,14 @@ snapshots:
   '@cloudflare/build-output-utils@1.0.0-rc.9':
     dependencies:
       '@cloudflare/config': 1.0.0-rc.8
+
+  '@cloudflare/build-output-utils@https://pkg.pr.new/@cloudflare/build-output-utils@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    dependencies:
+      '@cloudflare/config': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b
+
+  '@cloudflare/build-output-utils@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/build-output-utils@65f1a9b':
+    dependencies:
+      '@cloudflare/config': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b
 
   '@cloudflare/cli-shared-helpers@0.4.3(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
     dependencies:
@@ -4473,7 +4582,30 @@ snapshots:
       - vite
       - vitest
 
+  '@cloudflare/cli-shared-helpers@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/cli-shared-helpers@65f1a9b(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
+    dependencies:
+      '@clack/core': 1.2.0
+      '@cloudflare/workers-utils': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/workers-utils@65f1a9b(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)
+      chalk: 5.3.0
+      ci-info: 4.4.0
+      cross-spawn: 7.0.6
+      log-update: 5.0.1
+    transitivePeerDependencies:
+      - '@vitest/browser-preview'
+      - '@vitest/ui'
+      - msw
+      - vite
+      - vitest
+
   '@cloudflare/config@1.0.0-rc.8':
+    dependencies:
+      zod: 4.6.6
+
+  '@cloudflare/config@https://pkg.pr.new/@cloudflare/config@65f1a9b01f5196d961e9a03488409be1fc32d94e':
+    dependencies:
+      zod: 4.6.6
+
+  '@cloudflare/config@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b':
     dependencies:
       zod: 4.6.6
 
@@ -4557,10 +4689,20 @@ snapshots:
       - eslint
       - eslint-plugin-perfectionist
 
-  '@cloudflare/runtime-types@0.2.0(@types/node@26.6.11)':
+  '@cloudflare/runtime-types@https://pkg.pr.new/@cloudflare/runtime-types@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)':
     dependencies:
-      miniflare: 5.20261203.0-beta(@types/node@26.6.11)
-      workerd: 1.20261203.1
+      miniflare: https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b(@types/node@26.6.11)
+      workerd: 1.20261207.1
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - kerberos
+      - utf-8-validate
+
+  '@cloudflare/runtime-types@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/runtime-types@65f1a9b(@types/node@26.6.11)':
+    dependencies:
+      miniflare: https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b(@types/node@26.6.11)
+      workerd: 1.20261207.1
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -4573,13 +4715,42 @@ snapshots:
     optionalDependencies:
       workerd: 1.20261203.1
 
-  '@cloudflare/vite-plugin@2.0.0-rc.10(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261203.1)':
+  '@cloudflare/unenv-preset@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/unenv-preset@65f1a9b(unenv@2.0.0-rc.24)(workerd@1.20261203.1)':
     dependencies:
-      '@cloudflare/build-output-utils': 1.0.0-rc.9
-      '@cloudflare/config': 1.0.0-rc.8
-      '@cloudflare/runtime-types': 0.2.0(@types/node@26.6.11)
-      '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261203.1)
-      miniflare: 5.20261203.0-beta(@types/node@26.6.11)
+      unenv: 2.0.0-rc.24
+    optionalDependencies:
+      workerd: 1.20261203.1
+
+  '@cloudflare/unenv-preset@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/unenv-preset@65f1a9b(unenv@2.0.0-rc.24)(workerd@1.20261207.1)':
+    dependencies:
+      unenv: 2.0.0-rc.24
+    optionalDependencies:
+      workerd: 1.20261207.1
+
+  '@cloudflare/vite-plugin@https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261203.1)':
+    dependencies:
+      '@cloudflare/build-output-utils': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/build-output-utils@65f1a9b
+      '@cloudflare/config': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b
+      '@cloudflare/runtime-types': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/runtime-types@65f1a9b(@types/node@26.6.11)
+      '@cloudflare/unenv-preset': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/unenv-preset@65f1a9b(unenv@2.0.0-rc.24)(workerd@1.20261203.1)
+      miniflare: https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b(@types/node@26.6.11)
+      unenv: 2.0.0-rc.24
+      vite: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3)'
+      ws: 8.23.1
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - kerberos
+      - utf-8-validate
+      - workerd
+
+  '@cloudflare/vite-plugin@https://pkg.pr.new/@cloudflare/vite-plugin@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261207.1)':
+    dependencies:
+      '@cloudflare/build-output-utils': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/build-output-utils@65f1a9b
+      '@cloudflare/config': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/config@65f1a9b
+      '@cloudflare/runtime-types': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/runtime-types@65f1a9b(@types/node@26.6.11)
+      '@cloudflare/unenv-preset': https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/unenv-preset@65f1a9b(unenv@2.0.0-rc.24)(workerd@1.20261207.1)
+      miniflare: https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b(@types/node@26.6.11)
       unenv: 2.0.0-rc.24
       vite: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3)'
       ws: 8.23.1
@@ -4593,16 +4764,31 @@ snapshots:
   '@cloudflare/workerd-darwin-64@1.20261203.1':
     optional: true
 
+  '@cloudflare/workerd-darwin-64@1.20261207.1':
+    optional: true
+
   '@cloudflare/workerd-darwin-arm64@1.20261203.1':
+    optional: true
+
+  '@cloudflare/workerd-darwin-arm64@1.20261207.1':
     optional: true
 
   '@cloudflare/workerd-linux-64@1.20261203.1':
     optional: true
 
+  '@cloudflare/workerd-linux-64@1.20261207.1':
+    optional: true
+
   '@cloudflare/workerd-linux-arm64@1.20261203.1':
     optional: true
 
+  '@cloudflare/workerd-linux-arm64@1.20261207.1':
+    optional: true
+
   '@cloudflare/workerd-windows-64@1.20261203.1':
+    optional: true
+
+  '@cloudflare/workerd-windows-64@1.20261207.1':
     optional: true
 
   '@cloudflare/workers-auth@0.19.4(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
@@ -4641,6 +4827,20 @@ snapshots:
       undici: 7.30.2
     optionalDependencies:
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@7.0.2))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@7.0.2))(supports-color@10.2.2)(typescript@7.0.2))
+    transitivePeerDependencies:
+      - '@vitest/browser-preview'
+      - '@vitest/ui'
+      - msw
+      - vite
+
+  '@cloudflare/workers-utils@https://pkg.pr.new/cloudflare/workers-sdk/@cloudflare/workers-utils@65f1a9b(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
+    dependencies:
+      '@cspotcode/source-map-support': 0.8.1
+      chalk: 5.3.0
+      dotenv: 16.3.1
+      undici: 7.30.2
+    optionalDependencies:
+      vitest: 5.1.2(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))
     transitivePeerDependencies:
       - '@vitest/browser-preview'
       - '@vitest/ui'
@@ -5533,6 +5733,10 @@ snapshots:
   '@types/shell-quote@1.7.5': {}
 
   '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 26.6.11
+
+  '@types/ws@8.5.10':
     dependencies:
       '@types/node': 26.6.11
 
@@ -6533,6 +6737,38 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  miniflare@https://pkg.pr.new/cloudflare/workers-sdk/miniflare@65f1a9b(@types/node@26.6.11):
+    dependencies:
+      '@cloudflare/workers-types': 5.20261207.1
+      '@cspotcode/source-map-support': 0.8.1
+      '@types/ws': 8.5.10
+      sharp: 0.35.5(@types/node@26.6.11)
+      undici: 7.30.2
+      workerd: 1.20261207.1
+      ws: 8.23.1
+      youch: 4.1.0-beta.10
+      zod: 4.6.6
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - utf-8-validate
+
+  miniflare@https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e(@types/node@26.6.11):
+    dependencies:
+      '@cloudflare/workers-types': 5.20261207.1
+      '@cspotcode/source-map-support': 0.8.1
+      '@types/ws': 8.5.10
+      sharp: 0.35.5(@types/node@26.6.11)
+      undici: 7.30.2
+      workerd: 1.20261207.1
+      ws: 8.23.1
+      youch: 4.1.0-beta.10
+      zod: 4.6.6
+    transitivePeerDependencies:
+      - '@types/node'
+      - bufferutil
+      - utf-8-validate
+
   minimatch@10.2.6:
     dependencies:
       brace-expansion: 5.0.12
@@ -7428,6 +7664,14 @@ snapshots:
       '@cloudflare/workerd-linux-64': 1.20261203.1
       '@cloudflare/workerd-linux-arm64': 1.20261203.1
       '@cloudflare/workerd-windows-64': 1.20261203.1
+
+  workerd@1.20261207.1:
+    optionalDependencies:
+      '@cloudflare/workerd-darwin-64': 1.20261207.1
+      '@cloudflare/workerd-darwin-arm64': 1.20261207.1
+      '@cloudflare/workerd-linux-64': 1.20261207.1
+      '@cloudflare/workerd-linux-arm64': 1.20261207.1
+      '@cloudflare/workerd-windows-64': 1.20261207.1
 
   wrangler@4.171.1(@cloudflare/workers-types@5.20261207.1)(@types/node@26.6.11)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.8(@types/node@26.6.11)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2):
     dependencies:

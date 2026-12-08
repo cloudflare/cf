@@ -47,7 +47,7 @@ describe("cf dev", () => {
 				"package.json": JSON.stringify({
 					dependencies: {
 						"@shopify/hydrogen": "2",
-						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+						"@cloudflare/vite-plugin": "^2.0.0",
 					},
 				}),
 				"public/index.html": "<h1>Hydrogen</h1>",
@@ -101,13 +101,13 @@ describe("cf dev", () => {
 		async (config) => {
 			await seed({
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				"cloudflare.config.ts": "export default {};",
 				...(config === undefined ? {} : { "vite.config.ts": config }),
 				"vite.custom.ts": "export { default } from './shared-config';",
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"node_modules/vite/package.json": JSON.stringify({
 					bin: { vite: "cli.js" },
@@ -128,9 +128,9 @@ describe("cf dev", () => {
 	);
 
 	it.each([
+		{ vitePlus: false, version: "2.0.0" },
+		{ vitePlus: true, version: "2.0.0" },
 		{ vitePlus: false, version: "2.0.0-rc.0" },
-		{ vitePlus: true, version: "2.0.0-rc.0" },
-		{ vitePlus: false, version: "2.0.0-beta.v.12" },
 		{ vitePlus: false, version: "2.0.0-beta.v.17" },
 		{ vitePlus: true, version: "2.0.0-beta.v.17" },
 	])(
@@ -146,7 +146,7 @@ describe("cf dev", () => {
 				"apps/site/package.json": JSON.stringify({
 					name: "site",
 					devDependencies: {
-						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+						"@cloudflare/vite-plugin": "^2.0.0",
 						...(vitePlus ? { "vite-plus": "1.5.0" } : {}),
 					},
 				}),
@@ -169,11 +169,9 @@ describe("cf dev", () => {
 			makeExecutable(`node_modules/.bin/${binary}`, { npmBin: true });
 			process.chdir(resolve("apps/site"));
 			const run = runCf(["dev", "--profile", "work", "--mode", "staging"]);
-			if (version !== "2.0.0-rc.0") {
+			if (version !== "2.0.0") {
 				await expect(run).rejects.toThrow(
-					version === "2.0.0-beta.v.12"
-						? "cf requires @cloudflare/vite-plugin >=2.0.0-beta.v.13 <3"
-						: "cf requires @cloudflare/vite-plugin >=2.0.0-rc.0 <3"
+					"cf requires @cloudflare/vite-plugin ^2.0.0"
 				);
 				expect(existsSync("argv.json")).toBe(false);
 				return;
@@ -200,7 +198,7 @@ describe("cf dev", () => {
 			// And surface install commands.
 			expect(std.err).toMatch(/npm install --save-dev/);
 			expect(unframe(std.err)).toContain(
-				"npm install --save-dev @cloudflare/vite-plugin@rc vite"
+				"npm install --save-dev @cloudflare/vite-plugin@^2.0.0 vite"
 			);
 		});
 
@@ -223,7 +221,7 @@ describe("cf dev", () => {
 				"cloudflare.config.ts": "export default {};",
 				"package.json": JSON.stringify({
 					devDependencies: {
-						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+						"@cloudflare/vite-plugin": "^2.0.0",
 						wrangler: "^4.0.0",
 					},
 				}),
@@ -242,7 +240,7 @@ describe("cf dev", () => {
 			await seed({
 				"cloudflare.config.ts": "export default {};",
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				// No node_modules: declared but not installed.
 			});
@@ -252,7 +250,7 @@ describe("cf dev", () => {
 				/@cloudflare\/vite-plugin .* is not installed/
 			);
 			expect(unframe(std.err)).toMatch(
-				/npm install --save-dev @cloudflare\/vite-plugin@\^2\.0\.0-rc\.0/
+				/npm install --save-dev @cloudflare\/vite-plugin@\^2\.0\.0/
 			);
 		});
 
@@ -260,11 +258,11 @@ describe("cf dev", () => {
 			await seed({
 				"cloudflare.config.ts": "export default {};",
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 					name: "@cloudflare/vite-plugin",
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 			});
 
@@ -273,11 +271,9 @@ describe("cf dev", () => {
 			);
 			expect(unframe(std.err)).toMatch(/vite executable could not be found/);
 			expect(unframe(std.err)).toMatch(
-				/npm install --save-dev @cloudflare\/vite-plugin@\^2\.0\.0-rc\.0 vite/
+				/npm install --save-dev @cloudflare\/vite-plugin@\^2\.0\.0 vite/
 			);
-			expect(unframe(std.err)).toMatch(
-				/@cloudflare\/vite-plugin >=2\.0\.0-beta\.v\.13 <3/
-			);
+			expect(unframe(std.err)).toMatch(/@cloudflare\/vite-plugin \^2\.0\.0/);
 			expect(unframe(std.err)).toContain("cf dev");
 			expect(unframe(std.err)).toContain("cf build");
 			expect(unframe(std.err)).toContain("cf deploy");
@@ -310,10 +306,10 @@ describe("cf dev", () => {
 		{
 			name: "@cloudflare/vite-plugin",
 			version: "2.0.0-beta.v.12",
-			minimum: "2.0.0-beta.v.13",
+			minimum: "^2.0.0",
 			executable: "node_modules/vite/bin/vite.js",
 			vite: true,
-			install: "npm install --save-dev @cloudflare/vite-plugin@^2.0.0-rc.0",
+			install: "npm install --save-dev @cloudflare/vite-plugin@^2.0.0",
 		},
 		{
 			name: "wrangler",
@@ -380,7 +376,7 @@ describe("cf dev", () => {
 	describe.each([
 		{
 			name: "@cloudflare/vite-plugin",
-			version: "2.0.0-rc.0",
+			version: "2.0.0",
 			executable: "node_modules/vite/bin/vite.js",
 			vite: true,
 		},
@@ -462,12 +458,10 @@ describe("cf dev", () => {
 			makeExecutable("node_modules/vite/bin/vite.js");
 
 			await expect(runCf(["dev"])).rejects.toThrow(
-				"cf requires @cloudflare/vite-plugin >=2.0.0-beta.v.13 <3"
+				"cf requires @cloudflare/vite-plugin ^2.0.0"
 			);
 
-			expect(unframe(std.err)).toMatch(
-				/@cloudflare\/vite-plugin >=2\.0\.0-beta\.v\.13 <3/
-			);
+			expect(unframe(std.err)).toMatch(/@cloudflare\/vite-plugin \^2\.0\.0/);
 			expect(std.err).toMatch(/@cloudflare\/vite-plugin@1\.61\.0 is installed/);
 			expect(unframe(std.err)).toContain("cf dev");
 			expect(unframe(std.err)).toContain("cf build");
@@ -542,13 +536,13 @@ describe("cf dev", () => {
 					"cloudflare.config.ts": "export default {};",
 					"vite.config.ts": `import { cloudflare } from '@cloudflare/vite-plugin'; export default { plugins: [cloudflare()] };`,
 					"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-						version: "2.0.0-rc.0",
+						version: "2.0.0",
 					}),
 					"package.json": JSON.stringify({
 						name: "vite-project",
 						devDependencies: {
 							vite: "^7.0.0",
-							"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+							"@cloudflare/vite-plugin": "^2.0.0",
 						},
 					}),
 					"package-lock.json": "{}",
@@ -1078,11 +1072,11 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 		it("runs native Vite without a plugin delegate", async () => {
 			await seed({
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 					name: "@cloudflare/vite-plugin",
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"cloudflare.config.ts": "export default {};",
 				"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -1111,12 +1105,12 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 				"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
 				"package.json": JSON.stringify({
 					devDependencies: {
-						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+						"@cloudflare/vite-plugin": "^2.0.0",
 						"vite-plus": "1.5.0",
 					},
 				}),
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"node_modules/vite-plus/package.json": JSON.stringify({
 					name: "vite-plus",
@@ -1173,11 +1167,9 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 			makeExecutable("node_modules/vite/bin/vite.js");
 
 			await expect(runCf(["dev"])).rejects.toThrow(
-				"cf requires @cloudflare/vite-plugin >=2.0.0-beta.v.13 <3"
+				"cf requires @cloudflare/vite-plugin ^2.0.0"
 			);
-			expect(unframe(std.err)).toMatch(
-				/@cloudflare\/vite-plugin >=2\.0\.0-beta\.v\.13 <3/
-			);
+			expect(unframe(std.err)).toMatch(/@cloudflare\/vite-plugin \^2\.0\.0/);
 			expect(std.err).toMatch(
 				/@cloudflare\/vite-plugin@3\.0\.0-beta\.1 is installed/
 			);
@@ -1186,11 +1178,11 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 		it("propagates a non-zero impl exit code", async () => {
 			await seed({
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 					name: "@cloudflare/vite-plugin",
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"cloudflare.config.ts": "export default {};",
 				"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -1213,11 +1205,11 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 				// The delegate inherits stdout, so write argv to a file for inspection.
 				await seed({
 					"package.json": JSON.stringify({
-						devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+						devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 					}),
 					"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 						name: "@cloudflare/vite-plugin",
-						version: "2.0.0-rc.0",
+						version: "2.0.0",
 					}),
 					"cloudflare.config.ts": "export default {};",
 					"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,

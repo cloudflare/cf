@@ -17,7 +17,7 @@
 		"chalk": "^6.0.1",
 		"ci-info": "^4.5.0",
 		"get-port": "^7.2.0",
-		"miniflare": "5.20261203.0-beta",
+		"miniflare": "https://pkg.pr.new/miniflare@65f1a9b01f5196d961e9a03488409be1fc32d94e",
 		"msw": "3.0.8",
 		"prompts": "^2.4.2",
 		"shell-quote": "^1.12.0",

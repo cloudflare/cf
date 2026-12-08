@@ -80,7 +80,6 @@ cf/
 ├── fixtures/                   # cf dev discovery fixtures (vite-plugin +
 │                               # wrangler-bundler projects)
 ├── usecases/                   # per-command usage-scenario YAML catalogue
-├── patches/                    # pnpm patch for release publishing
 ├── scripts/                    # OpenAPI updater + Renovate changeset writers
 ├── renovate.json5              # dependency updates, incl. the Forge package pin
 ├── .github/workflows/          # CI, changesets publish, prerelease, benchmark,
@@ -447,7 +446,7 @@ Autoconfig owns the dev/build command choice, including Vite versus Vite+.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum
-Vite plugin version for auth-profile support (`>=2.0.0-beta.v.13 <3`).
+Vite plugin version for auth-profile support (`^2.0.0`).
 Pages detection and migration checks take precedence over native fallbacks.
 Other unsupported frameworks can use a native fallback after the project has
 been configured for cf; their automatic setup restrictions still apply.
@@ -710,7 +709,7 @@ merely because a spec happens to be thin.
 
 Generalising the runtime-schema pattern into a forge annotation is deliberately deferred until there are four or more such examples. That threshold does not combine unrelated Build Output or migration workflows.
 
-`cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It creates or sets up a Workers project and has no product subcommands, because a subcommand such as `cf init workers` would take that name away from the `[directory]` positional. Another product's initializer would use a flag, such as `cf init --product <product>`, or its own command, such as `cf <product> init`. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 release candidate (`^2.0.0-rc.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory with a project cf can detect gets the same setup that `cf dev` and `cf build` run implicitly (`prepareProject`): a Wrangler config is migrated first if the user agrees, and other projects are set up with autoconfig. When the migration doesn't run, or no project is detected, `cf init` stops with an error that says what to run instead. `prepareProject` changes into the project while setup runs, because some of autoconfig's framework steps still install packages and run commands in the process working directory. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
+`cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It creates or sets up a Workers project and has no product subcommands, because a subcommand such as `cf init workers` would take that name away from the `[directory]` positional. Another product's initializer would use a flag, such as `cf init --product <product>`, or its own command, such as `cf <product> init`. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 (`^2.0.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory with a project cf can detect gets the same setup that `cf dev` and `cf build` run implicitly (`prepareProject`): a Wrangler config is migrated first if the user agrees, and other projects are set up with autoconfig. When the migration doesn't run, or no project is detected, `cf init` stops with an error that says what to run instead. `prepareProject` changes into the project while setup runs, because some of autoconfig's framework steps still install packages and run commands in the process working directory. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
 
 When autoconfig generates `cloudflare.config.ts` for an existing project, it also
 creates a missing package manifest or TypeScript config, adds missing `dev` and
@@ -1012,12 +1011,6 @@ refreshed onto the new base and regenerated by its own automation.
 
 To move either pin by hand, edit the Forge version or OpenAPI SHA, then run `pnpm install` and
 `pnpm generate`, and commit `pnpm-lock.yaml` and the regenerated output with it.
-
-## Patched deps
-
-The Changesets patch is registered in `pnpm-workspace.yaml#patchedDependencies`
-as `patches/@changesets__cli@2.31.0.patch`. It permits publishing prerelease
-state under `latest` and suppresses the non-latest-tag warning for that tag.
 
 Build Output uploads retain local Container image tags after success so the
 same output remains reusable with `--prebuilt`. The shared image-push helpers

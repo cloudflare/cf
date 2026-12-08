@@ -15,7 +15,9 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
-		.usage("$0 managed-transforms delete\n\nDisables all Managed Transforms.")
+		.usage(
+			"$0 managed-transforms delete\n\nDisables all Managed Transforms for a zone."
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

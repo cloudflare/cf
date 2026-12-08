@@ -79956,7 +79956,7 @@
 			"command": "cf managed-transforms delete",
 			"name": "delete",
 			"fullPath": ["managed-transforms", "delete"],
-			"description": "Disables all Managed Transforms.",
+			"description": "Disables all Managed Transforms for a zone.",
 			"summary": "Delete Managed Transforms",
 			"usage": "cf managed-transforms delete",
 			"arguments": [],
@@ -79988,7 +79988,7 @@
 			"command": "cf managed-transforms list",
 			"name": "list",
 			"fullPath": ["managed-transforms", "list"],
-			"description": "Fetches a list of all Managed Transforms.",
+			"description": "Lists the available Managed Transforms for a zone, including their enabled state, grouped by request and response headers.",
 			"summary": "List Managed Transforms",
 			"usage": "cf managed-transforms list",
 			"arguments": [],
@@ -80012,7 +80012,7 @@
 			"command": "cf managed-transforms update",
 			"name": "update",
 			"fullPath": ["managed-transforms", "update"],
-			"description": "Updates the status of one or more Managed Transforms.",
+			"description": "Updates the enabled state of one or more Managed Transforms for a zone. Returns the available Managed Transforms and their updated state, grouped by request and response headers.",
 			"summary": "Update Managed Transforms",
 			"usage": "cf managed-transforms update [options]",
 			"arguments": [],
@@ -123610,12 +123610,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf rulesets entrypoint update",
-			"name": "update",
-			"fullPath": ["rulesets", "entrypoint", "update"],
+			"command": "cf rulesets entrypoint replace",
+			"name": "replace",
+			"fullPath": ["rulesets", "entrypoint", "replace"],
 			"description": "Updates an account or zone entry point ruleset, creating a new version.",
 			"summary": "Update an account or zone entry point ruleset",
-			"usage": "cf rulesets entrypoint update <phase> [options]",
+			"usage": "cf rulesets entrypoint replace <phase> [options]",
 			"arguments": [
 				{
 					"name": "phase",
@@ -123664,11 +123664,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/phases/{ruleset_phase}/entrypoint",
-			"operationId": "rulesets.entrypoint.update",
+			"operationId": "rulesets.entrypoint.replace",
 			"hideCommand": false
 		},
 		{
@@ -123737,6 +123737,108 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets",
 			"operationId": "rulesets.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf rulesets replace",
+			"name": "replace",
+			"fullPath": ["rulesets", "replace"],
+			"description": "Updates an account or zone ruleset, creating a new version.",
+			"summary": "Update an account or zone ruleset",
+			"usage": "cf rulesets replace <ruleset-id> [options]",
+			"arguments": [
+				{
+					"name": "ruleset-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The unique ID of the ruleset."
+				}
+			],
+			"options": [
+				{
+					"name": "validate-only",
+					"type": "boolean",
+					"required": false,
+					"description": "Validates the request without persisting changes when set to `true`. Responses that normally return 200 return `result: null`; endpoints that normally return 204 continue to return 204."
+				},
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "An informative description of the ruleset."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The human-readable name of the ruleset."
+				},
+				{
+					"name": "kind",
+					"type": "string",
+					"required": false,
+					"description": "The kind of the ruleset.",
+					"enum": ["managed", "custom", "root", "zone"]
+				},
+				{
+					"name": "phase",
+					"type": "string",
+					"required": false,
+					"description": "The phase of the ruleset.",
+					"enum": [
+						"ddos_l4",
+						"ddos_l7",
+						"http_config_settings",
+						"http_custom_errors",
+						"http_log_custom_fields",
+						"http_ratelimit",
+						"http_request_cache_settings",
+						"http_request_dynamic_redirect",
+						"http_request_firewall_custom",
+						"http_request_firewall_managed",
+						"http_request_late_transform",
+						"http_request_origin",
+						"http_request_redirect",
+						"http_request_sanitize",
+						"http_request_sbfm",
+						"http_request_transform",
+						"http_response_cache_settings",
+						"http_response_compression",
+						"http_response_firewall_custom",
+						"http_response_firewall_managed",
+						"http_response_headers_transform",
+						"magic_transit",
+						"magic_transit_ids_managed",
+						"magic_transit_managed",
+						"magic_transit_ratelimit"
+					]
+				},
+				{
+					"name": "rules",
+					"type": "string",
+					"required": false,
+					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
+			"operationId": "rulesets.replace",
 			"hideCommand": false
 		},
 		{
@@ -123919,108 +124021,6 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}/rules/{rule_id}",
 			"operationId": "rulesets.rules.update",
-			"hideCommand": false
-		},
-		{
-			"command": "cf rulesets update",
-			"name": "update",
-			"fullPath": ["rulesets", "update"],
-			"description": "Updates an account or zone ruleset, creating a new version.",
-			"summary": "Update an account or zone ruleset",
-			"usage": "cf rulesets update <ruleset-id> [options]",
-			"arguments": [
-				{
-					"name": "ruleset-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "The unique ID of the ruleset."
-				}
-			],
-			"options": [
-				{
-					"name": "validate-only",
-					"type": "boolean",
-					"required": false,
-					"description": "Validates the request without persisting changes when set to `true`. Responses that normally return 200 return `result: null`; endpoints that normally return 204 continue to return 204."
-				},
-				{
-					"name": "description",
-					"type": "string",
-					"required": false,
-					"description": "An informative description of the ruleset."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The human-readable name of the ruleset."
-				},
-				{
-					"name": "kind",
-					"type": "string",
-					"required": false,
-					"description": "The kind of the ruleset.",
-					"enum": ["managed", "custom", "root", "zone"]
-				},
-				{
-					"name": "phase",
-					"type": "string",
-					"required": false,
-					"description": "The phase of the ruleset.",
-					"enum": [
-						"ddos_l4",
-						"ddos_l7",
-						"http_config_settings",
-						"http_custom_errors",
-						"http_log_custom_fields",
-						"http_ratelimit",
-						"http_request_cache_settings",
-						"http_request_dynamic_redirect",
-						"http_request_firewall_custom",
-						"http_request_firewall_managed",
-						"http_request_late_transform",
-						"http_request_origin",
-						"http_request_redirect",
-						"http_request_sanitize",
-						"http_request_sbfm",
-						"http_request_transform",
-						"http_response_cache_settings",
-						"http_response_compression",
-						"http_response_firewall_custom",
-						"http_response_firewall_managed",
-						"http_response_headers_transform",
-						"magic_transit",
-						"magic_transit_ids_managed",
-						"magic_transit_managed",
-						"magic_transit_ratelimit"
-					]
-				},
-				{
-					"name": "rules",
-					"type": "string",
-					"required": false,
-					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Validate and show what would happen without executing",
-					"default": false
-				},
-				{
-					"name": "body",
-					"type": "string",
-					"required": false,
-					"description": "Raw JSON request body (bypasses individual flags)"
-				}
-			],
-			"category": "update",
-			"hasRequestBody": true,
-			"httpMethod": "PUT",
-			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
-			"operationId": "rulesets.update",
 			"hideCommand": false
 		},
 		{
@@ -136155,8 +136155,8 @@
 			"command": "cf url-normalization delete",
 			"name": "delete",
 			"fullPath": ["url-normalization", "delete"],
-			"description": "Deletes the URL Normalization settings.",
-			"summary": "Delete URL Normalization settings",
+			"description": "Deletes the URL normalization settings for the zone.",
+			"summary": "Delete URL normalization settings for a zone",
 			"usage": "cf url-normalization delete",
 			"arguments": [],
 			"options": [
@@ -136187,8 +136187,8 @@
 			"command": "cf url-normalization get",
 			"name": "get",
 			"fullPath": ["url-normalization", "get"],
-			"description": "Fetches the current URL Normalization settings.",
-			"summary": "Get URL Normalization settings",
+			"description": "Returns the URL normalization type and scope configured for the zone.",
+			"summary": "Get URL normalization settings for a zone",
 			"usage": "cf url-normalization get",
 			"arguments": [],
 			"options": [
@@ -136211,8 +136211,8 @@
 			"command": "cf url-normalization update",
 			"name": "update",
 			"fullPath": ["url-normalization", "update"],
-			"description": "Updates the URL Normalization settings.",
-			"summary": "Update URL Normalization settings",
+			"description": "Sets the URL normalization type and scope for the zone and returns the updated settings. The scope selects whether to normalize incoming URLs only, both incoming URLs and URLs sent to the origin, or neither. Cloudflare's baseline URL normalization still applies when the scope is none.",
+			"summary": "Update URL normalization settings for a zone",
 			"usage": "cf url-normalization update [options]",
 			"arguments": [],
 			"options": [

@@ -1,8 +1,7 @@
-import operation from "../_operations/rulesets/update.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * update command
+ * replace command
  * @generated from apis/overlays/rulesets.ts
  */
 import type { Argv, CommandModule } from "yargs";
@@ -10,9 +9,15 @@ import {
 	createCommandClient,
 	getAccountId,
 	getZoneId,
+	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
+import {
+	compactBody,
+	parseBody,
+	parseObjectArray,
+	setNestedValue,
+} from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -22,11 +27,11 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 rulesets update <ruleset-id>\n\nUpdates an account or zone ruleset, creating a new version.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
+			"$0 rulesets entrypoint replace <phase>\n\nUpdates an account or zone entry point ruleset, creating a new version.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
 		)
-		.positional("ruleset-id", {
+		.positional("phase", {
 			type: "string",
-			description: "The unique ID of the ruleset.",
+			description: "The phase of the ruleset.",
 			demandOption: true,
 		})
 		.option("validate-only", {
@@ -41,42 +46,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("name", {
 			type: "string",
 			description: "The human-readable name of the ruleset.",
-		})
-		.option("kind", {
-			type: "string",
-			description: "The kind of the ruleset.",
-			choices: ["managed", "custom", "root", "zone"],
-		})
-		.option("phase", {
-			type: "string",
-			description: "The phase of the ruleset.",
-			choices: [
-				"ddos_l4",
-				"ddos_l7",
-				"http_config_settings",
-				"http_custom_errors",
-				"http_log_custom_fields",
-				"http_ratelimit",
-				"http_request_cache_settings",
-				"http_request_dynamic_redirect",
-				"http_request_firewall_custom",
-				"http_request_firewall_managed",
-				"http_request_late_transform",
-				"http_request_origin",
-				"http_request_redirect",
-				"http_request_sanitize",
-				"http_request_sbfm",
-				"http_request_transform",
-				"http_response_cache_settings",
-				"http_response_compression",
-				"http_response_firewall_custom",
-				"http_response_firewall_managed",
-				"http_response_headers_transform",
-				"magic_transit",
-				"magic_transit_ids_managed",
-				"magic_transit_managed",
-				"magic_transit_ratelimit",
-			],
 		})
 		.option("rules", {
 			type: "string",
@@ -97,15 +66,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "update <ruleset-id>",
-	describe: "Update an account or zone ruleset",
+	command: "replace <phase>",
+	describe: "Update an account or zone entry point ruleset",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "rulesets update",
+				command: "rulesets entrypoint replace",
 				classification: {
-					safeFlags: ["validate-only", "kind", "phase", "dry-run"],
+					safeFlags: ["validate-only", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -122,15 +91,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
 					await formatDryRun({
-						command: "cf rulesets update",
+						command: "cf rulesets entrypoint replace",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/rulesets/${argv["ruleset-id"] == null ? "<ruleset-id>" : encodeURIComponent(String(argv["ruleset-id"]))}`,
+						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${argv["phase"] == null ? "<phase>" : encodeURIComponent(String(argv["phase"]))}/entrypoint`,
 						pathParams: {
 							"account-or-zone": String(accountOrZone),
 							"account-or-zone-id": String(accountOrZoneId),
-							"ruleset-id": String(argv["ruleset-id"] ?? ""),
+							phase: String(argv["phase"] ?? ""),
 						},
 						query: queryParams,
 						bodyKind: "json",
@@ -140,8 +109,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										description: argv["description"],
 										name: argv["name"],
-										kind: argv["kind"],
-										phase: argv["phase"],
 										rules: parseObjectArray(argv["rules"], "rules"),
 									}),
 					});
@@ -173,39 +140,41 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.map(([k, v]) => [k, String(v)])
 					).toString();
 					const result = await withProgress(`Updating`, async () =>
-						client.send(operation, {
-							body: bodyData,
-							account_or_zone: accountOrZone,
-							account_or_zone_id: accountOrZoneId,
-							ruleset_id: argv["ruleset-id"],
-							...queryParams,
-						})
+						requestApi<unknown>(
+							client,
+							"PUT",
+							`/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${encodeURIComponent(String(argv["phase"]))}/entrypoint${qs ? "?" + qs : ""}`,
+							{ body: bodyData }
+						)
 					);
 					formatOutput(result, { successLabel: `Updated` });
 					return;
 				}
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					description: argv["description"],
-					name: argv["name"],
-					kind: argv["kind"],
-					phase: argv["phase"],
-					rules: parseObjectArray(argv["rules"], "rules"),
-				});
+				const bodyData: Record<string, unknown> = {};
+				if (argv["description"] !== undefined)
+					setNestedValue(bodyData, ["description"], argv["description"]);
+				if (argv["name"] !== undefined)
+					setNestedValue(bodyData, ["name"], argv["name"]);
+				if (argv["rules"] !== undefined)
+					setNestedValue(
+						bodyData,
+						["rules"],
+						parseObjectArray(argv["rules"], "rules")
+					);
 				const qs = new URLSearchParams(
 					Object.entries(queryParams)
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
 				const result = await withProgress(`Updating`, async () =>
-					client.send(operation, {
-						body: bodyData,
-						account_or_zone: accountOrZone,
-						account_or_zone_id: accountOrZoneId,
-						ruleset_id: argv["ruleset-id"],
-						...queryParams,
-					})
+					requestApi<unknown>(
+						client,
+						"PUT",
+						`/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${encodeURIComponent(String(argv["phase"]))}/entrypoint${qs ? "?" + qs : ""}`,
+						{ body: bodyData }
+					)
 				);
 				formatOutput(result, { successLabel: `Updated` });
 			}

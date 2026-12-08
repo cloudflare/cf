@@ -188,6 +188,8 @@ describe("shouldApplyCloudflareDotEnv", () => {
 		"docs search",
 		"init",
 		"migrate",
+		"self-update",
+		"self-upgrade",
 		"update",
 		"tunnels diag",
 		"tunnels login",

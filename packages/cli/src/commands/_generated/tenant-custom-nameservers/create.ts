@@ -73,8 +73,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf tenant-custom-nameservers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/tenants/${argv["tenant-id"] == null ? "<tenant-id>" : encodeURIComponent(String(argv["tenant-id"]))}/custom_ns`,
 						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },

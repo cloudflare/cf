@@ -23,6 +23,7 @@ import {
 } from "#lib/auth.js";
 import { CliExit } from "#lib/cli-exit.js";
 import { confirm } from "#lib/dialog.js";
+import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -87,8 +88,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				account_id: accountId,
 				worker_id: worker,
 			});
-			formatOutput({
+			await formatDryRun({
 				command: "cf workers delete",
+				local: argv.local,
+				persistTo: argv["persist-to"],
 				method: deleteWorker.method,
 				url: `https://api.cloudflare.com/client/v4${workerPath.replace("%3Caccount-id%3E", "<account-id>")}`,
 				pathParams: { worker },

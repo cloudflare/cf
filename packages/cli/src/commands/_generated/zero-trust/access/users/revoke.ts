@@ -78,9 +78,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				const queryParams: Record<string, unknown> = {
-					devices: argv["devices"],
-				};
 				const resolveRequiredFields = async (): Promise<void> => {
 					if (argv["email"] === undefined) {
 						argv["email"] = await promptForRequiredField(
@@ -100,20 +97,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust access users revoke",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/access/organizations/revoke_user`,
 						pathParams: {
 							"account-or-zone": String(accountOrZone),
 							"account-or-zone-id": String(accountOrZoneId),
 						},
-						query: queryParams,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
+										devices: argv["devices"],
 										email: resolveFileToken(
 											argv["email"] as string | undefined,
 											"email",
@@ -158,17 +157,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
-					const qs = new URLSearchParams(
-						Object.entries(queryParams)
-							.filter(([, v]) => v !== undefined)
-							.map(([k, v]) => [k, String(v)])
-					).toString();
 					const result = await withProgress(`Processing`, async () =>
 						client.send(operation, {
 							body: bodyData,
 							account_or_zone: accountOrZone,
 							account_or_zone_id: accountOrZoneId,
-							...queryParams,
 						})
 					);
 					formatOutput(result, { successLabel: `Done` });
@@ -178,6 +171,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
+					devices: argv["devices"],
 					email: resolveFileToken(
 						argv["email"] as string | undefined,
 						"email",
@@ -190,17 +184,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					),
 					warp_session_reauth: argv["warp-session-reauth"],
 				});
-				const qs = new URLSearchParams(
-					Object.entries(queryParams)
-						.filter(([, v]) => v !== undefined)
-						.map(([k, v]) => [k, String(v)])
-				).toString();
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, {
 						body: bodyData,
 						account_or_zone: accountOrZone,
 						account_or_zone_id: accountOrZoneId,
-						...queryParams,
 					})
 				);
 				formatOutput(result, { successLabel: `Done` });

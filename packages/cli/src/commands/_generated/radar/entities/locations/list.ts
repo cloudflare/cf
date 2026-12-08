@@ -80,8 +80,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar entities locations list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/entities/locations`,
 						pathParams: {},

@@ -47,8 +47,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					monitor: argv["monitor"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf user load-balancers pools list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/user/load_balancers/pools`,
 						pathParams: {},

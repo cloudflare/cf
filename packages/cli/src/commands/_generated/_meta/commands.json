@@ -6,7 +6,7 @@
 			"command": "cf abuse-reports appeals eligibility",
 			"name": "eligibility",
 			"fullPath": ["abuse-reports", "appeals", "eligibility"],
-			"description": "Returns whether the report is currently appealable, along with the signals behind that decision: whether it already has an open appeal, how many appeals have been submitted against it, and whether it has at least one mitigation that an appeal could reverse. Report-level appeals are currently available only for DMCA (copyright) reports. For other report types this operation returns the same `404 Report not found` response as a report that does not exist for the account.",
+			"description": "Returns whether the report is currently appealable, along with the signals behind that decision: whether it already has an open appeal, how many appeals have been submitted against it, and whether it has at least one mitigation that an appeal could reverse. Report-level appeals are available for DMCA (copyright) reports, and for trademark reports where enabled. For other report types this operation returns the same `404 Report not found` response as a report that does not exist for the account.",
 			"summary": "Check whether a report can be appealed",
 			"usage": "cf abuse-reports appeals eligibility <report-id>",
 			"arguments": [
@@ -753,7 +753,7 @@
 			"command": "cf abuse-reports mitigations review",
 			"name": "review",
 			"fullPath": ["abuse-reports", "mitigations", "review"],
-			"description": "Request a review of mitigations applied because of an abuse report, or submit a report-level appeal. - To request a review of specific mitigations, send `appeals` with the mitigation IDs and reasons. Repeating a request for a mitigation with an unresolved appeal is idempotent and returns that mitigation in the in-review state. - To submit a report-level appeal, send `type` and, for a `counter_notice`, the counter-notice details in `data`. Report-level appeals are currently available only for DMCA (copyright) reports.",
+			"description": "Request a review of mitigations applied because of an abuse report, or submit a report-level appeal. - To request a review of specific mitigations, send `appeals` with the mitigation IDs and reasons. Repeating a request for a mitigation with an unresolved appeal is idempotent and returns that mitigation in the in-review state. - To submit a report-level appeal, send `type` and, for a `counter_notice`, the counter-notice details in `data`. Report-level appeals are available for DMCA (copyright) reports, and for trademark reports where enabled.",
 			"summary": "Request review on mitigations",
 			"usage": "cf abuse-reports mitigations review <report-id> [options]",
 			"arguments": [
@@ -860,14 +860,14 @@
 					"name": "explanation",
 					"type": "string",
 					"required": false,
-					"description": "Optional explanation for a \"content_removed\" appeal, such as how the content was removed. Not accepted for other appeal types."
+					"description": "Optional explanation for a \"content_removed\" appeal, such as how the content was removed, or for a \"misclassified\" appeal, such as why the report is a mistake. Not accepted for \"counter_notice\"."
 				},
 				{
 					"name": "type",
 					"type": "string",
 					"required": false,
-					"description": "The type of appeal being submitted.",
-					"enum": ["counter_notice", "content_removed"]
+					"description": "The type of appeal being submitted. \"misclassified\" says the report is a mistake (shown as \"False positive\").",
+					"enum": ["counter_notice", "content_removed", "misclassified"]
 				},
 				{
 					"name": "dry-run",
@@ -1258,7 +1258,7 @@
 					"name": "filter",
 					"type": "string",
 					"required": false,
-					"description": "Filter applications using `key:value` format. Supported filter keys:\n- `name`: application name (for example, `name:HR`).\n- `id`: application ID (for example, `id:498`).\n- `human_id`: human-readable ID (for example, `human_id:HR`).\n- `hostname`: hostname or support domain (for example, `hostname:portal.example.com`).\n- `source`: application source name (for example, `source:cloudflare`).\n- `ip_subnet`: CIDR containment; returns applications where a stored subnet contains the search value (for example, `ip_subnet:10.0.1.5/32` matches `10.0.0.0/16`).\n- `category_id`: category ID (for example, `category_id:12`).\n- `category_name`: category name (for example, `category_name:HR`).\n- `supported`: supported Cloudflare product. Values: `GATEWAY`, `ACCESS`, `CASB`.\n- `review_status`: account-specific Gateway review status. Values: `approved`, `unapproved`, `in_review`, `unreviewed`."
+					"description": "Filter applications using `key:value` format. Supported filter keys:\n- `name`: application name (for example, `name:HR`).\n- `id`: application ID (for example, `id:498`).\n- `human_id`: human-readable ID (for example, `human_id:HR`).\n- `hostname`: hostname or support domain (for example, `hostname:portal.example.com`).\n- `source`: application source name (for example, `source:cloudflare`).\n- `ip_subnet`: CIDR containment; returns applications where a stored subnet contains the search value (for example, `ip_subnet:10.0.1.5/32` matches `10.0.0.0/16`).\n- `category_id`: category ID (for example, `category_id:12`).\n- `category_name`: category name (for example, `category_name:HR`).\n- `supported`: supported Cloudflare product. Values: `GATEWAY`, `ACCESS`, `CASB`.\n- `review_status`: account-specific Gateway review status. Values: `approved`, `unapproved`, `in_review`, `unreviewed`.\n- `tag`: a tag the account set on the application. `tag:vc` matches the key-only tag `vc`, and `tag:env=prod` matches the key `env` with exactly the value `prod`. The key ends at the first `=`, and matching is case-sensitive. Repeat `tag` to require several tags: an application must carry all of them. At most 25 `tag` filters. Available only to accounts with application tags enabled; for other accounts `tag` is an unknown key."
 				},
 				{
 					"name": "limit",
@@ -1401,6 +1401,50 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/resource-library/applications/{id}/references",
 			"operationId": "accounts.applications.references",
+			"hideCommand": false
+		},
+		{
+			"command": "cf accounts applications tags update",
+			"name": "update",
+			"fullPath": ["accounts", "applications", "tags", "update"],
+			"description": "Replace the account's tags on an application. The request holds the full tag set: keys that are left out are removed, and an empty `tags` object removes every tag. An empty value makes a key-only tag. Any application available to the account can be tagged, including global applications. Tags belong to the account, so other accounts do not see them. Tagging an application needs the same permission as editing it. Tag-based rules match tags exactly, by key and value, and are case-sensitive. When two requests for the same application overlap, the one that finishes last decides the tags, and the other may fail.",
+			"summary": "Set application tags",
+			"usage": "cf accounts applications tags update <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Application ID."
+				}
+			],
+			"options": [
+				{
+					"name": "tags",
+					"type": "string",
+					"required": true,
+					"description": "Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/resource-library/applications/{id}/tags",
+			"operationId": "accounts.applications.tags.update",
 			"hideCommand": false
 		},
 		{
@@ -32480,17 +32524,17 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf cloudforce-one priority-intelligence profile update",
-			"name": "update",
+			"command": "cf cloudforce-one priority-intelligence profile replace",
+			"name": "replace",
 			"fullPath": [
 				"cloudforce-one",
 				"priority-intelligence",
 				"profile",
-				"update"
+				"replace"
 			],
 			"description": "Creates or replaces the account's organization profile: who the organization is, such as its name, brands, domains, sector, regions, key systems and suppliers. All of the account's Priority Intelligence Requirements share it. An account has at most one profile, and it does not count against the PIR quota. Send structured `organization` facts, which structured PIRs inherit and from which the profile text is generated, or free `profile` text. `revision` must match the stored profile's, or 0 when there is none; it is required with `organization`. Free `profile` text cannot replace structured facts; delete the profile first to switch back.",
 			"summary": "Create or replace the organization profile",
-			"usage": "cf cloudforce-one priority-intelligence profile update",
+			"usage": "cf cloudforce-one priority-intelligence profile replace",
 			"arguments": [],
 			"options": [
 				{
@@ -32507,11 +32551,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/profile",
-			"operationId": "cloudforce-one.priority-intelligence.profile.update",
+			"operationId": "cloudforce-one.priority-intelligence.profile.replace",
 			"hideCommand": false
 		},
 		{
@@ -51287,31 +51331,27 @@
 			"fullPath": ["durable-objects", "export"],
 			"category": "read",
 			"description": "Download a SQLite-backed Durable Object's database as a single SQLite file. The object is not woken; the file reflects its last write to durable storage. Name the object as your code does: the Worker, the class, and the name passed to getByName(). Use --id for objects created with newUniqueId().",
-			"usage": "cf durable-objects export <worker> <class> (<name> [--jurisdiction <j>] | --id <id>) [--output <file>]\ncf durable-objects export --namespace-id <namespace-id> (<name> [--jurisdiction <j>] | --id <id>) [--output <file>]",
-			"arguments": [
+			"usage": "cf durable-objects export --worker <worker> --class <class> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]\ncf durable-objects export --namespace-id <namespace-id> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]",
+			"arguments": [],
+			"options": [
 				{
 					"name": "worker",
-					"position": 0,
 					"type": "string",
 					"required": false,
 					"description": "The Worker that defines the Durable Object class. Required without --namespace-id."
 				},
 				{
 					"name": "class",
-					"position": 1,
 					"type": "string",
 					"required": false,
 					"description": "The Durable Object class. Required without --namespace-id."
 				},
 				{
 					"name": "name",
-					"position": 2,
 					"type": "string",
 					"required": false,
 					"description": "The name the object was created with. Required without --id."
-				}
-			],
-			"options": [
+				},
 				{
 					"name": "id",
 					"type": "string",
@@ -68521,7 +68561,7 @@
 					"name": "load-shedding-mode",
 					"type": "string",
 					"required": false,
-					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 					"enum": ["dynamic"]
 				},
 				{
@@ -68760,7 +68800,7 @@
 					"name": "load-shedding-mode",
 					"type": "string",
 					"required": false,
-					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 					"enum": ["dynamic"]
 				},
 				{
@@ -69226,7 +69266,7 @@
 					"name": "load-shedding-mode",
 					"type": "string",
 					"required": false,
-					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 					"enum": ["dynamic"]
 				},
 				{
@@ -81561,23 +81601,14 @@
 			"fullPath": ["migrate"],
 			"category": "action",
 			"description": "Migrate a Wrangler project to cf",
-			"usage": "cf migrate [path] [options]",
-			"arguments": [
-				{
-					"name": "path",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Path to a Wrangler configuration file"
-				}
-			],
+			"usage": "cf migrate [options]",
+			"arguments": [],
 			"options": [
 				{
-					"name": "bundler",
+					"name": "wrangler-config",
 					"type": "string",
 					"required": false,
-					"description": "Fallback bundler, used when project setup doesn't require one (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)",
-					"enum": ["vite", "wrangler"]
+					"description": "Path to the Wrangler configuration file to migrate (defaults to the wrangler.json, wrangler.jsonc or wrangler.toml in the current directory)"
 				},
 				{
 					"name": "dry-run",
@@ -81592,13 +81623,6 @@
 					"required": false,
 					"description": "Run even if the Git worktree is not clean",
 					"default": false
-				},
-				{
-					"name": "install",
-					"type": "boolean",
-					"required": false,
-					"description": "Install the packages the migrated project needs and run project setup (use --no-install to skip both)",
-					"default": true
 				}
 			]
 		},
@@ -85777,10 +85801,11 @@
 					"name": "view",
 					"type": "string",
 					"required": false,
-					"description": "Controls the shape of the response. 'events': individual log lines matching the query. 'calculations': aggregated metrics (count, avg, p99, etc.) with optional group-by breakdowns and time-series. 'invocations': events grouped by request ID. 'traces': distributed trace summaries. 'agents': agent-specific trace summaries.",
+					"description": "Controls the shape of the response. 'events': individual log lines matching the query. 'calculations': aggregated metrics (count, avg, p99, etc.) with optional group-by breakdowns and time-series. 'invocations': events grouped by request ID. 'traces': distributed trace list (and optionally summaries when chart is true). 'trace-summaries': slowest distributed trace summaries for the scatter chart. 'agents': agent-specific trace summaries.",
 					"default": "calculations",
 					"enum": [
 						"traces",
+						"trace-summaries",
 						"events",
 						"calculations",
 						"invocations",
@@ -86107,10 +86132,11 @@
 					"name": "view",
 					"type": "string",
 					"required": false,
-					"description": "Controls the shape of the response. 'events': individual log lines matching the query. 'calculations': aggregated metrics (count, avg, p99, etc.) with optional group-by breakdowns and time-series. 'invocations': events grouped by request ID. 'traces': distributed trace summaries. 'agents': agent-specific trace summaries.",
+					"description": "Controls the shape of the response. 'events': individual log lines matching the query. 'calculations': aggregated metrics (count, avg, p99, etc.) with optional group-by breakdowns and time-series. 'invocations': events grouped by request ID. 'traces': distributed trace list (and optionally summaries when chart is true). 'trace-summaries': slowest distributed trace summaries for the scatter chart. 'agents': agent-specific trace summaries.",
 					"default": "calculations",
 					"enum": [
 						"traces",
+						"trace-summaries",
 						"events",
 						"calculations",
 						"invocations",
@@ -96996,11 +97022,17 @@
 			"command": "cf r2 temporary-credentials create",
 			"name": "create",
 			"fullPath": ["r2", "temporary-credentials", "create"],
-			"description": "Creates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions.",
+			"description": "Creates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions. Set `cf-r2-jurisdiction` to the bucket's jurisdiction; without the header the default jurisdiction is used. Credentials created for a non-default jurisdiction only work on that jurisdiction's S3 endpoint.",
 			"summary": "Create Temporary Access Credentials",
 			"usage": "cf r2 temporary-credentials create [options]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "cf-r2-jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Jurisdiction where objects in this bucket are guaranteed to be stored."
+				},
 				{
 					"name": "actions",
 					"type": "string",
@@ -104027,6 +104059,622 @@
 			"httpMethod": "GET",
 			"apiPath": "/radar/ct/timeseries_groups/{dimension}",
 			"operationId": "radar.ct.timeseries-groups",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves capecs get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "capecs", "get"],
+			"description": "Retrieves everything MITRE's CAPEC catalog says about an attack pattern, synced weekly. Fields MITRE gives nothing for are left out.",
+			"summary": "Get CAPEC attack pattern details",
+			"usage": "cf radar cves capecs get <capec-id> [options]",
+			"arguments": [
+				{
+					"name": "capec-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CAPEC ID, with or without its `CAPEC-` prefix."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/capecs/{capec_id}",
+			"operationId": "radar.cves.capecs.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves cwes get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "cwes", "get"],
+			"description": "Retrieves everything MITRE's CWE catalog keeps about a weakness, category, grouping or view, synced weekly: what CVE details show, plus background details, technical nuance, notes, references and every observed example. Fields MITRE gives nothing for are left out.",
+			"summary": "Get CWE details",
+			"usage": "cf radar cves cwes get <cwe-id> [options]",
+			"arguments": [
+				{
+					"name": "cwe-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CWE ID, with or without its `CWE-` prefix."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/cwes/{cwe_id}",
+			"operationId": "radar.cves.cwes.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves epss get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "epss", "get"],
+			"description": "Retrieves FIRST's EPSS score and percentile for a CVE over time, since FIRST's history starts (2021-04-14), updated daily. Rather than a point per day, `scores` has the points where the score or percentile changed: each holds until the next one. `events` marks days FIRST changed every score at once, with a new model or a broad shift.",
+			"summary": "Get CVE EPSS history",
+			"usage": "cf radar cves epss get <cve-id> [options]",
+			"arguments": [
+				{
+					"name": "cve-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CVE ID, in any case."
+				}
+			],
+			"options": [
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters the history by a relative range of whole UTC days ending today: `<n>d` for the last n days, today included (up to `364d`; today has no score until FIRST publishes it, see `until`), or `<n>w` for weeks (up to `52w`). Append `control` for the previous period, as in other `dateRange` parameters. Mutually exclusive with `dateStart`/`dateEnd`; without any of them, the whole history is returned."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "The first day of the history, inclusive, as `YYYY-MM-DD` in UTC. Defaults to the start of the history."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "The last day of the history, inclusive, as `YYYY-MM-DD` in UTC. Defaults to the latest day."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/{cve_id}/epss",
+			"operationId": "radar.cves.epss.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves get",
+			"name": "get",
+			"fullPath": ["radar", "cves", "get"],
+			"description": "Retrieves a CVE from the CVE List and NVD, with its CVSS scores, CWE weaknesses and their CAPEC attack patterns, affected products, references, CISA's KEV entry and SSVC decision, and FIRST's EPSS score. A CVE that isn't published here yet is a 404, whose `errors[0].state` is the CVE Program's state for the ID when known: `RESERVED` until its CNA publishes it, `PUBLISHED` until it is ingested, or `REJECTED`.",
+			"summary": "Get CVE details",
+			"usage": "cf radar cves get <cve-id> [options]",
+			"arguments": [
+				{
+					"name": "cve-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "CVE ID, in any case."
+				}
+			],
+			"options": [
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/{cve_id}",
+			"operationId": "radar.cves.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves list",
+			"name": "list",
+			"fullPath": ["radar", "cves", "list"],
+			"description": "Retrieves CVEs, newest first by default, from the CVE List and NVD, with CISA KEV entries. Filters work as in the CVE stats, plus a lead CVSS score range and a published date range. `totalCount` is how many CVEs match.",
+			"summary": "List CVEs",
+			"usage": "cf radar cves list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "query",
+					"type": "string",
+					"required": false,
+					"description": "Searches CVEs. An ID, its start or its number (`CVE-2021-44228`, `2021-442`, `44228`) match by ID, and a year (`2021`) matches its IDs; other text matches the title, description, products and weaknesses, up to the 50 best matches, before the filters and sort apply."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "score-min",
+					"type": "number",
+					"required": false,
+					"description": "Filters CVEs whose lead CVSS score is at least this, from 0 to 10. Leaves out unscored CVEs."
+				},
+				{
+					"name": "score-max",
+					"type": "number",
+					"required": false,
+					"description": "Filters CVEs whose lead CVSS score is at most this, from 0 to 10. Leaves out unscored CVEs."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published in a relative date range ending at the current time: `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Mutually exclusive with `dateStart`/`dateEnd`."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published at or after this time."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "Filters CVEs published before this time."
+				},
+				{
+					"name": "sort-by",
+					"type": "string",
+					"required": false,
+					"description": "Sorts CVEs by when they were published or by their lead CVSS score. Sorting by score leaves out unscored CVEs.",
+					"enum": ["PUBLISHED", "SCORE"]
+				},
+				{
+					"name": "sort-order",
+					"type": "string",
+					"required": false,
+					"description": "Sort order.",
+					"enum": ["ASC", "DESC"]
+				},
+				{
+					"name": "limit",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of CVEs returned, up to 100."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"description": "Skips the specified number of CVEs, up to 1,000,000."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves",
+			"operationId": "radar.cves.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves summary",
+			"name": "summary",
+			"fullPath": ["radar", "cves", "summary"],
+			"description": "Retrieves the distribution of CVEs published in the date range by the specified dimension. Single-valued dimensions group the rest under `other`. `meta.totals` has the CVEs each series counts, what percentages divide by. A CVE counts once in each of its `cwe`, `vendor` and `cvss_version` values, so with `normalization=PERCENTAGE` their percentages can add up to more than 100%, and `meta.normalization` is `OVERLAPPED_PERCENTAGE`. They only accept the `severity` and `kev` filters.",
+			"summary": "Get CVEs summary",
+			"usage": "cf radar cves summary <dimension> [options]",
+			"arguments": [
+				{
+					"name": "dimension",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Specifies the CVE attribute by which to group the results. `cwe`, `vendor` and `cvss_version` count published CVEs, and a CVE counts once in each of its CWEs, vendors and CVSS versions, so their shares can add up to more than 100%."
+				}
+			],
+			"options": [
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "limit-per-group",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of items to the top ones within the date range, 10 by default. Single-valued dimensions group the rest under `other`; `cwe`, `vendor` and `cvss_version` leave them out. Minimum value is 2."
+				},
+				{
+					"name": "normalization",
+					"type": "string",
+					"required": false,
+					"description": "Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+					"enum": ["RAW_VALUES", "PERCENTAGE"]
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/summary/{dimension}",
+			"operationId": "radar.cves.summary",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves timeseries",
+			"name": "timeseries",
+			"fullPath": ["radar", "cves", "timeseries"],
+			"description": "Retrieves the number of CVEs published over time, by publication date (UTC). Counts published CVEs unless filtered by state. `1h` intervals cover up to the last 7 days.",
+			"summary": "Get CVEs time series",
+			"usage": "cf radar cves timeseries [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "agg-interval",
+					"type": "string",
+					"required": false,
+					"description": "Aggregation interval of the results, in UTC. Weeks start on Monday. `1h` is only available for time series of up to 7 days. When omitted, it is selected from the date range.",
+					"enum": ["1h", "1d", "1w", "1M", "1y"]
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/timeseries",
+			"operationId": "radar.cves.timeseries",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar cves timeseries-groups",
+			"name": "timeseries-groups",
+			"fullPath": ["radar", "cves", "timeseries-groups"],
+			"description": "Retrieves the distribution of CVEs published over time by the specified dimension, for the dimension’s top items in the date range. Single-valued dimensions group the rest under `other`; percentages divide by the CVEs published in each interval. A CVE counts once in each of its `cwe`, `vendor` and `cvss_version` values, so with `normalization=PERCENTAGE` their percentages can add up to more than 100%, and `meta.normalization` is `OVERLAPPED_PERCENTAGE`. They only accept the `severity` and `kev` filters.",
+			"summary": "Get CVEs time series grouped by dimension",
+			"usage": "cf radar cves timeseries-groups <dimension> [options]",
+			"arguments": [
+				{
+					"name": "dimension",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Specifies the CVE attribute by which to group the results. `cwe`, `vendor` and `cvss_version` count published CVEs, and a CVE counts once in each of its CWEs, vendors and CVSS versions, so their shares can add up to more than 100%."
+				}
+			],
+			"options": [
+				{
+					"name": "agg-interval",
+					"type": "string",
+					"required": false,
+					"description": "Aggregation interval of the results, in UTC. Weeks start on Monday. When omitted, it is selected from the date range.",
+					"enum": ["1d", "1w", "1M", "1y"]
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Array of names used to label the series in the response."
+				},
+				{
+					"name": "date-range",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters)."
+				},
+				{
+					"name": "date-start",
+					"type": "string",
+					"required": false,
+					"description": "Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "date-end",
+					"type": "string",
+					"required": false,
+					"description": "End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected."
+				},
+				{
+					"name": "severity",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the severity of the CVE's lead CVSS score. `UNSCORED` is CVEs with no score yet.",
+					"enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NONE", "UNSCORED"]
+				},
+				{
+					"name": "state",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by CVE state. Defaults to `PUBLISHED`, except when grouping by state.",
+					"enum": ["PUBLISHED", "REJECTED"]
+				},
+				{
+					"name": "kev",
+					"type": "boolean",
+					"required": false,
+					"description": "Filters results by whether the CVE is in CISA's Known Exploited Vulnerabilities (KEV) catalog."
+				},
+				{
+					"name": "assigner",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the CVE Numbering Authority (CNA) that assigned the CVE ID, as in the `assigner` dimension. `UNKNOWN` is CVEs whose CNA NVD doesn't name."
+				},
+				{
+					"name": "cvss-source",
+					"type": "string",
+					"required": false,
+					"description": "Filters results by the name of the organization that gave the CVE's lead CVSS score, as in the `cvss_source` dimension. `UNSCORED` is CVEs with no score yet."
+				},
+				{
+					"name": "limit-per-group",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of items to the top ones within the date range, 10 by default. Single-valued dimensions group the rest under `other`; `cwe`, `vendor` and `cvss_version` leave them out. Minimum value is 2."
+				},
+				{
+					"name": "normalization",
+					"type": "string",
+					"required": false,
+					"description": "Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+					"enum": ["RAW_VALUES", "PERCENTAGE"]
+				},
+				{
+					"name": "format",
+					"type": "string",
+					"required": false,
+					"description": "Format in which results will be returned.",
+					"enum": ["JSON", "CSV"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/cves/timeseries_groups/{dimension}",
+			"operationId": "radar.cves.timeseries-groups",
 			"hideCommand": false
 		},
 		{
@@ -112889,7 +113537,7 @@
 			"command": "cf radar search global",
 			"name": "global",
 			"fullPath": ["radar", "search", "global"],
-			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries and verticals. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
+			"description": "Searches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries, verticals, CVEs and Zero Wire briefings. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity.",
 			"summary": "Search for locations, ASes, reports, and more",
 			"usage": "cf radar search global [options]",
 			"arguments": [],
@@ -112924,13 +113572,15 @@
 						"BOT_OPERATORS",
 						"CERTIFICATE_AUTHORITIES",
 						"CERTIFICATE_LOGS",
+						"CVES",
 						"ORIGINS",
 						"ORIGIN_REGIONS",
 						"INDUSTRIES",
 						"LOCATIONS",
 						"NOTEBOOKS",
 						"TLDS",
-						"VERTICALS"
+						"VERTICALS",
+						"ZERO_WIRE_BRIEFINGS"
 					]
 				},
 				{
@@ -112945,13 +113595,15 @@
 						"BOT_OPERATORS",
 						"CERTIFICATE_AUTHORITIES",
 						"CERTIFICATE_LOGS",
+						"CVES",
 						"ORIGINS",
 						"ORIGIN_REGIONS",
 						"INDUSTRIES",
 						"LOCATIONS",
 						"NOTEBOOKS",
 						"TLDS",
-						"VERTICALS"
+						"VERTICALS",
+						"ZERO_WIRE_BRIEFINGS"
 					]
 				},
 				{
@@ -113655,6 +114307,99 @@
 			"httpMethod": "GET",
 			"apiPath": "/radar/traffic_anomalies/locations",
 			"operationId": "radar.traffic-anomalies.locations.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar zero-wire briefings get",
+			"name": "get",
+			"fullPath": ["radar", "zero-wire", "briefings", "get"],
+			"description": "Retrieves a published Zero Wire briefing: its risk, recommended steps, Cloudflare product coverage, dated updates and sources.",
+			"summary": "Get a Zero Wire briefing",
+			"usage": "cf radar zero-wire briefings get <slug>",
+			"arguments": [
+				{
+					"name": "slug",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The briefing's slug."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/zero_wire/briefings/{slug}",
+			"operationId": "radar.zero-wire.briefings.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf radar zero-wire briefings list",
+			"name": "list",
+			"fullPath": ["radar", "zero-wire", "briefings", "list"],
+			"description": "Retrieves Cloudforce One's published Zero Wire vulnerability briefings, latest update first: what each threat is, why it matters and what to do. `totalCount` is how many briefings match the query and filters.",
+			"summary": "List Zero Wire briefings",
+			"usage": "cf radar zero-wire briefings list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "query",
+					"type": "string",
+					"required": false,
+					"description": "Searches briefings' text and tags by meaning and keywords, up to the 50 best matches, before the filters apply. They stay in latest-update order."
+				},
+				{
+					"name": "tag",
+					"type": "string",
+					"required": false,
+					"description": "Filters briefings by topic tag, by name or slug (`Node.js` or `node-js`). Keeps briefings with any of them."
+				},
+				{
+					"name": "cve",
+					"type": "string",
+					"required": false,
+					"description": "Filters briefings covering this CVE."
+				},
+				{
+					"name": "main-action",
+					"type": "string",
+					"required": false,
+					"description": "Filters briefings by the reader's main action.",
+					"enum": ["PATCH", "ASSESS", "UPDATE", "REVIEW"]
+				},
+				{
+					"name": "limit",
+					"type": "number",
+					"required": false,
+					"description": "Limits the number of briefings returned, up to 100."
+				},
+				{
+					"name": "offset",
+					"type": "number",
+					"required": false,
+					"description": "Skips the specified number of objects before fetching the results."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/radar/zero_wire/briefings",
+			"operationId": "radar.zero-wire.briefings.list",
 			"hideCommand": false
 		},
 		{
@@ -126085,6 +126830,35 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf self-update",
+			"name": "self-update",
+			"fullPath": ["self-update"],
+			"category": "action",
+			"description": "Update the current installation of cf",
+			"usage": "cf self-update [target] [options]",
+			"search": {
+				"keywords": ["update", "upgrade", "self-upgrade"]
+			},
+			"arguments": [
+				{
+					"name": "target",
+					"position": 0,
+					"type": "string",
+					"required": false,
+					"description": "Release tag or exact version to install"
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Show the package manager command without running it",
+					"default": false
+				}
+			]
+		},
+		{
 			"command": "cf smart-shield cache-reserve-clear clear",
 			"name": "clear",
 			"fullPath": ["smart-shield", "cache-reserve-clear", "clear"],
@@ -128416,7 +129190,7 @@
 			"command": "cf sql datasets",
 			"name": "datasets",
 			"fullPath": ["sql", "datasets"],
-			"description": "Returns the analytics dataset catalogue. By default, the response contains dataset names, titles, categories, descriptions, kinds, and hidden flags. Set `include_columns` to include each dataset's column names, descriptions, data types, and hidden flags. The caller must have Account Analytics Read permission on the account identified by `account_tag`. Dataset names, descriptions, and columns are the same for every authorized account. When `include_custom_attributes` or `include_attributes` is set, the response also includes attribute names and types discovered from that account's own data, which legitimately differs per caller. `attributes` is a replacement for `custom_attributes` that will eventually be removed; until then, set either flag independently to receive the corresponding field. `hidden` marks catalogue entries a client should de-emphasise. It has no effect on access: hidden datasets and columns are returned here and remain fully queryable. The catalogue lists the datasets this deployment is able to describe, which is not a fixed list. Some datasets are described by the service that owns them and are listed only where that service is available, so the same account may see a different catalogue in different environments, and datasets may appear or disappear without a change to this API. Clients should query the catalogue rather than hard-coding it, and should not treat a dataset's absence as proof that it does not exist. Workers Analytics Engine datasets are named by the account that writes them, so they are discovered from that account's own data rather than from a fixed list. They appear as `events.analyticsEngine.<dataset_name>` and differ per account. A dataset is listed for as long as any of its data is retained, so it does not disappear from the catalogue merely because writes have stopped. An account with a very large number of datasets may receive a truncated list. Set `include_wae=false` to omit them. Log Explorer datasets are listed only where the account has them, so they differ per account and are not part of the static catalogue. Set `include_lex=false` to omit them.",
+			"description": "Returns the analytics dataset catalogue. By default, the response contains dataset names, titles, categories, descriptions, kinds, and hidden flags. Each dataset's column names, descriptions, data types, and hidden flags are included by default when `dataset_name` is supplied; set `include_columns=true` to include them in an unfiltered listing, or `include_columns=false` to omit them for a named dataset. The caller must have Account Analytics Read permission on the account identified by `account_tag`. Dataset names, descriptions, and columns are the same for every authorized account. When `include_custom_attributes` or `include_attributes` is set, the response also includes attribute names and types discovered from that account's own data, which legitimately differs per caller. `attributes` is a replacement for `custom_attributes` that will eventually be removed; until then, set either flag independently to receive the corresponding field. `hidden` marks catalogue entries a client should de-emphasise. It has no effect on access: hidden datasets and columns are returned here and remain fully queryable. The catalogue lists the datasets this deployment is able to describe, which is not a fixed list. Some datasets are described by the service that owns them and are listed only where that service is available, so the same account may see a different catalogue in different environments, and datasets may appear or disappear without a change to this API. Clients should query the catalogue rather than hard-coding it, and should not treat a dataset's absence as proof that it does not exist. Workers Analytics Engine datasets are named by the account that writes them, so they are discovered from that account's own data rather than from a fixed list. They appear as `events.analyticsEngine.<dataset_name>` and differ per account. A dataset is listed for as long as any of its data is retained, so it does not disappear from the catalogue merely because writes have stopped. An account with a very large number of datasets may receive a truncated list. Set `include_wae=false` to omit them. Log Explorer datasets are listed only where the account has them, so they differ per account and are not part of the static catalogue. Set `include_lex=false` to omit them.",
 			"summary": "List available analytics datasets",
 			"usage": "cf sql datasets [options]",
 			"arguments": [],
@@ -128431,7 +129205,7 @@
 					"name": "include-columns",
 					"type": "boolean",
 					"required": false,
-					"description": "Include column metadata for each returned dataset."
+					"description": "Include column metadata for each returned dataset. Defaults to true when `dataset_name` is supplied, false otherwise."
 				},
 				{
 					"name": "include-custom-attributes",
@@ -135378,35 +136152,6 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf update",
-			"name": "update",
-			"fullPath": ["update"],
-			"category": "action",
-			"description": "Update the current installation of cf",
-			"usage": "cf update [target] [options]",
-			"search": {
-				"keywords": ["upgrade", "self-update"]
-			},
-			"arguments": [
-				{
-					"name": "target",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Release tag or exact version to install"
-				}
-			],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Show the package manager command without running it",
-					"default": false
-				}
-			]
-		},
-		{
 			"command": "cf url-normalization delete",
 			"name": "delete",
 			"fullPath": ["url-normalization", "delete"],
@@ -137377,7 +138122,7 @@
 					"name": "load-shedding-mode",
 					"type": "string",
 					"required": false,
-					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 					"enum": ["dynamic"]
 				},
 				{
@@ -137616,7 +138361,7 @@
 					"name": "load-shedding-mode",
 					"type": "string",
 					"required": false,
-					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 					"enum": ["dynamic"]
 				},
 				{
@@ -138082,7 +138827,7 @@
 					"name": "load-shedding-mode",
 					"type": "string",
 					"required": false,
-					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in limited availability.",
+					"description": "How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 					"enum": ["dynamic"]
 				},
 				{
@@ -168747,6 +169492,265 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf zero-trust gateway profiles create",
+			"name": "create",
+			"fullPath": ["zero-trust", "gateway", "profiles", "create"],
+			"description": "Create a reusable policy expression. The API derives its section and compatible filters from the expression. Reference the returned profile ID in a rule with `expand(\"<profile_id>\")` in the matching `traffic`, `identity`, or `device_posture` field. Profile names must be unique within the account, ignoring case.",
+			"summary": "Create a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update.",
+					"default": ""
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/gateway/profiles",
+			"operationId": "zero-trust.gateway.profiles.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles delete",
+			"name": "delete",
+			"fullPath": ["zero-trust", "gateway", "profiles", "delete"],
+			"description": "Delete a profile. Remove all rule references first; deleting a profile that is still referenced returns `409`.",
+			"summary": "Delete a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles delete <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles get",
+			"name": "get",
+			"fullPath": ["zero-trust", "gateway", "profiles", "get"],
+			"description": "Get a single Zero Trust Gateway profile.",
+			"summary": "Get a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles get <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles list",
+			"name": "list",
+			"fullPath": ["zero-trust", "gateway", "profiles", "list"],
+			"description": "List the Zero Trust Gateway profiles the caller can read in an account. Returns all matching profiles in a single response.",
+			"summary": "List Zero Trust Gateway profiles",
+			"usage": "cf zero-trust gateway profiles list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "filter",
+					"type": "string",
+					"required": false,
+					"description": "Filter the returned profiles by one or more `field:value` pairs.\nRepeat the parameter to apply multiple filters; they are combined with\nlogical AND (a profile must satisfy every filter to be returned).\n\nSupported fields and their matching behaviour:\n  * `name` — case-insensitive substring match on the profile name.\n  * `id` — substring match on the profile ID (UUID), with or without dashes.\n  * `section` — exact match on the profile section. The value must be one of\n    `traffic`, `identity`, or `device_posture`; any other value returns `400`.\n  * `expression` — case-insensitive substring match on the profile expression.\n\nEach entry must match one of the per-field patterns below: the field must be\none of `name`, `id`, `section`, or `expression`; all accept a free-form value\n(`section` values are validated server-side against the known sections).\n\nLimits: each filter value may be at most **1024 bytes**, and at most **32**\nfilter clauses may be supplied per request. Exceeding either limit returns `400`."
+				},
+				{
+					"name": "search",
+					"type": "string",
+					"required": false,
+					"description": "Case-insensitive substring match on the profile name or description. When\ncombined with `filter`, both must match (logical AND).\n\nThe search value may be at most **1024 bytes**; exceeding this limit returns `400`."
+				},
+				{
+					"name": "order-by",
+					"type": "string",
+					"required": false,
+					"description": "Field to sort the returned profiles by. When omitted, results are ordered by\n`name` in ascending order. Supported values:\n  * `name` — sort alphabetically by profile name.\n  * `created_at` — sort by creation time; defaults to descending unless `direction` is set.\n  * `updated_at` — sort by last-modified time; defaults to descending unless `direction` is set.",
+					"enum": ["name", "created_at", "updated_at"]
+				},
+				{
+					"name": "direction",
+					"type": "string",
+					"required": false,
+					"description": "Sort direction. Applies to the field named in `order_by`; when `order_by`\nis omitted it applies to the default `name` ordering. When `direction` is\nomitted the default is field-specific: `created_at` and `updated_at`\ndefault to descending (newest first); `name` defaults to ascending.\n  * `asc` — ascending.\n  * `desc` — descending.",
+					"enum": ["asc", "desc"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles",
+			"operationId": "zero-trust.gateway.profiles.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles references",
+			"name": "references",
+			"fullPath": ["zero-trust", "gateway", "profiles", "references"],
+			"description": "List the rules that reference a profile and that the caller can read. The total count includes all referencing rules, including rules the caller cannot read, so it may exceed the returned array's length.",
+			"summary": "List Zero Trust Gateway profile references",
+			"usage": "cf zero-trust gateway profiles references <profile-id>",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}/references",
+			"operationId": "zero-trust.gateway.profiles.references",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust gateway profiles update",
+			"name": "update",
+			"fullPath": ["zero-trust", "gateway", "profiles", "update"],
+			"description": "Replace a profile's name, description, and expression. Supply both name and expression; omitting description clears it. Names must remain unique within the account, ignoring case. Expression changes apply to all rules referencing the profile. The API rejects changes that make any referencing rule invalid, and rejects changes to the derived section while rules reference the profile.",
+			"summary": "Update a Zero Trust Gateway profile",
+			"usage": "cf zero-trust gateway profiles update <profile-id> [options]",
+			"arguments": [
+				{
+					"name": "profile-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Identify the resource with a UUID."
+				}
+			],
+			"options": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "A description of the profile. Defaults to an empty string when omitted on create or update."
+				},
+				{
+					"name": "expression",
+					"type": "string",
+					"required": true,
+					"description": "A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand()."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/gateway/profiles/{profile_id}",
+			"operationId": "zero-trust.gateway.profiles.update",
+			"hideCommand": false
+		},
+		{
 			"command": "cf zero-trust gateway proxy-endpoints create",
 			"name": "create",
 			"fullPath": ["zero-trust", "gateway", "proxy-endpoints", "create"],
@@ -169001,7 +170005,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169033,7 +170037,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169421,7 +170425,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response.",
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters.",
 					"default": ""
 				},
 				{
@@ -169675,7 +170679,7 @@
 					"name": "device-posture",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "enabled",
@@ -169705,7 +170709,7 @@
 					"name": "identity",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "name",
@@ -170092,7 +171096,7 @@
 					"name": "traffic",
 					"type": "string",
 					"required": false,
-					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response."
+					"description": "Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand(\"<profile_id>\"). The profile must belong to the same account and support the rule's filters."
 				},
 				{
 					"name": "dry-run",
@@ -174722,6 +175726,7 @@
 		"access": "Access protected applications and services",
 		"accounts": "Account settings, members, roles, subscriptions, and API tokens for your Cloudflare account",
 		"accounts applications": "List Cloudflare-curated and custom applications, and manage custom applications",
+		"accounts applications tags": "Operations for applications.tags",
 		"accounts billing": "Operations for billing",
 		"accounts billing history": "Operations for billing.history",
 		"accounts billing payment-methods": "Operations for billing.payment-methods",
@@ -175408,6 +176413,10 @@
 		"radar ct": "Certificate Transparency log monitoring and newly-issued certificate discovery",
 		"radar ct authorities": "Operations for ct.authorities",
 		"radar ct logs": "Operations for ct.logs",
+		"radar cves": "Operations for cves",
+		"radar cves capecs": "Operations for cves.capecs",
+		"radar cves cwes": "Operations for cves.cwes",
+		"radar cves epss": "Operations for cves.epss",
 		"radar datasets": "Downloadable Radar datasets for offline analysis and research",
 		"radar dns": "Global DNS query trends — top domains, resolver stats, and DNSSEC adoption",
 		"radar dns top": "Operations for dns.top",
@@ -175467,6 +176476,8 @@
 		"radar tlds performance": "Operations for tlds.performance",
 		"radar traffic-anomalies": "Detected traffic anomalies and unusual patterns in Internet traffic flows",
 		"radar traffic-anomalies locations": "Operations for traffic-anomalies.locations",
+		"radar zero-wire": "Operations for zero-wire",
+		"radar zero-wire briefings": "Operations for zero-wire.briefings",
 		"realtime": "Real-time audio, video, and data services on Cloudflare's global network",
 		"realtime kit": "SDK-backed meetings, participants, recordings, livestreams, and webhooks",
 		"realtime kit analytics": "Usage and livestream analytics for RealtimeKit applications",
@@ -175860,6 +176871,7 @@
 		"zero-trust gateway locations": "Operations for gateway.locations",
 		"zero-trust gateway logging": "Operations for gateway.logging",
 		"zero-trust gateway pacfiles": "Operations for gateway.pacfiles",
+		"zero-trust gateway profiles": "Operations for gateway.profiles",
 		"zero-trust gateway proxy-endpoints": "Operations for gateway.proxy-endpoints",
 		"zero-trust gateway rules": "Operations for gateway.rules",
 		"zero-trust identity-providers": "Operations for identity-providers",
@@ -175920,7 +176932,9 @@
 		"docs": "Search live Cloudflare documentation",
 		"init": "Create a new Cloudflare project or set up an existing one",
 		"migrate": "Migrate a Wrangler project to cf",
-		"update": "Update the current installation of cf",
+		"self-update": "Update the current installation of cf",
+		"self-upgrade": "",
+		"update": "",
 		"cli": "Discover commands and configure the cf CLI",
 		"schema": "Show API schema details for a command",
 		"tools": ""

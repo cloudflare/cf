@@ -13,15 +13,15 @@ npm install -g cf
 cf supports the latest minor release of each supported Node.js major version.
 See [package.json](package.json) for the supported versions.
 
-Run `cf update` to install the `latest` release using the package manager that
+Run `cf self-update` to install the `latest` release using the package manager that
 owns the running installation (npm, pnpm, Yarn, Bun, or Vite+). If your project pins
 `cf`, run the command in that project to update its dependency. To update your
 global copy, run it outside projects that pin `cf`. Global Yarn installs are
 supported for Yarn Classic only. If you installed `cf` as part of a global pnpm
 group, update that group manually to avoid changing its other packages.
 
-Use `cf update --dry-run` to see the command without installing anything, or
-`cf update <tag-or-version>` to choose a specific release. For one-shot runs,
+Use `cf self-update --dry-run` to see the command without installing anything, or
+`cf self-update <tag-or-version>` to choose a specific release. For one-shot runs,
 specify the version when launching cf instead (for example, `npx cf@latest`).
 
 ## Quick start
@@ -68,7 +68,7 @@ encrypted credentials, so affected profiles must authenticate again.
 
 ## Projects
 
-`cf init [directory]` starts a project. If you leave out the directory, cf asks for one (use `cf init .` for the current directory in scripts). In a new or empty directory (only `.git` is allowed), it creates a hello-world Worker with `cloudflare.config.ts`, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, and `.gitignore` (plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn), then installs dependencies with the package manager you choose (`--package-manager`, or `--no-install` to skip) and, once they are installed, generates Worker types in `.cloudflare/types/index.d.ts`. With `--no-install`, the types are generated later by `cf dev` or the project's `typecheck` script, which runs `cf workers types && vp check --no-fmt --no-lint`. In a directory that already contains files, it configures the existing project with autoconfig instead. Either way, it finishes with the next steps to run.
+`cf init [directory]` starts a project. If you leave out the directory, cf asks for one (use `cf init .` for the current directory in scripts). In a new or empty directory (only `.git` is allowed), it creates a hello-world Worker with `cloudflare.config.ts`, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, and `.gitignore` (plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn), then installs dependencies with the package manager you choose (`--package-manager`, or `--no-install` to skip) and, once they are installed, generates Worker types in `.cloudflare/types/index.d.ts`. With `--no-install`, the types are generated later by `cf dev` or the project's `typecheck` script, which runs `cf workers types && vp check --no-fmt --no-lint`. In a directory that already contains files, it sets up the existing project for Cloudflare instead, offering first to migrate the project's Wrangler config if it has one; a project that's already set up is left as it is. If the migration is declined, or there's no terminal to ask, it stops and names the `cf migrate` command to run. Once setup succeeds, it finishes with the next steps to run.
 
 New Worker projects use a local Vite+ toolchain. `cf dev` and `cf build` run `vp dev` and `vp build` through autoconfig. Package-manager overrides make plugins share Vite+'s Vite core and bundled Vitest version, which avoids duplicate Vite instances and split test runner state. The test plugin loads `cloudflare.config.ts` with `cloudflareTest({ config: true })`.
 

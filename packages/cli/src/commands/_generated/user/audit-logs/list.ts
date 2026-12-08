@@ -101,8 +101,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					hide_user_logs: argv["hide-user-logs"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf user audit-logs list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/user/audit_logs`,
 						pathParams: {},

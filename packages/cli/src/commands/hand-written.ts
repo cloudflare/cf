@@ -142,15 +142,29 @@ const registry = [
 	{
 		kind: "root",
 		dryRun: "native",
-		command: "migrate [path]",
+		command: "migrate",
 		describe: "Migrate a Wrangler project to cf",
 		dir: "migrate",
 	},
 	{
 		kind: "root",
 		dryRun: "native",
-		command: "update [target]",
+		command: "self-update [target]",
 		describe: "Update the current installation of cf",
+		dir: "self-update",
+	},
+	{
+		kind: "root",
+		dryRun: "native",
+		command: "self-upgrade [target]",
+		describe: false,
+		dir: "self-upgrade",
+	},
+	{
+		kind: "root",
+		dryRun: "native",
+		command: "update [target]",
+		describe: false,
 		dir: "update",
 	},
 	{

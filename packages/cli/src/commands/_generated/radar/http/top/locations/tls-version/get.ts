@@ -209,8 +209,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar http top locations tls-version get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/http/top/locations/tls_version/${argv["tls-version"] == null ? "<tls-version>" : encodeURIComponent(String(argv["tls-version"]))}`,
 						pathParams: { "tls-version": String(argv["tls-version"] ?? "") },

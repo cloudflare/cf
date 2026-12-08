@@ -53,8 +53,8 @@ describe("hand-written command metadata", () => {
 				"cf migrate",
 				"cf previews deploy",
 				"cf schema",
+				"cf self-update",
 				"cf tools",
-				"cf update",
 			])
 		);
 	});
@@ -66,8 +66,8 @@ describe("hand-written command metadata", () => {
 			"cf dev",
 			"cf docs search",
 			"cf schema",
+			"cf self-update",
 			"cf tools",
-			"cf update",
 		]) {
 			const command = commands.get(commandName);
 			expect(command).toBeDefined();
@@ -83,7 +83,7 @@ describe("hand-written command metadata", () => {
 		expect(commands.get("cf cli telemetry status")?.hideCommand).not.toBe(true);
 	});
 
-	it.each(["login", "whoami"])(
+	it.each(["login", "whoami", "self-upgrade", "update"])(
 		"keeps the cf %s alias out of command metadata",
 		(alias) => {
 			expect(
@@ -236,10 +236,10 @@ describe("hand-written-only command metadata", () => {
 
 	it("contains only hand-written commands", () => {
 		expect(commands.size).toBe(54);
-		expect(commands.get("cf update")?.handWritten).toEqual({
+		expect(commands.get("cf self-update")?.handWritten).toEqual({
 			kind: "root",
 			overrides: false,
-			dir: "update",
+			dir: "self-update",
 		});
 		expect(commands.has("cf pages deploy")).toBe(true);
 		expect(commands.has("cf tunnels diag")).toBe(true);

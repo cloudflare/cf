@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { readFile, realpath } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { access, readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
@@ -27,6 +28,7 @@ type UpdatePlan = {
 	scope: "local" | "global";
 	cwd: string;
 	command: [Manager, ...string[]];
+	npmManifest?: string;
 };
 
 export function isReleaseTag(target: string): boolean {
@@ -44,7 +46,7 @@ function parseManifest(path: string, text: string): Manifest {
 		return JSON.parse(text) as Manifest;
 	} catch {
 		throw new Error(
-			`cf update could not parse ${path} as JSON. Fix the file or update cf manually.`
+			`cf self-update could not parse ${path} as JSON. Fix the file or update cf manually.`
 		);
 	}
 }
@@ -65,7 +67,7 @@ async function findLocalInstall(
 				error.code === "ERR_INVALID_PACKAGE_CONFIG"
 			) {
 				throw new Error(
-					`cf update could not resolve the local installation: ${error.message} Fix the file or update cf manually.`,
+					`cf self-update could not resolve the local installation: ${error.message} Fix the file or update cf manually.`,
 					{ cause: error }
 				);
 			}
@@ -325,7 +327,80 @@ export async function planUpdate(
 		owner.manager === "pnpm"
 			? await planGlobalPnpmUpdate(owner.manifest, target)
 			: commands[owner.manager];
-	return { scope: "global", cwd: globalCwd, command };
+	return {
+		scope: "global",
+		cwd: globalCwd,
+		command,
+		npmManifest: owner.manager === "npm" ? owner.manifest : undefined,
+	};
+}
+
+export async function currentNpmVersion(
+	{ cwd, npmManifest }: UpdatePlan,
+	target: string
+): Promise<string | undefined> {
+	if (!npmManifest) {
+		return undefined;
+	}
+	try {
+		const { version } = JSON.parse(await readFile(npmManifest, "utf8")) as {
+			version?: string;
+		};
+		if (typeof version !== "string" || valid(version) !== version) {
+			return undefined;
+		}
+		const entrypoint = join(dirname(npmManifest), "bin", "cf");
+		const modules = dirname(dirname(npmManifest));
+		const bin =
+			process.platform === "win32"
+				? dirname(modules)
+				: join(modules, "../../bin");
+		await access(
+			entrypoint,
+			process.platform === "win32" ? fsConstants.R_OK : fsConstants.X_OK
+		);
+		const targetPath = await realpath(entrypoint);
+		for (const alias of ["cf", "cloudflare"]) {
+			if (process.platform === "win32") {
+				for (const extension of ["", ".cmd", ".ps1"]) {
+					const shim = await readFile(
+						join(bin, `${alias}${extension}`),
+						"utf8"
+					);
+					if (!shim.replaceAll("\\", "/").includes("/node_modules/cf/bin/cf")) {
+						return undefined;
+					}
+				}
+			} else if ((await realpath(join(bin, alias))) !== targetPath) {
+				return undefined;
+			}
+		}
+		if (valid(target)) {
+			return target === version ? version : undefined;
+		}
+		const [file, ...args] = resolveNpmLauncher(
+			[
+				"npm",
+				"view",
+				`cf@${target}`,
+				"version",
+				"--json",
+				"--global",
+				"--prefer-online",
+			],
+			cwd
+		);
+		const result = await x(file, args, {
+			timeout: 5_000,
+			nodePath: false,
+			nodeOptions: { cwd, stdio: ["ignore", "pipe", "pipe"] },
+		});
+		return result.exitCode === 0 && JSON.parse(result.stdout) === version
+			? version
+			: undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 export async function runUpdate({
@@ -353,6 +428,10 @@ export async function runUpdate({
 		// Never SIGKILL a package manager mid-install or mid-rollback.
 		forceKillAfterMs: null,
 		forceKillOnRepeat: false,
+		onInterrupt: () =>
+			log.warn(
+				"Cancellation requested; waiting for the package manager to exit."
+			),
 	});
 	const { code, signal } = await controller.exited.catch((error: unknown) => {
 		throw new Error(`Could not run ${command[0]}. Check that it is on PATH.`, {
@@ -365,7 +444,7 @@ export async function runUpdate({
 		log.warn(
 			cancelled
 				? `The update was interrupted. If cf is unavailable, reinstall manually${scope === "local" ? ` in ${cwd}` : ""}:`
-				: `The update failed. You can retry manually${scope === "local" ? ` in ${cwd}` : ""}:`,
+				: `The update failed. ${isPosix ? "If the package manager needs interactive input, run it directly. " : ""}You can retry manually${scope === "local" ? ` in ${cwd}` : ""}:`,
 			command.join(" ")
 		);
 		throw new CliExit(code ?? (signal ? 128 + constants.signals[signal] : 1), {

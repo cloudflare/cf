@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import {
+	assertCfBuildSupported,
 	migrateBundler,
 	migrateWranglerConfig,
 	type BundlerMigrationOptions,
@@ -19,10 +20,13 @@ const DEFAULT_CONFIG_FILES = [
 type MigrationOutput = "stderr" | "silent";
 type MigrationBundler = NonNullable<BundlerMigrationOptions["bundler"]>;
 
-interface RunWranglerMigrationOptions extends BundlerMigrationOptions {
+interface RunWranglerMigrationOptions {
+	dryRun?: boolean;
 	/** Whether to migrate even if the Git worktree is not clean */
 	force?: boolean;
 	output?: MigrationOutput;
+	/** The directory the reported paths are relative to, when it isn't the current one */
+	cwd?: string;
 }
 
 interface ConfirmMigrationOptions {
@@ -68,7 +72,7 @@ export async function findWranglerConfig(
 		return existingCandidate;
 	}
 	throw new Error(
-		`Multiple Wrangler configs found in ${cwd}. Pass the exact path to cf migrate, or continue using Wrangler with your chosen config.`
+		`Multiple Wrangler configs found in ${cwd}. Choose one with cf migrate --wrangler-config <file>.`
 	);
 }
 
@@ -86,7 +90,7 @@ export async function resolveWranglerConfigPath(
 	}
 
 	throw new Error(
-		`No Wrangler config found in ${cwd}. Pass its path to cf migrate.`
+		`No Wrangler config found in ${cwd}. Pass its path with cf migrate --wrangler-config <file>.`
 	);
 }
 
@@ -140,7 +144,8 @@ function printResult(
 	result: MigrationResult,
 	dryRun: boolean,
 	configDirectory: string,
-	log: (message: string) => void
+	log: (message: string) => void,
+	cwd: string
 ): void {
 	if (result.changedFiles.length > 0) {
 		log(
@@ -151,7 +156,7 @@ function printResult(
 		for (const [index, changedFile] of result.changedFiles.entries()) {
 			const connector = index === result.changedFiles.length - 1 ? "└─" : "├─";
 			const displayPath = path.relative(
-				process.cwd(),
+				cwd,
 				path.resolve(configDirectory, changedFile)
 			);
 			log(`${theme.muted(connector)} ${theme.code(displayPath)}`);
@@ -168,8 +173,27 @@ function printResult(
 	log(`\n${success(`Migration${dryRun ? " preview" : ""} complete.`)}`);
 }
 
-function getBundlerName(bundler: MigrationBundler): string {
-	return bundler === "vite" ? "Vite" : "Wrangler";
+function rethrowWithConfigLocation(error: unknown, cwd: string): never {
+	if (error instanceof Error && "location" in error) {
+		const { location } = error;
+		if (
+			typeof location === "object" &&
+			location !== null &&
+			"file" in location &&
+			typeof location.file === "string" &&
+			"line" in location &&
+			typeof location.line === "number" &&
+			"column" in location &&
+			typeof location.column === "number"
+		) {
+			const file = path.relative(cwd, location.file);
+			throw new Error(
+				`${file}:${location.line}:${location.column + 1}: ${error.message}`,
+				{ cause: error }
+			);
+		}
+	}
+	throw error;
 }
 
 /**
@@ -182,57 +206,51 @@ export async function runWranglerMigration(
 	options: RunWranglerMigrationOptions = {}
 ): Promise<void> {
 	const dryRun = options.dryRun ?? false;
-	const installDependencies = options.installDependencies ?? true;
+	const cwd = options.cwd ?? process.cwd();
 	const output = options.output ?? "stderr";
 	const log = createLogger(output);
 	const projectPath = path.dirname(configPath);
 	const { analyzeProject, configureProject } = await import("./autoconfig.js");
+	const rethrowParseError = (error: unknown) =>
+		rethrowWithConfigLocation(error, cwd);
 
 	// Detected before `cloudflare.config.ts` exists, which would mark the project as set up
 	const details = await analyzeProject(projectPath, {
 		output,
 		wranglerConfigPath: configPath,
-	});
+	}).catch(rethrowParseError);
+	if (details) {
+		assertCfBuildSupported(details);
+	}
 	const settings = await migrateWranglerConfig(configPath, {
 		dryRun,
 		force: options.force,
-	});
+	}).catch(rethrowParseError);
 
-	let bundler = options.bundler;
+	let bundler: MigrationBundler | undefined;
 	let outputDir = details?.outputDir;
-	// Project setup installs packages, and there is nothing to set up when detection finds no framework
-	if (installDependencies && details && details.framework?.id !== "static") {
+	// There is nothing to set up when detection finds no framework
+	if (details && details.framework?.id !== "static") {
 		const summary = await configureProject(details, { dryRun, output });
 		// Includes a directory changed at setup's "modify these settings?" prompt
 		outputDir = summary.outputDir;
-		const { buildTool } = summary;
-		if (buildTool !== undefined) {
-			if (bundler !== undefined && bundler !== buildTool) {
-				log(
-					warning(
-						`Ignoring --bundler ${bundler}: ${details.framework ? `${details.framework.name} projects require` : "this project requires"} the ${getBundlerName(buildTool)} bundler.`
-					)
-				);
-			}
-			bundler = buildTool;
-		}
+		bundler = summary.buildTool;
 	}
 	if (bundler === undefined) {
 		bundler = await detectWranglerMigrationBundler(configPath);
 		log(
 			theme.muted(
 				bundler === "vite"
-					? "Using the Vite bundler because @cloudflare/vite-plugin is declared. Run cf migrate with --bundler wrangler to choose another."
-					: "Using the Wrangler bundler because @cloudflare/vite-plugin is not declared. Run cf migrate with --bundler vite to choose another."
+					? "Using the Vite bundler because @cloudflare/vite-plugin is declared."
+					: "Using the Wrangler bundler because @cloudflare/vite-plugin is not declared."
 			)
 		);
 	}
 	const build = await migrateBundler(configPath, {
 		bundler,
 		dryRun,
-		installDependencies,
 		outputDir,
-	});
+	}).catch(rethrowParseError);
 
 	const result: MigrationResult = {
 		...build,
@@ -242,7 +260,7 @@ export async function runWranglerMigration(
 		followUps: [...settings.followUps, ...build.followUps],
 		status: settings.status === "complete" ? build.status : settings.status,
 	};
-	printResult(result, dryRun, projectPath, log);
+	printResult(result, dryRun, projectPath, log, cwd);
 	if (result.status === "needs-intervention") {
 		throw new CliExit(1);
 	}
@@ -256,7 +274,8 @@ export async function maybeMigrateWranglerProject(
 	projectPath: string,
 	confirmMigration: ConfirmMigration,
 	output: MigrationOutput = "stderr",
-	dryRun = false
+	dryRun = false,
+	cwd = process.cwd()
 ): Promise<boolean> {
 	const configPath = await findWranglerConfig(projectPath);
 	if (configPath === undefined) {
@@ -264,7 +283,7 @@ export async function maybeMigrateWranglerProject(
 	}
 
 	const displayPath =
-		path.relative(process.cwd(), configPath) || path.basename(configPath);
+		path.relative(cwd, configPath) || path.basename(configPath);
 	const accepted = await confirmMigration(
 		`A Wrangler config was found at ${theme.code(displayPath)}. Run cf migrate before continuing?`,
 		{
@@ -274,10 +293,10 @@ export async function maybeMigrateWranglerProject(
 	);
 	if (!accepted) {
 		throw new Error(
-			`Wrangler migration did not run. Run ${theme.code(`cf migrate ${displayPath}`)} before trying again, or continue using Wrangler with your existing config.`
+			`cf can't run this project until its Wrangler config is migrated. Run this command again and accept the migration, or run ${theme.code("cf migrate")} first. If migrating the config doesn't work, please open an issue at https://github.com/cloudflare/cf.`
 		);
 	}
 
-	await runWranglerMigration(configPath, { output, dryRun });
+	await runWranglerMigration(configPath, { output, dryRun, cwd });
 	return true;
 }

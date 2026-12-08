@@ -50,8 +50,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					host: argv["host"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar post-quantum tls support",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/post_quantum/tls/support`,
 						pathParams: {},

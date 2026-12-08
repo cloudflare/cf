@@ -1,4 +1,4 @@
-/** @generated from cloudforce-one.priority-intelligence.profile.update */
+/** @generated from cloudforce-one.priority-intelligence.profile.replace */
 import { path } from "#api";
 
 export default {

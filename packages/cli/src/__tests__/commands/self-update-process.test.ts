@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { delimiter, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -10,12 +10,12 @@ const loader = pathToFileURL(
 	createRequire(import.meta.url).resolve("tsx")
 ).href;
 const installSource = new URL(
-	"../../commands/update/install.ts",
+	"../../commands/self-update/install.ts",
 	import.meta.url
 );
 const cliExitSource = new URL("../../lib/cli-exit.ts", import.meta.url);
 
-async function seedFakeUpdate(cwd: string): Promise<string> {
+async function seedFakeUpdate(cwd: string, stall = false): Promise<string> {
 	const fakeBin = join(cwd, "fake-bin");
 	// Mirrors @npmcli/arborist/lib/signal-handling.js: retire the binary,
 	// unload the signal listeners on the first interrupt, roll back, then
@@ -36,12 +36,22 @@ const onSignal = (sig) => {
     process.removeListener(name, handlers[name]);
   }
   fs.writeFileSync(path.join(root, "npm-signaled"), sig);
-  setTimeout(() => {
+  const rollback = () => {
     fs.renameSync(retiredPath, binPath);
     fs.writeFileSync(path.join(root, "npm-rolled-back"), "true");
     process.kill(process.pid, sig);
     setTimeout(() => {}, 500);
-  }, 150);
+  };
+  if (${stall}) {
+    const wait = setInterval(() => {
+      if (fs.existsSync(path.join(root, "resume-rollback"))) {
+        clearInterval(wait);
+        rollback();
+      }
+    }, 10);
+  } else {
+    setTimeout(rollback, 150);
+  }
 };
 const handlers = {};
 for (const name of signals) {
@@ -74,15 +84,15 @@ try {
 }
 
 describe.skipIf(process.platform === "win32")(
-	"POSIX cf update interrupt cleanup",
+	"POSIX cf self-update interrupt cleanup",
 	() => {
 		runInTempDir();
 
-		it("delivers one SIGINT so npm-style rollback finishes even on repeated interrupts", async ({
+		it("reports cancellation while rollback is stalled and sends no second interrupt", async ({
 			expect,
 		}) => {
 			const cwd = process.cwd();
-			const fakeBin = await seedFakeUpdate(cwd);
+			const fakeBin = await seedFakeUpdate(cwd, true);
 			const parent = spawn(
 				process.execPath,
 				["--import", loader, "parent.mts"],
@@ -92,9 +102,13 @@ describe.skipIf(process.platform === "win32")(
 						...process.env,
 						PATH: `${fakeBin}${delimiter}${process.env.PATH ?? ""}`,
 					},
-					stdio: "ignore",
+					stdio: ["ignore", "ignore", "pipe"],
 				}
 			);
+			let stderr = "";
+			parent.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+				stderr += chunk;
+			});
 			const completed = new Promise<number | null>((resolve, reject) => {
 				parent.once("error", reject);
 				parent.once("close", (code) => resolve(code));
@@ -111,15 +125,24 @@ describe.skipIf(process.platform === "win32")(
 				// First interrupt starts rollback; a second interrupt shortly after
 				// must not forward a second SIGINT or SIGKILL that aborts rollback.
 				expect(parent.kill("SIGINT")).toBe(true);
+				await vi.waitFor(() =>
+					expect(stderr).toContain(
+						"Cancellation requested; waiting for the package manager to exit."
+					)
+				);
 				await vi.waitFor(() => expect(existsSync("npm-signaled")).toBe(true), {
 					timeout: 5_000,
 				});
 				expect(parent.kill("SIGINT")).toBe(true);
+				expect(parent.exitCode).toBeNull();
+				expect(existsSync("npm-rolled-back")).toBe(false);
+				writeFileSync("resume-rollback", "");
 
 				expect(await completed).toBe(130);
 				expect(existsSync("npm-rolled-back")).toBe(true);
 				expect(existsSync("installed/bin/cf")).toBe(true);
 				expect(existsSync("installed/bin/.cf-retired")).toBe(false);
+				expect(stderr.match(/Cancellation requested/g)).toHaveLength(1);
 			} finally {
 				if (parent.exitCode === null && parent.signalCode === null) {
 					parent.kill("SIGKILL");

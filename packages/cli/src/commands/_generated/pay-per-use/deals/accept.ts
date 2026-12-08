@@ -79,8 +79,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pay-per-use deals accept",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pay-per-use/deals/${argv["deal-id"] == null ? "<deal-id>" : encodeURIComponent(String(argv["deal-id"]))}`,
 						pathParams: { "deal-id": String(argv["deal-id"] ?? "") },

@@ -1,3 +1,4 @@
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import {
@@ -76,7 +77,7 @@ describe("cf migrate", () => {
 		);
 		expect(mocks.migrateBundler).toHaveBeenCalledWith(
 			path.join(process.cwd(), configFile),
-			{ bundler: "wrangler", dryRun: false, installDependencies: true }
+			{ bundler: "wrangler", dryRun: false }
 		);
 		expect(std.err).toContain(
 			"Using the Wrangler bundler because @cloudflare/vite-plugin is not declared."
@@ -121,7 +122,7 @@ describe("cf migrate", () => {
 			"config/wrangler.toml": "name = 'worker'",
 		});
 
-		await runCf(["migrate", "config/wrangler.toml"]);
+		await runCf(["migrate", "--wrangler-config", "config/wrangler.toml"]);
 
 		expect(mocks.migrateBundler).toHaveBeenCalledWith(
 			path.join(process.cwd(), "config/wrangler.toml"),
@@ -132,19 +133,7 @@ describe("cf migrate", () => {
 		);
 	});
 
-	it("keeps an explicit bundler without printing detection output", async () => {
-		await seed({ "wrangler.json": "{}" });
-
-		await runCf(["migrate", "--bundler", "vite"]);
-
-		expect(mocks.migrateBundler).toHaveBeenCalledWith(
-			path.join(process.cwd(), "wrangler.json"),
-			expect.objectContaining({ bundler: "vite" })
-		);
-		expect(std.err).not.toContain("Using the");
-	});
-
-	it("accepts an explicit config path and migration options", async () => {
+	it("migrates the config passed with --wrangler-config", async () => {
 		await seed({ "config/wrangler.toml": "name = 'worker'" });
 		mocks.migrateBundler.mockResolvedValue({
 			...migrationResult,
@@ -153,12 +142,10 @@ describe("cf migrate", () => {
 
 		await runCf([
 			"migrate",
+			"--wrangler-config",
 			"config/wrangler.toml",
-			"--bundler",
-			"wrangler",
 			"--dry-run",
 			"--force",
-			"--no-install",
 		]);
 
 		expect(mocks.migrateWranglerConfig).toHaveBeenCalledWith(
@@ -167,16 +154,50 @@ describe("cf migrate", () => {
 		);
 		expect(mocks.migrateBundler).toHaveBeenCalledWith(
 			path.join(process.cwd(), "config/wrangler.toml"),
-			{ bundler: "wrangler", dryRun: true, installDependencies: false }
+			{ bundler: "wrangler", dryRun: true }
 		);
-		// Project setup installs packages, so --no-install skips it
-		expect(mocks.configureProject).not.toHaveBeenCalled();
 		expect(std.out).toBe("");
 		expect(std.err).toContain(
 			"Would update 2 file(s):\n├─ config/cloudflare.config.ts\n└─ config/package.json"
 		);
 		expect(std.err).toContain("Migration preview complete.");
 	});
+
+	it.each([
+		[
+			"wrangler.toml",
+			'name = "worker"\ncompatibility_date = @',
+			"2:22: Invalid TOML document: invalid value",
+		],
+		["wrangler.json", '{\n  "name": ', "2:11: ValueExpected"],
+		["wrangler.jsonc", '{\n  "name": ', "2:11: ValueExpected"],
+	])(
+		"reports the location of malformed %s",
+		async (fileName, contents, error) => {
+			const file = path.join("config", fileName);
+			await seed({ [file]: contents });
+			const actual = await vi.importActual<typeof AutoConfigAdapter>(
+				"../../lib/autoconfig.js"
+			);
+			mocks.analyzeProject.mockImplementationOnce(actual.analyzeProject);
+
+			await expect(
+				runCf(["migrate", "--wrangler-config", file, "--dry-run"])
+			).rejects.toThrow(`${file}:${error}`);
+
+			expect(std.err).toContain(
+				`${path.posix.join("config", fileName)}:${error}`
+			);
+			expect(std.out).toBe("");
+			expect(await readFile(file, "utf8")).toBe(contents);
+			await expect(
+				stat(path.join("config", "cloudflare.config.ts"))
+			).rejects.toHaveProperty("code", "ENOENT");
+			expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
+			expect(mocks.configureProject).not.toHaveBeenCalled();
+			expect(mocks.migrateBundler).not.toHaveBeenCalled();
+		}
+	);
 
 	it("detects the project first and uses the bundler that project setup requires", async () => {
 		await seed({ "wrangler.json": "{}" });
@@ -192,7 +213,7 @@ describe("cf migrate", () => {
 			outputDir: "build",
 		});
 
-		await runCf(["migrate", "--bundler", "wrangler"]);
+		await runCf(["migrate"]);
 
 		const configPath = path.join(process.cwd(), "wrangler.json");
 		expect(mocks.analyzeProject).toHaveBeenCalledWith(process.cwd(), {
@@ -211,14 +232,49 @@ describe("cf migrate", () => {
 			configPath,
 			expect.objectContaining({ bundler: "vite", outputDir: "build" })
 		);
-		expect(std.err).toContain(
-			"Ignoring --bundler wrangler: Astro projects require the Vite bundler."
+		expect(std.err).not.toContain("Using the");
+	});
+
+	it("rejects OpenNext from an explicit Wrangler config before migrating", async () => {
+		const { analyzeProject } = await vi.importActual<typeof AutoConfigAdapter>(
+			"../../lib/autoconfig.js"
 		);
+		mocks.analyzeProject.mockImplementationOnce(analyzeProject);
+		await seed({
+			"app/package.json": JSON.stringify({
+				name: "opennext-project",
+				dependencies: { next: "16.4.5", "@opennextjs/cloudflare": "^1.0.0" },
+				scripts: { build: "next build" },
+			}),
+			"app/package-lock.json": "{}",
+			"app/custom.wrangler.jsonc":
+				'{"name":"opennext-project","main":".open-next/worker.js"}',
+		});
+
+		await expect(
+			runCf(["migrate", "--wrangler-config", "app/custom.wrangler.jsonc"])
+		).rejects.toThrow(/OpenNext builds are not supported by cf/);
+		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
+		expect(mocks.migrateBundler).not.toHaveBeenCalled();
+		expect(std.err).not.toContain("Using the");
+	});
+
+	it("accepts --wrangler-config only once", async () => {
+		await expect(
+			runCf([
+				"migrate",
+				"--wrangler-config",
+				"a.toml",
+				"--wrangler-config",
+				"b.toml",
+			])
+		).rejects.toThrow("--wrangler-config can only be specified once.");
+		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
 	});
 
 	it("requires an explicit path when no Wrangler config is found", async () => {
 		await expect(runCf(["migrate"])).rejects.toThrow(
-			`No Wrangler config found in ${process.cwd()}. Pass its path to cf migrate.`
+			`No Wrangler config found in ${process.cwd()}. Pass its path with cf migrate --wrangler-config <file>.`
 		);
 		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
 	});
@@ -230,7 +286,7 @@ describe("cf migrate", () => {
 		});
 
 		await expect(runCf(["migrate"])).rejects.toThrow(
-			`Multiple Wrangler configs found in ${process.cwd()}. Pass the exact path to cf migrate`
+			`Multiple Wrangler configs found in ${process.cwd()}. Choose one with cf migrate --wrangler-config <file>`
 		);
 		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
 	});
@@ -252,7 +308,7 @@ describe("cf migrate", () => {
 		);
 		expect(mocks.migrateBundler).toHaveBeenCalledWith(
 			path.join(process.cwd(), "wrangler.jsonc"),
-			{ bundler: "wrangler", dryRun: false, installDependencies: true }
+			{ bundler: "wrangler", dryRun: false }
 		);
 	});
 
@@ -271,7 +327,7 @@ describe("cf migrate", () => {
 
 		expect(mocks.migrateBundler).toHaveBeenCalledWith(
 			path.join(process.cwd(), "wrangler.jsonc"),
-			{ bundler: "wrangler", dryRun: true, installDependencies: true }
+			{ bundler: "wrangler", dryRun: true }
 		);
 		expect(mocks.migrateBundler).toHaveBeenCalledOnce();
 	});
@@ -298,13 +354,39 @@ describe("cf migrate", () => {
 		);
 	});
 
+	it("names the migrated files from the caller's directory", async () => {
+		await seed({ "app/wrangler.jsonc": "{}" });
+		const cwd = process.cwd();
+		const projectPath = path.join(cwd, "app");
+		// prepareProject runs setup from inside the project, as cf init does for another directory
+		process.chdir(projectPath);
+		try {
+			await maybeMigrateWranglerProject(
+				projectPath,
+				vi.fn().mockResolvedValue(true),
+				"stderr",
+				false,
+				cwd
+			);
+		} finally {
+			process.chdir(cwd);
+		}
+
+		// The captured output uses forward slashes on every platform
+		expect(std.err).toContain(
+			"Updated 1 file(s):\n└─ app/cloudflare.config.ts"
+		);
+	});
+
 	it("stops when the project workflow offer is declined", async () => {
 		await seed({ "wrangler.toml": "name = 'worker'" });
 		const confirmMigration = vi.fn().mockResolvedValue(false);
 
 		await expect(
 			maybeMigrateWranglerProject(process.cwd(), confirmMigration)
-		).rejects.toThrow("cf migrate wrangler.toml");
+		).rejects.toThrow(
+			"or run cf migrate first. If migrating the config doesn't work, please open an issue at https://github.com/cloudflare/cf."
+		);
 
 		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
 	});
@@ -328,11 +410,11 @@ describe("cf migrate", () => {
 		const confirmMigration = vi.fn();
 
 		await expect(findWranglerConfig(process.cwd())).rejects.toThrow(
-			`Multiple Wrangler configs found in ${process.cwd()}. Pass the exact path to cf migrate`
+			`Multiple Wrangler configs found in ${process.cwd()}. Choose one with cf migrate --wrangler-config <file>`
 		);
 		await expect(
 			maybeMigrateWranglerProject(process.cwd(), confirmMigration)
-		).rejects.toThrow("Pass the exact path to cf migrate");
+		).rejects.toThrow("cf migrate --wrangler-config <file>");
 
 		expect(confirmMigration).not.toHaveBeenCalled();
 		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();

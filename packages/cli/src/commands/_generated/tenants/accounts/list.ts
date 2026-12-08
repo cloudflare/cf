@@ -139,8 +139,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page_size: argv["page-size"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf tenants accounts list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/tenants/${argv["tenant-id"] == null ? "<tenant-id>" : encodeURIComponent(String(argv["tenant-id"]))}/accounts`,
 						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },

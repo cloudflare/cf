@@ -1,5 +1,238 @@
 # cf
 
+## 1.0.0-rc.9
+
+### Minor Changes
+
+- c349e5f: Reject unsupported OpenNext builds before project setup
+
+  Breaking change: `cf` now rejects unsupported OpenNext build paths before changing project files. Migrate to vinext to build with `cf`. Deployments using valid prebuilt artifacts still work.
+
+- e208861: Rename `cf update` to `cf self-update` and add `cf self-upgrade` as an alias
+
+  The primary command for updating the running `cf` installation is now `cf self-update`. `cf self-upgrade` and `cf update` remain available as hidden aliases (`cf update` prints a short notice pointing to `cf self-update` unless `--quiet` is passed).
+
+- 226c5b4: Update the generated command surface for Cloudflare API schemas revision
+  `8cca8c91c67d4b9a1488a56665ad1da6f839f2f6`.
+- e38e90d: Update the generated command surface for Cloudflare API schemas revision
+  `94836d3213db40cb445fe3bbd9fad036498eb040`.
+- 2c23273: Update the generated command surface for Cloudflare API schemas revision
+  `c2cb5ab00a5c00a374521bfce39b58dd3ee4b516`.
+- 4639091: Update the generated command surface for Cloudflare API schemas revision
+  `dad3e59883c0527995d3896dae82970383b19e45`.
+
+### Patch Changes
+
+- 59e5612: Use `cloudflare:workers` exports in the `cf init` starter test
+
+  New Worker projects use `exports.default.fetch()` to test their Worker instead of the deprecated `SELF` API from `cloudflare:test`.
+
+- 2929e2a: Show where a Wrangler config fails to parse
+
+  Include the filename, line, and column in the migration error so users
+  can go directly to the syntax problem.
+
+## 1.0.0-rc.8
+
+### Minor Changes
+
+- b48ee28: Run project setup when migrating a Wrangler project
+
+  `cf migrate`, and the migration that `cf dev`, `cf build` and `cf deploy` offer, now detect the project, migrate its Worker settings to `cloudflare.config.ts`, run project setup, then migrate its build settings for the bundler that setup chose. `--bundler` applies when setup doesn't require a bundler, and `--no-install` skips setup along with installs.
+
+- c72e06f: Add `cf durable-objects export`
+
+  Download a SQLite-backed Durable Object's database as a single SQLite file
+  without waking the object. Name the object as your code does, by Worker, class
+  and name, or pass `--id` for objects created with `newUniqueId()`.
+
+- 72dc28d: Refine the `cf migrate` options
+
+  `cf migrate` now takes the Wrangler config as `--wrangler-config <file>` instead of a positional argument, and still uses the one in the current directory without it. `--bundler` and `--no-install` are removed: it always installs what the project needs, and uses the bundler that project setup requires, or the detected one.
+
+- c69aac2: Remove the `cf init workers` subcommand
+
+  This is a breaking change: `cf init workers` now initializes a directory named `workers` instead of running a separate Workers initializer. The subcommand did the same thing as `cf init`, but it took the name `workers` away from the `[directory]` positional, and each new product subcommand would have taken another. Use `cf init [directory]` instead.
+
+- 9f81826: Require approval before `cf deploy` replaces an active Worker traffic split with a 100% rollout. Confirm the replacement in a terminal or pass `--force` to deploy without prompting. Declining keeps the existing split and exits with a nonzero status. Dry runs remain offline and explain what a real deploy would change.
+- e99cb94: Update the generated command surface for Cloudflare API schemas revision
+  `07fcde7a436f7bbdd9acf8f4afd39ff74674c803`.
+
+  Breaking CLI changes: the old command paths are no longer available. Update
+  scripts to use the following replacements:
+
+  - `cf queues consumers update` → `cf queues consumers replace`.
+  - Under `cf pay-per-crawl zones`, replace `get-can-be-enabled`,
+    `query-can-be-enabled`, and `set-can-be-enabled` with `eligibility get`,
+    `eligibility bulk-get`, and `eligibility bulk-edit`, respectively.
+  - Under `cf pay-per-use zones`, replace `get-configuration` and
+    `update-configuration` with `configuration get` and `configuration edit`,
+    and replace `get-can-be-enabled` and `set-can-be-enabled` with
+    `eligibility get` and `eligibility bulk-edit`, respectively.
+  - Under `cf pay-per-use`, replace `operator get-configuration`,
+    `operator update-configuration`, and `operator set-configuration` with
+    `buyer configuration get`, `buyer configuration edit`, and
+    `buyer configuration replace`, respectively.
+  - Under `cf pay-per-use`, replace `agreements create` and `agreements list`
+    with `deals create` and `deals list`, respectively.
+
+- 6cd9fdb: Update the generated command surface for Cloudflare API schemas revision
+  `22fce94bb53c351fa398c0e1352409cb4e8b6160`.
+- d4c236d: Update the generated command surface for Cloudflare API schemas revision
+  `23b96e30941ce8affc503744ca9fc5170ef24ed1`.
+- a32ef88: Update the generated command surface for Cloudflare API schemas revision
+  `33397eca8a26d5546f12f0f79dd24673e8cf2b47`.
+
+  Breaking change: `cf intel attack-surface-report issue-types get` is now
+  `cf intel attack-surface-report issue-types list`. The old name is not an
+  alias, so update scripts to use `list`.
+
+- ccca31a: Update the generated command surface for Cloudflare API schemas revision
+  `36553383f72756b785285e07aec55e1a9aa952e9`.
+
+  Breaking change: two Workers Builds commands were renamed without compatibility
+  aliases. Update scripts to use the new commands:
+
+  - `cf builds deploy-hooks update` → `cf builds deploy-hooks replace`
+  - `cf builds previews update` → `cf builds previews edit`
+
+- 8b6bc5f: Update the generated command surface for Cloudflare API schemas revision
+  `449452845eabe32177d267a91d6951a3ec8ccd4e`.
+
+  **Breaking:** Seven `cf r2 buckets` commands have been renamed without aliases.
+  Update scripts to use the new names:
+
+  - `cf r2 buckets cors update` → `cf r2 buckets cors replace`
+  - `cf r2 buckets domains custom update` → `cf r2 buckets domains custom edit`
+  - `cf r2 buckets domains managed update` → `cf r2 buckets domains managed replace`
+  - `cf r2 buckets event-notifications update` → `cf r2 buckets event-notifications create`
+  - `cf r2 buckets lifecycle update` → `cf r2 buckets lifecycle replace`
+  - `cf r2 buckets local-uploads update` → `cf r2 buckets local-uploads replace`
+  - `cf r2 buckets locks update` → `cf r2 buckets locks replace`
+
+- f23d2e0: Update the generated command surface for Cloudflare API schemas revision
+  `499383a59d1a5cd801743d43cfec8f291b8e1375`.
+
+  Breaking changes for scripts:
+
+  - Replace `cf tunnels hostnames create|delete|edit|get|list` with the corresponding `cf mesh nodes hostnames` or `cf zero-trust devices hostnames` subcommand, according to the tunnel type.
+  - Replace `cf magic-transit ipsec-tunnels psk-generate` with `cf magic-transit ipsec-tunnels psk generate`, and `psk-set` with `psk bulk-set`.
+  - Replace `cf magic-transit routes empty` with `cf magic-transit routes bulk-delete`.
+  - Remove `--site-insights-sharing-enabled` from `cf bot-management update` invocations; this flag is no longer available.
+
+- 02d7fe4: Update the generated command surface for Cloudflare API schemas revision
+  `4f22ea7c0d279a3b0e4903c04b851d383fc10771`.
+
+  Breaking change: Rename `cf stream webhooks update` to `cf stream webhooks replace`.
+  There is no alias for the old name. Update scripts to use the new command name;
+  the flags and API endpoint are unchanged.
+
+- b57bd05: Update the generated command surface for Cloudflare API schemas revision
+  `648ac278ca890f8f23a37c68b6e02ad1fae3c8bb`.
+- eb7222c: Update the generated command surface for Cloudflare API schemas revision
+  `6ec8f104045b1c32c5f2e58975fb32f274d403a6`.
+
+  **Breaking changes:** Update scripts that use these `cf cloudforce-one` commands:
+
+  - Replace `update` with `edit` under `priority-intelligence interests`, `threat-intel datasets`, `threat-intel events` (including `categories`, `legacy raw`, and `queries`), `threat-intel indicators` (including `relationships`), `threat-intel tags` (including `categories` and `relationships`), and `threat-signals feeds` and `skills`.
+  - Replace `priority-intelligence matches update` with `priority-intelligence matches triage`.
+  - Replace `threat-signals articles mark-read` and `bulk-mark-read` with `edit` and `bulk-edit`, respectively.
+  - Replace `threat-intel events bulk-update` with `threat-intel events bulk-edit`.
+  - Replace `threat-intel events delete <dataset-id>` with `threat-intel events bulk-delete --dataset-id <dataset-id>`.
+  - Pass numeric values to `--page` and `--per-page` on `requests messages list`.
+
+  `cf brand-protection urls get` and `cf brand-protection urls submit` have been removed, with no direct CLI replacements.
+
+- 143eba5: Update the generated command surface for Cloudflare API schemas revision
+  `9533eb9d2f102c354b4e4546297678c0c7b807e7`.
+- 52808b7: Update the generated command surface for Cloudflare API schemas revision
+  `ac1818b346eda5d52ce15ba63cd940fa820bbda8`.
+
+  **Breaking:** Replace `cf firewall payload-logging update` with
+  `cf firewall payload-logging replace` in scripts and automation. The old
+  command has no alias. The command flags and API request are unchanged.
+
+- b20e692: Update the generated command surface for Cloudflare API schemas revision
+  `b8648f7b4ac399dfb7a8ec0a55a1e834f56ac5a4`.
+- 1cb1ee1: Update the generated command surface for Cloudflare API schemas revision
+  `e670d81563db04251a7f499618c723f196f356cc`.
+
+### Patch Changes
+
+- 0d7643d: Report an invalid `cloudflare.config.ts` in the same format as the Vite plugin and Wrangler
+
+  Each problem is now shown as a `✖` message followed by its `→ at` path, under an ``Invalid `cloudflare.config.ts`:`` heading, instead of as a `- path: message` list. `@cloudflare/config` now formats these errors itself, so cf, the Vite plugin, the Vitest plugin and Wrangler all show the same message.
+
+- 631de42: Keep `--body` help explicit about raw JSON input.
+
+  Generated commands that accept JSON now describe what the flag expects, followed by any API-specific request-body guidance.
+
+- b719948: Remove unused `blake3-wasm` runtime dependency
+
+  `@cloudflare/deploy-helpers` switched to `@cloudflare/workers-utils/asset-hash`
+  (inlined `hash-wasm`), so `cf` no longer needs `blake3-wasm` at runtime or in
+  its bundle externals.
+
+- c5d68e2: Accept the `us` jurisdiction in `cf durable-objects export`
+
+  `--jurisdiction` now takes `us`, a documented Durable Objects jurisdiction, alongside `eu`, `fedramp` and `none`.
+
+- 3a418af: Migrate a Wrangler config when `cf init` sets up an existing project
+
+  When `cf init` sets up an existing Wrangler project, it now offers to migrate the project's Wrangler config to `cloudflare.config.ts` first, so the project keeps its bindings and settings instead of getting defaults. When it can't go ahead, for example without a terminal or with several Wrangler configs, it stops and says which `cf migrate` command to run.
+
+- 75f5d9d: Preview local requests in `--local --dry-run`
+
+  Dry runs no longer ignore `--local`. They show the local explorer path and the
+  state directory instead of the remote API URL, and they fail with the same
+  "no local equivalent" error as a real run when the local runtime has no
+  matching route.
+
+- a8b4ba2: Stop suggesting Python and Rust dev servers that don't exist
+
+  When no dev server is installed, `cf dev`, `cf build` and `cf deploy` no longer
+  suggest `cloudflare-py-dev-server` or `cloudflare-rs-dev-server`, and no longer
+  look for them in `pyproject.toml` or `Cargo.toml`. Neither package is published.
+
+- a0a6386: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.14.0` → `0.15.0`
+  - `@cloudflare/build-output-utils`: `1.0.0-rc.6` → `1.0.0-rc.7`
+  - `@cloudflare/cli-shared-helpers`: `0.4.0` → `0.4.1`
+  - `@cloudflare/codemods`: `0.11.0` → `0.11.1`
+  - `@cloudflare/config`: `1.0.0-rc.5` → `1.0.0-rc.6`
+  - `@cloudflare/containers-shared`: `0.28.1` → `0.28.2`
+  - `@cloudflare/deploy-helpers`: `0.32.0` → `0.32.1`
+  - `@cloudflare/runtime-types`: `0.1.36` → `0.1.37`
+  - `@cloudflare/workers-auth`: `0.19.1` → `0.19.2`
+  - `@cloudflare/workers-utils`: `0.59.0` → `0.60.0`
+  - `miniflare`: `5.20261127.1-beta` → `5.20261129.0-beta`
+
+- 94f416e: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.15.0` → `0.17.0`
+  - `@cloudflare/build-output-utils`: `1.0.0-rc.7` → `1.0.0-rc.9`
+  - `@cloudflare/cli-shared-helpers`: `0.4.1` → `0.4.3`
+  - `@cloudflare/containers-shared`: `0.28.2` → `0.28.4`
+  - `@cloudflare/deploy-helpers`: `0.32.1` → `0.33.1`
+  - `@cloudflare/workers-auth`: `0.19.2` → `0.19.4`
+  - `@cloudflare/workers-utils`: `0.60.0` → `0.62.0`
+
+- be0408a: Skip project files by default when deploying a static directory.
+
+  `cf deploy`, `cf previews deploy`, and `cf workers versions create` use the same ignore rules as a scaffolded project when given a directory without an `.assetsignore`. When those defaults skip assets, the CLI shows the rules and the number of skipped paths. Add your own `.assetsignore`, even an empty one, to replace the defaults. Set `DEBUG=1` to see individual skipped paths.
+
+  Rules such as `/functions`, `/_worker.js`, `/_routes.json`, `/package.json`, and `/tsconfig.json` are relative to the directory you pass. Use a custom `.assetsignore` if those names are intentional static content. If you need server-side code, omit the directory and use a delegated build instead.
+
+- da1c7d9: Scaffold missing TypeScript project files during setup
+
+  When setup generates `cloudflare.config.ts` for an existing project, it also creates a missing `package.json` or `tsconfig.json` and installs the required tooling. Existing scripts and compiler settings are preserved.
+
+- 6f7814d: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/runtime-types`: `0.1.37` → `0.2.0`
+  - `miniflare`: `5.20261129.0-beta` → `5.20261203.0-beta`
+
 ## 1.0.0-rc.7
 
 ### Minor Changes

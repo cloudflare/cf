@@ -18,12 +18,8 @@ export interface ChildProcessControllerOptions {
 	 * Set to `false` so a second interrupt does not abort graceful cleanup.
 	 */
 	forceKillOnRepeat?: boolean;
-}
-
-function hasTerminal(): boolean {
-	return Boolean(
-		process.stdin.isTTY || process.stdout.isTTY || process.stderr.isTTY
-	);
+	/** Notify the caller when an interrupt first requests shutdown. */
+	onInterrupt?: () => void;
 }
 
 export interface ChildProcessExit {
@@ -49,6 +45,7 @@ export function createChildProcessController(
 	options: ChildProcessControllerOptions = {}
 ): ChildProcessController {
 	let terminationRequested = false;
+	let interruptNotified = false;
 	let forceKillTimer: NodeJS.Timeout | undefined;
 	let groupCheckTimer: NodeJS.Timeout | undefined;
 	let shutdown: Promise<void> | undefined;
@@ -84,9 +81,11 @@ export function createChildProcessController(
 		try {
 			process.kill(-child.pid, signal);
 		} catch (error) {
-			if (
-				!(error instanceof Error && "code" in error && error.code === "ESRCH")
-			) {
+			if (!(
+				error instanceof Error &&
+				"code" in error &&
+				error.code === "ESRCH"
+			)) {
 				throw error;
 			}
 		}
@@ -152,13 +151,12 @@ export function createChildProcessController(
 	};
 
 	const forwardSignal = (signal: NodeJS.Signals): void => {
-		// Console and terminal interrupts already reach children sharing the
-		// foreground process group. Relaying SIGINT would deliver a second
-		// interrupt before the child's own handler finishes graceful shutdown.
-		if (
-			signal === "SIGINT" &&
-			(process.platform === "win32" || (!options.processGroup && hasTerminal()))
-		) {
+		if (signal === "SIGINT" && !interruptNotified && !terminationRequested) {
+			interruptNotified = true;
+			options.onInterrupt?.();
+		}
+		// Windows broadcasts Ctrl+C to every process sharing the console.
+		if (signal === "SIGINT" && process.platform === "win32") {
 			return;
 		}
 		if (terminationRequested) {

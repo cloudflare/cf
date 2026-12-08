@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 radar search global\n\nSearches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries and verticals. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity."
+			"$0 radar search global\n\nSearches for locations, autonomous systems, reports, bots, bot operators, certificate logs, certificate authorities, industries, verticals, CVEs and Zero Wire briefings. Location names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`). ASN, ADM1 and ADM2 results include an `entity` with details about the matched entity."
 		)
 		.option("limit", {
 			type: "number",
@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"BOT_OPERATORS",
 				"CERTIFICATE_AUTHORITIES",
 				"CERTIFICATE_LOGS",
+				"CVES",
 				"ORIGINS",
 				"ORIGIN_REGIONS",
 				"INDUSTRIES",
@@ -48,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"NOTEBOOKS",
 				"TLDS",
 				"VERTICALS",
+				"ZERO_WIRE_BRIEFINGS",
 			],
 		})
 		.coerce("include", (values: string[]) =>
@@ -64,6 +66,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"BOT_OPERATORS",
 				"CERTIFICATE_AUTHORITIES",
 				"CERTIFICATE_LOGS",
+				"CVES",
 				"ORIGINS",
 				"ORIGIN_REGIONS",
 				"INDUSTRIES",
@@ -71,6 +74,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"NOTEBOOKS",
 				"TLDS",
 				"VERTICALS",
+				"ZERO_WIRE_BRIEFINGS",
 			],
 		})
 		.coerce("exclude", (values: string[]) =>
@@ -113,8 +117,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar search global",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/search/global`,
 						pathParams: {},

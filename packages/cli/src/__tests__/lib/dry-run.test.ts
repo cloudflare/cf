@@ -37,7 +37,7 @@ describe("dry-run redaction", () => {
 		).toEqual([{ text: "<redacted>" }, { text: "<redacted>" }]);
 	});
 
-	it("hides secrets in formatted dry-run output", () => {
+	it("hides secrets in formatted dry-run output", async () => {
 		const log = vi.spyOn(console, "log").mockImplementation(() => {});
 		const output = {
 			command: "cf workers secrets update",
@@ -46,7 +46,7 @@ describe("dry-run redaction", () => {
 			pathParams: {},
 			body: { text: "hunter2-secret", type: "secret_text" },
 		};
-		formatDryRun({ ...output, sensitiveBodyPaths: [["text"]] });
+		await formatDryRun({ ...output, sensitiveBodyPaths: [["text"]] });
 		expect(log.mock.lastCall?.[0]).toContain("<redacted>");
 		expect(log.mock.lastCall?.[0]).not.toContain("hunter2-secret");
 		expect(log.mock.lastCall?.[0]).not.toContain("sensitiveBodyPaths");

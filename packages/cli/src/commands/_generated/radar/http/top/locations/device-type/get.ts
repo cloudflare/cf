@@ -209,8 +209,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar http top locations device-type get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/http/top/locations/device_type/${argv["device-type"] == null ? "<device-type>" : encodeURIComponent(String(argv["device-type"]))}`,
 						pathParams: { "device-type": String(argv["device-type"] ?? "") },

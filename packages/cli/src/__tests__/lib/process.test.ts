@@ -123,7 +123,7 @@ describe("createChildProcessController", () => {
 		await controller.exited;
 	});
 
-	it("does not relay SIGINT on POSIX when sharing a foreground terminal", async ({
+	it("relays a direct POSIX SIGINT even when a terminal is attached", async ({
 		expect,
 	}) => {
 		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
@@ -132,25 +132,16 @@ describe("createChildProcessController", () => {
 		const sigintListeners = new Set<NodeJS.SignalsListener>(
 			process.listeners("SIGINT") as NodeJS.SignalsListener[]
 		);
-		const sigtermListeners = new Set<NodeJS.SignalsListener>(
-			process.listeners("SIGTERM") as NodeJS.SignalsListener[]
-		);
 		const controller = createChildProcessController(child, {
 			forwardSignals: true,
 		});
 		const onSigInt = addedSignalListener("SIGINT", sigintListeners);
-		const onSigTerm = addedSignalListener("SIGTERM", sigtermListeners);
-
-		onSigInt("SIGINT");
 		onSigInt("SIGINT");
 
-		expect(controller.terminationRequested).toBe(false);
-		expect(kill).not.toHaveBeenCalled();
-
-		onSigTerm("SIGTERM");
+		expect(controller.terminationRequested).toBe(true);
 		expect(kill).toHaveBeenCalledOnce();
-		expect(kill).toHaveBeenCalledWith("SIGTERM");
-		exit(child, null, "SIGTERM");
+		expect(kill).toHaveBeenCalledWith("SIGINT");
+		exit(child, null, "SIGINT");
 		await controller.exited;
 	});
 

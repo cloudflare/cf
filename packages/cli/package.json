@@ -69,23 +69,23 @@
 		"test:imports": "vp run task:test:imports"
 	},
 	"dependencies": {
-		"@cloudflare/build-output-utils": "1.0.0-rc.9",
-		"@cloudflare/config": "1.0.0-rc.8",
-		"@cloudflare/runtime-types": "0.2.0",
-		"miniflare": "5.20261203.0-beta"
+		"@cloudflare/build-output-utils": "^1.0.0",
+		"@cloudflare/config": "^1.0.0",
+		"@cloudflare/runtime-types": "^1.0.0",
+		"miniflare": "^5.20261207.0"
 	},
 	"devDependencies": {
 		"@bomb.sh/tab": "0.0.23",
 		"@bytecodealliance/jco": "1.43.0",
 		"@clack/core": "1.6.0",
 		"@clack/prompts": "^1.9.0",
-		"@cloudflare/autoconfig": "0.17.0",
-		"@cloudflare/cli-shared-helpers": "0.4.3",
-		"@cloudflare/containers-shared": "0.28.4",
-		"@cloudflare/deploy-helpers": "0.33.1",
+		"@cloudflare/autoconfig": "0.18.0",
+		"@cloudflare/cli-shared-helpers": "0.4.4",
+		"@cloudflare/containers-shared": "0.29.0",
+		"@cloudflare/deploy-helpers": "0.34.0",
 		"@cloudflare/forge": "0.4.0",
 		"@cloudflare/workers-auth": "0.19.4",
-		"@cloudflare/workers-utils": "0.62.0",
+		"@cloudflare/workers-utils": "0.63.0",
 		"@types/node": "26.6.11",
 		"@types/semver": "7.8.0",
 		"@types/shell-quote": "^1.7.5",

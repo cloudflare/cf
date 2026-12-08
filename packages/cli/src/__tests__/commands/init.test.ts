@@ -209,7 +209,7 @@ describe("cf init", () => {
 			const packageJson = readJson("my-app/package.json");
 			expect(packageJson.devDependencies).not.toHaveProperty("wrangler");
 			expect(WORKER_TEMPLATE_DEV_DEPENDENCIES["@cloudflare/vite-plugin"]).toBe(
-				"^2.0.0-rc.0"
+				"^2.0.0"
 			);
 		});
 

@@ -1,4 +1,4 @@
-/** @generated from rulesets.entrypoint.update */
+/** @generated from rulesets.entrypoint.replace */
 import { path } from "#api";
 
 export default {

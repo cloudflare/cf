@@ -17,7 +17,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 url-normalization update\n\nUpdates the URL Normalization settings."
+			"$0 url-normalization update\n\nSets the URL normalization type and scope for the zone and returns the updated settings. The scope selects whether to normalize incoming URLs only, both incoming URLs and URLs sent to the origin, or neither. Cloudflare's baseline URL normalization still applies when the scope is none."
 		)
 		.option("scope", {
 			type: "string",
@@ -45,7 +45,7 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "update",
-	describe: "Update URL Normalization settings",
+	describe: "Update URL normalization settings for a zone",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(

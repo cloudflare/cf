@@ -89604,8 +89604,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"rulesets entrypoint update": {
-			"operationId": "rulesets.entrypoint.update",
+		"rulesets entrypoint replace": {
+			"operationId": "rulesets.entrypoint.replace",
 			"httpMethod": "PUT",
 			"path": "/{account_or_zone}/{account_or_zone_id}/rulesets/phases/{ruleset_phase}/entrypoint",
 			"pathParams": [
@@ -89716,6 +89716,71 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"rulesets replace": {
+			"operationId": "rulesets.replace",
+			"httpMethod": "PUT",
+			"path": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
+			"pathParams": [
+				{
+					"name": "account_or_zone",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "account_or_zone_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "ruleset_id",
+					"flag": "ruleset-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "dry_run",
+					"flag": "validate-only",
+					"type": "boolean",
+					"required": false
+				}
+			],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "An informative description of the ruleset."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The human-readable name of the ruleset."
+				},
+				{
+					"name": "kind",
+					"type": "string",
+					"required": false,
+					"description": "The kind of the ruleset."
+				},
+				{
+					"name": "phase",
+					"type": "string",
+					"required": false,
+					"description": "The phase of the ruleset."
+				},
+				{
+					"name": "rules",
+					"type": "string",
+					"required": false,
+					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
+				}
+			]
 		},
 		"rulesets rules create": {
 			"operationId": "rulesets.rules.create",
@@ -89866,71 +89931,6 @@
 					"type": "number",
 					"required": false,
 					"description": "An index at which to place the rule, where index 1 is the first rule."
-				}
-			]
-		},
-		"rulesets update": {
-			"operationId": "rulesets.update",
-			"httpMethod": "PUT",
-			"path": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
-			"pathParams": [
-				{
-					"name": "account_or_zone",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "account_or_zone_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "ruleset_id",
-					"flag": "ruleset-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "dry_run",
-					"flag": "validate-only",
-					"type": "boolean",
-					"required": false
-				}
-			],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "description",
-					"type": "string",
-					"required": false,
-					"description": "An informative description of the ruleset."
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"required": false,
-					"description": "The human-readable name of the ruleset."
-				},
-				{
-					"name": "kind",
-					"type": "string",
-					"required": false,
-					"description": "The kind of the ruleset."
-				},
-				{
-					"name": "phase",
-					"type": "string",
-					"required": false,
-					"description": "The phase of the ruleset."
-				},
-				{
-					"name": "rules",
-					"type": "string",
-					"required": false,
-					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
 				}
 			]
 		},

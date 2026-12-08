@@ -16,7 +16,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 url-normalization delete\n\nDeletes the URL Normalization settings."
+			"$0 url-normalization delete\n\nDeletes the URL normalization settings for the zone."
 		)
 		.option("dry-run", {
 			type: "boolean",
@@ -35,7 +35,7 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "delete",
-	describe: "Delete URL Normalization settings",
+	describe: "Delete URL normalization settings for a zone",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(

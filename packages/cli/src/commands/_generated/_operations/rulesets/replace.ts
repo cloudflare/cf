@@ -1,4 +1,4 @@
-/** @generated from rulesets.update */
+/** @generated from rulesets.replace */
 import { path } from "#api";
 
 export default {

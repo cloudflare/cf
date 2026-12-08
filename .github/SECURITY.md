@@ -1,5 +1,3 @@
-# Security Policy
+# Reporting Security Vulnerabilities
 
-> [!IMPORTANT]
-> Cloudflare cf is a release candidate and is under active, rapid development.
-> Please treat any deployment as experimental and do not rely on it for production security guarantees.
+Please see [this page](https://www.cloudflare.com/.well-known/security.txt) for information on how to report a vulnerability to Cloudflare. Thanks!

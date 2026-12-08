@@ -67961,6 +67961,12 @@
 					"description": "Number of seconds to delay delivery of all messages to consumers."
 				},
 				{
+					"name": "settings-delivery-paused",
+					"type": "boolean",
+					"required": false,
+					"description": "Indicates if this queue will attempt delivery of messages to any attached consumers."
+				},
+				{
 					"name": "settings-message-retention-period",
 					"type": "number",
 					"required": false,
@@ -68033,13 +68039,13 @@
 					"name": "settings-delivery-paused",
 					"type": "boolean",
 					"required": false,
-					"description": "Indicates if message delivery to consumers is currently paused."
+					"description": "Indicates if this queue will attempt delivery of messages to any attached consumers."
 				},
 				{
 					"name": "settings-message-retention-period",
 					"type": "number",
 					"required": false,
-					"description": "Number of seconds after which an unconsumed message will be delayed."
+					"description": "Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan."
 				}
 			]
 		},

@@ -55,7 +55,7 @@
 			schedule: ["at any time"],
 		},
 		{
-			description: "Keep the minimum versions of cf's runtime dependencies low, so a project with the Vite plugin can share the plugin's copies",
+			description: "Keep cf's runtime dependency ranges low to share the Vite plugin's copies",
 			matchPackageNames: [
 				"@cloudflare/build-output-utils",
 				"@cloudflare/config",
@@ -63,7 +63,7 @@
 				"miniflare",
 			],
 			matchDepTypes: ["dependencies"],
-			rangeStrategy: "update-lockfile",
+			rangeStrategy: "in-range-only",
 		},
 		{
 			description: "Update workers-sdk dependencies used only by tests and fixtures together",

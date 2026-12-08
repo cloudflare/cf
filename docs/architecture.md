@@ -986,9 +986,9 @@ version. The workers-sdk packages bundled into cf, such as `containers-shared`,
 exact versions. cf's runtime dependencies `build-output-utils`, `config`,
 `runtime-types`, and `miniflare` use caret ranges, so a project that also
 installs `@cloudflare/vite-plugin` can share the plugin's copies. Renovate
-updates only the lockfile while their new releases stay in range, so the
-minimum versions stay low. Raise a minimum by hand when cf needs a newer
-release.
+updates only the lockfile and never changes these ranges, so the minimum
+versions stay low. Raise a minimum by hand when cf needs a newer release,
+including a new major.
 Dependency patches are registered in `pnpm-workspace.yaml` under
 `patchedDependencies`; workers-auth is not patched.
 

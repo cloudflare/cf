@@ -1,5 +1,6 @@
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
-import { API_TIMEOUT_MS } from "./api-constants.js";
+import { send } from "../api/fetch.js";
+import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
@@ -178,14 +179,22 @@ export async function fetchRawResponse(
 		}
 	}
 
-	const response = await fetchImpl(url, {
-		method,
-		headers,
-		...(body !== undefined ? { body } : {}),
-		...(isUploadBody(body) || timeoutMs === null
-			? {}
-			: { signal: AbortSignal.timeout(timeoutMs) }),
-	});
+	const response = await send(
+		fetchImpl,
+		url,
+		{
+			method,
+			headers,
+			...(body !== undefined ? { body } : {}),
+			...(isUploadBody(body) || timeoutMs === null
+				? {}
+				: { signal: AbortSignal.timeout(timeoutMs) }),
+		},
+		{
+			rateLimitsOnly: true,
+			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,
+		}
+	);
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent
 		// rendering by handleError. Falls back to a status-only error

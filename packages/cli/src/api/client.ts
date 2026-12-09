@@ -45,6 +45,7 @@ export interface ClientOptions {
 	 * retrying; 2 by default.
 	 */
 	maxRetries?: number;
+	rateLimitsOnly?: boolean;
 	/**
 	 * The fetch function to send requests with; the global one by default.
 	 */
@@ -247,6 +248,7 @@ export class Client {
 					timeoutMs: timeoutSeconds * 1000,
 					signal,
 					maxRetries: options?.maxRetries ?? this.#options.maxRetries,
+					rateLimitsOnly: this.#options.rateLimitsOnly,
 				}
 			);
 			const raw = rawResponse(response);
@@ -346,6 +348,7 @@ export class Client {
 				timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
 			signal: options?.abortSignal ?? init?.signal ?? undefined,
 			maxRetries: options?.maxRetries ?? this.#options.maxRetries,
+			rateLimitsOnly: this.#options.rateLimitsOnly,
 		});
 	}
 }

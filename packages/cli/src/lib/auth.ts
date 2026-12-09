@@ -1,5 +1,5 @@
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
-import { API_TIMEOUT_MS } from "./api-constants.js";
+import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
@@ -57,6 +57,7 @@ interface CloudflareClientOptions {
 	fetch?: typeof globalThis.fetch;
 	defaultHeaders?: Record<string, string>;
 	customApiHeaders?: boolean;
+	retryRateLimits?: boolean;
 }
 
 /** A list response, unwrapped from its envelope. */
@@ -267,7 +268,7 @@ export function createCloudflareClientWithToken(
 		},
 		headers: options.defaultHeaders,
 		timeoutInSeconds: (options.timeout ?? API_TIMEOUT_MS) / 1000,
-		maxRetries: 0,
+		...(options.retryRateLimits ? { rateLimitsOnly: true } : { maxRetries: 0 }),
 		fetch:
 			options.customApiHeaders === false
 				? (options.fetch ?? globalThis.fetch)
@@ -468,5 +469,6 @@ export async function createCommandClient(
 		apiToken: getAuthToken,
 		baseURL,
 		defaultHeaders: getDefaultHeaders(),
+		retryRateLimits: rateLimitRetriesEnabled(),
 	});
 }

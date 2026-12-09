@@ -234,9 +234,9 @@ export function dryRun(ctx: Ctx): string[] {
 	const d = ctx.derived;
 	const op = ctx.op;
 	const positional = positionals(d);
-	const sensitive = op.bodyParams
-		.filter((p) => p.sensitive)
-		.map((p) => [...p.apiFieldPath]);
+	const sensitive =
+		op.arrayBodySensitivePaths ??
+		op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath]);
 	const param = (name: string) => {
 		const q = quote(name);
 		return `\${argv[${q}] == null ? '<${name}>' : encodeURIComponent(String(argv[${q}]))}`;

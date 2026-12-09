@@ -433,6 +433,41 @@ describe("the forge model", () => {
 		expect(code).toContain("promptForRequiredField('display-name'");
 	});
 
+	it("emits redaction paths for array items without exposing item flags", () => {
+		const code = file(
+			create(
+				{ $ref: "#/components/schemas/Batch" },
+				{
+					Batch: {
+						type: "array",
+						items: { $ref: "#/components/schemas/Entry" },
+					},
+					Entry: {
+						type: "object",
+						properties: {
+							credentials: {
+								type: "array",
+								items: {
+									type: "object",
+									properties: {
+										wire_token: { type: "string", "x-forge-sensitive": true },
+										label: { type: "string" },
+									},
+								},
+							},
+						},
+					},
+				}
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain(
+			`sensitiveBodyPaths: [["credentials","wire_token"]]`
+		);
+		expect(code).toContain(".option('body'");
+		expect(code).not.toContain(".option('credentials'");
+	});
+
 	it("scopes nested required fields to their optional object", () => {
 		const code = file(
 			create({

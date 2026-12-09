@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,7 +46,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["true", "false"],
 		})
 		.option("limit", { type: "number", description: "Limit" })
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", { type: "number", description: "Offset" })
+		.coerce("offset", finiteNumber("--offset"))
 		.option("query", {
 			type: "string",
 			description: "Natural-language or keyword search query.",

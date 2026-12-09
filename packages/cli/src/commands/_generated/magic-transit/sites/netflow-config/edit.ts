@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Timeout in seconds for active flows.",
 		})
+		.coerce("active-timeout", finiteNumber("--active-timeout"))
 		.option("collector-ip", {
 			type: "string",
 			description: "IPv4 address of the NetFlow collector.",
@@ -40,14 +42,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "UDP port of the NetFlow collector.",
 		})
+		.coerce("collector-port", finiteNumber("--collector-port"))
 		.option("inactive-timeout", {
 			type: "number",
 			description: "Timeout in seconds for inactive flows.",
 		})
+		.coerce("inactive-timeout", finiteNumber("--inactive-timeout"))
 		.option("sampling-rate", {
 			type: "number",
 			description: "Sampling rate for NetFlow records (1 = every packet).",
 		})
+		.coerce("sampling-rate", finiteNumber("--sampling-rate"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

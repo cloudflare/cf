@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Severity level for the test alert. Defaults to INFO (1) if omitted.",
 		})
+		.coerce("severity", finiteNumber("--severity"))
 		.option("source", {
 			type: "string",
 			description: "Source identifier for the test alert.",
@@ -47,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"State event type for stateful test alerts. Use with state_correlation_id.",
 		})
+		.coerce("state-event", finiteNumber("--state-event"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,6 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The optional unix epoch timestamp that specficies the time after a token is not accepted. The maximum time specification is 24 hours from issuing time. If this field is not set, the default is one hour after issuing.",
 		})
+		.coerce("exp", finiteNumber("--exp"))
 		.option("flags-original", {
 			type: "boolean",
 			description:
@@ -60,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The optional unix epoch timestamp that specifies the time before a the token is not accepted. If this field is not set, the default is one hour before issuing.",
 		})
+		.coerce("nbf", finiteNumber("--nbf"))
 		.option("pem", {
 			type: "string",
 			description:

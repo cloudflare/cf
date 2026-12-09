@@ -19,6 +19,7 @@ import {
 } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +39,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The based_on.profile_revision field",
 		})
+		.coerce(
+			"based-on-profile-revision",
+			finiteNumber("--based-on-profile-revision")
+		)
 		.option("based-on-topic-fingerprint", {
 			type: "string",
 			description: "The based_on.topic_fingerprint field",
@@ -96,6 +101,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The definition.schema_version field",
 		})
+		.coerce(
+			"definition-schema-version",
+			finiteNumber("--definition-schema-version")
+		)
 		.option("definition-selections-actor-notes", {
 			type: "string",
 			description: "The definition.selections.actor_notes field",
@@ -238,6 +247,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Hours between digests: 6, 12, or 24. Used only when `notification_mode` is `digest`.",
 		})
+		.coerce("digest-interval-hours", finiteNumber("--digest-interval-hours"))
 		.option("intent-clauses", {
 			type: "string",
 			description:
@@ -306,6 +316,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["none", "immediate", "digest"],
 		})
 		.option("priority", { type: "number", description: "The priority field" })
+		.coerce("priority", finiteNumber("--priority"))
 		.option("query-branches", {
 			type: "string",
 			description:
@@ -316,6 +327,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Ignored. Accepted so a PIR read from the API can be sent back unchanged.",
 		})
+		.coerce("query-version", finiteNumber("--query-version"))
 		.option("query-source", {
 			type: "string",
 			description: "The query_source field",
@@ -330,6 +342,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The `revision` the change is based on. Required for structured PIRs and when sending a `definition`; a different stored revision returns 409.",
 		})
+		.coerce("revision", finiteNumber("--revision"))
 		.option("status", {
 			type: "string",
 			description:

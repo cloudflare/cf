@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,14 +43,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of screen shares that can be active at a given time",
 		})
+		.coerce(
+			"preset-config-max-screenshare-count",
+			finiteNumber("--preset-config-max-screenshare-count")
+		)
 		.option("preset-config-max-video-streams-desktop", {
 			type: "number",
 			description: "Maximum number of video streams visible on desktop devices",
 		})
+		.coerce(
+			"preset-config-max-video-streams-desktop",
+			finiteNumber("--preset-config-max-video-streams-desktop")
+		)
 		.option("preset-config-max-video-streams-mobile", {
 			type: "number",
 			description: "Maximum number of streams visible on mobile devices",
 		})
+		.coerce(
+			"preset-config-max-video-streams-mobile",
+			finiteNumber("--preset-config-max-video-streams-mobile")
+		)
 		.option("preset-config-media-audio-enable-high-bitrate", {
 			type: "boolean",
 			description: "Enable High Quality Audio for your meetings",
@@ -62,6 +75,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Frame rate of screen share",
 		})
+		.coerce(
+			"preset-config-media-screenshare-frame-rate",
+			finiteNumber("--preset-config-media-screenshare-frame-rate")
+		)
 		.option("preset-config-media-screenshare-quality", {
 			type: "string",
 			description: "Quality of screen share ",
@@ -71,6 +88,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Frame rate of participants' video",
 		})
+		.coerce(
+			"preset-config-media-video-frame-rate",
+			finiteNumber("--preset-config-media-video-frame-rate")
+		)
 		.option("preset-config-media-video-quality", {
 			type: "string",
 			description: "Video quality of participants",
@@ -315,6 +336,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The ui.design_tokens.spacing_base field",
 		})
+		.coerce(
+			"ui-design-tokens-spacing-base",
+			finiteNumber("--ui-design-tokens-spacing-base")
+		)
 		.option("ui-design-tokens-theme", {
 			type: "string",
 			description: "The ui.design_tokens.theme field",

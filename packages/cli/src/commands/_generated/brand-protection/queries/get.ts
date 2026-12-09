@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,11 +33,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Page number for paginated list requests. Defaults to 1 when only per_page is supplied. Omit page and per_page to return every query.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of queries per page for paginated list requests. Defaults to 100 when only page is supplied. Maximum 100. Omit page and per_page to return every query.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

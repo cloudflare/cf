@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,6 +29,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999.",
 		})
+		.coerce(
+			"default-price-usd-microcents",
+			finiteNumber("--default-price-usd-microcents")
+		)
 		.option("enabled", { type: "boolean", description: "The enabled field" })
 		.option("name", { type: "string", description: "The name field" })
 		.option("dry-run", {

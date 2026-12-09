@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -21,26 +22,32 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Current page number, starting from 1.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of entries per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("event-id", {
 			type: "number",
 			description: "The unique identifier of a event.",
 		})
+		.coerce("event-id", finiteNumber("--event-id"))
 		.option("hijacker-asn", {
 			type: "number",
 			description: "The potential hijacker AS of a BGP hijack event.",
 		})
+		.coerce("hijacker-asn", finiteNumber("--hijacker-asn"))
 		.option("victim-asn", {
 			type: "number",
 			description: "The potential victim AS of a BGP hijack event.",
 		})
+		.coerce("victim-asn", finiteNumber("--victim-asn"))
 		.option("involved-asn", {
 			type: "number",
 			description: "The potential hijacker or victim AS of a BGP hijack event.",
 		})
+		.coerce("involved-asn", finiteNumber("--involved-asn"))
 		.option("involved-country", {
 			type: "string",
 			description:
@@ -52,11 +59,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Filters events by minimum confidence score (1-4 low, 5-7 mid, 8+ high).",
 		})
+		.coerce("min-confidence", finiteNumber("--min-confidence"))
 		.option("max-confidence", {
 			type: "number",
 			description:
 				"Filters events by maximum confidence score (1-4 low, 5-7 mid, 8+ high).",
 		})
+		.coerce("max-confidence", finiteNumber("--max-confidence"))
 		.option("date-range", {
 			type: "string",
 			description:

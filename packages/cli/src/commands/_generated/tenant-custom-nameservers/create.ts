@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -33,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The number of the set that this name server belongs to.",
 			default: 1,
 		})
+		.coerce("ns-set", finiteNumber("--ns-set"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

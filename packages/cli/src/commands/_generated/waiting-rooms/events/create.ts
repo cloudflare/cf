@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -59,6 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, the event will override the waiting room's `new_users_per_minute` property while it is active. If null, the event will inherit it. This can only be set if the event's `total_active_users` property is also set.",
 		})
+		.coerce("new-users-per-minute", finiteNumber("--new-users-per-minute"))
 		.option("prequeue-start-time", {
 			type: "string",
 			description:
@@ -74,6 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, the event will override the waiting room's `session_duration` property while it is active. If null, the event will inherit it.",
 		})
+		.coerce("session-duration", finiteNumber("--session-duration"))
 		.option("shuffle-at-event-start", {
 			type: "boolean",
 			description:
@@ -91,6 +94,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, the event will override the waiting room's `total_active_users` property while it is active. If null, the event will inherit it. This can only be set if the event's `new_users_per_minute` property is also set.",
 		})
+		.coerce("total-active-users", finiteNumber("--total-active-users"))
 		.option("turnstile-action", {
 			type: "string",
 			description:

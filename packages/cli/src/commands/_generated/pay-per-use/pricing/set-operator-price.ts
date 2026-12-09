@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
@@ -34,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999.",
 		})
+		.coerce("price-usd-microcents", finiteNumber("--price-usd-microcents"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

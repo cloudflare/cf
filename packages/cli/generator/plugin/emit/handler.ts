@@ -5,6 +5,7 @@ import {
 	type Arg,
 	bodyOptions,
 	bodyPath,
+	hasNumberInputs,
 	headerArgs,
 	isBody,
 	isPath,
@@ -1168,6 +1169,9 @@ export function imports(ctx: Ctx): Imports {
 	}
 	if (d.multipartFileFields.length > 0) {
 		i.from(`${lib}/input-validation.js`, ["readMultipartFile"]);
+	}
+	if (hasNumberInputs(d)) {
+		i.from(`${lib}/input-validation.js`, ["finiteNumber"]);
 	}
 	if (d.hasBody || d.hasBodyParams) {
 		const names: string[] = [];

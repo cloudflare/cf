@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -40,11 +41,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of consecutive fails required from a health check before changing the health to unhealthy.",
 		})
+		.coerce("consecutive-fails", finiteNumber("--consecutive-fails"))
 		.option("consecutive-successes", {
 			type: "number",
 			description:
 				"The number of consecutive successes required from a health check before changing the health to healthy.",
 		})
+		.coerce("consecutive-successes", finiteNumber("--consecutive-successes"))
 		.option("description", {
 			type: "string",
 			description: "A human-readable description of the health check.",
@@ -88,11 +91,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Port number to connect to for the health check. Defaults to 80 if type is HTTP or 443 if type is HTTPS.",
 		})
+		.coerce("http-config-port", finiteNumber("--http-config-port"))
 		.option("interval", {
 			type: "number",
 			description:
 				"The interval between each health check. Shorter intervals may give quicker notifications if the origin status changes, but will increase load on the origin as we check from multiple locations.",
 		})
+		.coerce("interval", finiteNumber("--interval"))
 		.option("name", {
 			type: "string",
 			description:
@@ -103,6 +108,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
 		})
+		.coerce("retries", finiteNumber("--retries"))
 		.option("suspended", {
 			type: "boolean",
 			description: "If suspended, no health checks are sent to the origin.",
@@ -117,11 +123,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Port number to connect to for the health check. Defaults to 80.",
 		})
+		.coerce("tcp-config-port", finiteNumber("--tcp-config-port"))
 		.option("timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
 		})
+		.coerce("timeout", finiteNumber("--timeout"))
 		.option("type", {
 			type: "string",
 			description:

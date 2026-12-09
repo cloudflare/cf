@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Apply filters to narrow key discovery. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
 		})
 		.option("from", { type: "number", description: "The from field" })
+		.coerce("from", finiteNumber("--from"))
 		.option("key-needle-is-regex", {
 			type: "boolean",
 			description:
@@ -49,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Advanced usage: set limit=1000+ to retrieve comprehensive key options without needing additional filtering.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("needle-is-regex", {
 			type: "boolean",
 			description:
@@ -60,6 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"When true, performs a case-sensitive search. Defaults to case-insensitive.",
 		})
 		.option("to", { type: "number", description: "The to field" })
+		.coerce("to", finiteNumber("--to"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

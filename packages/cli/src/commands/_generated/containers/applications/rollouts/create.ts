@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,11 +50,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'Initial target version percentage (0-100). Version sync actively replaces instances to match.\nRequired when strategy is "new_instances" and kind is "full_manual". When strategy is "new_instances" and kind is "full_auto", omitted percentage starts at 10% or the smallest percentage that targets at least one instance. Unused for "rolling".\n',
 		})
+		.coerce("percentage", finiteNumber("--percentage"))
 		.option("step-percentage", {
 			type: "number",
 			description:
 				'Percentage of rollout to increase in each step when "steps" is absent. Applicable values: 5, 10, 20, 25, 50, 100.\nThese create rollouts with 20, 10, 5, 4, 2, 1 steps respectively.\nOnly valid for "rolling" strategy.\n',
 		})
+		.coerce("step-percentage", finiteNumber("--step-percentage"))
 		.option("steps", {
 			type: "string",
 			description:

@@ -145,15 +145,25 @@ describe("cf deploy — Durable Object code update strategy", () => {
 			error:
 				"--durable-objects-code-update-max-delay requires --durable-objects-code-update-mode deferred",
 		},
+		...["soon", "30s"].map((maxDelay) => ({
+			flags: [
+				"--durable-objects-code-update-mode",
+				"deferred",
+				"--durable-objects-code-update-max-delay",
+				maxDelay,
+			],
+			error: "--durable-objects-code-update-max-delay expects a finite number.",
+		})),
 		{
 			flags: [
 				"--durable-objects-code-update-mode",
 				"deferred",
 				"--durable-objects-code-update-max-delay",
-				"soon",
+				"30",
+				"--durable-objects-code-update-max-delay",
+				"60",
 			],
-			error:
-				"--durable-objects-code-update-max-delay must be a number, but got NaN",
+			error: "--durable-objects-code-update-max-delay must be provided once.",
 		},
 		{
 			flags: ["--durable-objects-code-update-mode", "later"],

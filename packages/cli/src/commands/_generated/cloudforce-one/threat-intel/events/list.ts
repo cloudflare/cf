@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,10 +45,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Page number (1-indexed) for offset-based pagination. Limited to offset of 100,000 records. For deep pagination, use cursor-based pagination instead.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("page-size", {
 			type: "number",
 			description: "Number of results per page. Maximum 25,000.",
 		})
+		.coerce("page-size", finiteNumber("--page-size"))
 		.option("order-by", { type: "string", description: "OrderBy" })
 		.option("order", {
 			type: "string",

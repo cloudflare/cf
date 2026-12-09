@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,6 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("bond-id", { type: "number", description: "The bond_id field" })
+		.coerce("bond-id", finiteNumber("--bond-id"))
 		.option("ha-link", {
 			type: "boolean",
 			description:
@@ -60,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "A valid CIDR notation representing an IP range.",
 		})
 		.option("physport", { type: "number", description: "The physport field" })
+		.coerce("physport", finiteNumber("--physport"))
 		.option("remote-subnets", {
 			type: "string",
 			description:
@@ -118,6 +121,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "VLAN ID. Use zero for untagged.",
 		})
+		.coerce("vlan-tag", finiteNumber("--vlan-tag"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

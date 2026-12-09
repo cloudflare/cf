@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,10 +24,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai-search tokens list\n\nLists stored AI Search credentials in the account without exposing their secrets."
 		)
 		.option("page", { type: "number", description: "Page number (1-indexed)." })
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("search", {
 			type: "string",
 			description:

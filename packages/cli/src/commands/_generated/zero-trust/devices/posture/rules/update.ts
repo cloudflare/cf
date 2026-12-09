@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -139,6 +140,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of days that the antivirus should be updated within.",
 		})
+		.coerce(
+			"input-update-window-days",
+			finiteNumber("--input-update-window-days")
+		)
 		.option("input-compliance-status", {
 			type: "string",
 			description: "Compliance Status.",
@@ -215,10 +220,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"For more details on total score, refer to the Tanium documentation.",
 		})
+		.coerce("input-total-score", finiteNumber("--input-total-score"))
 		.option("input-active-threats", {
 			type: "number",
 			description: "The Number of active threats.",
 		})
+		.coerce("input-active-threats", finiteNumber("--input-active-threats"))
 		.option("input-infected", {
 			type: "boolean",
 			description: "Whether device is infected.",
@@ -250,6 +257,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"A value between 0-100 assigned to devices set by the 3rd party posture provider.",
 		})
+		.coerce("input-score", finiteNumber("--input-score"))
 		.option("match", {
 			type: "string",
 			description:

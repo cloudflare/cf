@@ -15,6 +15,7 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,6 +48,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of seconds, up to 86400, that an active Durable Object can keep running its current code before it resets and adopts the new code. Only valid with `deferred`. When omitted, the default maximum delay applies.",
 		})
+		.coerce(
+			"durable-objects-code-update-max-delay",
+			finiteNumber("--durable-objects-code-update-max-delay")
+		)
 		.option("strategy", {
 			type: "string",
 			description:

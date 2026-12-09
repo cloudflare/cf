@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Pending pay-per-use price id returned in the operator proposal queue.",
 		})
+		.coerce("price-id", finiteNumber("--price-id"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

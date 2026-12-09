@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -29,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The numeric account ID to create the provider for. Distinct from the\npath `account_id` parameter, which carries the account identifier\nstring used for routing.\n",
 		})
+		.coerce("account-id-body", finiteNumber("--account-id-body"))
 		.option("name", { type: "string", description: "The name of the provider" })
 		.option("dry-run", {
 			type: "boolean",

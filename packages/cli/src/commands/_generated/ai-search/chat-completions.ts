@@ -19,6 +19,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -80,6 +81,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Minimum reranker relevance score a chunk must reach to be returned. When omitted, falls back to the instance-level score_threshold, then to 0.4.",
 		})
+		.coerce(
+			"ai-search-options-reranking-match-threshold",
+			finiteNumber("--ai-search-options-reranking-match-threshold")
+		)
 		.option("ai-search-options-reranking-model", {
 			type: "string",
 			description: "The ai_search_options.reranking.model field",
@@ -93,6 +98,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The ai_search_options.retrieval.context_expansion field",
 		})
+		.coerce(
+			"ai-search-options-retrieval-context-expansion",
+			finiteNumber("--ai-search-options-retrieval-context-expansion")
+		)
 		.option("ai-search-options-retrieval-filters", {
 			type: "string",
 			description:
@@ -114,11 +123,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Minimum similarity score a chunk must reach to be returned. When omitted, falls back to the instance-level score_threshold, then to 0.4.",
 		})
+		.coerce(
+			"ai-search-options-retrieval-match-threshold",
+			finiteNumber("--ai-search-options-retrieval-match-threshold")
+		)
 		.option("ai-search-options-retrieval-max-num-results", {
 			type: "number",
 			description:
 				"Maximum number of results to return. When omitted, falls back to the instance-level max_num_results, then to 10.",
 		})
+		.coerce(
+			"ai-search-options-retrieval-max-num-results",
+			finiteNumber("--ai-search-options-retrieval-max-num-results")
+		)
 		.option("ai-search-options-retrieval-retrieval-type", {
 			type: "string",
 			description: "The ai_search_options.retrieval.retrieval_type field",

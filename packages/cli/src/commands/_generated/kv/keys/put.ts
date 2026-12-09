@@ -12,7 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag } from "#lib/input-validation.js";
+import { finiteNumber, readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,11 +39,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Expires the key at a certain time, measured in number of seconds since the UNIX epoch.",
 		})
+		.coerce("expiration", finiteNumber("--expiration"))
 		.option("expiration-ttl", {
 			type: "number",
 			description:
 				"Number of seconds until the key expires. Must be at least 60. Takes precedence over `expiration` when both are specified.",
 		})
+		.coerce("expiration-ttl", finiteNumber("--expiration-ttl"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

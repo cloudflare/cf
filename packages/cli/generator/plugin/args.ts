@@ -143,6 +143,17 @@ export const queryArgs = (d: Derived): Arg[] =>
 export const headerArgs = (d: Derived): Arg[] =>
 	d.args.filter((a) => a.origin.in === "header");
 
+/** Form fields that take a flag of their own, rather than a body field's. */
+export const ownMultipartFlagFields = (d: Derived): MultipartFieldFlag[] =>
+	d.multipartFlagFields.filter(
+		({ flag }) => !d.args.some((a) => kebab(a.name) === flag)
+	);
+
+/** Whether yargs parses any of the command's inputs as a number. */
+export const hasNumberInputs = (d: Derived): boolean =>
+	d.args.some((a) => a.type === "number") ||
+	ownMultipartFlagFields(d).some(({ field }) => field.type === "number");
+
 /** Defaults applied by yargs and advertised to metadata consumers. */
 export function optionDefaults(
 	d: Derived,

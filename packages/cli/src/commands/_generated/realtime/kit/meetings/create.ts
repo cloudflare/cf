@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -54,6 +55,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Sets the maximum number of words in the meeting summary.",
 		})
+		.coerce(
+			"ai-config-summarization-word-limit",
+			finiteNumber("--ai-config-summarization-word-limit")
+		)
 		.option("ai-config-transcription-keywords", {
 			type: "string",
 			array: true,
@@ -136,6 +141,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specifies the maximum duration for recording in seconds, ranging from a minimum of 60 seconds to a maximum of 24 hours.",
 		})
+		.coerce(
+			"recording-config-max-seconds",
+			finiteNumber("--recording-config-max-seconds")
+		)
 		.option("recording-config-realtimekit-bucket-config-enabled", {
 			type: "boolean",
 			description:
@@ -159,6 +168,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Height of the recording video in pixels",
 		})
+		.coerce(
+			"recording-config-video-config-height",
+			finiteNumber("--recording-config-video-config-height")
+		)
 		.option("recording-config-video-config-watermark-position", {
 			type: "string",
 			description: "Position of the watermark",
@@ -172,12 +185,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Width of the recording video in pixels",
 		})
+		.coerce(
+			"recording-config-video-config-width",
+			finiteNumber("--recording-config-video-config-width")
+		)
 		.option("session-keep-alive-time-in-secs", {
 			type: "number",
 			description:
 				"Time in seconds, for which a session remains active, after the last participant has left the meeting.",
 			default: 60,
 		})
+		.coerce(
+			"session-keep-alive-time-in-secs",
+			finiteNumber("--session-keep-alive-time-in-secs")
+		)
 		.option("summarize-on-end", {
 			type: "boolean",
 			description:

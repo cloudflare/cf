@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -29,6 +30,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Session expiration time (seconds).",
 		})
+		.coerce(
+			"analytics-session-exp-time",
+			finiteNumber("--analytics-session-exp-time")
+		)
 		.option("consent-button-text-translations-accept-all", {
 			type: "string",
 			description:
@@ -123,6 +128,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Minimum bot score required to load Zaraz.",
 		})
+		.coerce(
+			"settings-bot-score-threshold",
+			finiteNumber("--settings-bot-score-threshold")
+		)
 		.option("settings-context-enricher-escaped-worker-name", {
 			type: "string",
 			description: "The settings.contextEnricher.escapedWorkerName field",
@@ -194,6 +203,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Zaraz internal version of the config.",
 		})
+		.coerce("zaraz-version", finiteNumber("--zaraz-version"))
 		.option("tools", {
 			type: "string",
 			description:

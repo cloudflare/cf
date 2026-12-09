@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,6 +46,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The interrupt_window_duration_hours field",
 		})
+		.coerce(
+			"interrupt-window-duration-hours",
+			finiteNumber("--interrupt-window-duration-hours")
+		)
 		.option("interrupt-window-embargo-dates", {
 			type: "string",
 			array: true,
@@ -54,6 +59,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The interrupt_window_hour_of_day field",
 		})
+		.coerce(
+			"interrupt-window-hour-of-day",
+			finiteNumber("--interrupt-window-hour-of-day")
+		)
 		.option("notes", { type: "string", description: "The notes field" })
 		.option("timezone", { type: "string", description: "The timezone field" })
 		.option("dry-run", {

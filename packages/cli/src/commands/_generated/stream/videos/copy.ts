@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -80,6 +81,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
 			default: 0,
 		})
+		.coerce(
+			"thumbnail-timestamp-pct",
+			finiteNumber("--thumbnail-timestamp-pct")
+		)
 		.option("url", {
 			type: "string",
 			description:

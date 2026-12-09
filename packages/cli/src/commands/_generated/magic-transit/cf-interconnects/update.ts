@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,6 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Deprecated. Use customer_asn.",
 		})
+		.coerce("bgp-as-no", finiteNumber("--bgp-as-no"))
 		.option("bgp-cloudflare-endpoint", {
 			type: "string",
 			description: "Read-only for v1.5; derived from interface_address.",
@@ -50,6 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "ASN used on the customer end of the BGP session.",
 		})
+		.coerce("bgp-customer-asn", finiteNumber("--bgp-customer-asn"))
 		.option("bgp-customer-endpoint", {
 			type: "string",
 			description: "Read-only for v1.5; derived from interface_address.",
@@ -131,6 +134,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The Maximum Transmission Unit (MTU) in bytes for the interconnect. The minimum value is 576.",
 		})
+		.coerce("mtu", finiteNumber("--mtu"))
 		.option("name", {
 			type: "string",
 			description:

@@ -19,6 +19,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -106,6 +107,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The default weight for pools in the load balancer that are not specified in the pool_weights map.",
 		})
+		.coerce(
+			"random-steering-default-weight",
+			finiteNumber("--random-steering-default-weight")
+		)
 		.option("random-steering-pool-weights", {
 			type: "string",
 			description:
@@ -132,6 +137,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Configures the drain duration in seconds. This field is only used when session affinity is enabled on the load balancer.",
 		})
+		.coerce(
+			"session-affinity-attributes-drain-duration",
+			finiteNumber("--session-affinity-attributes-drain-duration")
+		)
 		.option("session-affinity-attributes-headers", {
 			type: "string",
 			array: true,
@@ -166,6 +175,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'Time, in seconds, until a client\'s session expires after being created. Once the expiry time has been reached, subsequent requests may get sent to a different origin server. The accepted ranges per `session_affinity` policy are: - `"cookie"` / `"ip_cookie"`: The current default of 23 hours will be used unless explicitly set. The accepted range of values is between [1800, 604800]. - `"header"`: The current default of 1800 seconds will be used unless explicitly set. The accepted range of values is between [30, 3600]. Note: With session affinity by header, sessions only expire after they haven\'t been used for the number of seconds specified.',
 		})
+		.coerce("session-affinity-ttl", finiteNumber("--session-affinity-ttl"))
 		.option("steering-policy", {
 			type: "string",
 			description:
@@ -185,6 +195,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Time to live (TTL) of the DNS entry for the IP address returned by this load balancer. This only applies to gray-clouded (unproxied) load balancers.",
 		})
+		.coerce("ttl", finiteNumber("--ttl"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

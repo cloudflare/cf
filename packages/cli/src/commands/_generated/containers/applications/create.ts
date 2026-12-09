@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -75,16 +76,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The configuration.disk.size_mb field",
 		})
+		.coerce(
+			"configuration-disk-size-mb",
+			finiteNumber("--configuration-disk-size-mb")
+		)
 		.option("configuration-memory-mib", {
 			type: "number",
 			description:
 				"Default memory allocation, in MiB. Cannot be combined with instance_type.",
 		})
+		.coerce(
+			"configuration-memory-mib",
+			finiteNumber("--configuration-memory-mib")
+		)
 		.option("configuration-vcpu", {
 			type: "number",
 			description:
 				"Default vCPU allocation. Cannot be combined with instance_type.",
 		})
+		.coerce("configuration-vcpu", finiteNumber("--configuration-vcpu"))
 		.option("configuration-wrangler-ssh-enabled", {
 			type: "boolean",
 			description: "The configuration.wrangler_ssh.enabled field",
@@ -93,6 +103,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The configuration.wrangler_ssh.port field",
 		})
+		.coerce(
+			"configuration-wrangler-ssh-port",
+			finiteNumber("--configuration-wrangler-ssh-port")
+		)
 		.option("constraints-jurisdiction", {
 			type: "string",
 			description:
@@ -120,11 +134,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The initial number of deployments to create.",
 		})
+		.coerce("instances", finiteNumber("--instances"))
 		.option("max-instances", {
 			type: "number",
 			description:
 				"Sets the maximum number of instances that the application can run.",
 		})
+		.coerce("max-instances", finiteNumber("--max-instances"))
 		.option("name", {
 			type: "string",
 			description: "The name for this application.",
@@ -138,6 +154,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
 		})
+		.coerce(
+			"rollout-active-grace-period",
+			finiteNumber("--rollout-active-grace-period")
+		)
 		.option("scheduling-policy", {
 			type: "string",
 			description:

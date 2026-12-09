@@ -19,6 +19,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -64,15 +65,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Cache entry TTL in seconds. Allowed values: 600 (10min), 1800 (30min), 3600 (1h), 7200 (2h), 21600 (6h), 43200 (12h), 86400 (24h), 172800 (48h), 259200 (72h), 518400 (6d).",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("chunk", { type: "boolean", description: "The chunk field" })
 		.option("chunk-overlap", {
 			type: "number",
 			description: "The chunk_overlap field",
 		})
+		.coerce("chunk-overlap", finiteNumber("--chunk-overlap"))
 		.option("chunk-size", {
 			type: "number",
 			description: "The chunk_size field",
 		})
+		.coerce("chunk-size", finiteNumber("--chunk-size"))
 		.option("custom-metadata", {
 			type: "string",
 			description:
@@ -115,6 +119,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The max_num_results field",
 		})
+		.coerce("max-num-results", finiteNumber("--max-num-results"))
 		.option("metadata-created-from-aisearch-wizard", {
 			type: "boolean",
 			description: "The metadata.created_from_aisearch_wizard field",
@@ -170,10 +175,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.period_ms field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-period-ms",
+			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
+		)
 		.option("public-endpoint-params-rate-limit-requests", {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.requests field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-requests",
+			finiteNumber("--public-endpoint-params-rate-limit-requests")
+		)
 		.option("public-endpoint-params-rate-limit-technique", {
 			type: "string",
 			description: "The public_endpoint_params.rate_limit.technique field",
@@ -216,6 +229,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Minimum similarity score a chunk must reach to be returned. Defaults to 0.4.",
 		})
+		.coerce("score-threshold", finiteNumber("--score-threshold"))
 		.option("search-for-agents-hostname", {
 			type: "string",
 			description: "Canonical DNS hostname served by Search for Agents.",
@@ -267,6 +281,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Maximum link-follow depth from the seed URL.",
 		})
+		.coerce(
+			"source-params-web-crawler-discover-options-depth",
+			finiteNumber("--source-params-web-crawler-discover-options-depth")
+		)
 		.option(
 			"source-params-web-crawler-discover-options-include-external-links",
 			{
@@ -283,10 +301,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Maximum number of pages to crawl (1-100000).",
 		})
+		.coerce(
+			"source-params-web-crawler-discover-options-limit",
+			finiteNumber("--source-params-web-crawler-discover-options-limit")
+		)
 		.option("source-params-web-crawler-discover-options-max-age", {
 			type: "number",
 			description: "Maximum content age in seconds to accept (0–604800).",
 		})
+		.coerce(
+			"source-params-web-crawler-discover-options-max-age",
+			finiteNumber("--source-params-web-crawler-discover-options-max-age")
+		)
 		.option("source-params-web-crawler-discover-options-source", {
 			type: "string",
 			description:
@@ -349,6 +375,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Interval between automatic syncs, in seconds. Allowed values: 900 (15min), 1800 (30min), 3600 (1h), 7200 (2h), 14400 (4h), 21600 (6h), 43200 (12h), 86400 (24h). Defaults to 86400 (24h).",
 		})
+		.coerce("sync-interval", finiteNumber("--sync-interval"))
 		.option("system-prompt-ai-search", {
 			type: "string",
 			description: "The system_prompt_ai_search field",

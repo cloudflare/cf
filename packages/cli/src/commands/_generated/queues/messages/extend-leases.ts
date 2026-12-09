@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of milliseconds that a message is exclusively leased. After the timeout, the message becomes available for another attempt.",
 		})
+		.coerce("visibility-timeout-ms", finiteNumber("--visibility-timeout-ms"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

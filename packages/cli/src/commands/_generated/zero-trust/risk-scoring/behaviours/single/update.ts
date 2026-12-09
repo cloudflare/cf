@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Risk score points of the behavior. A null value is the same as an omitted value.",
 		})
+		.coerce("points", finiteNumber("--points"))
 		.option("risk-level", {
 			type: "string",
 			description: "Risk level of a behavior or an event.",

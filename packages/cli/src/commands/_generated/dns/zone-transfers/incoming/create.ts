@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -25,6 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How often should a secondary zone auto refresh regardless of DNS NOTIFY.\nNot applicable for primary zones.",
 			default: 86400,
 		})
+		.coerce("auto-refresh-seconds", finiteNumber("--auto-refresh-seconds"))
 		.option("name", { type: "string", description: "Zone name." })
 		.option("peers", {
 			type: "string",

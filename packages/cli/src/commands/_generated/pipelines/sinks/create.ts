@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -73,16 +74,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Files will be rolled after reaching this number of bytes",
 		})
+		.coerce(
+			"sink-config-rolling-policy-file-size-bytes",
+			finiteNumber("--sink-config-rolling-policy-file-size-bytes")
+		)
 		.option("sink-config-rolling-policy-inactivity-seconds", {
 			type: "number",
 			description:
 				"Number of seconds of inactivity to wait before rolling over to a new file",
 		})
+		.coerce(
+			"sink-config-rolling-policy-inactivity-seconds",
+			finiteNumber("--sink-config-rolling-policy-inactivity-seconds")
+		)
 		.option("sink-config-rolling-policy-interval-seconds", {
 			type: "number",
 			description:
 				"Number of seconds to wait before rolling over to a new file",
 		})
+		.coerce(
+			"sink-config-rolling-policy-interval-seconds",
+			finiteNumber("--sink-config-rolling-policy-interval-seconds")
+		)
 		.option("sink-config-namespace", {
 			type: "string",
 			description: "Table namespace",
@@ -124,6 +137,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The format.row_group_bytes field",
 		})
+		.coerce("format-row-group-bytes", finiteNumber("--format-row-group-bytes"))
 		.option("name", {
 			type: "string",
 			description: "Defines the name of the Sink.",

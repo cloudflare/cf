@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -39,6 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The keyless SSL port used to communicate between Cloudflare and the client's Keyless SSL server.",
 			default: 24008,
 		})
+		.coerce("port", finiteNumber("--port"))
 		.option("tunnel-private-ip", {
 			type: "string",
 			description: "Private IP of the Key Server Host.",

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,11 +43,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specify the maximum duration (in seconds) items should persist in the cache. Defaults to 60 seconds if not specified.",
 		})
+		.coerce("caching-max-age", finiteNumber("--caching-max-age"))
 		.option("caching-stale-while-revalidate", {
 			type: "number",
 			description:
 				"Specify the number of seconds the cache may serve a stale response. Defaults to 15 seconds if not specified.",
 		})
+		.coerce(
+			"caching-stale-while-revalidate",
+			finiteNumber("--caching-stale-while-revalidate")
+		)
 		.option("mtls-ca-certificate-id", {
 			type: "string",
 			description: "Define CA certificate ID obtained after uploading CA cert.",
@@ -103,6 +109,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Defines the port of your origin database. Defaults to 5432 for PostgreSQL or 3306 for MySQL if not specified.",
 		})
+		.coerce("origin-port", finiteNumber("--origin-port"))
 		.option("origin-access-client-id", {
 			type: "string",
 			description:
@@ -123,6 +130,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The (soft) maximum number of connections the Hyperdrive is allowed to make to the origin database.\n\nMaximum allowed: 20 for free tier accounts, 100 for paid tier accounts.\nIf not specified, defaults to 20 for free tier and 60 for paid tier.\nCertain Cloudflare-managed origins may be permitted a higher limit.\nContact Cloudflare if you need a higher limit.\n",
 		})
+		.coerce(
+			"origin-connection-limit",
+			finiteNumber("--origin-connection-limit")
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

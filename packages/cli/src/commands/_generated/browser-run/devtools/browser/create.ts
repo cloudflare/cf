@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -27,6 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Keep-alive time in milliseconds.",
 		})
+		.coerce("keep-alive", finiteNumber("--keep-alive"))
 		.option("lab", {
 			type: "boolean",
 			description: "Use experimental browser.",
@@ -40,6 +42,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"How long the live view URL remains valid, in milliseconds (max 60 minutes). Only used when targets is true.",
 		})
+		.coerce(
+			"live-view-url-expires-in-ms",
+			finiteNumber("--live-view-url-expires-in-ms")
+		)
 		.option("recording", { type: "boolean", description: "Recording" })
 		.option("guardrails-allowed-domain-sets", {
 			type: "string",

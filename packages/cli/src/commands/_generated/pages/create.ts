@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -73,6 +74,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The major version of the build image to use for Pages Functions. Version 1 is retired and its projects are moved to version 3. Once a project's builds have been moved, a request that sets version 1 is rejected.",
 		})
+		.coerce(
+			"deployment-configs-preview-build-image-major-version",
+			finiteNumber("--deployment-configs-preview-build-image-major-version")
+		)
 		.option("deployment-configs-preview-compatibility-date", {
 			type: "string",
 			description: "Compatibility date used for Pages Functions.",
@@ -116,6 +121,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "CPU time limit in milliseconds.",
 		})
+		.coerce(
+			"deployment-configs-preview-limits-cpu-ms",
+			finiteNumber("--deployment-configs-preview-limits-cpu-ms")
+		)
 		.option("deployment-configs-preview-mtls-certificates", {
 			type: "string",
 			description:
@@ -183,6 +192,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The major version of the build image to use for Pages Functions. Version 1 is retired and its projects are moved to version 3. Once a project's builds have been moved, a request that sets version 1 is rejected.",
 		})
+		.coerce(
+			"deployment-configs-production-build-image-major-version",
+			finiteNumber("--deployment-configs-production-build-image-major-version")
+		)
 		.option("deployment-configs-production-compatibility-date", {
 			type: "string",
 			description: "Compatibility date used for Pages Functions.",
@@ -226,6 +239,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "CPU time limit in milliseconds.",
 		})
+		.coerce(
+			"deployment-configs-production-limits-cpu-ms",
+			finiteNumber("--deployment-configs-production-limits-cpu-ms")
+		)
 		.option("deployment-configs-production-mtls-certificates", {
 			type: "string",
 			description:

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sets the time limit, in seconds, that a user can use an override code to bypass WARP.",
 		})
+		.coerce("disable-for-time", finiteNumber("--disable-for-time"))
 		.option("external-emergency-signal-enabled", {
 			type: "boolean",
 			description:

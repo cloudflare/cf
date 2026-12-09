@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,11 +37,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Number of apps the custom page is assigned to.",
 		})
+		.coerce("app-count", finiteNumber("--app-count"))
 		.option("contract-version", {
 			type: "number",
 			description:
 				"Contract version of the page's Liquid template. Present (>= 1) marks a sanitized template; absent or 0 marks a legacy page served verbatim.",
 		})
+		.coerce("contract-version", finiteNumber("--contract-version"))
 		.option("created-at", {
 			type: "string",
 			description: "The created_at field",

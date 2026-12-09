@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"`result_info.cursor` from the previous page. Omit for the newest matches.",
 		})
 		.option("per-page", { type: "number", description: "Matches per page." })
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("triage-state", {
 			type: "string",
 			description: "Only matches in this triage state.",

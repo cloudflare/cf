@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How long the live view URLs remain valid, in milliseconds. Default: 5 minutes. Max: 60 minutes.",
 			default: 300000,
 		})
+		.coerce("expires-in-ms", finiteNumber("--expires-in-ms"))
 		.option("guardrails-mode", {
 			type: "string",
 			description: "The guardrails.mode field",

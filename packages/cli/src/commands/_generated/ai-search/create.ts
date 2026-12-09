@@ -235,6 +235,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Minimum similarity score a chunk must reach to be returned. Defaults to 0.4.",
 		})
+		.option("search-for-agents-hostname", {
+			type: "string",
+			description: "Canonical DNS hostname served by Search for Agents.",
+		})
+		.option("search-for-agents-zone-id", {
+			type: "string",
+			description: "Zone ID of the hostname.",
+		})
+		.option("search-for-agents-zone-name", {
+			type: "string",
+			description: "Name of the zone that owns the hostname.",
+		})
 		.option("source", {
 			type: "string",
 			description:
@@ -391,6 +403,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				if (missing.length > 0) {
 					throw new Error(
 						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --metadata-created-from-emdash-plugin-* flag is set`
+					);
+				}
+			}
+			return true;
+		})
+		.check((argv) => {
+			const groupSet = [
+				"search-for-agents-hostname",
+				"search-for-agents-zone-id",
+				"search-for-agents-zone-name",
+			].some((k) => argv[k] !== undefined);
+			if (!argv.body && groupSet) {
+				const missing = [
+					"search-for-agents-hostname",
+					"search-for-agents-zone-id",
+					"search-for-agents-zone-name",
+				].filter((k) => argv[k] === undefined);
+				if (missing.length > 0) {
+					throw new Error(
+						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --search-for-agents-* flag is set`
 					);
 				}
 			}
@@ -565,6 +597,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											rewrite_model: argv["rewrite-model"],
 											rewrite_query: argv["rewrite-query"],
 											score_threshold: argv["score-threshold"],
+											search_for_agents: {
+												hostname: argv["search-for-agents-hostname"],
+												zone_id: argv["search-for-agents-zone-id"],
+												zone_name: argv["search-for-agents-zone-name"],
+											},
 											source: argv["source"],
 											source_params: {
 												d1: {
@@ -751,6 +788,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						rewrite_model: argv["rewrite-model"],
 						rewrite_query: argv["rewrite-query"],
 						score_threshold: argv["score-threshold"],
+						search_for_agents: {
+							hostname: argv["search-for-agents-hostname"],
+							zone_id: argv["search-for-agents-zone-id"],
+							zone_name: argv["search-for-agents-zone-name"],
+						},
 						source: argv["source"],
 						source_params: {
 							d1: {

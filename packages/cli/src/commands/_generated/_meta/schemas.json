@@ -8595,6 +8595,24 @@
 					"description": "Minimum similarity score a chunk must reach to be returned. Defaults to 0.4."
 				},
 				{
+					"name": "search-for-agents-hostname",
+					"type": "string",
+					"required": false,
+					"description": "Canonical DNS hostname served by Search for Agents."
+				},
+				{
+					"name": "search-for-agents-zone-id",
+					"type": "string",
+					"required": false,
+					"description": "Zone ID of the hostname."
+				},
+				{
+					"name": "search-for-agents-zone-name",
+					"type": "string",
+					"required": false,
+					"description": "Name of the zone that owns the hostname."
+				},
+				{
 					"name": "source",
 					"type": "string",
 					"required": false,
@@ -10697,6 +10715,24 @@
 					"type": "number",
 					"required": false,
 					"description": "Minimum similarity score a chunk must reach to be returned. Defaults to 0.4."
+				},
+				{
+					"name": "search-for-agents-hostname",
+					"type": "string",
+					"required": false,
+					"description": "Canonical DNS hostname served by Search for Agents."
+				},
+				{
+					"name": "search-for-agents-zone-id",
+					"type": "string",
+					"required": false,
+					"description": "Zone ID of the hostname."
+				},
+				{
+					"name": "search-for-agents-zone-name",
+					"type": "string",
+					"required": false,
+					"description": "Name of the zone that owns the hostname."
 				},
 				{
 					"name": "source",

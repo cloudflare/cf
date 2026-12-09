@@ -44,7 +44,13 @@ const runtime = {
 		telemetry: {
 			command: "deploy",
 			classification: {
-				safeFlags: ["dry-run", "prebuilt", "containers-rollout", "provision"],
+				safeFlags: [
+					"dry-run",
+					"prebuilt",
+					"containers-rollout",
+					"durable-objects-code-update-mode",
+					"provision",
+				],
 			},
 		},
 	},

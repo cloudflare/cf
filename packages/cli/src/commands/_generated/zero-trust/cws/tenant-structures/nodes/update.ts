@@ -36,23 +36,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("name", {
 			type: "string",
-			description:
-				"Display name (e.g. an OU or account name), mutable. Optional; empty by default.",
+			description: "Full replacement display name.",
 		})
 		.option("native-id", {
 			type: "string",
 			description:
-				"Cloud-native identifier of this node, unique within the structure; the parent-reference target. Shape depends on the structure's application. Immutable after create.",
+				"Cloud-native identifier. Must match the existing immutable value.",
 		})
 		.option("node-kind", {
 			type: "string",
 			description:
-				"Position in the tree. Legal values depend on the structure's application (aws: root/ou/account; cloudflare: org/account/zone). At most one root per structure. Immutable after create.",
+				"Position in the tree. Must match the existing immutable value.",
 		})
 		.option("parent", {
 			type: "string",
-			description:
-				"Native ID of this node's parent. Required for non-root nodes and omitted for the root. The parent must be in the same structure and able to contain this node kind.",
+			description: "Full replacement parent native ID; omit for the root.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -85,13 +83,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["native-id"] === undefined) {
 						argv["native-id"] = await promptForRequiredField(
 							"native-id",
-							"Cloud-native identifier of this node, unique within the structure; the parent-reference target. Shape depends on the structure's application. Immutable after create."
+							"Cloud-native identifier. Must match the existing immutable value."
 						);
 					}
 					if (argv["node-kind"] === undefined) {
 						argv["node-kind"] = await promptForRequiredField(
 							"node-kind",
-							"Position in the tree. Legal values depend on the structure's application (aws: root/ou/account; cloudflare: org/account/zone). At most one root per structure. Immutable after create."
+							"Position in the tree. Must match the existing immutable value."
 						);
 					}
 				};

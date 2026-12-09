@@ -203,7 +203,7 @@ describe("cf init", () => {
 			}
 		);
 
-		it("uses the Vite plugin release candidate range without Wrangler", async () => {
+		it("uses the stable Vite plugin range without Wrangler", async () => {
 			await runCf(["init", "my-app", "--no-install"]);
 
 			const packageJson = readJson("my-app/package.json");

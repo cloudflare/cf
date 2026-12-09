@@ -327,16 +327,18 @@ describe("kv", () => {
 					  namespace-id  ID of the Workers KV namespace.              [string] [required]
 
 					Global flags
-					  -q, --quiet       Suppress non-essential output     [boolean] [default: false]
-					  -z, --zone        Zone ID or domain name (overrides CLOUDFLARE_ZONE_ID)
+					      --json-errors  Write command errors as JSON to stderr
+					                                                      [boolean] [default: false]
+					  -q, --quiet        Suppress non-essential output    [boolean] [default: false]
+					  -z, --zone         Zone ID or domain name (overrides CLOUDFLARE_ZONE_ID)
 					                                                                        [string]
-					      --profile     Use a specific auth profile                         [string]
-					  -m, --mode        Mode used to evaluate project configuration         [string]
-					      --local       Use local resource simulations    [boolean] [default: false]
-					      --persist-to  Directory holding local persisted state (default:
-					                    .cloudflare/state next to cloudflare.config.ts)     [string]
-					  -h, --help        Show help                                          [boolean]
-					  -v, --version     Show version number                                [boolean]
+					      --profile      Use a specific auth profile                        [string]
+					  -m, --mode         Mode used to evaluate project configuration        [string]
+					      --local        Use local resource simulations   [boolean] [default: false]
+					      --persist-to   Directory holding local persisted state (default:
+					                     .cloudflare/state next to cloudflare.config.ts)    [string]
+					  -h, --help         Show help                                         [boolean]
+					  -v, --version      Show version number                               [boolean]
 
 					Options
 					      --title    Human-readable string name for a Workers KV namespace. [string]

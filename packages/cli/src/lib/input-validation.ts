@@ -32,8 +32,8 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
 }
 
 /**
- * The yargs `coerce` of a generated number positional or flag. yargs reads
- * a non-numeric value as `NaN`, which a JSON body would send as `null`, and
+ * The yargs `coerce` of a number positional or flag. yargs reads a
+ * non-numeric value as `NaN`, which a JSON body would send as `null`, and
  * keeps every value of a repeated flag.
  */
 export function finiteNumber(name: string): (value: unknown) => number {

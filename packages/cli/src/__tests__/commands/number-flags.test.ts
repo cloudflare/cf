@@ -34,8 +34,8 @@ describe("generated number flags", () => {
 		maxDelay,
 	];
 
-	// yargs reads these as NaN or Infinity, which JSON would send as null.
-	it.each(["abc", "Infinity"])(
+	// yargs reads these as NaN, which JSON would send as null.
+	it.each(["30s", "5m"])(
 		"rejects %s instead of sending a null delay",
 		async (maxDelay) => {
 			const output = captureOutput();

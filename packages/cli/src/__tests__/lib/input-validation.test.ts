@@ -20,7 +20,7 @@ import { runCf } from "../helpers/run-cf.js";
  * no trust boundary, so rejecting `..` / control chars / `?#%` in a
  * path param guards nothing the user couldn't do by hitting the API
  * directly. This module reads files for dedicated file inputs, and checks
- * that generated number inputs are finite, since JSON has no NaN or Infinity.
+ * that number inputs are finite, since JSON has no NaN or Infinity.
  *
  * Correct URL construction means percent-encoding path params so a value
  * reaches the API verbatim. The first describe pins that contract through

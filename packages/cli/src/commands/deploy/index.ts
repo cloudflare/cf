@@ -1,3 +1,4 @@
+import { finiteNumber } from "../../lib/input-validation.js";
 import { log } from "../../lib/ui/log.js";
 import {
 	durableObjectsCodeUpdateMaxDelayDescription,
@@ -48,23 +49,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: durableObjectsCodeUpdateMaxDelayDescription,
 			requiresArg: true,
+			// The API enforces the allowed range itself.
+			coerce: finiteNumber("--durable-objects-code-update-max-delay"),
 		})
 		.check((argv) => {
-			const maxDelay = argv["durable-objects-code-update-max-delay"];
-			if (maxDelay === undefined) {
-				return true;
-			}
-			if (argv["durable-objects-code-update-mode"] !== "deferred") {
+			if (
+				argv["durable-objects-code-update-max-delay"] !== undefined &&
+				argv["durable-objects-code-update-mode"] !== "deferred"
+			) {
 				throw new Error(
 					"--durable-objects-code-update-max-delay requires --durable-objects-code-update-mode deferred"
-				);
-			}
-			// yargs parses non-numeric input as NaN, which JSON sends as null:
-			// the API would accept that and silently apply its default delay.
-			// The API enforces the allowed range itself.
-			if (!Number.isFinite(maxDelay)) {
-				throw new Error(
-					`--durable-objects-code-update-max-delay must be a number, but got ${maxDelay}`
 				);
 			}
 			return true;

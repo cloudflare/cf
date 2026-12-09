@@ -2,7 +2,7 @@
 "cf": patch
 ---
 
-Reject non-numeric values for number flags of generated commands
+Reject non-numeric values for number flags
 
 A number flag given a non-numeric or infinite value, such as `--per-page abc`
 or `--per-page Infinity`, now fails before any request or dry run with an

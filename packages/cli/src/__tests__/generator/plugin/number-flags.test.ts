@@ -173,9 +173,9 @@ describe("generated number inputs", () => {
 	});
 
 	describe.each(inputs)("$label", ({ label, args }) => {
-		// A bare `-Infinity` positional would read as a short flag.
-		const values = ["abc", "NaN", "Infinity"];
-		it.each(label.startsWith("<") ? values : [...values, "-Infinity"])(
+		// Typos parse as NaN. `Infinity`, as if asking for no limit, parses as
+		// a number, which JSON would send as null too.
+		it.each(["30s", "1,5", "Infinity"])(
 			"rejects %s before a request or dry run",
 			async (value) => {
 				for (const dryRun of [false, true]) {

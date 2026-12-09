@@ -1,6 +1,7 @@
 import { isCancel, SelectPrompt } from "@clack/core";
 import * as clack from "@clack/prompts";
 import { VERSION } from "../version.js";
+import { hasJsonErrorsFlag } from "./args.js";
 import { CliExit } from "./cli-exit.js";
 import { wrapPromptMessage } from "./dialog.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
@@ -321,6 +322,11 @@ export async function confirmDelete(
 		: "This permanently deletes the resource. Continue?";
 
 	if (isNonInteractiveOrCI()) {
+		if (hasJsonErrorsFlag()) {
+			throw new CliExit(1, {
+				diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
+			});
+		}
 		// Non-interactive but no --force: surface what was asked and why we
 		// aborted, so CI logs are useful when a pipeline fails here.
 		process.stderr.write(

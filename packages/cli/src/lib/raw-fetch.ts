@@ -1,8 +1,10 @@
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
+import { unknownResponse } from "../api/error.js";
 import { send } from "../api/fetch.js";
 import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
+import { hasJsonErrorsFlag } from "./args.js";
 import { getAuthToken } from "./auth-token.js";
 import { getComplianceRegion } from "./context.js";
 import { createLocalFetch } from "./local.js";
@@ -195,7 +197,16 @@ export async function fetchRawResponse(
 		{
 			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,
 		}
-	);
+	).catch((cause: unknown) => {
+		if (!hasJsonErrorsFlag()) {
+			throw cause;
+		}
+		throw new ApiError({
+			message: cause instanceof Error ? cause.message : undefined,
+			rawResponse: unknownResponse,
+			cause,
+		});
+	});
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent
 		// rendering by handleError. Falls back to a status-only error

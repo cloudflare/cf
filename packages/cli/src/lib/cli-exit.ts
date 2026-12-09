@@ -5,14 +5,20 @@
 export class CliExit extends Error {
 	public readonly signal?: NodeJS.Signals;
 	public readonly cancelled: boolean;
+	public readonly diagnostic?: string;
 
 	constructor(
 		public readonly code: number,
-		options: { signal?: NodeJS.Signals; cancelled?: boolean } = {}
+		options: {
+			signal?: NodeJS.Signals;
+			cancelled?: boolean;
+			diagnostic?: string;
+		} = {}
 	) {
 		super(`CliExit(${code})`);
 		this.name = "CliExit";
 		this.signal = options.signal;
 		this.cancelled = options.cancelled ?? false;
+		this.diagnostic = options.diagnostic;
 	}
 }

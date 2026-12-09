@@ -1,10 +1,12 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
+import { abortedResponse, unknownResponse } from "../api/error.js";
 import { VERSION } from "../version.js";
+import { CliExit } from "./cli-exit.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
 import { theme } from "./ui/theme.js";
-import { ApiError, parseRetryAfter } from "#api";
+import { ApiError, ApiTimeoutError, parseRetryAfter } from "#api";
 
 /** No API token, OAuth login, or temporary account is available. */
 export class MissingCredentialsError extends Error {}
@@ -119,6 +121,78 @@ function rateLimitError(error: unknown) {
 	return null;
 }
 
+function apiErrorDetails(body: unknown) {
+	const data =
+		body !== null && typeof body === "object"
+			? (body as Record<string, unknown>)
+			: undefined;
+	return {
+		errors: apiMessages(data?.errors),
+		messages: apiMessages(data?.messages),
+	};
+}
+
+function jsonError(error: unknown, usage: boolean) {
+	if (error instanceof CliExit) {
+		const cancelled = error.cancelled || error.signal !== undefined;
+		return {
+			kind: cancelled ? "cancelled" : "command",
+			message:
+				error.diagnostic ??
+				(cancelled ? "Command cancelled" : "Command failed"),
+		};
+	}
+	if (error instanceof ApiError) {
+		if (error.rawResponse === abortedResponse) {
+			return { kind: "cancelled", message: "The user aborted a request" };
+		}
+		if (
+			error instanceof ApiTimeoutError ||
+			error.rawResponse === unknownResponse
+		) {
+			return {
+				kind: "transport",
+				message:
+					error.message ||
+					"Cloudflare API request failed before receiving a response",
+			};
+		}
+		const details = apiErrorDetails(error.body);
+		return {
+			kind: "api",
+			message:
+				details.errors.find((entry) => entry.message)?.message ??
+				"Cloudflare API request failed",
+			status: error.statusCode ?? error.rawResponse?.status,
+			...details,
+		};
+	}
+	if (error instanceof WorkersUtilsAPIError) {
+		const [firstNote, ...remainingNotes] = error.notes ?? [];
+		return {
+			kind: "api",
+			message: firstNote?.text ?? "Cloudflare API request failed",
+			status: error.status,
+			errors:
+				firstNote !== undefined || typeof error.code === "number"
+					? [{ code: error.code, message: firstNote?.text }]
+					: [],
+			messages: remainingNotes.map(({ text }) => ({ message: text })),
+		};
+	}
+	return {
+		kind: usage ? "usage" : "command",
+		message:
+			error instanceof Error ? error.message : "An unexpected error occurred",
+	};
+}
+
+export function writeJsonError(error: unknown, usage = false): void {
+	process.stderr.write(
+		`${JSON.stringify({ error: jsonError(error, usage) })}\n`
+	);
+}
+
 /**
  * Render an error to stderr and return the value the caller should
  * throw.
@@ -163,22 +237,18 @@ export function handleError(error: unknown): unknown {
 	// Typed calls and cf's passthrough/raw paths share this error type.
 	if (error instanceof ApiError) {
 		const status = error.statusCode;
-		const errorBody = error.body;
 		const statusText =
 			status === undefined ? "Envelope Error" : getStatusText(status);
 
 		// Failed responses can put actionable details in the sibling messages
 		// array. Keep those after the errors, in the same stderr report.
-		const data =
-			errorBody !== null && typeof errorBody === "object"
-				? (errorBody as Record<string, unknown>)
-				: undefined;
+		const { errors, messages } = apiErrorDetails(error.body);
 		const apiEntries = [
-			...apiMessages(data?.errors).map((entry) => ({
+			...errors.map((entry) => ({
 				...entry,
 				isError: true,
 			})),
-			...apiMessages(data?.messages).map((entry) => ({
+			...messages.map((entry) => ({
 				...entry,
 				isError: false,
 			})),

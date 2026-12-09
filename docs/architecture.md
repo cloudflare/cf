@@ -927,6 +927,7 @@ Live globals (`packages/cli/src/index.ts:buildCli`):
 | `--help`              | `-h`  | Show help                                                       |
 | `--version`           | `-v`  | Show plain version on stdout (branded banner on stderr)         |
 | `--quiet`             | `-q`  | Suppress non-essential output                                   |
+| `--json-errors`       | —     | Write command errors as JSON to stderr                          |
 | `--zone`              | `-z`  | Zone ID or domain (overrides `CLOUDFLARE_ZONE_ID`)              |
 | `--profile`           | —     | Use a specific auth profile                                     |
 | `--mode`              | `-m`  | Mode used to evaluate `cloudflare.config.ts`                    |
@@ -944,6 +945,18 @@ Generated commands additionally get (per-command, not global): `--dry-run` on ev
 An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<key>.flagName`, then its Fern name, then its wire name, and the wire name never changes. Generation fails, naming the operation, field, and flag, when that flag is reserved (see below) or is one cf adds to the command: `--dry-run`, `--body`, and `--force`/`-f` on every command, and `--file`, `--text`, and the `--script-name` alias where cf adds them. Fix this with a descriptive `flagName` in the upstream OpenAPI schema or Forge annotations. Local patches in `generator/cli-compat.overlay.yaml` are a last resort requiring the strong justification documented in the root `AGENTS.md`; existing patches are not precedent for new ones. Runtime-schema commands (`cf ai run`, `cf registrar registrations create`) move such a field to `--input-<flag>`, or leave it to `--body` when that name is taken too.
 
 Structured API output is JSON; generated `binary`/`text` endpoints write their payload verbatim. There is no global output-format `--format`, `--json`, `--ndjson`, or `--fields` switch. Some generated leaves do expose `format` or `fields` as endpoint-specific API parameters. Callers needing ndjson pipe structured output through `jq -c '.[]'`.
+
+Use `--json-errors` for automation that needs structured failures. It leaves
+successful stdout and exit codes unchanged, including with `--quiet`. A failure
+handled by cf ends with a single compact JSON error record on stderr, for
+example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"code":10000,"message":"Forbidden"}],"messages":[]}}`.
+The `kind` is `api`, `usage`, `transport`, `cancelled`, or `command`. API errors
+include `errors` and `messages` arrays (entries contain a numeric `code`, a string
+`message`, or both), and include `status` only when the HTTP status is available.
+Other kinds have no `status`. The record does not include stacks, headers, URLs,
+or raw response bodies. Human error boxes and separate error hints are not
+printed in this mode. Prompts, warnings, and subprocess output can still precede
+the record; use its final line rather than treating all of stderr as JSON.
 
 `cf auth whoami` (also available as the hidden `cf whoami` alias) shows a human
 summary when stdin and stdout are terminals, outside CI and detected agent

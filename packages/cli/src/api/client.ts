@@ -45,6 +45,10 @@ export interface ClientOptions {
 	 * retrying; 2 by default.
 	 */
 	maxRetries?: number;
+	/**
+	 * When true, retry eligible requests only on HTTP 429. Defaults to false,
+	 * which also allows retries on other transient HTTP statuses.
+	 */
 	rateLimitsOnly?: boolean;
 	/**
 	 * The fetch function to send requests with; the global one by default.

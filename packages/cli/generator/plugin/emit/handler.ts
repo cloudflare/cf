@@ -512,35 +512,48 @@ function uploadRequestUrl(ctx: Ctx, lines: string[]): string {
 	if (!ctx.hasParams) {
 		return `\`${ctx.resolvedRequestPath}\``;
 	}
-	lines.push(`        const qs = ${QS_FROM_PARAMS};`);
+	const joined = ctx.op.wire.joined;
+	const args = joined.length
+		? `Object.entries(queryParams), ${stringify(joined)}`
+		: "Object.entries(queryParams)";
+	lines.push(`        const qs = queryString(${args});`);
 	return `\`${ctx.resolvedRequestPath}\${qs ? '?' + qs : ''}\``;
+}
+
+function multipartGuard(ctx: Ctx): string | undefined {
+	const d = ctx.derived;
+	if (d.multipart === undefined) {
+		return undefined;
+	}
+	const checks = [
+		...d.multipartFlagFields.map((f) => argvKey(f.flag)),
+		...d.multipartFileFields.map((f) => argvKey(f.flag)),
+	].map((read) => `${read} !== undefined`);
+	if (multipartTakesBody(ctx)) {
+		checks.unshift("(argv.file !== undefined)", "(argv.body !== undefined)");
+	}
+	return checks.length > 0 ? checks.join(" || ") : undefined;
+}
+
+function emitsFileUpload(ctx: Ctx): boolean {
+	return (
+		ctx.derived.hasFileUpload &&
+		(ctx.derived.multipart === undefined ||
+			ctx.op.requestContentTypes.includes("application/octet-stream"))
+	);
+}
+
+function usesUploadQuery(ctx: Ctx): boolean {
+	return (
+		ctx.hasParams && (emitsFileUpload(ctx) || multipartGuard(ctx) !== undefined)
+	);
 }
 
 function multipart(ctx: Ctx): string[] {
 	const d = ctx.derived;
 	const info = d.multipart;
-	if (!info) {
-		return [];
-	}
-	const reads = [
-		...d.multipartFlagFields.map((f) => argvKey(f.flag)),
-		...d.multipartFileFields.map((f) => argvKey(f.flag)),
-	];
-	const any =
-		reads.length === 0
-			? "false"
-			: reads.map((r) => `${r} !== undefined`).join(" || ");
-	const only = multipartTakesBody(ctx);
-	let guard: string;
-	if (only) {
-		guard =
-			reads.length === 0
-				? "(argv.file !== undefined) || (argv.body !== undefined)"
-				: `(argv.file !== undefined) || (argv.body !== undefined) || ${any}`;
-	} else {
-		guard = reads.length === 0 ? "false" : any;
-	}
-	if (guard === "false") {
+	const guard = multipartGuard(ctx);
+	if (info === undefined || guard === undefined) {
 		return [];
 	}
 	const payload = info.payloadField ?? "file";
@@ -609,14 +622,11 @@ function multipart(ctx: Ctx): string[] {
 }
 
 function fileUpload(ctx: Ctx): string[] {
+	if (!emitsFileUpload(ctx)) {
+		return [];
+	}
 	const d = ctx.derived;
-	if (!d.hasFileUpload) {
-		return [];
-	}
 	const cts = ctx.op.requestContentTypes;
-	if (d.multipart !== undefined && !cts.includes("application/octet-stream")) {
-		return [];
-	}
 	const lines = [
 		"",
 		"      if (argv.file !== undefined) {",
@@ -709,7 +719,9 @@ function bodyBypass(ctx: Ctx): string[] {
 		headerOpt = `{ ${headerParts.join(", ")} }`;
 	}
 	let url = `\`${ctx.resolvedRequestPath}\``;
-	if (ctx.hasParams) {
+	if (usesUploadQuery(ctx)) {
+		url = uploadRequestUrl(ctx, lines);
+	} else if (ctx.hasParams) {
 		lines.push(`        const qs = ${QS_FROM_PARAMS};`);
 		url = `\`${ctx.resolvedRequestPath}\${qs ? '?' + qs : ''}\``;
 	}
@@ -1201,6 +1213,9 @@ export function imports(ctx: Ctx): Imports {
 		authNames.push("requestApi");
 	}
 	i.from(`${lib}/auth.js`, authNames);
+	if (usesUploadQuery(ctx)) {
+		i.from("#api", ["queryString"]);
+	}
 	if (ctx.needsAccountId) {
 		i.from(`${lib}/local.js`, ["LOCAL_ACCOUNT_ID"]);
 	}

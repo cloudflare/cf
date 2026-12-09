@@ -195,10 +195,11 @@ describe("cf kv (network)", () => {
 			true,
 		],
 	] as const)(
-		"keys put sends the expiration TTL for %s",
+		"keys put sends both expiration options for %s",
 		async (_description, flags, multipart) => {
 			writeFileSync("value.txt", "hello-value");
 			const requests: {
+				expiration: string | null;
 				expirationTtl: string | null;
 				value: string | null;
 				metadata: FormDataEntryValue | null;
@@ -209,10 +210,10 @@ describe("cf kv (network)", () => {
 					async ({ request }) => {
 						const form = multipart ? await request.formData() : null;
 						const part = form?.get("value");
+						const query = new URL(request.url).searchParams;
 						requests.push({
-							expirationTtl: new URL(request.url).searchParams.get(
-								"expiration_ttl"
-							),
+							expiration: query.get("expiration"),
+							expirationTtl: query.get("expiration_ttl"),
 							value: form
 								? part instanceof File
 									? await part.text()
@@ -233,6 +234,8 @@ describe("cf kv (network)", () => {
 					"my-key",
 					"--namespace-id",
 					"ns-1",
+					"--expiration",
+					"2000000000",
 					"--expiration-ttl",
 					"120",
 					...flags,
@@ -243,6 +246,7 @@ describe("cf kv (network)", () => {
 			expect(exitCode).toBe(0);
 			expect(requests).toEqual([
 				{
+					expiration: "2000000000",
 					expirationTtl: "120",
 					value: "hello-value",
 					metadata: multipart ? '{"source":"fixture"}' : null,

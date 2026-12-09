@@ -29,6 +29,7 @@ import {
 } from "../../lib/deploy-input.js";
 import { confirm } from "../../lib/dialog.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
+import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
@@ -265,8 +266,15 @@ async function uploadBuildOutput(
 				analyseBundle: undefined,
 			});
 			if (result.trafficSplitReplacementDeclined) {
-				log.warn("Deploy cancelled. The active traffic split is unchanged.");
-				throw new CliExit(1);
+				const message =
+					"Deploy cancelled. The active traffic split is unchanged.";
+				throw new CliExit(1, {
+					cancelled: true,
+					diagnostic: isNonInteractiveOrCI()
+						? `${message} Pass --force to approve the replacement.`
+						: message,
+					formatDiagnostic: () => warning(message),
+				});
 			}
 			versionId = result.versionId;
 		} else {
@@ -306,7 +314,9 @@ async function uploadBuildOutput(
 		restoreCIMatchTag();
 	}
 	if (uploadAborted) {
-		throw new CliExit(1);
+		throw new CliExit(1, {
+			diagnostic: "Worker version upload did not complete.",
+		});
 	}
 
 	if (!argv["dry-run"]) {

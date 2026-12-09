@@ -99,8 +99,9 @@ const search: CommandModule<object, SearchArgs> & { describe: string } = {
 					isCommandsMetadata
 				);
 				if (!metadata) {
-					console.error("Error: Could not load commands.json.");
-					throw new CliExit(1);
+					throw new CliExit(1, {
+						diagnostic: "Error: Could not load commands.json.",
+					});
 				}
 				formatOutput(searchCommands(metadata, argv.query));
 			}

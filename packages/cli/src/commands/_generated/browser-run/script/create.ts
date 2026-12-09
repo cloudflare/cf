@@ -48,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("code", {
 			type: "string",
 			description:
-				"Function body executed against the selected library's runner.",
+				"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
 		})
 		.option("library", {
 			type: "string",
@@ -112,7 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["code"] === undefined) {
 						argv["code"] = await promptForRequiredField(
 							"code",
-							"Function body executed against the selected library's runner."
+							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
 						);
 					}
 				};

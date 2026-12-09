@@ -198,7 +198,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("wait-for-timeout", {
 			type: "number",
-			description: "Waits for a specified timeout before continuing.",
+			description:
+				"Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset.",
 		})
 		.coerce("wait-for-timeout", finiteNumber("--wait-for-timeout"))
 		.option("dry-run", {

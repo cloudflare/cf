@@ -1,7 +1,6 @@
 import { isCancel, SelectPrompt } from "@clack/core";
 import * as clack from "@clack/prompts";
 import { VERSION } from "../version.js";
-import { hasJsonErrorsFlag } from "./args.js";
 import { CliExit } from "./cli-exit.js";
 import { wrapPromptMessage } from "./dialog.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
@@ -298,8 +297,8 @@ export async function confirm(
  *      `--quiet` does NOT bypass confirmation — it only suppresses
  *      non-essential output. Bypassing confirmation requires an explicit
  *      `--force`, even in CI/scripting contexts.
- *   2. Non-interactive context (no TTY or CI env) → log a pseudo-prompt
- *      and throw `CliExit(1)` so scripts can distinguish an abort from success.
+ *   2. Non-interactive context (no TTY or CI env) → throw `CliExit(1)` with
+ *      a diagnostic explaining how to confirm without a prompt.
  *   3. Interactive TTY → show a clack.confirm prompt with the resource
  *      type and id. Default answer is "no" (safe default for deletes).
  *
@@ -322,19 +321,9 @@ export async function confirmDelete(
 		: "This permanently deletes the resource. Continue?";
 
 	if (isNonInteractiveOrCI()) {
-		if (hasJsonErrorsFlag()) {
-			throw new CliExit(1, {
-				diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
-			});
-		}
-		// Non-interactive but no --force: surface what was asked and why we
-		// aborted, so CI logs are useful when a pipeline fails here.
-		process.stderr.write(
-			`${theme.warning("?")} ${question}\n` +
-				`  ${theme.muted("(non-interactive; pass --force to confirm)")}\n` +
-				"Aborted.\n"
-		);
-		throw new CliExit(1);
+		throw new CliExit(1, {
+			diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
+		});
 	}
 
 	ensureSession();

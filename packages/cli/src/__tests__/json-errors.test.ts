@@ -4,15 +4,36 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { mockOutputStreams } from "./helpers/capture-output.js";
 import { server, setupMsw, TEST_BASE_URL } from "./helpers/msw.js";
 import { runCf } from "./helpers/run-cf.js";
 
-describe("--json-errors", () => {
+const ciInfo = vi.hoisted(() => ({ isCI: false }));
+vi.mock("ci-info", () => ({ default: ciInfo }));
+
+describe("automatic error output", () => {
 	runInTempDir();
 	setupMsw();
 	const output = mockOutputStreams();
+	const originalStdinTTY = Object.getOwnPropertyDescriptor(
+		process.stdin,
+		"isTTY"
+	);
+	function setStdinTTY(isTTY: boolean) {
+		Object.defineProperty(process.stdin, "isTTY", {
+			configurable: true,
+			value: isTTY,
+		});
+	}
+	afterEach(() => {
+		if (originalStdinTTY) {
+			Object.defineProperty(process.stdin, "isTTY", originalStdinTTY);
+		} else {
+			Reflect.deleteProperty(process.stdin, "isTTY");
+		}
+		ciInfo.isCI = false;
+	});
 	const env = {
 		CLOUDFLARE_API_TOKEN: "test-token",
 		CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
@@ -36,9 +57,7 @@ describe("--json-errors", () => {
 		server.use(
 			http.get(url, () => HttpResponse.json(failure, { status: 403 }))
 		);
-		await expect(
-			runCf([...args, "--json-errors", "--quiet"], env)
-		).rejects.toThrow();
+		await expect(runCf([...args, "--quiet"], env)).rejects.toThrow();
 		expect(output.out).toBe("");
 		expect(JSON.parse(output.err)).toEqual({
 			error: {
@@ -56,7 +75,7 @@ describe("--json-errors", () => {
 		{ args: get, url: `${namespaces}/ns-1/values/key` },
 	])("distinguishes transport failures for $args", async ({ args, url }) => {
 		server.use(http.get(url, () => HttpResponse.error()));
-		await expect(runCf([...args, "--json-errors"], env)).rejects.toThrow();
+		await expect(runCf(args, env)).rejects.toThrow();
 		expect(JSON.parse(output.err)).toEqual({
 			error: { kind: "transport", message: expect.any(String) },
 		});
@@ -64,27 +83,82 @@ describe("--json-errors", () => {
 
 	it("preserves the status of a failed envelope returned with HTTP 200", async () => {
 		server.use(http.get(namespaces, () => HttpResponse.json(failure)));
-		await expect(runCf([...list, "--json-errors"], env)).rejects.toThrow();
+		await expect(runCf(list, env)).rejects.toThrow();
 		expect(JSON.parse(output.err).error).toMatchObject({
 			kind: "api",
 			status: 200,
 		});
 	});
 
-	it("reports usage errors without banners or plain-text hints on a terminal", async () => {
+	it.each([
+		{
+			mode: "agent",
+			stdinTTY: true,
+			stderrTTY: true,
+			inCI: false,
+			agent: "test-agent",
+		},
+		{
+			mode: "CI",
+			stdinTTY: true,
+			stderrTTY: true,
+			inCI: true,
+			agent: undefined,
+		},
+		{
+			mode: "piped stdin",
+			stdinTTY: false,
+			stderrTTY: true,
+			inCI: false,
+			agent: undefined,
+		},
+		{
+			mode: "redirected stderr",
+			stdinTTY: true,
+			stderrTTY: false,
+			inCI: false,
+			agent: undefined,
+		},
+	])(
+		"uses JSON in $mode mode",
+		async ({ stdinTTY, stderrTTY, inCI, agent }) => {
+			setStdinTTY(stdinTTY);
+			output.setStderrTTY(stderrTTY);
+			ciInfo.isCI = inCI;
+			await expect(
+				runCf(["--quiet", "--not-a-flag"], {
+					...env,
+					AI_AGENT: agent,
+					CODEX_THREAD_ID: undefined,
+				})
+			).rejects.toThrow();
+			expect(JSON.parse(output.err)).toEqual({
+				error: {
+					kind: "usage",
+					message: expect.stringContaining("not-a-flag"),
+				},
+			});
+		}
+	);
+
+	it("keeps pretty errors for interactive humans", async () => {
+		setStdinTTY(true);
 		output.setStderrTTY(true);
 		await expect(
-			runCf(["--json-errors", "--not-a-flag"], env)
+			runCf(["--quiet", "--not-a-flag"], {
+				...env,
+				AI_AGENT: undefined,
+				CODEX_THREAD_ID: undefined,
+			})
 		).rejects.toThrow();
-		expect(JSON.parse(output.err)).toEqual({
-			error: { kind: "usage", message: expect.stringContaining("not-a-flag") },
-		});
+		expect(output.err).toContain("not-a-flag");
+		expect(() => JSON.parse(output.err)).toThrow();
 	});
 
 	it("preserves explicit nonzero exits from handwritten commands", async () => {
-		await expect(
-			runCf(["pages", "deploy", "--json-errors"], env)
-		).resolves.toEqual({ exitCode: 1 });
+		await expect(runCf(["pages", "deploy"], env)).resolves.toEqual({
+			exitCode: 1,
+		});
 		expect(JSON.parse(output.err)).toEqual({
 			error: {
 				kind: "command",
@@ -96,8 +170,7 @@ describe("--json-errors", () => {
 	it.each(["dev", "build"])(
 		"reports missing project tooling for %s without a human error box",
 		async (command) => {
-			output.setStderrTTY(true);
-			await expect(runCf([command, "--json-errors"], env)).resolves.toEqual({
+			await expect(runCf([command], env)).resolves.toEqual({
 				exitCode: 1,
 			});
 			const lines = output.err.trimEnd().split("\n");
@@ -116,10 +189,7 @@ describe("--json-errors", () => {
 
 	it("does not grant destructive confirmation in non-interactive mode", async () => {
 		await expect(
-			runCf(
-				["kv", "namespaces", "delete", "ns-1", "--json-errors", "--quiet"],
-				env
-			)
+			runCf(["kv", "namespaces", "delete", "ns-1", "--quiet"], env)
 		).resolves.toEqual({ exitCode: 1 });
 		expect(JSON.parse(output.err)).toEqual({
 			error: {
@@ -134,7 +204,7 @@ describe("--json-errors", () => {
 		server.use(
 			http.get(namespaces, () => HttpResponse.json({ success: true, result }))
 		);
-		await expect(runCf([...list, "--json-errors"], env)).resolves.toEqual({
+		await expect(runCf(list, env)).resolves.toEqual({
 			exitCode: 0,
 		});
 		expect(JSON.parse(output.out)).toEqual(result);
@@ -173,7 +243,7 @@ describe("--json-errors", () => {
 						"--input-type=module",
 						"--eval",
 						`import { CliExit, runMain } from ${JSON.stringify(entry.href)};
-					try { await runMain(${JSON.stringify([...args, "--json-errors"])}); }
+					try { await runMain(${JSON.stringify(args)}); }
 					catch (error) { process.exit(error instanceof CliExit ? error.code : 1); }`,
 					],
 					{

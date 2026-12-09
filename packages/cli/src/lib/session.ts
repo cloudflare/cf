@@ -18,7 +18,6 @@
  */
 
 import { getAuthFromEnv } from "@cloudflare/workers-auth";
-import { hasJsonErrorsFlag } from "./args.js";
 import { renderPromptIntro } from "./ui/banner.js";
 import { theme } from "./ui/theme.js";
 import type { UpdateNotice } from "./update-check.js";
@@ -54,9 +53,6 @@ export function openSession(
 	opts: { quiet?: boolean; update?: UpdateNotice } = {}
 ): void {
 	if (bannerPrinted || bannerSuppressed) {
-		return;
-	}
-	if (hasJsonErrorsFlag()) {
 		return;
 	}
 	if (opts.quiet || !process.stderr.isTTY) {

@@ -347,16 +347,14 @@ describe("prompt", () => {
 	});
 
 	describe("confirmDelete non-interactive without --force aborts", () => {
-		it("exits 1 and writes a hint to stderr", async () => {
+		it("exits 1 with a diagnostic for the central renderer", async () => {
 			setTTY(false);
 			await expect(confirmDelete()).rejects.toMatchObject({
 				name: "CliExit",
 				code: 1,
+				diagnostic: expect.stringContaining("pass --force to confirm"),
 			});
-			const output = writtenStderr.join("");
-			expect(output).toContain("This permanently deletes the resource");
-			expect(output).toContain("pass --force to confirm");
-			expect(output).toContain("Aborted.");
+			expect(writtenStderr.join("")).toBe("");
 			expect(clack.confirm).not.toHaveBeenCalled();
 		});
 
@@ -366,11 +364,13 @@ describe("prompt", () => {
 				confirmDelete({
 					message: "This operation drops every message in the queue.",
 				})
-			).rejects.toMatchObject({ name: "CliExit", code: 1 });
-			const output = writtenStderr.join("");
-			expect(output).toContain(
-				"This operation drops every message in the queue. Continue?"
-			);
+			).rejects.toMatchObject({
+				name: "CliExit",
+				code: 1,
+				diagnostic: expect.stringContaining(
+					"This operation drops every message in the queue. Continue?"
+				),
+			});
 		});
 
 		it("exits 1 in CI env even with a TTY", async () => {
@@ -380,9 +380,8 @@ describe("prompt", () => {
 			await expect(confirmDelete()).rejects.toMatchObject({
 				name: "CliExit",
 				code: 1,
+				diagnostic: expect.stringContaining("pass --force to confirm"),
 			});
-			// Proves the CI branch ran rather than a prompt resolving falsy.
-			expect(writtenStderr.join("")).toContain("pass --force to confirm");
 			expect(clack.confirm).not.toHaveBeenCalled();
 		});
 	});

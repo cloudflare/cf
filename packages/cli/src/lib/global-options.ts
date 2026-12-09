@@ -1,11 +1,5 @@
 // Kept import-free so the Forge plugin can share the runtime's flag definitions.
 export const GLOBAL_OPTIONS = {
-	"json-errors": {
-		type: "boolean",
-		description: "Write command errors as JSON to stderr",
-		global: true,
-		default: false,
-	},
 	quiet: {
 		type: "boolean",
 		alias: "q",

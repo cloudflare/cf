@@ -3,10 +3,12 @@ import * as updateCheck from "../lib/update-check.js";
 import { VERSION } from "../version.js";
 import { captureOutput } from "./helpers/capture-output.js";
 import { runCf } from "./helpers/run-cf.js";
+import type * as InteractiveModule from "../lib/interactive.js";
 
 const runtime = vi.hoisted(() => ({ isCI: false }));
 
-vi.mock("../lib/interactive.js", () => ({
+vi.mock("../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<typeof InteractiveModule>()),
 	get isCI() {
 		return runtime.isCI;
 	},

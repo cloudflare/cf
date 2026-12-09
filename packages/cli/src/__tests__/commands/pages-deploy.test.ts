@@ -1,10 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-	mockConsoleMethods,
-	runInTempDir,
-} from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { mockOutputStreams } from "../helpers/capture-output.js";
 import { generateResourceIndexFile } from "../helpers/forge-cli.js";
 import {
 	handWrittenLeafCommands,
@@ -15,7 +13,7 @@ import { runCf } from "../helpers/run-cf.js";
 describe("cf pages deploy", () => {
 	runInTempDir();
 
-	const std = mockConsoleMethods();
+	const std = mockOutputStreams();
 
 	beforeEach(() => {
 		vi.stubEnv("WRANGLER_CACHE_DIR", undefined);

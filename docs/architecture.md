@@ -927,7 +927,6 @@ Live globals (`packages/cli/src/index.ts:buildCli`):
 | `--help`              | `-h`  | Show help                                                       |
 | `--version`           | `-v`  | Show plain version on stdout (branded banner on stderr)         |
 | `--quiet`             | `-q`  | Suppress non-essential output                                   |
-| `--json-errors`       | —     | Write command errors as JSON to stderr                          |
 | `--zone`              | `-z`  | Zone ID or domain (overrides `CLOUDFLARE_ZONE_ID`)              |
 | `--profile`           | —     | Use a specific auth profile                                     |
 | `--mode`              | `-m`  | Mode used to evaluate `cloudflare.config.ts`                    |
@@ -946,9 +945,10 @@ An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<ke
 
 Structured API output is JSON; generated `binary`/`text` endpoints write their payload verbatim. There is no global output-format `--format`, `--json`, `--ndjson`, or `--fields` switch. Some generated leaves do expose `format` or `fields` as endpoint-specific API parameters. Callers needing ndjson pipe structured output through `jq -c '.[]'`.
 
-Use `--json-errors` for automation that needs structured failures. It leaves
-successful stdout and exit codes unchanged, including with `--quiet`. A failure
-handled by cf ends with a single compact JSON error record on stderr, for
+Detected agents, CI, and sessions without a terminal on stdin or stderr get
+JSON errors automatically. Interactive human sessions keep pretty errors, even
+when stdout is redirected. Successful stdout and exit codes are unchanged. A
+failure handled by cf in JSON mode ends with a compact error record on stderr, for
 example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"code":10000,"message":"Forbidden"}],"messages":[]}}`.
 The `kind` is `api`, `usage`, `transport`, `cancelled`, or `command`. API errors
 include `errors` and `messages` arrays (entries contain a numeric `code`, a string

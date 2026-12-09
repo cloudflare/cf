@@ -69,8 +69,9 @@ describe("non-interactive destructive confirmation", () => {
 		expect(result.exitCode).toBe(1);
 		expect(fetch).not.toHaveBeenCalled();
 		expect(stdout).not.toHaveBeenCalled();
-		expect(stderr.mock.calls.map(([chunk]) => String(chunk)).join("")).toMatch(
-			/pass --force to confirm[\s\S]*Aborted\./
+		const output = stderr.mock.calls.map(([chunk]) => String(chunk)).join("");
+		expect(JSON.parse(output).error.message).toContain(
+			"Aborted: pass --force to confirm"
 		);
 	});
 });

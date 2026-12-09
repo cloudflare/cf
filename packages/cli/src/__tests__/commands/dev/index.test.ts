@@ -18,6 +18,9 @@ import { makeExecutable, nodeScript } from "../../helpers/executable.js";
 import { runCf } from "../../helpers/run-cf.js";
 
 vi.mock("tinyexec", { spy: true });
+vi.mock("../../../lib/error-output.js", () => ({
+	shouldUseJsonErrors: () => false,
+}));
 
 /**
  * Integration tests for `cf dev`. We drive the command through

@@ -12,6 +12,10 @@ import {
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
 
+vi.mock("../../lib/error-output.js", () => ({
+	shouldUseJsonErrors: () => false,
+}));
+
 /**
  * End-to-end network tests for a generated command (`cf zones list`),
  * driven through the real `runMain` → yargs → API client → `globalThis.fetch`

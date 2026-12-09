@@ -1,5 +1,12 @@
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, describe, it } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	it,
+	onTestFinished,
+	vi,
+} from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
 import { mockConsoleMethods } from "../helpers/mock-console";
 import { clearDialogs, mockConfirm } from "../helpers/mock-dialogs";
@@ -49,18 +56,25 @@ describe("kv", () => {
 
 			it("should error if no namespace is given", async ({ expect }) => {
 				setIsTTY(false);
+				const stderr = vi
+					.spyOn(process.stderr, "write")
+					.mockImplementation(() => true);
+				onTestFinished(() => stderr.mockRestore());
 				await expect(
 					runWrangler("kv namespaces create")
 				).rejects.toThrowErrorMatchingInlineSnapshot(
 					`[Error: --title is required. Pass --title <value> or run interactively.]`
 				);
 				expect(std.out).toMatchInlineSnapshot(`""`);
-				expect(std.err).toMatchInlineSnapshot(`
-					"
-					┌ Error
-					│ --title is required. Pass --title <value> or run interactively.
-					└"
-				`);
+				expect(
+					JSON.parse(stderr.mock.calls.map(([chunk]) => String(chunk)).join(""))
+				).toEqual({
+					error: {
+						kind: "command",
+						message:
+							"--title is required. Pass --title <value> or run interactively.",
+					},
+				});
 			});
 
 			it("should error if the namespace to create contains spaces", async ({
@@ -327,18 +341,16 @@ describe("kv", () => {
 					  namespace-id  ID of the Workers KV namespace.              [string] [required]
 
 					Global flags
-					      --json-errors  Write command errors as JSON to stderr
-					                                                      [boolean] [default: false]
-					  -q, --quiet        Suppress non-essential output    [boolean] [default: false]
-					  -z, --zone         Zone ID or domain name (overrides CLOUDFLARE_ZONE_ID)
+					  -q, --quiet       Suppress non-essential output     [boolean] [default: false]
+					  -z, --zone        Zone ID or domain name (overrides CLOUDFLARE_ZONE_ID)
 					                                                                        [string]
-					      --profile      Use a specific auth profile                        [string]
-					  -m, --mode         Mode used to evaluate project configuration        [string]
-					      --local        Use local resource simulations   [boolean] [default: false]
-					      --persist-to   Directory holding local persisted state (default:
-					                     .cloudflare/state next to cloudflare.config.ts)    [string]
-					  -h, --help         Show help                                         [boolean]
-					  -v, --version      Show version number                               [boolean]
+					      --profile     Use a specific auth profile                         [string]
+					  -m, --mode        Mode used to evaluate project configuration         [string]
+					      --local       Use local resource simulations    [boolean] [default: false]
+					      --persist-to  Directory holding local persisted state (default:
+					                    .cloudflare/state next to cloudflare.config.ts)     [string]
+					  -h, --help        Show help                                          [boolean]
+					  -v, --version     Show version number                                [boolean]
 
 					Options
 					      --title    Human-readable string name for a Workers KV namespace. [string]

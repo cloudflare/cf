@@ -1814,11 +1814,10 @@ describe("cf deploy", () => {
 						"export default {};",
 				});
 
-				const { exitCode } = await runCf([
-					"deploy",
-					"--prebuilt",
-					...(force ? ["--force"] : []),
-				]);
+				const { exitCode } = await runCf(
+					["deploy", "--prebuilt", ...(force ? ["--force"] : [])],
+					{ AI_AGENT: "test-agent" }
+				);
 
 				expect(exitCode).toBe(approved ? 0 : 1);
 				const warning =
@@ -1848,12 +1847,16 @@ describe("cf deploy", () => {
 					]);
 					expect(deployment.called).toBe(false);
 					expect(success).not.toHaveBeenCalled();
-					expect(warn).toHaveBeenCalledWith(
-						expect.stringContaining(
-							"Deploy cancelled. The active traffic split is unchanged."
-						),
-						expect.anything()
-					);
+					const message =
+						"Deploy cancelled. The active traffic split is unchanged.";
+					expect(JSON.parse(String(stderr.mock.lastCall?.[0]))).toEqual({
+						error: {
+							kind: "cancelled",
+							message: terminal
+								? message
+								: `${message} Pass --force to approve the replacement.`,
+						},
+					});
 					if (!terminal) {
 						expect(stderr).toHaveBeenCalledWith(
 							expect.stringContaining("cf deploy --force")

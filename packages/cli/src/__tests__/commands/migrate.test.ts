@@ -444,6 +444,13 @@ describe("cf migrate", () => {
 		expect(std.err).toContain(
 			"Follow-up work:\n└─ [required] durable_objects.migrations: Migrate this setting manually.\n   └─ https://developers.cloudflare.com/workers/"
 		);
-		expect(std.err).toContain("Migration requires follow-up work.");
+		const record = vi.mocked(process.stderr.write).mock.lastCall?.[0];
+		expect(JSON.parse(String(record))).toEqual({
+			error: {
+				kind: "command",
+				message:
+					"Migration requires follow-up work.\ndurable_objects.migrations: Migrate this setting manually.",
+			},
+		});
 	});
 });

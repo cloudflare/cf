@@ -8,17 +8,13 @@ import { KNOWN_IMPLS, type KnownImpl } from "./known-impls.js";
 export function resolveProjectImpl(cwd: string): DiscoveredImpl {
 	const discovered = discoverImpls(cwd);
 
-	if (discovered.length === 0) {
-		throw noImplError(cwd);
-	}
-
 	if (discovered.length > 1) {
 		throw multipleImplsError(discovered);
 	}
 
 	const [picked] = discovered;
 	if (!picked) {
-		throw new CliExit(1);
+		throw noImplError(cwd);
 	}
 
 	if (!picked.binary) {

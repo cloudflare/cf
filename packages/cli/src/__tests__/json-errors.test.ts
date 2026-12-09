@@ -167,6 +167,21 @@ describe("automatic error output", () => {
 		});
 	});
 
+	it.each([
+		{ args: ["schema"], message: "Usage: cf schema <command...>" },
+		{ args: ["schema", "not-a-command"], message: "Use --list" },
+		{
+			args: ["schema", "dns", "records"],
+			message: "cf schema dns records create",
+		},
+	])("preserves schema diagnostics for $args", async ({ args, message }) => {
+		await expect(runCf(args, env)).resolves.toEqual({ exitCode: 1 });
+		const record = vi.mocked(process.stderr.write).mock.lastCall?.[0];
+		expect(JSON.parse(String(record))).toEqual({
+			error: { kind: "command", message: expect.stringContaining(message) },
+		});
+	});
+
 	it.each(["dev", "build"])(
 		"reports missing project tooling for %s without a human error box",
 		async (command) => {

@@ -212,12 +212,18 @@ describe("automatic error output", () => {
 	});
 
 	it.skipIf(process.platform === "win32").each([
-		{ args: list, signal: "SIGINT", exitCode: 130 },
-		{ args: list, signal: "SIGTERM", exitCode: 143 },
-		{ args: ["auth", "whoami"], signal: "SIGINT", exitCode: 130 },
+		{ args: list, signal: "SIGINT", exitCode: 130, agentWithTTY: false },
+		{ args: list, signal: "SIGTERM", exitCode: 143, agentWithTTY: false },
+		{ args: list, signal: "SIGINT", exitCode: 130, agentWithTTY: true },
+		{
+			args: ["auth", "whoami"],
+			signal: "SIGINT",
+			exitCode: 130,
+			agentWithTTY: false,
+		},
 	] as const)(
-		"writes a cancellation record when $signal interrupts $args",
-		async ({ args, signal, exitCode }) => {
+		"writes a cancellation record when $signal interrupts $args (agent with TTY: $agentWithTTY)",
+		async ({ args, signal, exitCode, agentWithTTY }) => {
 			const origin = createServer();
 			const request = new Promise<void>((resolve) => {
 				origin.once("request", () => resolve());
@@ -243,6 +249,10 @@ describe("automatic error output", () => {
 						"--input-type=module",
 						"--eval",
 						`import { CliExit, runMain } from ${JSON.stringify(entry.href)};
+						if (${agentWithTTY}) {
+							Object.defineProperty(process.stdin, "isTTY", { value: true });
+							Object.defineProperty(process.stderr, "isTTY", { value: true });
+						}
 					try { await runMain(${JSON.stringify(args)}); }
 					catch (error) { process.exit(error instanceof CliExit ? error.code : 1); }`,
 					],
@@ -250,9 +260,16 @@ describe("automatic error output", () => {
 						env: {
 							...process.env,
 							...env,
+							...(agentWithTTY && {
+								AI_AGENT: "test-agent",
+								CI: "false",
+								NO_COLOR: undefined,
+								FORCE_COLOR: "1",
+								CF_QUIET: undefined,
+							}),
 							CLOUDFLARE_API_BASE_URL: `http://127.0.0.1:${address.port}`,
 						},
-						stdio: ["ignore", "pipe", "pipe"],
+						stdio: ["pipe", "pipe", "pipe"],
 						timeout: 8_000,
 						killSignal: "SIGKILL",
 					}

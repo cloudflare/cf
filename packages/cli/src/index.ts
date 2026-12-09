@@ -1018,7 +1018,7 @@ export async function main(): Promise<void> {
 				if (jsonErrors) {
 					writeJsonError(err);
 				} else if (err.diagnostic !== undefined) {
-					console.error(err.diagnostic);
+					console.error(err.formatDiagnostic?.() ?? err.diagnostic);
 				}
 			}
 			throw err;

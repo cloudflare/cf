@@ -89,6 +89,27 @@ describe("--json-errors", () => {
 		});
 	});
 
+	it.each(["dev", "build"])(
+		"reports missing project tooling for %s without a human error box",
+		async (command) => {
+			output.setStderrTTY(true);
+			await expect(runCf([command, "--json-errors"], env)).resolves.toEqual({
+				exitCode: 1,
+			});
+			const lines = output.err.trimEnd().split("\n");
+			const record = lines.pop() ?? "";
+			expect(lines).toEqual(command === "build" ? ["├  Build"] : []);
+			expect(JSON.parse(record)).toEqual({
+				error: {
+					kind: "command",
+					message: expect.stringContaining(
+						"No Cloudflare dev server is installed"
+					),
+				},
+			});
+		}
+	);
+
 	it("does not grant destructive confirmation in non-interactive mode", async () => {
 		await expect(
 			runCf(

@@ -1,3 +1,7 @@
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vite-plus/test";
@@ -136,4 +140,87 @@ describe("--json-errors", () => {
 		expect(JSON.parse(output.out)).toEqual(result);
 		expect(output.err).toBe("");
 	});
+
+	it.skipIf(process.platform === "win32").each([
+		["SIGINT", 130],
+		["SIGTERM", 143],
+	] as const)(
+		"writes a cancellation record when %s interrupts an API request",
+		async (signal, exitCode) => {
+			const origin = createServer();
+			const request = new Promise<void>((resolve) => {
+				origin.once("request", () => resolve());
+			});
+			await new Promise<void>((resolve, reject) => {
+				origin.once("error", reject);
+				origin.listen(0, "127.0.0.1", resolve);
+			});
+			try {
+				const address = origin.address();
+				if (!address || typeof address === "string") {
+					throw new Error("Expected a TCP listener");
+				}
+				const loader = pathToFileURL(
+					createRequire(import.meta.url).resolve("tsx")
+				);
+				const entry = new URL("../index.ts", import.meta.url);
+				const child = spawn(
+					process.execPath,
+					[
+						"--import",
+						loader.href,
+						"--input-type=module",
+						"--eval",
+						`import { CliExit, runMain } from ${JSON.stringify(entry.href)};
+					try { await runMain(${JSON.stringify([...list, "--json-errors"])}); }
+					catch (error) { process.exit(error instanceof CliExit ? error.code : 1); }`,
+					],
+					{
+						env: {
+							...process.env,
+							...env,
+							CLOUDFLARE_API_BASE_URL: `http://127.0.0.1:${address.port}`,
+						},
+						stdio: ["ignore", "pipe", "pipe"],
+						timeout: 8_000,
+						killSignal: "SIGKILL",
+					}
+				);
+				let stderr = "";
+				child.stdout.resume();
+				child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+					stderr += chunk;
+				});
+				const completed = new Promise<number | null>((resolve, reject) => {
+					child.once("error", reject);
+					child.once("close", resolve);
+				});
+				try {
+					await Promise.race([
+						request,
+						completed.then(() => {
+							throw new Error(
+								`cf exited before sending the request: ${stderr}`
+							);
+						}),
+					]);
+					expect(child.kill(signal)).toBe(true);
+					expect(await completed).toBe(exitCode);
+					expect(JSON.parse(stderr.trimEnd().split("\n").at(-1) ?? "")).toEqual(
+						{
+							error: { kind: "cancelled", message: "Command cancelled" },
+						}
+					);
+				} finally {
+					if (child.exitCode === null && child.signalCode === null) {
+						child.kill("SIGKILL");
+					}
+				}
+			} finally {
+				origin.close();
+				origin.closeAllConnections();
+			}
+		},
+		10_000
+	);
 });

@@ -17,6 +17,7 @@
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
 import { hasJsonErrorsFlag } from "./args.js";
+import { CliExit } from "./cli-exit.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
 import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
@@ -46,9 +47,6 @@ const BRAILLE_FRAMES = [
  *   - CF_QUIET is set (honored by higher-level output helpers)
  */
 function canAnimate(): boolean {
-	if (hasJsonErrorsFlag()) {
-		return false;
-	}
 	if (!supportsColor(process.env, process.stderr.isTTY === true)) {
 		return false;
 	}
@@ -61,6 +59,26 @@ function canAnimate(): boolean {
 	return true;
 }
 
+async function withInterrupts<T>(task: () => Promise<T>): Promise<T> {
+	let cleanup = () => {};
+	const interruption = new Promise<never>((_, reject) => {
+		const interrupted = (signal: NodeJS.Signals) => {
+			reject(new CliExit(signal === "SIGTERM" ? 143 : 130, { signal }));
+		};
+		process.on("SIGINT", interrupted);
+		process.on("SIGTERM", interrupted);
+		cleanup = () => {
+			process.off("SIGINT", interrupted);
+			process.off("SIGTERM", interrupted);
+		};
+	});
+	try {
+		return await Promise.race([interruption, Promise.resolve().then(task)]);
+	} finally {
+		cleanup();
+	}
+}
+
 /**
  * Run `task()` with a live spinner and elapsed timer. Always resolves
  * with the task's return value. On error, stops the spinner, clears terminal
@@ -70,6 +88,9 @@ export async function withProgress<T>(
 	message: string,
 	task: () => Promise<T>
 ): Promise<T> {
+	if (hasJsonErrorsFlag()) {
+		return withInterrupts(task);
+	}
 	if (!canAnimate()) {
 		return task();
 	}

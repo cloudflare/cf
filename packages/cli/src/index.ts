@@ -935,6 +935,28 @@ export async function runMain(argv: string[]): Promise<void> {
 	}
 }
 
+async function withJsonInterrupts(task: () => Promise<void>): Promise<void> {
+	let cleanup = () => {};
+	const interruption = new Promise<never>((_, reject) => {
+		const interrupted = (signal: NodeJS.Signals) => {
+			if (process.listenerCount(signal) === 1) {
+				reject(new CliExit(signal === "SIGTERM" ? 143 : 130, { signal }));
+			}
+		};
+		process.prependListener("SIGINT", interrupted);
+		process.prependListener("SIGTERM", interrupted);
+		cleanup = () => {
+			process.off("SIGINT", interrupted);
+			process.off("SIGTERM", interrupted);
+		};
+	});
+	try {
+		await Promise.race([interruption, Promise.resolve().then(task)]);
+	} finally {
+		cleanup();
+	}
+}
+
 /**
  * Entry point for the CLI. Reads `process.argv`, dispatches to the yargs
  * command graph, and short-circuits via `CliExit` for early-exit paths
@@ -1010,8 +1032,11 @@ export async function main(): Promise<void> {
 	// flows through unchanged so explicit exit codes (e.g. from
 	// `--help` early-exits) survive.
 	try {
-		await cli.parse(hideBin(process.argv));
-		await reportHelpShown(helpShown);
+		const parse = async () => {
+			await cli.parse(rawArgs);
+			await reportHelpShown(helpShown);
+		};
+		await (jsonErrors ? withJsonInterrupts(parse) : parse());
 	} catch (err) {
 		if (err instanceof CliExit) {
 			if (err.code !== 0) {

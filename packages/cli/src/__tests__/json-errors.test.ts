@@ -142,11 +142,12 @@ describe("--json-errors", () => {
 	});
 
 	it.skipIf(process.platform === "win32").each([
-		["SIGINT", 130],
-		["SIGTERM", 143],
+		{ args: list, signal: "SIGINT", exitCode: 130 },
+		{ args: list, signal: "SIGTERM", exitCode: 143 },
+		{ args: ["auth", "whoami"], signal: "SIGINT", exitCode: 130 },
 	] as const)(
-		"writes a cancellation record when %s interrupts an API request",
-		async (signal, exitCode) => {
+		"writes a cancellation record when $signal interrupts $args",
+		async ({ args, signal, exitCode }) => {
 			const origin = createServer();
 			const request = new Promise<void>((resolve) => {
 				origin.once("request", () => resolve());
@@ -172,7 +173,7 @@ describe("--json-errors", () => {
 						"--input-type=module",
 						"--eval",
 						`import { CliExit, runMain } from ${JSON.stringify(entry.href)};
-					try { await runMain(${JSON.stringify([...list, "--json-errors"])}); }
+					try { await runMain(${JSON.stringify([...args, "--json-errors"])}); }
 					catch (error) { process.exit(error instanceof CliExit ? error.code : 1); }`,
 					],
 					{

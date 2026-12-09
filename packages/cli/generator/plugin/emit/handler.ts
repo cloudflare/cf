@@ -508,6 +508,14 @@ function deleteConfirm(ctx: Ctx): string[] {
 	];
 }
 
+function uploadRequestUrl(ctx: Ctx, lines: string[]): string {
+	if (!ctx.hasParams) {
+		return `\`${ctx.resolvedRequestPath}\``;
+	}
+	lines.push(`        const qs = ${QS_FROM_PARAMS};`);
+	return `\`${ctx.resolvedRequestPath}\${qs ? '?' + qs : ''}\``;
+}
+
 function multipart(ctx: Ctx): string[] {
 	const d = ctx.derived;
 	const info = d.multipart;
@@ -578,7 +586,7 @@ function multipart(ctx: Ctx): string[] {
 		}
 		lines.push("        }");
 	}
-	const url = `\`${ctx.resolvedRequestPath}\``;
+	const url = uploadRequestUrl(ctx, lines);
 	if (ctx.isRawOutput) {
 		const parts = ["body: formData"];
 		if (ctx.hasHeaders) {
@@ -616,7 +624,7 @@ function fileUpload(ctx: Ctx): string[] {
 	];
 	const primary =
 		cts.find((c) => c !== "application/json") ?? "application/octet-stream";
-	const url = `\`${ctx.resolvedRequestPath}\``;
+	const url = uploadRequestUrl(ctx, lines);
 	if (primary === "multipart/form-data") {
 		const field = d.multipart?.payloadField ?? "file";
 		lines.push("        const formData = new FormData();");

@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
@@ -180,6 +181,75 @@ describe("cf kv (network)", () => {
 		expect(rawStdout()).toContain("hello-value");
 		expect(stdout()).toBe("");
 	});
+
+	it.each([
+		["a file", ["--file", "value.txt"], false],
+		[
+			"a file with metadata",
+			["--file", "value.txt", "--metadata", '{"source":"fixture"}'],
+			true,
+		],
+		[
+			"an inline body with metadata",
+			["--body", "hello-value", "--metadata", '{"source":"fixture"}'],
+			true,
+		],
+	] as const)(
+		"keys put sends the expiration TTL for %s",
+		async (_description, flags, multipart) => {
+			writeFileSync("value.txt", "hello-value");
+			const requests: {
+				expirationTtl: string | null;
+				value: string | null;
+				metadata: FormDataEntryValue | null;
+			}[] = [];
+			server.use(
+				http.put(
+					`${ACCT}/storage/kv/namespaces/ns-1/values/my-key`,
+					async ({ request }) => {
+						const form = multipart ? await request.formData() : null;
+						const part = form?.get("value");
+						requests.push({
+							expirationTtl: new URL(request.url).searchParams.get(
+								"expiration_ttl"
+							),
+							value: form
+								? part instanceof File
+									? await part.text()
+									: (part ?? null)
+								: await request.text(),
+							metadata: form?.get("metadata") ?? null,
+						});
+						return HttpResponse.json({ success: true, result: null });
+					}
+				)
+			);
+
+			const { exitCode } = await runCf(
+				[
+					"kv",
+					"keys",
+					"put",
+					"my-key",
+					"--namespace-id",
+					"ns-1",
+					"--expiration-ttl",
+					"120",
+					...flags,
+				],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			expect(requests).toEqual([
+				{
+					expirationTtl: "120",
+					value: "hello-value",
+					metadata: multipart ? '{"source":"fixture"}' : null,
+				},
+			]);
+		}
+	);
 
 	it("keys list — returns the namespace's keys", async () => {
 		server.use(

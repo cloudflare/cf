@@ -93,11 +93,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					const qs = new URLSearchParams(
+						Object.entries(queryParams)
+							.filter(([, v]) => v !== undefined)
+							.map(([k, v]) => [k, String(v)])
+					).toString();
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
 							"POST",
-							`/accounts/${accountId}/vectorize/v2/indexes/${encodeURIComponent(String(argv["index-name"]))}/insert`,
+							`/accounts/${accountId}/vectorize/v2/indexes/${encodeURIComponent(String(argv["index-name"]))}/insert${qs ? "?" + qs : ""}`,
 							{
 								body: fileContent,
 								headers: { "Content-Type": "application/x-ndjson" },

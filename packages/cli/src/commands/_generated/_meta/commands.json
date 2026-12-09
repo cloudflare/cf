@@ -31175,6 +31175,13 @@
 					"description": "The definition.criterion_selections.remove field"
 				},
 				{
+					"name": "definition-event-source",
+					"type": "string",
+					"required": false,
+					"description": "The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+					"enum": ["operational", "analytics"]
+				},
+				{
 					"name": "definition-mode",
 					"type": "string",
 					"required": false,
@@ -32591,7 +32598,7 @@
 			"command": "cf cloudforce-one priority-intelligence resolve",
 			"name": "resolve",
 			"fullPath": ["cloudforce-one", "priority-intelligence", "resolve"],
-			"description": "Returns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called.",
+			"description": "Returns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. The query is compiled for `resolved.event_source`, `operational` unless `definition.event_source` is `analytics`: search only datasets of that kind. Analytics events have no tags, so their CVEs are matched in event text. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called.",
 			"summary": "Resolve structured PIR answers without saving",
 			"usage": "cf cloudforce-one priority-intelligence resolve [options]",
 			"arguments": [],
@@ -32613,6 +32620,13 @@
 					"type": "string",
 					"required": false,
 					"description": "The definition.criterion_selections.remove field"
+				},
+				{
+					"name": "definition-event-source",
+					"type": "string",
+					"required": false,
+					"description": "The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+					"enum": ["operational", "analytics"]
 				},
 				{
 					"name": "definition-mode",
@@ -32927,6 +32941,13 @@
 					"type": "string",
 					"required": false,
 					"description": "The definition.criterion_selections.remove field"
+				},
+				{
+					"name": "definition-event-source",
+					"type": "string",
+					"required": false,
+					"description": "The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+					"enum": ["operational", "analytics"]
 				},
 				{
 					"name": "definition-mode",
@@ -38564,7 +38585,7 @@
 					"name": "search-branches",
 					"type": "string",
 					"required": false,
-					"description": "JSON-encoded. OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`."
+					"description": "JSON-encoded. OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can't filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`."
 				},
 				{
 					"name": "page",
@@ -38718,6 +38739,12 @@
 					"default": false
 				},
 				{
+					"name": "display-json",
+					"type": "string",
+					"required": false,
+					"description": "Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {\"version\":1,\"charts\":[\"top:ATTACKER\",\"time:ATTACKER:APT%2028\"]}. At most 16 KB (16,384 bytes)."
+				},
+				{
 					"name": "name",
 					"type": "string",
 					"required": true,
@@ -38843,6 +38870,12 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+				},
+				{
+					"name": "display-json",
+					"type": "string",
+					"required": false,
+					"description": "Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {\"version\":1,\"charts\":[\"top:ATTACKER\",\"time:ATTACKER:APT%2028\"]}. At most 16 KB (16,384 bytes). Omit to leave unchanged; null clears it."
 				},
 				{
 					"name": "name",
@@ -39217,7 +39250,7 @@
 					"name": "search-branches",
 					"type": "string",
 					"required": false,
-					"description": "OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({\"field\": \"attacker\" | \"attackerCountry\" | \"category\" | ...more, \"op\": \"equals\" | \"not\" | \"gt\" | ...more, \"value\": string} | ...more)]]."
+					"description": "OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can't filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({\"field\": \"attacker\" | \"attackerCountry\" | \"category\" | ...more, \"op\": \"equals\" | \"not\" | \"gt\" | ...more, \"value\": string} | ...more)]]."
 				},
 				{
 					"name": "dry-run",

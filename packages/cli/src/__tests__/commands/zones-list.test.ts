@@ -86,7 +86,7 @@ describe("cf zones list (network)", () => {
 							{ code: 1001, message: "\u001b[31mAPI warning\u001b[0m" },
 							null,
 							{ message: false },
-							"Another warning",
+							"Another\u202ewarning\u2028details\u2029here",
 						],
 						result: [
 							{ id: "zone-1", name: "example.com" },
@@ -108,7 +108,7 @@ describe("cf zones list (network)", () => {
 				.map((call: unknown[]) => String(call[0]))
 				.join("");
 			expect(output).toContain("[1001] API warning");
-			expect(output).toContain("Another warning");
+			expect(output).toContain("Another warning details here");
 			expect(output).not.toContain("\u001b[31mAPI warning");
 		}
 	);

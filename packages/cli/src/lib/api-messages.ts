@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from "node:util";
 import { afterProgress } from "./progress.js";
 import { log } from "./ui/log.js";
+import { sanitizeTerminalText } from "./ui/sanitize.js";
 
 interface ApiMessage {
 	code?: number;
@@ -29,9 +30,9 @@ export function apiMessages(value: unknown): ApiMessage[] {
 
 export function logApiWarnings(messages: unknown): void {
 	for (const { code, message } of apiMessages(messages)) {
-		const text = stripVTControlCharacters(message ?? "")
-			.replace(/\p{Cc}/gu, " ")
-			.trim();
+		const text = sanitizeTerminalText(
+			stripVTControlCharacters(message ?? "")
+		).trim();
 		if (text) {
 			afterProgress(() =>
 				log.warn(code === undefined ? text : `[${code}] ${text}`)

@@ -24849,7 +24849,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25079,7 +25079,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25333,7 +25333,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25577,7 +25577,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25807,7 +25807,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -26164,7 +26164,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -26407,7 +26407,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -26729,7 +26729,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -27240,7 +27240,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -27377,7 +27377,7 @@
 					"name": "code",
 					"type": "string",
 					"required": true,
-					"description": "Function body executed against the selected library's runner."
+					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
 				},
 				{
 					"name": "library",
@@ -27442,7 +27442,7 @@
 					"name": "code",
 					"type": "string",
 					"required": true,
-					"description": "Function body executed against the selected library's runner."
+					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
 				},
 				{
 					"name": "library",

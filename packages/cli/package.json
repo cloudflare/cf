@@ -111,7 +111,7 @@
 		"yauzl": "3.4.0"
 	},
 	"config": {
-		"openApiVersion": "ff8e0cbfccf4b50a8384c29faee78f1b5b583f3d"
+		"openApiVersion": "90fcae2b5265de441ed46e824b8df9b893696faa"
 	},
 	"engines": {
 		"node": "^22.23.0 || ^24.22.0 || ^26.12.0"

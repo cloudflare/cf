@@ -442,7 +442,7 @@ describe("send", () => {
 	});
 
 	test("preserves the status, headers and attempt count on a malformed 429", async () => {
-		const { client: api } = client(
+		const { client: c } = client(
 			() =>
 				new Response("{", {
 					status: 429,
@@ -450,7 +450,7 @@ describe("send", () => {
 				})
 		);
 		await assert.rejects(
-			api.send({ method: "GET", path: () => "/a" }),
+			c.send({ method: "GET", path: () => "/a" }),
 			(error: unknown) => {
 				assert.ok(error instanceof ApiError);
 				assert.equal(error.statusCode, 429);

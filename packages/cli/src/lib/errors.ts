@@ -116,6 +116,7 @@ function rateLimitError(error: unknown) {
 			retryAfterMs: error.retryAfterMs,
 		};
 	}
+	return null;
 }
 
 /**

@@ -185,9 +185,10 @@ describe("cf migrate", () => {
 				runCf(["migrate", "--wrangler-config", file, "--dry-run"])
 			).rejects.toThrow(`${file}:${error}`);
 
-			expect(std.err).toContain(
-				`${path.posix.join("config", fileName)}:${error}`
-			);
+			const record = vi.mocked(process.stderr.write).mock.lastCall?.[0];
+			expect(JSON.parse(String(record))).toEqual({
+				error: { kind: "command", message: `${file}:${error}` },
+			});
 			expect(std.out).toBe("");
 			expect(await readFile(file, "utf8")).toBe(contents);
 			await expect(

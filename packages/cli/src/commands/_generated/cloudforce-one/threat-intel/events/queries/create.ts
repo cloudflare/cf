@@ -36,6 +36,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Deprecated and ignored: saved-query alerting and rules were removed.",
 			default: false,
 		})
+		.option("display-json", {
+			type: "string",
+			description:
+				'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes).',
+		})
 		.option("name", {
 			type: "string",
 			description: "Unique name for the saved query",
@@ -120,6 +125,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										alert_enabled: argv["alert-enabled"],
 										alert_rollup_enabled: argv["alert-rollup-enabled"],
+										display_json: argv["display-json"],
 										name: argv["name"],
 										query_json: argv["query-json"],
 										rule_enabled: argv["rule-enabled"],
@@ -148,6 +154,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					alert_enabled: argv["alert-enabled"],
 					alert_rollup_enabled: argv["alert-rollup-enabled"],
+					display_json: argv["display-json"],
 					name: argv["name"],
 					query_json: argv["query-json"],
 					rule_enabled: argv["rule-enabled"],

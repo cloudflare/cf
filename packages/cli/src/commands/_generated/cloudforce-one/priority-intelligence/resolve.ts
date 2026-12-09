@@ -23,7 +23,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 cloudforce-one priority-intelligence resolve\n\nReturns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called."
+			"$0 cloudforce-one priority-intelligence resolve\n\nReturns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. The query is compiled for `resolved.event_source`, `operational` unless `definition.event_source` is `analytics`: search only datasets of that kind. Analytics events have no tags, so their CVEs are matched in event text. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called."
 		)
 		.option("definition-additional-criteria", {
 			type: "string",
@@ -39,6 +39,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The definition.criterion_selections.remove field",
+		})
+		.option("definition-event-source", {
+			type: "string",
+			description:
+				"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+			choices: ["operational", "analytics"],
 		})
 		.option("definition-mode", {
 			type: "string",
@@ -305,6 +311,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 							required: [],
 							additionalProperties: false,
 						},
+						event_source: { enum: ["operational", "analytics"] },
 						mode: { enum: ["managed"] },
 						question: {
 							anyOf: [
@@ -681,6 +688,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 				schema: {
 					type: "object",
 					properties: {
+						event_source: { enum: ["operational", "analytics"] },
 						mode: { enum: ["custom"] },
 						question: { type: "string" },
 						relevance_criteria: {
@@ -1049,6 +1057,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "cloudforce-one priority-intelligence resolve",
 				classification: {
 					safeFlags: [
+						"definition-event-source",
 						"definition-mode",
 						"definition-question-mode",
 						"definition-selections-actor-types-mode",
@@ -1108,6 +1117,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													remove:
 														argv["definition-criterion-selections-remove"],
 												},
+												event_source: argv["definition-event-source"],
 												mode: argv["definition-mode"],
 												question: {
 													mode: argv["definition-question-mode"],
@@ -1224,6 +1234,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							add: argv["definition-criterion-selections-add"],
 							remove: argv["definition-criterion-selections-remove"],
 						},
+						event_source: argv["definition-event-source"],
 						mode: argv["definition-mode"],
 						question: {
 							mode: argv["definition-question-mode"],

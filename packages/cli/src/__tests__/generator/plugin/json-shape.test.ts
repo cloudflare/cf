@@ -58,7 +58,10 @@ describe("JSON parameter shapes", () => {
 					summary: "Create a thing",
 					"x-fern-sdk-group-name": "things",
 					"x-fern-sdk-method-name": "create",
-					"x-forge-params": { actions: { description: "Choose actions.\n" } },
+					"x-forge-params": {
+						actions: { description: "Choose actions.\n" },
+						labels: { flagName: "tag-labels" },
+					},
 					requestBody: {
 						content: {
 							"application/json": {
@@ -133,7 +136,7 @@ describe("JSON parameter shapes", () => {
 	};
 
 	it.each([
-		["labels", "string"],
+		["tag-labels", "string"],
 		["weights", "number"],
 		["actions", "object"],
 		["matrix", "array"],

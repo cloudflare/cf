@@ -55,11 +55,7 @@ export type Origin =
 	| { readonly in: "path"; readonly name: string }
 	| { readonly in: "query"; readonly name: string }
 	| { readonly in: "header"; readonly name: string }
-	| {
-			readonly in: "body";
-			readonly path: readonly string[];
-			readonly itemType?: string;
-	  };
+	| { readonly in: "body"; readonly path: readonly string[] };
 
 /** A positional or flag of a command. */
 export interface Arg {
@@ -869,9 +865,8 @@ function bodyParams(
 	for (const bp of op.bodyParams) {
 		const natural = flagName(bp.name);
 		const path = bp.apiFieldPath;
-		const origin = { in: "body", path, itemType: bp.itemType } as const;
 		const single = path.length === 1;
-		const name = names.name(origin, natural);
+		const name = names.name({ in: "body", path }, natural);
 		// A distinct schema name identifies a body value independent of path scope.
 		if (
 			(name === "account-id" && pathHasAccount) ||
@@ -917,7 +912,15 @@ function bodyParams(
 			if (type !== "array" && enumValues !== undefined) {
 				type = "enum";
 			}
-			const a = arg(name, description, type, required, true, origin, cls);
+			const a = arg(
+				name,
+				description,
+				type,
+				required,
+				true,
+				{ in: "body", path },
+				cls
+			);
 			if (bp.optionalParentPath !== null) {
 				a.optionalParentPath = bp.optionalParentPath;
 			}
@@ -976,7 +979,15 @@ function bodyParams(
 			const separator = /[.!?]\s*$/.test(base) ? " " : ". ";
 			description = `${base.trimEnd()}${separator}Accepts a JSON scalar or plain string.`;
 		}
-		const a = arg(name, description, type, required, false, origin, cls);
+		const a = arg(
+			name,
+			description,
+			type,
+			required,
+			false,
+			{ in: "body", path },
+			cls
+		);
 		if (bp.optionalParentPath !== null) {
 			a.optionalParentPath = bp.optionalParentPath;
 		}

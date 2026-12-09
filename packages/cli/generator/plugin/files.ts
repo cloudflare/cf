@@ -428,11 +428,17 @@ class Walk {
 				entry["required"] = p.required;
 				return entry;
 			});
+		const bodyItemTypes = new Map(
+			op.bodyParams.map((param) => [
+				JSON.stringify(param.apiFieldPath),
+				param.itemType,
+			])
+		);
 		const fields: Value[] = derived.args.flatMap((a) => {
 			if (a.origin.in !== "body") {
 				return [];
 			}
-			const itemType = a.origin.itemType;
+			const itemType = bodyItemTypes.get(JSON.stringify(a.origin.path));
 			const field = obj([
 				["name", a.name],
 				["type", itemType === undefined ? scalar(a.type) : "array"],

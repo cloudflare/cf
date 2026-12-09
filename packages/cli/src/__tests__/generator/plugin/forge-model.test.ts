@@ -1423,7 +1423,11 @@ describe("nested JSON array body flags", () => {
 			);
 			const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "{}");
 			expect(schemas.schemas["things create"].requestBodyFields).toContainEqual(
-				expect.objectContaining({ name: "settings-entries", type: "string" })
+				expect.objectContaining({
+					name: "settings-entries",
+					type: "array",
+					items: { type: items.type },
+				})
 			);
 		}
 	);

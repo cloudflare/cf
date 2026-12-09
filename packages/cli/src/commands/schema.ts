@@ -29,6 +29,7 @@ interface SchemaInfo {
 	requestBodyFields: {
 		name: string;
 		type: string;
+		items?: { type: string };
 		required: boolean;
 		description: string;
 	}[];

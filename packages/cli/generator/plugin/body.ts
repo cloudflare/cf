@@ -402,6 +402,8 @@ function arrayBodyParam(
 			type.members.some((member) => isScalar(member, "null"));
 	} else if (nested) {
 		info.itemType = "array";
+	} else if (scalar) {
+		info.itemType = resolvedItems.kind;
 	}
 	if (objects || nested) {
 		info.jsonShape = jsonShape(prop.type);

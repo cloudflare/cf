@@ -5,6 +5,7 @@ import { CliExit } from "./cli-exit.js";
 import { wrapPromptMessage } from "./dialog.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
 import { openSession } from "./session.js";
+import { terminalStatus } from "./terminal-status.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
 import { theme } from "./ui/theme.js";
 
@@ -67,7 +68,10 @@ export async function selectAccount(
 		},
 	});
 
-	const result = await prompt.prompt();
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "question", message: "Select an account" },
+		() => prompt.prompt()
+	);
 
 	if (isCancel(result) || !result) {
 		return null;
@@ -148,28 +152,30 @@ export async function promptForRequiredField(
 	const fallbackQuestion = `Enter value for --${flagName}`;
 	// If the caller provides a description it's more useful than the
 	// synthesized "Enter value for --flag" — show only the description.
-	const message = wrapPromptMessage(
-		description || options?.question || fallbackQuestion
-	);
+	const question = description || options?.question || fallbackQuestion;
+	const message = wrapPromptMessage(question);
 	const validate = (value: string | undefined): string | undefined =>
 		value && value.length > 0
 			? options?.validate?.(value)
 			: "Value cannot be empty";
 
 	ensureSession();
-	const result =
-		kind === "secret"
-			? await clack.password({
-					message,
-					mask: "•",
-					validate,
-					output: process.stderr,
-				})
-			: await clack.text({
-					message,
-					validate,
-					output: process.stderr,
-				});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "question", message: question },
+		() =>
+			kind === "secret"
+				? clack.password({
+						message,
+						mask: "•",
+						validate,
+						output: process.stderr,
+					})
+				: clack.text({
+						message,
+						validate,
+						output: process.stderr,
+					})
+	);
 
 	if (isCancel(result) || typeof result !== "string") {
 		// User cancelled (ctrl+c / esc) — match wrangler's behavior.
@@ -207,19 +213,23 @@ export async function promptForRequiredEnumField(
 	const message = sanitizeTerminalText(description || fallbackQuestion);
 
 	ensureSession();
-	const result = await clack.select({
-		message,
-		output: process.stderr,
-		options: choices.map((choice) => {
-			const ownLabel = Object.hasOwn(choiceLabels, choice)
-				? choiceLabels[choice]
-				: undefined;
-			return {
-				value: choice,
-				label: sanitizeTerminalText(ownLabel ?? choice),
-			};
-		}),
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "question", message },
+		() =>
+			clack.select({
+				message,
+				output: process.stderr,
+				options: choices.map((choice) => {
+					const ownLabel = Object.hasOwn(choiceLabels, choice)
+						? choiceLabels[choice]
+						: undefined;
+					return {
+						value: choice,
+						label: sanitizeTerminalText(ownLabel ?? choice),
+					};
+				}),
+			})
+	);
 
 	if (isCancel(result) || typeof result !== "string") {
 		throw new CliExit(130, { cancelled: true });
@@ -248,11 +258,16 @@ export async function promptForAcknowledgement(
 	}
 
 	ensureSession();
-	const result = await clack.confirm({
-		message: description || `Confirm --${flagName}`,
-		initialValue: false,
-		output: process.stderr,
-	});
+	const message = description || `Confirm --${flagName}`;
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "permission", message },
+		() =>
+			clack.confirm({
+				message,
+				initialValue: false,
+				output: process.stderr,
+			})
+	);
 	if (isCancel(result)) {
 		throw new CliExit(130, { cancelled: true });
 	}
@@ -277,11 +292,15 @@ export async function confirm(
 	}
 
 	ensureSession();
-	const result = await clack.confirm({
-		message: text,
-		initialValue: defaultValue,
-		output: process.stderr,
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "permission", message: text },
+		() =>
+			clack.confirm({
+				message: text,
+				initialValue: defaultValue,
+				output: process.stderr,
+			})
+	);
 	if (isCancel(result)) {
 		throw new CliExit(130, { cancelled: true });
 	}
@@ -332,11 +351,15 @@ export async function confirmDelete(
 	}
 
 	ensureSession();
-	const result = await clack.confirm({
-		message: question,
-		initialValue: false, // default to "no" — deletes are destructive
-		output: process.stderr,
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "permission", message: question },
+		() =>
+			clack.confirm({
+				message: question,
+				initialValue: false, // default to "no" — deletes are destructive
+				output: process.stderr,
+			})
+	);
 	if (isCancel(result)) {
 		// User hit ctrl+c. Treat like wrangler: exit non-zero.
 		throw new CliExit(130, { cancelled: true });

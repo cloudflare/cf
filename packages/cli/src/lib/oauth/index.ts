@@ -22,6 +22,7 @@ import { wrapPromptMessage } from "../dialog.js";
 import { MissingCredentialsError } from "../errors.js";
 import { isNonInteractiveOrCI } from "../interactive.js";
 import { openSession } from "../session.js";
+import { terminalStatus } from "../terminal-status.js";
 import { printAccountConfigHint } from "./account-hint.js";
 import type { TemporaryAccountRequest } from "@cloudflare/workers-auth";
 
@@ -44,10 +45,14 @@ async function prompt(question: string): Promise<string> {
 		throw new NonInteractiveSelectionError();
 	}
 	openSession(VERSION);
-	const result = await clack.text({
-		message: wrapPromptMessage(question),
-		output: process.stderr,
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "question", message: question },
+		() =>
+			clack.text({
+				message: wrapPromptMessage(question),
+				output: process.stderr,
+			})
+	);
 	if (isCancel(result) || typeof result !== "string") {
 		throw new CliExit(130, { cancelled: true });
 	}
@@ -62,14 +67,18 @@ async function select(
 		throw new NonInteractiveSelectionError();
 	}
 	openSession(VERSION);
-	const result = await clack.select({
-		message: text,
-		output: process.stderr,
-		options: options.choices.map(({ title, value }) => ({
-			label: title,
-			value,
-		})),
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "question", message: text },
+		() =>
+			clack.select({
+				message: text,
+				output: process.stderr,
+				options: options.choices.map(({ title, value }) => ({
+					label: title,
+					value,
+				})),
+			})
+	);
 	if (isCancel(result) || typeof result !== "string") {
 		throw new CliExit(130, { cancelled: true });
 	}
@@ -220,14 +229,16 @@ export async function login(opts?: {
 	if (opts?.scopes) {
 		assertValidScopeKeys(opts.scopes);
 	}
-	return auth.login(
-		{ compliance_region: await getComplianceRegion() },
-		{
-			browser: opts?.browser ?? true,
-			device: opts?.device ?? true,
-			...(opts?.scopes && { scopes: opts.scopes }),
-			...(opts?.profile && { profile: opts.profile }),
-		}
+	const context = { compliance_region: await getComplianceRegion() };
+	return terminalStatus.during(
+		{ state: "blocked", kind: "auth", message: "Log in to Cloudflare" },
+		() =>
+			auth.login(context, {
+				browser: opts?.browser ?? true,
+				device: opts?.device ?? true,
+				...(opts?.scopes && { scopes: opts.scopes }),
+				...(opts?.profile && { profile: opts.profile }),
+			})
 	);
 }
 

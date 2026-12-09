@@ -2,6 +2,7 @@ import { isCancel, wrapTextWithPrefix } from "@clack/core";
 import * as clack from "@clack/prompts";
 import { CliExit } from "./cli-exit.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
+import { terminalStatus } from "./terminal-status.js";
 import { theme } from "./ui/theme.js";
 
 /**
@@ -32,11 +33,15 @@ export async function confirm(
 		return options.fallbackValue ?? false;
 	}
 
-	const result = await clack.confirm({
-		message: text,
-		initialValue: options.defaultValue,
-		output: process.stderr,
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "permission", message: text },
+		() =>
+			clack.confirm({
+				message: text,
+				initialValue: options.defaultValue,
+				output: process.stderr,
+			})
+	);
 
 	if (isCancel(result)) {
 		throw new CliExit(130, { cancelled: true });
@@ -66,13 +71,17 @@ export async function prompt(
 	// Clack's validator is synchronous, while callers may provide asynchronous
 	// validation, so validate after each prompt and retry when needed.
 	while (true) {
-		const result = await clack.text({
-			message: wrapPromptMessage(text),
-			defaultValue: options.defaultValue,
-			initialValue: options.initialValue,
-			placeholder: options.placeholder,
-			output: process.stderr,
-		});
+		const result = await terminalStatus.during(
+			{ state: "blocked", kind: "question", message: text },
+			() =>
+				clack.text({
+					message: wrapPromptMessage(text),
+					defaultValue: options.defaultValue,
+					initialValue: options.initialValue,
+					placeholder: options.placeholder,
+					output: process.stderr,
+				})
+		);
 
 		if (isCancel(result)) {
 			throw new CliExit(130, { cancelled: true });
@@ -115,18 +124,22 @@ export async function select<Value extends string>(
 
 	// Clack's Option type cannot resolve while Value is still generic, so use
 	// strings at the Clack boundary and narrow back to the supplied value type.
-	const result = await clack.select<string>({
-		message: text,
-		options: options.choices.map((choice) => ({
-			label: choice.title,
-			value: choice.value,
-			hint: choice.description,
-		})),
-		initialValue: options.choices[options.defaultOption ?? 0]?.value as
-			| string
-			| undefined,
-		output: process.stderr,
-	});
+	const result = await terminalStatus.during(
+		{ state: "blocked", kind: "question", message: text },
+		() =>
+			clack.select<string>({
+				message: text,
+				options: options.choices.map((choice) => ({
+					label: choice.title,
+					value: choice.value,
+					hint: choice.description,
+				})),
+				initialValue: options.choices[options.defaultOption ?? 0]?.value as
+					| string
+					| undefined,
+				output: process.stderr,
+			})
+	);
 
 	if (isCancel(result)) {
 		throw new CliExit(130, { cancelled: true });

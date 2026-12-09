@@ -1,4 +1,5 @@
 import { withTelemetry } from "../../../../lib/telemetry/index.js";
+import { terminalStatus } from "../../../../lib/terminal-status.js";
 import { runUpload, sharedUploadBuilder } from "../../../deploy/shared.js";
 import {
 	prepareStaticAssetsBuildOutput,
@@ -36,12 +37,23 @@ const versionsCreateCommand: CommandModule<
 			);
 		}
 
-		const preparedStaticAssets = await prepareStaticAssetsBuildOutput(argv, {
-			isPreview: false,
-		});
-		await runUpload(preparedStaticAssets ? { ...argv, prebuilt: true } : argv, {
-			command: "Version upload",
-		});
+		await terminalStatus.track(
+			{
+				working: "Uploading version",
+				done: argv["dry-run"] ? "Dry run complete" : "Version upload complete",
+				failed: "Version upload failed",
+			},
+			async () => {
+				const preparedStaticAssets = await prepareStaticAssetsBuildOutput(
+					argv,
+					{ isPreview: false }
+				);
+				await runUpload(
+					preparedStaticAssets ? { ...argv, prebuilt: true } : argv,
+					{ command: "Version upload" }
+				);
+			}
+		);
 	},
 };
 

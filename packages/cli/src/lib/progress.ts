@@ -17,8 +17,8 @@
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
-import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
+import { terminalStatus } from "./terminal-status.js";
 import { supportsColor } from "./ui/theme.js";
 
 /** Braille spinner frames (same set Claude Code uses). */
@@ -59,15 +59,15 @@ function canAnimate(): boolean {
 
 /**
  * Run `task()` with a live spinner and elapsed timer. Always resolves
- * with the task's return value. On error, stops the spinner, clears terminal
- * progress, and re-throws so the central error handler can render the failure.
+ * with the task's return value. On error, stops the spinner, restores the
+ * terminal status, and re-throws so the central error handler can render the failure.
  */
 export async function withProgress<T>(
 	message: string,
 	task: () => Promise<T>
 ): Promise<T> {
 	if (!canAnimate()) {
-		return task();
+		return terminalStatus.during({ state: "working", message }, task);
 	}
 
 	// Defensive: make sure the clack session is open so the spinner's
@@ -89,7 +89,6 @@ export async function withProgress<T>(
 		output: process.stderr,
 	});
 
-	terminalProgress.setIndeterminate();
 	s.start(message);
 	// clack's spinner swallows SIGINT and SIGTERM, and reads a terminal's
 	// Ctrl+C or Esc as a cancel keypress that exits 0. Exit as an interrupted
@@ -105,12 +104,13 @@ export async function withProgress<T>(
 	process.on("SIGTERM", interrupted);
 	process.on("exit", exiting);
 	try {
-		const result = await task();
-		terminalProgress.clear();
+		const result = await terminalStatus.during(
+			{ state: "working", message },
+			task
+		);
 		s.stop(message);
 		return result;
 	} catch (err) {
-		terminalProgress.clear();
 		// `error()` writes a red ✗ + message line, closing the
 		// spinner's gutter row cleanly so subsequent error-block
 		// rendering attaches to a known-good state.

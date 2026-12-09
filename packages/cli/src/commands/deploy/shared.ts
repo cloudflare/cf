@@ -84,6 +84,8 @@ type UploadArgs = SharedUploadArgs & {
 	"dispatch-namespace"?: string;
 	"preview-alias"?: string;
 	"containers-rollout"?: "immediate" | "gradual" | "none";
+	"durable-objects-code-update-mode"?: "immediate" | "deferred";
+	"durable-objects-code-update-max-delay"?: number;
 };
 
 /**

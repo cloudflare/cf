@@ -9,7 +9,6 @@ import {
 	type Arg,
 	derive,
 	downgradeOptionalParents,
-	isBody,
 	isZonePathParam,
 	multipartFileFlagDescription,
 	optionDefaults,
@@ -429,14 +428,22 @@ class Walk {
 				entry["required"] = p.required;
 				return entry;
 			});
-		const fields: Value[] = derived.args.filter(isBody).map((a) =>
-			obj([
+		const fields: Value[] = derived.args.flatMap((a) => {
+			if (a.origin.in !== "body") {
+				return [];
+			}
+			const itemType = a.origin.itemType;
+			const field = obj([
 				["name", a.name],
-				["type", scalar(a.type)],
+				["type", itemType === undefined ? scalar(a.type) : "array"],
 				["required", a.required],
 				["description", a.description],
-			])
-		);
+			]);
+			if (itemType !== undefined) {
+				field["items"] = obj([["type", itemType]]);
+			}
+			return [field];
+		});
 		return obj([
 			["operationId", method.operationId],
 			["httpMethod", op.method.toUpperCase()],

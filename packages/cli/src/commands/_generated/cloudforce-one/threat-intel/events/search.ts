@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,7 +60,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("order-by", { type: "string", description: "The orderBy field" })
 		.option("page", { type: "number", description: "The page field" })
+		.coerce("page", finiteNumber("--page"))
 		.option("page-size", { type: "number", description: "The pageSize field" })
+		.coerce("page-size", finiteNumber("--page-size"))
 		.option("search", {
 			type: "string",
 			description:

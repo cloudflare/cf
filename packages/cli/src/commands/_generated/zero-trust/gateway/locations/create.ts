@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -96,6 +97,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Location-specific cap on DNS response TTLs, in seconds. Required when `mode` is `override`. Must be omitted when `mode` is `inherit` or `disabled`.",
 		})
+		.coerce("max-ttl-ttl-secs", finiteNumber("--max-ttl-ttl-secs"))
 		.option("name", {
 			type: "string",
 			description: "Specify the location name.",

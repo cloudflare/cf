@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -79,6 +80,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Defines the default duration a policy active in minutes. Must set in order to use the `reset_expiration` endpoint on this rule.",
 		})
+		.coerce("expiration-duration", finiteNumber("--expiration-duration"))
 		.option("expiration-expires-at", {
 			type: "string",
 			description: "The expiration.expires_at field",
@@ -100,6 +102,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Set the order of your rules. Lower values indicate higher precedence. At each processing phase, evaluate applicable rules in ascending order of this value. Refer to [Order of enforcement](http://developers.cloudflare.com/learning-paths/secure-internet-traffic/understand-policies/order-of-enforcement/#manage-precedence-with-terraform) to manage precedence via Terraform.",
 		})
+		.coerce("precedence", finiteNumber("--precedence"))
 		.option("rule-settings-add-headers", {
 			type: "string",
 			description:
@@ -280,6 +283,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Defines a port number to use for TCP/UDP overrides.",
 		})
+		.coerce(
+			"rule-settings-l4override-port",
+			finiteNumber("--rule-settings-l4override-port")
+		)
 		.option("rule-settings-notification-settings-enabled", {
 			type: "boolean",
 			description: "Enable notification.",

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,12 +45,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Minimum similarity score threshold for matches (0-1, default: 0)",
 			default: 0,
 		})
+		.coerce("score-threshold", finiteNumber("--score-threshold"))
 		.option("top-k", {
 			type: "number",
 			description:
 				"Number of closest matches to return. Defaults to 10. Accepts 1 to 100, but values above 50 are treated as 50.",
 			default: 10,
 		})
+		.coerce("top-k", finiteNumber("--top-k"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

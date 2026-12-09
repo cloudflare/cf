@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -173,6 +174,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Account-level cap on DNS response TTLs, in seconds. Gateway rewrites DNS responses so returned record TTLs do not exceed this value. Null means no cap. Each DNS location can inherit, override, or disable it through the location `max_ttl` setting.",
 		})
+		.coerce("settings-max-ttl-secs", finiteNumber("--settings-max-ttl-secs"))
 		.option("settings-protocol-detection-enabled", {
 			type: "boolean",
 			description:

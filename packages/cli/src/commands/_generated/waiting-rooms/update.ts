@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -132,6 +133,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sets the number of new users that will be let into the route every minute. This value is used as baseline for the number of users that are let in per minute. So it is possible that there is a little more or little less traffic coming to the route based on the traffic patterns at that time around the world.",
 		})
+		.coerce("new-users-per-minute", finiteNumber("--new-users-per-minute"))
 		.option("path", {
 			type: "string",
 			description:
@@ -152,11 +154,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "HTTP status code returned to a user while in the queue.",
 		})
+		.coerce("queueing-status-code", finiteNumber("--queueing-status-code"))
 		.option("session-duration", {
 			type: "number",
 			description:
 				"Lifetime of a cookie (in minutes) set by Cloudflare for users who get access to the route. If a user is not seen by Cloudflare again in that time period, they will be treated as a new user that visits the route.",
 		})
+		.coerce("session-duration", finiteNumber("--session-duration"))
 		.option("suspended", {
 			type: "boolean",
 			description:
@@ -167,6 +171,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sets the total number of active user sessions on the route at a point in time. A route is a combination of host and path on which a waiting room is available. This value is used as a baseline for the total number of active user sessions on the route. It is possible to have a situation where there are more or less active users sessions on the route based on the traffic patterns at that time around the world.",
 		})
+		.coerce("total-active-users", finiteNumber("--total-active-users"))
 		.option("turnstile-action", {
 			type: "string",
 			description:

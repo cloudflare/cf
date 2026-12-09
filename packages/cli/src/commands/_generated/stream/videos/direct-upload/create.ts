@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -60,6 +61,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum duration in seconds for a video upload. Can be set for a video that is not yet uploaded to limit its duration. Uploads that exceed the specified duration will fail during processing. A value of `-1` means the value is unknown.",
 		})
+		.coerce("max-duration-seconds", finiteNumber("--max-duration-seconds"))
 		.option("meta", {
 			type: "string",
 			description:
@@ -82,6 +84,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
 			default: 0,
 		})
+		.coerce(
+			"thumbnail-timestamp-pct",
+			finiteNumber("--thumbnail-timestamp-pct")
+		)
 		.option("watermark-uid", {
 			type: "string",
 			description: "The unique identifier for the watermark profile.",

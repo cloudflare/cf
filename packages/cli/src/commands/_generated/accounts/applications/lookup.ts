@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of matches to return. Defaults to 25; values are clamped to 1–250.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("fields", {
 			type: "string",
 			description:

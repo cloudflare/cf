@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -45,6 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The number of days for which the certificate should be valid.",
 			default: 5475,
 		})
+		.coerce("requested-validity", finiteNumber("--requested-validity"))
 		.option("zone-id", {
 			type: "string",
 			description:

@@ -14,6 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -116,16 +117,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum uncompressed file size of a batch of logs. This setting value must be between `5 MB` and `1 GB`, or `0` to disable it. Note that you cannot set a minimum file size; this means that log files may be much smaller than this batch size.",
 		})
+		.coerce("max-upload-bytes", finiteNumber("--max-upload-bytes"))
 		.option("max-upload-interval-seconds", {
 			type: "number",
 			description:
 				"The maximum interval in seconds for log batches. This setting must be between 30 and 300 seconds (5 minutes), or `0` to disable it. Note that you cannot specify a minimum interval for log batches; this means that log files may be sent in shorter intervals than this.",
 		})
+		.coerce(
+			"max-upload-interval-seconds",
+			finiteNumber("--max-upload-interval-seconds")
+		)
 		.option("max-upload-records", {
 			type: "number",
 			description:
 				"The maximum number of log lines per batch. This setting must be between 1000 and 1,000,000 lines, or `0` to disable it. Note that you cannot specify a minimum number of log lines per batch; this means that log files may contain many fewer lines than this.",
 		})
+		.coerce("max-upload-records", finiteNumber("--max-upload-records"))
 		.option("name", {
 			type: "string",
 			description:
@@ -188,6 +195,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specifies the sampling rate as a floating number greater than 0 and at most 1. Sampling is applied on top of filtering, and regardless of the current `sample_interval` of the data.",
 		})
+		.coerce(
+			"output-options-sample-rate",
+			finiteNumber("--output-options-sample-rate")
+		)
 		.option("output-options-timestamp-format", {
 			type: "string",
 			description:

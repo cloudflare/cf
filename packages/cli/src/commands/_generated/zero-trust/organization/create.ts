@@ -14,6 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -160,6 +161,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of days a service token must be inactive before the configured action is applied.",
 		})
+		.coerce(
+			"service-token-inactivity-inactivity-threshold-days",
+			finiteNumber("--service-token-inactivity-inactivity-threshold-days")
+		)
 		.option("session-duration", {
 			type: "string",
 			description:

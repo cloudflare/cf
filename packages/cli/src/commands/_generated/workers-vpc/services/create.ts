@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -66,16 +67,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["tcp", "http"],
 		})
 		.option("http-port", { type: "number", description: "The http_port field" })
+		.coerce("http-port", finiteNumber("--http-port"))
 		.option("https-port", {
 			type: "number",
 			description: "The https_port field",
 		})
+		.coerce("https-port", finiteNumber("--https-port"))
 		.option("app-protocol", {
 			type: "string",
 			description: "The app_protocol field",
 			choices: ["postgresql", "mysql"],
 		})
 		.option("tcp-port", { type: "number", description: "The tcp_port field" })
+		.coerce("tcp-port", finiteNumber("--tcp-port"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

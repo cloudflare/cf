@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,11 +34,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Identifier of the directory the entry was synced from, when directory-synced.",
 		})
+		.coerce("directory-id", finiteNumber("--directory-id"))
 		.option("directory-node-id", {
 			type: "number",
 			description:
 				"Identifier of the directory node the entry was synced from, when directory-synced.",
 		})
+		.coerce("directory-node-id", finiteNumber("--directory-node-id"))
 		.option("email", {
 			type: "string",
 			description: "Email address (or pattern) of the protected identity.",

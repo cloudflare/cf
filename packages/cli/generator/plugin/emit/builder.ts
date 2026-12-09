@@ -5,10 +5,11 @@ import {
 	multipartFileFlagDescription,
 	optionDefaults,
 	options as optionArgs,
+	ownMultipartFlagFields,
 	positionals,
 	WORKER_ALIASES,
 } from "../args.js";
-import { kebab, obj, stringify, type Value } from "../js.js";
+import { kebab, obj, quote, stringify, type Value } from "../js.js";
 import { type Ctx, escapeSingle } from "./index.js";
 
 function option(name: string, fields: [string, Value | undefined][]): string {
@@ -20,6 +21,10 @@ function option(name: string, fields: [string, Value | undefined][]): string {
 	}
 	return `.option('${name}', ${stringify(map)})`;
 }
+
+/** Rejects a number input's non-finite value, naming the input `label`. */
+const coerceFiniteNumber = (name: string, label: string) =>
+	`.coerce(${quote(name)}, finiteNumber(${quote(label)}))`;
 
 const quoted = (v: readonly string[]) => v.map((c) => `'${c}'`).join(", ");
 
@@ -60,6 +65,10 @@ export function builderLines(ctx: Ctx): string[] {
 			lines.push("        demandOption: true,");
 		}
 		lines.push("      })");
+		if (arg.type === "number") {
+			const name = kebab(arg.name);
+			lines.push(coerceFiniteNumber(name, `<${name}>`));
+		}
 	}
 	for (const arg of options) {
 		const name = kebab(arg.name);
@@ -88,6 +97,9 @@ export function builderLines(ctx: Ctx): string[] {
 				["demandOption", demand ? true : undefined],
 			])
 		);
+		if (type === "number") {
+			lines.push(coerceFiniteNumber(name, `--${name}`));
+		}
 		if (scalarArray && arg.origin.in === "query" && hasChoices(arg)) {
 			const commaChoices =
 				arg.choices?.filter((value) => value.includes(",")) ?? [];
@@ -135,10 +147,7 @@ export function builderLines(ctx: Ctx): string[] {
 			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
 		);
 	}
-	for (const { field, flag } of d.multipartFlagFields) {
-		if ([...options, ...positional].some((a) => kebab(a.name) === flag)) {
-			continue;
-		}
+	for (const { field, flag } of ownMultipartFlagFields(d)) {
 		const type =
 			field.type === "number"
 				? "number"
@@ -149,6 +158,9 @@ export function builderLines(ctx: Ctx): string[] {
 		lines.push(`        type: '${type}',`);
 		lines.push(`        description: '${escapeSingle(field.description)}',`);
 		lines.push("      })");
+		if (type === "number") {
+			lines.push(coerceFiniteNumber(flag, `--${flag}`));
+		}
 	}
 	for (const { field, flag } of d.multipartFileFields) {
 		lines.push(

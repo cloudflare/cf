@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,17 +43,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("physport", { type: "number", description: "The physport field" })
+		.coerce("physport", finiteNumber("--physport"))
 		.option("priority", { type: "number", description: "The priority field" })
+		.coerce("priority", finiteNumber("--priority"))
 		.option("provisioned-download-kbps", {
 			type: "number",
 			description:
 				"Provisioned download rate of the WAN circuit in kilobits per second.",
 		})
+		.coerce(
+			"provisioned-download-kbps",
+			finiteNumber("--provisioned-download-kbps")
+		)
 		.option("provisioned-upload-kbps", {
 			type: "number",
 			description:
 				"Provisioned upload rate of the WAN circuit in kilobits per second.",
 		})
+		.coerce(
+			"provisioned-upload-kbps",
+			finiteNumber("--provisioned-upload-kbps")
+		)
 		.option("static-addressing-address", {
 			type: "string",
 			description: "A valid CIDR notation representing an IP range.",
@@ -74,6 +85,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "VLAN ID. Use zero for untagged.",
 		})
+		.coerce("vlan-tag", finiteNumber("--vlan-tag"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

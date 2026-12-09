@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -34,11 +35,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"To be marked unhealthy the monitored origin must fail this healthcheck N consecutive times.",
 		})
+		.coerce("consecutive-down", finiteNumber("--consecutive-down"))
 		.option("consecutive-up", {
 			type: "number",
 			description:
 				"To be marked healthy the monitored origin must pass this healthcheck N consecutive times.",
 		})
+		.coerce("consecutive-up", finiteNumber("--consecutive-up"))
 		.option("description", {
 			type: "string",
 			description: "Object description.",
@@ -73,6 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The interval between each health check. Shorter intervals may improve failover time, but will increase load on the origins as we check from multiple locations.",
 			default: 60,
 		})
+		.coerce("interval", finiteNumber("--interval"))
 		.option("method", {
 			type: "string",
 			description:
@@ -88,6 +92,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The port number to connect to for the health check. Required for TCP, UDP, and SMTP checks. HTTP and HTTPS checks should only define the port when using a non-standard port (HTTP: default 80, HTTPS: default 443).",
 		})
+		.coerce("port", finiteNumber("--port"))
 		.option("probe-zone", {
 			type: "string",
 			description:
@@ -100,12 +105,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
 			default: 2,
 		})
+		.coerce("retries", finiteNumber("--retries"))
 		.option("timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
 			default: 5,
 		})
+		.coerce("timeout", finiteNumber("--timeout"))
 		.option("type", {
 			type: "string",
 			description:

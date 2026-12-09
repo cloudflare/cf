@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -40,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The last_request_seen_at field",
 		})
 		.option("requests", { type: "number", description: "The requests field" })
+		.coerce("requests", finiteNumber("--requests"))
 		.option("requests-by-attribute", {
 			type: "string",
 			description:

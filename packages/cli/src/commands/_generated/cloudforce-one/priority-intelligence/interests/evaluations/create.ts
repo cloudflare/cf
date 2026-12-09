@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The candidate_limit field",
 		})
+		.coerce("candidate-limit", finiteNumber("--candidate-limit"))
 		.option("dataset-ids", {
 			type: "string",
 			array: true,
@@ -37,23 +39,40 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The emerging_min_current_count field",
 		})
+		.coerce(
+			"emerging-min-current-count",
+			finiteNumber("--emerging-min-current-count")
+		)
 		.option("established-min-absolute-delta", {
 			type: "number",
 			description: "The established_min_absolute_delta field",
 		})
+		.coerce(
+			"established-min-absolute-delta",
+			finiteNumber("--established-min-absolute-delta")
+		)
 		.option("established-min-prior-count", {
 			type: "number",
 			description: "The established_min_prior_count field",
 		})
+		.coerce(
+			"established-min-prior-count",
+			finiteNumber("--established-min-prior-count")
+		)
 		.option("established-min-relative-delta", {
 			type: "number",
 			description: "The established_min_relative_delta field",
 		})
+		.coerce(
+			"established-min-relative-delta",
+			finiteNumber("--established-min-relative-delta")
+		)
 		.option("window-days", {
 			type: "number",
 			description: "The window_days field",
 			default: 7,
 		})
+		.coerce("window-days", finiteNumber("--window-days"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

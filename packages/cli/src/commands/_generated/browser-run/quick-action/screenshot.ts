@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("browser", {
 			type: "string",
 			description:
@@ -44,6 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error.",
 		})
+		.coerce("action-timeout", finiteNumber("--action-timeout"))
 		.option("add-script-tag", {
 			type: "string",
 			description:
@@ -99,6 +102,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The gotoOptions.timeout field",
 		})
+		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
 		.option("html", {
 			type: "string",
 			description:
@@ -124,22 +128,42 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The screenshotOptions.clip.height field",
 		})
+		.coerce(
+			"screenshot-options-clip-height",
+			finiteNumber("--screenshot-options-clip-height")
+		)
 		.option("screenshot-options-clip-scale", {
 			type: "number",
 			description: "The screenshotOptions.clip.scale field",
 		})
+		.coerce(
+			"screenshot-options-clip-scale",
+			finiteNumber("--screenshot-options-clip-scale")
+		)
 		.option("screenshot-options-clip-width", {
 			type: "number",
 			description: "The screenshotOptions.clip.width field",
 		})
+		.coerce(
+			"screenshot-options-clip-width",
+			finiteNumber("--screenshot-options-clip-width")
+		)
 		.option("screenshot-options-clip-x", {
 			type: "number",
 			description: "The screenshotOptions.clip.x field",
 		})
+		.coerce(
+			"screenshot-options-clip-x",
+			finiteNumber("--screenshot-options-clip-x")
+		)
 		.option("screenshot-options-clip-y", {
 			type: "number",
 			description: "The screenshotOptions.clip.y field",
 		})
+		.coerce(
+			"screenshot-options-clip-y",
+			finiteNumber("--screenshot-options-clip-y")
+		)
 		.option("screenshot-options-encoding", {
 			type: "string",
 			description: "The screenshotOptions.encoding field",
@@ -165,6 +189,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The screenshotOptions.quality field",
 		})
+		.coerce(
+			"screenshot-options-quality",
+			finiteNumber("--screenshot-options-quality")
+		)
 		.option("screenshot-options-type", {
 			type: "string",
 			description: "The screenshotOptions.type field",
@@ -198,6 +226,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.deviceScaleFactor field",
 		})
+		.coerce(
+			"viewport-device-scale-factor",
+			finiteNumber("--viewport-device-scale-factor")
+		)
 		.option("viewport-has-touch", {
 			type: "boolean",
 			description: "The viewport.hasTouch field",
@@ -206,6 +238,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.height field",
 		})
+		.coerce("viewport-height", finiteNumber("--viewport-height"))
 		.option("viewport-is-landscape", {
 			type: "boolean",
 			description: "The viewport.isLandscape field",
@@ -218,6 +251,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.width field",
 		})
+		.coerce("viewport-width", finiteNumber("--viewport-width"))
 		.option("wait-for-selector-hidden", {
 			type: "boolean",
 			description: "The waitForSelector.hidden field",
@@ -230,6 +264,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The waitForSelector.timeout field",
 		})
+		.coerce(
+			"wait-for-selector-timeout",
+			finiteNumber("--wait-for-selector-timeout")
+		)
 		.option("wait-for-selector-visible", {
 			type: "boolean",
 			description: "The waitForSelector.visible field",
@@ -238,6 +276,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Waits for a specified timeout before continuing.",
 		})
+		.coerce("wait-for-timeout", finiteNumber("--wait-for-timeout"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

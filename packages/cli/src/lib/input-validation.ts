@@ -31,6 +31,23 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
 	return bytes;
 }
 
+/**
+ * The yargs `coerce` of a generated number positional or flag. yargs reads
+ * a non-numeric value as `NaN`, which a JSON body would send as `null`, and
+ * keeps every value of a repeated flag.
+ */
+export function finiteNumber(name: string): (value: unknown) => number {
+	return (value) => {
+		if (Array.isArray(value)) {
+			throw new Error(`${name} must be provided once.`);
+		}
+		if (typeof value !== "number" || !Number.isFinite(value)) {
+			throw new Error(`${name} expects a finite number.`);
+		}
+		return value;
+	};
+}
+
 /** Read a multipart field's file, preserving its name and accepting empty files. */
 export function readMultipartFile(filePath: string, flagName: string): File {
 	try {

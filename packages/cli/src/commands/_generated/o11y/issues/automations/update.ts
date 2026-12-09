@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,10 +34,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The afterInactivitySeconds field",
 		})
+		.coerce(
+			"after-inactivity-seconds",
+			finiteNumber("--after-inactivity-seconds")
+		)
 		.option("after-occurrences", {
 			type: "number",
 			description: "The afterOccurrences field",
 		})
+		.coerce("after-occurrences", finiteNumber("--after-occurrences"))
 		.option("enabled", { type: "boolean", description: "The enabled field" })
 		.option("name", { type: "string", description: "The name field" })
 		.option("policy-id", { type: "string", description: "The policyId field" })

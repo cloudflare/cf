@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,14 +37,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Specifies rough maximum size of files.",
 		})
+		.coerce(
+			"destination-batch-max-bytes",
+			finiteNumber("--destination-batch-max-bytes")
+		)
 		.option("destination-batch-max-duration-s", {
 			type: "number",
 			description: "Specifies duration to wait to aggregate batches files.",
 		})
+		.coerce(
+			"destination-batch-max-duration-s",
+			finiteNumber("--destination-batch-max-duration-s")
+		)
 		.option("destination-batch-max-rows", {
 			type: "number",
 			description: "Specifies rough maximum number of rows per file.",
 		})
+		.coerce(
+			"destination-batch-max-rows",
+			finiteNumber("--destination-batch-max-rows")
+		)
 		.option("destination-compression-type", {
 			type: "string",
 			description: "Specifies the desired compression algorithm and format.",

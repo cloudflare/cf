@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("link", { type: "string", description: "The link field" })
 		.option("name", { type: "string", description: "The name field" })
 		.option("position", { type: "number", description: "The position field" })
+		.coerce("position", finiteNumber("--position"))
 		.option("slug", { type: "string", description: "The slug field" })
 		.option("dry-run", {
 			type: "boolean",

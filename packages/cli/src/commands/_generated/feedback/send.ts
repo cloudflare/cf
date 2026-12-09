@@ -14,6 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -57,18 +58,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "How long the task took, in milliseconds.",
 		})
+		.coerce(
+			"agent-stats-duration-ms",
+			finiteNumber("--agent-stats-duration-ms")
+		)
 		.option("agent-stats-retries", {
 			type: "number",
 			description: "Retries made.",
 		})
+		.coerce("agent-stats-retries", finiteNumber("--agent-stats-retries"))
 		.option("agent-stats-tool-calls", {
 			type: "number",
 			description: "Tool calls made.",
 		})
+		.coerce("agent-stats-tool-calls", finiteNumber("--agent-stats-tool-calls"))
 		.option("agent-stats-turns", {
 			type: "number",
 			description: "Conversation turns.",
 		})
+		.coerce("agent-stats-turns", finiteNumber("--agent-stats-turns"))
 		.option("agent-version", {
 			type: "string",
 			description: "The agent's version.",
@@ -141,10 +149,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The command's exit code.",
 		})
+		.coerce(
+			"client-last-command-exit-code",
+			finiteNumber("--client-last-command-exit-code")
+		)
 		.option("client-last-command-http-status", {
 			type: "number",
 			description: "The HTTP status of the failed API call, if any.",
 		})
+		.coerce(
+			"client-last-command-http-status",
+			finiteNumber("--client-last-command-http-status")
+		)
 		.option("client-last-command-outcome", {
 			type: "string",
 			description: "How the command ended.",
@@ -154,6 +170,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The Node.js major version.",
 		})
+		.coerce("client-node-major", finiteNumber("--client-node-major"))
 		.option("client-os", {
 			type: "string",
 			description: "The operating system.",
@@ -202,10 +219,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "An overall rating from 1 to 5.",
 		})
+		.coerce("rating", finiteNumber("--rating"))
 		.option("schema-version", {
 			type: "number",
 			description: "Version of this request format.",
 		})
+		.coerce("schema-version", finiteNumber("--schema-version"))
 		.option("sent-at", {
 			type: "string",
 			description: "When the client sent the feedback.",

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -65,6 +66,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specifies the maximum duration for recording in seconds, ranging from a minimum of 60 seconds to a maximum of 24 hours.",
 		})
+		.coerce("max-seconds", finiteNumber("--max-seconds"))
 		.option("meeting-id", {
 			type: "string",
 			description: "ID of the meeting to record.",
@@ -100,6 +102,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Height of the recording video in pixels",
 		})
+		.coerce("video-config-height", finiteNumber("--video-config-height"))
 		.option("video-config-watermark-position", {
 			type: "string",
 			description: "Position of the watermark",
@@ -109,10 +112,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Height of the watermark in px",
 		})
+		.coerce(
+			"video-config-watermark-size-height",
+			finiteNumber("--video-config-watermark-size-height")
+		)
 		.option("video-config-watermark-size-width", {
 			type: "number",
 			description: "Width of the watermark in px",
 		})
+		.coerce(
+			"video-config-watermark-size-width",
+			finiteNumber("--video-config-watermark-size-width")
+		)
 		.option("video-config-watermark-url", {
 			type: "string",
 			description: "URL of the watermark image",
@@ -121,6 +132,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Width of the recording video in pixels",
 		})
+		.coerce("video-config-width", finiteNumber("--video-config-width"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

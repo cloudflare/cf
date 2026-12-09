@@ -17,6 +17,7 @@ import {
 	parseBody,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -80,10 +81,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.period_ms field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-period-ms",
+			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
+		)
 		.option("public-endpoint-params-rate-limit-requests", {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.requests field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-requests",
+			finiteNumber("--public-endpoint-params-rate-limit-requests")
+		)
 		.option("public-endpoint-params-rate-limit-technique", {
 			type: "string",
 			description: "The public_endpoint_params.rate_limit.technique field",

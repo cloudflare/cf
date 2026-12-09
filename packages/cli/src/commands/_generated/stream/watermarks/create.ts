@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag } from "#lib/input-validation.js";
+import { finiteNumber, readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,12 +35,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The translucency of the image. A value of `0.0` makes the image completely transparent, and `1.0` makes the image completely opaque. Note that if the image is already semi-transparent, setting this to `1.0` will not make the image completely opaque.",
 			default: 1,
 		})
+		.coerce("opacity", finiteNumber("--opacity"))
 		.option("padding", {
 			type: "number",
 			description:
 				"The whitespace between the adjacent edges (determined by position) of the video and the image. `0.0` indicates no padding, and `1.0` indicates a fully padded video width or length, as determined by the algorithm.",
 			default: 0.05,
 		})
+		.coerce("padding", finiteNumber("--padding"))
 		.option("position", {
 			type: "string",
 			description:
@@ -53,6 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The size of the image relative to the overall size of the video. This parameter will adapt to horizontal and vertical videos automatically. `0.0` indicates no scaling (use the size of the image as-is), and `1.0 `fills the entire video.",
 			default: 0.15,
 		})
+		.coerce("scale", finiteNumber("--scale"))
 		.option("url", {
 			type: "string",
 			description: "URL of the watermark image to copy.",

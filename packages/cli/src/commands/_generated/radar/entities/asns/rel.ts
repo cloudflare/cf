@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -28,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Retrieves the AS relationship of ASN2 with respect to the given ASN.",
 		})
+		.coerce("asn2", finiteNumber("--asn2"))
 		.option("format", {
 			type: "string",
 			description: "Format in which results will be returned.",

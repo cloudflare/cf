@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,6 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The cache_invalidate_on_update field",
 		})
 		.option("cache-ttl", { type: "number", description: "The cache_ttl field" })
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("collect-logs", {
 			type: "boolean",
 			description: "The collect_logs field",
@@ -205,6 +207,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The log_management field",
 		})
+		.coerce("log-management", finiteNumber("--log-management"))
 		.option("log-management-strategy", {
 			type: "string",
 			description: "The log_management_strategy field",
@@ -229,10 +232,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The rate_limiting_interval field",
 		})
+		.coerce("rate-limiting-interval", finiteNumber("--rate-limiting-interval"))
 		.option("rate-limiting-limit", {
 			type: "number",
 			description: "The rate_limiting_limit field",
 		})
+		.coerce("rate-limiting-limit", finiteNumber("--rate-limiting-limit"))
 		.option("rate-limiting-technique", {
 			type: "string",
 			description: "The rate_limiting_technique field",
@@ -247,10 +252,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Delay between retry attempts in milliseconds (0-60000)",
 		})
+		.coerce("retry-delay", finiteNumber("--retry-delay"))
 		.option("retry-max-attempts", {
 			type: "number",
 			description: "Maximum number of retry attempts for failed requests (1-5)",
 		})
+		.coerce("retry-max-attempts", finiteNumber("--retry-max-attempts"))
 		.option("spend-limits-enabled", {
 			type: "boolean",
 			description: "The spend_limits.enabled field",

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,6 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of time-series buckets. Only used when view is 'calculations'. Omit to let the system auto-detect an appropriate granularity.",
 		})
+		.coerce("granularity", finiteNumber("--granularity"))
 		.option("ignore-series", {
 			type: "boolean",
 			description:
@@ -71,6 +73,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Maximum number of events to return when view is 'events'. Also controls the number of group-by rows when view is 'calculations'.",
 			default: 50,
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", {
 			type: "string",
 			description:
@@ -81,6 +84,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Numeric offset for paginating grouped/pattern results (top-N lists). Use together with limit. Not used by cursor-based pagination.",
 		})
+		.coerce("offset-by", finiteNumber("--offset-by"))
 		.option("offset-direction", {
 			type: "string",
 			description:
@@ -123,6 +127,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of group-by rows to return in calculation results. A value of 10 is a sensible default for most use cases.",
 		})
+		.coerce("parameters-limit", finiteNumber("--parameters-limit"))
 		.option("parameters-needle-is-regex", {
 			type: "boolean",
 			description:
@@ -154,11 +159,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Start timestamp for the query timeframe. Unix timestamp in milliseconds",
 		})
+		.coerce("timeframe-from", finiteNumber("--timeframe-from"))
 		.option("timeframe-to", {
 			type: "number",
 			description:
 				"End timestamp for the query timeframe. Unix timestamp in milliseconds",
 		})
+		.coerce("timeframe-to", finiteNumber("--timeframe-to"))
 		.option("view", {
 			type: "string",
 			description:

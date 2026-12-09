@@ -14,6 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -54,11 +55,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of consecutive fails required from a health check before changing the health to unhealthy.",
 		})
+		.coerce(
+			"result-consecutive-fails",
+			finiteNumber("--result-consecutive-fails")
+		)
 		.option("result-consecutive-successes", {
 			type: "number",
 			description:
 				"The number of consecutive successes required from a health check before changing the health to healthy.",
 		})
+		.coerce(
+			"result-consecutive-successes",
+			finiteNumber("--result-consecutive-successes")
+		)
 		.option("result-description", {
 			type: "string",
 			description: "A human-readable description of the health check.",
@@ -102,11 +111,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Port number to connect to for the health check. Defaults to 80 if type is HTTP or 443 if type is HTTPS.",
 		})
+		.coerce(
+			"result-http-config-port",
+			finiteNumber("--result-http-config-port")
+		)
 		.option("result-interval", {
 			type: "number",
 			description:
 				"The interval between each health check. Shorter intervals may give quicker notifications if the origin status changes, but will increase load on the origin as we check from multiple locations.",
 		})
+		.coerce("result-interval", finiteNumber("--result-interval"))
 		.option("result-name", {
 			type: "string",
 			description:
@@ -117,6 +131,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
 		})
+		.coerce("result-retries", finiteNumber("--result-retries"))
 		.option("result-suspended", {
 			type: "boolean",
 			description: "If suspended, no health checks are sent to the origin.",
@@ -131,11 +146,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Port number to connect to for the health check. Defaults to 80.",
 		})
+		.coerce("result-tcp-config-port", finiteNumber("--result-tcp-config-port"))
 		.option("result-timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
 		})
+		.coerce("result-timeout", finiteNumber("--result-timeout"))
 		.option("result-type", {
 			type: "string",
 			description:

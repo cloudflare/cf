@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -60,10 +61,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Sets the number of results to return per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("page", {
 			type: "number",
 			description: "Defines which page of results to return.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("hide-user-logs", {
 			type: "boolean",
 			description: "Indicates whether or not to hide user level audit logs.",

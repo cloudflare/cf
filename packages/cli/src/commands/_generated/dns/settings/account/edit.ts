@@ -14,6 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -48,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The time to live (TTL) of the zone's nameserver (NS) records.",
 		})
+		.coerce("zone-defaults-ns-ttl", finiteNumber("--zone-defaults-ns-ttl"))
 		.option("zone-defaults-secondary-overrides", {
 			type: "boolean",
 			description:
@@ -58,11 +60,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Time in seconds of being unable to query the primary server after which secondary servers should stop serving the zone.",
 		})
+		.coerce(
+			"zone-defaults-soa-expire",
+			finiteNumber("--zone-defaults-soa-expire")
+		)
 		.option("zone-defaults-soa-min-ttl", {
 			type: "number",
 			description:
 				"The time to live (TTL) for negative caching of records within the zone.",
 		})
+		.coerce(
+			"zone-defaults-soa-min-ttl",
+			finiteNumber("--zone-defaults-soa-min-ttl")
+		)
 		.option("zone-defaults-soa-mname", {
 			type: "string",
 			description:
@@ -73,11 +83,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Time in seconds after which secondary servers should re-check the SOA record to see if the zone has been updated.",
 		})
+		.coerce(
+			"zone-defaults-soa-refresh",
+			finiteNumber("--zone-defaults-soa-refresh")
+		)
 		.option("zone-defaults-soa-retry", {
 			type: "number",
 			description:
 				"Time in seconds after which secondary servers should retry queries after the primary server was unresponsive.",
 		})
+		.coerce(
+			"zone-defaults-soa-retry",
+			finiteNumber("--zone-defaults-soa-retry")
+		)
 		.option("zone-defaults-soa-rname", {
 			type: "string",
 			description:
@@ -87,6 +105,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The time to live (TTL) of the SOA record itself.",
 		})
+		.coerce("zone-defaults-soa-ttl", finiteNumber("--zone-defaults-soa-ttl"))
 		.option("zone-defaults-zone-mode", {
 			type: "string",
 			description: "Whether the zone mode is a regular or CDN/DNS only zone.",

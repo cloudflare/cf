@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -57,6 +58,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Timeout for establishing a new TCP connection to your origin server. This excludes the time taken to establish TLS, which is controlled by tlsTimeout.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-connect-timeout",
+			finiteNumber("--tunnel-config-origin-request-connect-timeout")
+		)
 		.option("tunnel-config-origin-request-disable-chunked-encoding", {
 			type: "boolean",
 			description:
@@ -77,11 +82,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of idle keepalive connections between Tunnel and your origin. This does not restrict the total number of concurrent connections.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-keep-alive-connections",
+			finiteNumber("--tunnel-config-origin-request-keep-alive-connections")
+		)
 		.option("tunnel-config-origin-request-keep-alive-timeout", {
 			type: "number",
 			description:
 				"Timeout after which an idle keepalive connection can be discarded.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-keep-alive-timeout",
+			finiteNumber("--tunnel-config-origin-request-keep-alive-timeout")
+		)
 		.option("tunnel-config-origin-request-match-snito-host", {
 			type: "boolean",
 			description:
@@ -112,11 +125,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The timeout after which a TCP keepalive packet is sent on a connection between Tunnel and the origin server.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-tcp-keep-alive",
+			finiteNumber("--tunnel-config-origin-request-tcp-keep-alive")
+		)
 		.option("tunnel-config-origin-request-tls-timeout", {
 			type: "number",
 			description:
 				"Timeout for completing a TLS handshake to your origin server, if you have chosen to connect Tunnel to an HTTPS server.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-tls-timeout",
+			finiteNumber("--tunnel-config-origin-request-tls-timeout")
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

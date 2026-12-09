@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -54,11 +55,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The latitude of the data center containing the origins used in this pool in decimal degrees. If this is set, longitude must also be set.",
 		})
+		.coerce("latitude", finiteNumber("--latitude"))
 		.option("load-shedding-default-percent", {
 			type: "number",
 			description:
 				"The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic.",
 		})
+		.coerce(
+			"load-shedding-default-percent",
+			finiteNumber("--load-shedding-default-percent")
+		)
 		.option("load-shedding-default-policy", {
 			type: "string",
 			description:
@@ -76,11 +82,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise.",
 		})
+		.coerce(
+			"load-shedding-scaling-factor",
+			finiteNumber("--load-shedding-scaling-factor")
+		)
 		.option("load-shedding-session-percent", {
 			type: "number",
 			description:
 				"The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic.",
 		})
+		.coerce(
+			"load-shedding-session-percent",
+			finiteNumber("--load-shedding-session-percent")
+		)
 		.option("load-shedding-session-policy", {
 			type: "string",
 			description:
@@ -92,16 +106,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header.",
 		})
+		.coerce(
+			"load-shedding-target-load",
+			finiteNumber("--load-shedding-target-load")
+		)
 		.option("longitude", {
 			type: "number",
 			description:
 				"The longitude of the data center containing the origins used in this pool in decimal degrees. If this is set, latitude must also be set.",
 		})
+		.coerce("longitude", finiteNumber("--longitude"))
 		.option("minimum-origins", {
 			type: "number",
 			description:
 				"The minimum number of origins that must be healthy for this pool to serve traffic. If the number of healthy origins falls below this number, the pool will be marked unhealthy and will failover to the next available pool.",
 		})
+		.coerce("minimum-origins", finiteNumber("--minimum-origins"))
 		.option("monitor", {
 			type: "string",
 			description:

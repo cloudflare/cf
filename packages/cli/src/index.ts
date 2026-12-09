@@ -12,13 +12,13 @@ import {
 } from "./commands/hand-written.js";
 import { loadableRootCommands } from "./commands/root-commands.js";
 import { detectAgentContext } from "./lib/agent-context.js";
-import { hasQuietFlag } from "./lib/args.js";
+import { hasJsonErrorsFlag, hasQuietFlag } from "./lib/args.js";
 import { CliExit } from "./lib/cli-exit.js";
 import {
 	applyCloudflareDotEnv,
 	shouldApplyCloudflareDotEnv,
 } from "./lib/dotenv.js";
-import { handleError } from "./lib/errors.js";
+import { handleError, writeJsonError } from "./lib/errors.js";
 import {
 	BUILTIN_OPTIONS,
 	GLOBAL_OPTIONS,
@@ -151,7 +151,7 @@ async function maybeShowCompletionsHint(quiet = false): Promise<void> {
 	if (!process.stderr.isTTY) {
 		return;
 	}
-	if (quiet || hasQuietFlag(process.argv.slice(2))) {
+	if (quiet || hasQuietFlag() || hasJsonErrorsFlag()) {
 		return;
 	}
 	if (commandName() === "complete") {
@@ -206,7 +206,7 @@ async function maybeShowTelemetryNotice(quiet = false): Promise<void> {
 		return;
 	}
 	const args = process.argv.slice(2);
-	if (quiet || hasQuietFlag(args)) {
+	if (quiet || hasQuietFlag(args) || hasJsonErrorsFlag(args)) {
 		return;
 	}
 	if (args.includes("--help") || args.includes("-h")) {
@@ -984,6 +984,7 @@ export async function main(): Promise<void> {
 	});
 	// Help bypasses command middleware, so retain its startup decoration here.
 	const rawArgs = hideBin(process.argv);
+	const jsonErrors = hasJsonErrorsFlag(rawArgs);
 	const separator = rawArgs.indexOf("--");
 	const args = separator === -1 ? rawArgs : rawArgs.slice(0, separator);
 	if (args.includes("--help") || args.includes("-h")) {
@@ -1013,6 +1014,13 @@ export async function main(): Promise<void> {
 		await reportHelpShown(helpShown);
 	} catch (err) {
 		if (err instanceof CliExit) {
+			if (err.code !== 0) {
+				if (jsonErrors) {
+					writeJsonError(err);
+				} else if (err.diagnostic !== undefined) {
+					console.error(err.diagnostic);
+				}
+			}
 			throw err;
 		}
 		if (resolvedCommand === undefined) {
@@ -1037,6 +1045,10 @@ export async function main(): Promise<void> {
 			resolvedCommand ?? resolvedCommandName(cli),
 			failure
 		);
+		if (jsonErrors) {
+			writeJsonError(err, err instanceof CliUsageError);
+			throw err;
+		}
 		const handledError = handleError(err);
 		if (err instanceof CliUsageError) {
 			if (

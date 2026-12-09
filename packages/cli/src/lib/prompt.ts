@@ -1,4 +1,5 @@
 import { cancel } from "@clack/prompts";
+import { hasJsonErrorsFlag } from "./args.js";
 import { CliExit } from "./cli-exit.js";
 import { confirm as confirmDialog, prompt, select } from "./dialog.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
@@ -200,6 +201,11 @@ export async function confirmDelete(
 	const approved = await confirmDialog(question, {
 		defaultValue: false,
 		onNonInteractive: () => {
+			if (hasJsonErrorsFlag()) {
+				throw new CliExit(1, {
+					diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
+				});
+			}
 			process.stderr.write(
 				`${theme.warning("?")} ${question}\n` +
 					`  ${theme.muted("(non-interactive; pass --force to confirm)")}\n` +

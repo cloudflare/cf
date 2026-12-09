@@ -10,8 +10,27 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { handleError, MissingCredentialsError } from "../../lib/errors.js";
+import { CliExit } from "../../lib/cli-exit.js";
+import {
+	handleError,
+	MissingCredentialsError,
+	writeJsonError,
+} from "../../lib/errors.js";
 import { ApiError, rawResponse } from "#api";
+
+it("renders explicit cancellation as one structured failure without an HTTP status", () => {
+	const stderr = vi
+		.spyOn(process.stderr, "write")
+		.mockImplementation(() => true);
+	try {
+		writeJsonError(new CliExit(130, { cancelled: true }));
+		expect(stderr.mock.calls).toEqual([
+			['{"error":{"kind":"cancelled","message":"Command cancelled"}}\n'],
+		]);
+	} finally {
+		stderr.mockRestore();
+	}
+});
 
 /**
  * Unit tests for `lib/errors.ts` — the central `handleError` funnel that

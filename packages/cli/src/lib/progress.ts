@@ -17,6 +17,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
+import { hasJsonErrorsFlag } from "./args.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
 import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
@@ -57,6 +58,9 @@ const BRAILLE_FRAMES = [
  *   - CF_QUIET is set (honored by higher-level output helpers)
  */
 function canAnimate(): boolean {
+	if (hasJsonErrorsFlag()) {
+		return false;
+	}
 	if (!supportsColor(process.env, process.stderr.isTTY === true)) {
 		return false;
 	}

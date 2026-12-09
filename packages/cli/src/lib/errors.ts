@@ -1,11 +1,10 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
-import { parseRetryAfter } from "../api/retry-after.js";
 import { VERSION } from "../version.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
 import { theme } from "./ui/theme.js";
-import { ApiError } from "#api";
+import { ApiError, parseRetryAfter } from "#api";
 
 /** No API token, OAuth login, or temporary account is available. */
 export class MissingCredentialsError extends Error {}
@@ -80,11 +79,21 @@ function rateLimitError(error: unknown) {
 			error.body !== null && typeof error.body === "object"
 				? (error.body as Record<string, unknown>)
 				: undefined;
+		const errors = apiMessages(body?.errors);
+		const messages = apiMessages(body?.messages);
+		const message =
+			errors.length === 0 && messages.length === 0
+				? sanitize(
+						(typeof error.body === "string" && error.body.trim()) ||
+							error.message.trim()
+					).slice(0, 512)
+				: undefined;
 		return {
 			type: "rate_limit_error",
 			status: 429,
-			errors: apiMessages(body?.errors),
-			messages: apiMessages(body?.messages),
+			errors,
+			messages,
+			message,
 			retryAfter,
 			retryAfterMs:
 				retryAfter === undefined ? undefined : parseRetryAfter(retryAfter),
@@ -317,10 +326,12 @@ export function handleError(error: unknown): unknown {
 }
 
 function printRateLimitHint(retryAfterMs: number | undefined): void {
+	const seconds =
+		retryAfterMs === undefined ? undefined : Math.ceil(retryAfterMs / 1000);
 	const message =
-		retryAfterMs === undefined
+		seconds === undefined
 			? "Cloudflare API rate limit reached. The server did not specify when to retry."
-			: `Cloudflare API rate limit reached. Retry after ${Math.ceil(retryAfterMs / 1000)} seconds.`;
+			: `Cloudflare API rate limit reached. Retry after ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
 	console.error("\n" + hint(message));
 }
 

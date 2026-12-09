@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
@@ -229,5 +230,100 @@ describe("cf kv (network)", () => {
 		expect(exitCode).toBe(0);
 		expect(stdout()).toContain("POST");
 		expect(stdout()).toContain("/storage/kv/namespaces");
+	});
+
+	describe("keys put forwards expiration query params", () => {
+		function capturePut() {
+			const captured: { url?: URL; body?: string } = {};
+			server.use(
+				http.put(
+					`${ACCT}/storage/kv/namespaces/test-namespace/values/test-key`,
+					async ({ request }) => {
+						captured.url = new URL(request.url);
+						captured.body = await request.text();
+						return HttpResponse.json({
+							success: true,
+							errors: [],
+							messages: [],
+							result: null,
+						});
+					}
+				)
+			);
+			return captured;
+		}
+
+		it("sends expiration_ttl with --body and --metadata (multipart)", async () => {
+			const captured = capturePut();
+			const { exitCode } = await runCf(
+				[
+					"kv",
+					"keys",
+					"put",
+					"test-key",
+					"--namespace-id",
+					"test-namespace",
+					"--body",
+					"example",
+					"--metadata",
+					'{"source":"fixture"}',
+					"--expiration-ttl",
+					"120",
+				],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			expect(captured.body).toContain("example");
+			expect(captured.body).toContain('{"source":"fixture"}');
+			expect(captured.url?.searchParams.get("expiration_ttl")).toBe("120");
+		});
+
+		it("sends expiration_ttl with --file", async () => {
+			const captured = capturePut();
+			writeFileSync("value.txt", "from a file");
+			const { exitCode } = await runCf(
+				[
+					"kv",
+					"keys",
+					"put",
+					"test-key",
+					"--namespace-id",
+					"test-namespace",
+					"--file",
+					"value.txt",
+					"--expiration-ttl",
+					"120",
+				],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			expect(captured.body).toBe("from a file");
+			expect(captured.url?.searchParams.get("expiration_ttl")).toBe("120");
+		});
+
+		it("sends expiration_ttl with --body and no metadata (control)", async () => {
+			const captured = capturePut();
+			const { exitCode } = await runCf(
+				[
+					"kv",
+					"keys",
+					"put",
+					"test-key",
+					"--namespace-id",
+					"test-namespace",
+					"--body",
+					"example",
+					"--expiration-ttl",
+					"120",
+				],
+				ENV
+			);
+
+			expect(exitCode).toBe(0);
+			expect(captured.body).toBe("example");
+			expect(captured.url?.searchParams.get("expiration_ttl")).toBe("120");
+		});
 	});
 });

@@ -955,8 +955,9 @@ include `errors` and `messages` arrays (entries contain a numeric `code`, a stri
 `message`, or both), and include `status` only when the HTTP status is available.
 Other kinds have no `status`. The record does not include stacks, headers, URLs,
 or raw response bodies. Human error boxes and separate error hints are not
-printed in this mode. Prompts, warnings, and subprocess output can still precede
-the record; use its final line rather than treating all of stderr as JSON.
+printed in this mode. Progress, prompts, warnings, and subprocess output can
+still precede the record; use its final line rather than treating all of stderr
+as JSON.
 
 `cf auth whoami` (also available as the hidden `cf whoami` alias) shows a human
 summary when stdin and stdout are terminals, outside CI and detected agent

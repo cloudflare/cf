@@ -6,6 +6,7 @@ export class CliExit extends Error {
 	public readonly signal?: NodeJS.Signals;
 	public readonly cancelled: boolean;
 	public readonly diagnostic?: string;
+	public readonly formatDiagnostic?: () => string;
 
 	constructor(
 		public readonly code: number,
@@ -13,6 +14,7 @@ export class CliExit extends Error {
 			signal?: NodeJS.Signals;
 			cancelled?: boolean;
 			diagnostic?: string;
+			formatDiagnostic?: () => string;
 		} = {}
 	) {
 		super(`CliExit(${code})`);
@@ -20,5 +22,6 @@ export class CliExit extends Error {
 		this.signal = options.signal;
 		this.cancelled = options.cancelled ?? false;
 		this.diagnostic = options.diagnostic;
+		this.formatDiagnostic = options.formatDiagnostic;
 	}
 }

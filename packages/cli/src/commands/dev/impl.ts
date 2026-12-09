@@ -9,13 +9,11 @@ export function resolveProjectImpl(cwd: string): DiscoveredImpl {
 	const discovered = discoverImpls(cwd);
 
 	if (discovered.length === 0) {
-		noImplError(cwd);
-		throw new CliExit(1);
+		throw noImplError(cwd);
 	}
 
 	if (discovered.length > 1) {
-		multipleImplsError(discovered);
-		throw new CliExit(1);
+		throw multipleImplsError(discovered);
 	}
 
 	const [picked] = discovered;
@@ -24,8 +22,7 @@ export function resolveProjectImpl(cwd: string): DiscoveredImpl {
 	}
 
 	if (!picked.binary) {
-		notInstalledError(picked);
-		throw new CliExit(1);
+		throw notInstalledError(picked);
 	}
 	if (
 		picked.impl.versionConstraint !== undefined &&
@@ -34,8 +31,7 @@ export function resolveProjectImpl(cwd: string): DiscoveredImpl {
 			picked.impl.versionConstraint.range
 		)
 	) {
-		incompatibleVersionError(picked);
-		throw new CliExit(1);
+		throw incompatibleVersionError(picked);
 	}
 
 	return picked;
@@ -51,8 +47,8 @@ function isVersionCompatible(
 	);
 }
 
-function incompatibleVersionError(d: DiscoveredImpl): void {
-	printError(
+function incompatibleVersionError(d: DiscoveredImpl): CliExit {
+	return installError(
 		`${d.impl.pkg}@${d.installedVersion ?? "unknown"} is installed, but it is not compatible with cf's local runtime.`,
 		requiredVersionMessage(d),
 		d.impl
@@ -65,68 +61,74 @@ function requiredVersionMessage(d: DiscoveredImpl): string {
 	return `cf requires ${requirement} for cf dev, cf build, cf deploy, and cf previews deploy.`;
 }
 
-function noImplError(cwd: string): void {
-	console.error(
-		errorBlock(
-			`No Cloudflare dev server is installed in ${cwd}.`,
-			"Checked package.json."
-		)
-	);
-	console.error("\nInstall one of these:");
-	console.error(
-		`\n${theme.bold("@cloudflare/vite-plugin")}  ${theme.muted("Vite-based dev server (recommended for JavaScript/TypeScript)")}\n` +
-			`${" ".repeat(GUIDE_WIDTH)}${theme.code("npm install --save-dev @cloudflare/vite-plugin@^2.0.0 vite")}`
-	);
-	for (const impl of KNOWN_IMPLS) {
-		console.error(
-			`\n${theme.bold(impl.pkg)}  ${theme.muted(impl.description)}`
-		);
-		printInstallCommands(impl);
-	}
-}
-
-function multipleImplsError(discovered: DiscoveredImpl[]): void {
-	console.error(
-		errorBlock(
-			"Multiple Cloudflare dev-server implementations are configured.",
-			[
-				...discovered.map((d) => `${d.impl.pkg} (${d.manifestPath})`),
-				"",
-				"A project can only use one dev-server. Remove all but one from your project's manifest and try again.",
-			].join("\n")
-		)
+function noImplError(cwd: string): CliExit {
+	return projectImplError(
+		`No Cloudflare dev server is installed in ${cwd}.`,
+		"Checked package.json.",
+		() => [
+			"\nInstall one of these:",
+			`\n${theme.bold("@cloudflare/vite-plugin")}  ${theme.muted("Vite-based dev server (recommended for JavaScript/TypeScript)")}\n` +
+				`${" ".repeat(GUIDE_WIDTH)}${theme.code("npm install --save-dev @cloudflare/vite-plugin@^2.0.0 vite")}`,
+			...KNOWN_IMPLS.flatMap((impl) => [
+				`\n${theme.bold(impl.pkg)}  ${theme.muted(impl.description)}`,
+				...installCommands(impl),
+			]),
+		]
 	);
 }
 
-function notInstalledError(d: DiscoveredImpl): void {
+function multipleImplsError(discovered: DiscoveredImpl[]): CliExit {
+	return projectImplError(
+		"Multiple Cloudflare dev-server implementations are configured.",
+		[
+			...discovered.map((d) => `${d.impl.pkg} (${d.manifestPath})`),
+			"",
+			"A project can only use one dev-server. Remove all but one from your project's manifest and try again.",
+		].join("\n")
+	);
+}
+
+function notInstalledError(d: DiscoveredImpl): CliExit {
 	if (d.installed && d.impl.versionConstraint) {
-		printError(
+		return installError(
 			`${d.impl.pkg} is declared in ${d.manifestPath}, but this installation does not include the cf delegate.`,
 			requiredVersionMessage(d),
 			d.impl
 		);
-		return;
 	}
-	printError(
+	return installError(
 		`${d.impl.pkg} is declared in ${d.manifestPath} but is not installed.`,
 		undefined,
 		d.impl
 	);
 }
 
-function printError(
+function installError(
 	message: string,
 	details: string | undefined,
 	impl: KnownImpl
-): void {
-	console.error(errorBlock(message, details));
-	console.error("\nTry:");
-	printInstallCommands(impl);
+): CliExit {
+	return projectImplError(message, details, () => [
+		"\nTry:",
+		...installCommands(impl),
+	]);
+}
+
+function projectImplError(
+	message: string,
+	details: string | undefined,
+	formatHints?: () => string[]
+): CliExit {
+	return new CliExit(1, {
+		diagnostic: details === undefined ? message : `${message}\n${details}`,
+		formatDiagnostic: () =>
+			[errorBlock(message, details), ...(formatHints?.() ?? [])].join("\n"),
+	});
 }
 
 /** Each command on its own line, outside the frame, so it copies cleanly. */
-function printInstallCommands(impl: KnownImpl): void {
-	for (const command of impl.installCommands) {
-		console.error(`${" ".repeat(GUIDE_WIDTH)}${theme.code(command)}`);
-	}
+function installCommands(impl: KnownImpl): string[] {
+	return impl.installCommands.map(
+		(command) => `${" ".repeat(GUIDE_WIDTH)}${theme.code(command)}`
+	);
 }

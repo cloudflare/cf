@@ -17,7 +17,11 @@ Each upstream case has exactly one outcome:
 - `it.skip()` when the situation is tied to Wrangler internals or conflicts
   with `cf`'s design.
 
-[MANIFEST.md](./MANIFEST.md) records every canonical upstream identity, including full `describe()` ancestry where leaf names repeat. It currently contains 5,476 cases: 624 passing, 1,498 todo, and 3,354 skip.
+[MANIFEST.md](./MANIFEST.md) records every canonical upstream identity, including full `describe()` ancestry where leaf names repeat. It currently contains 5,476 cases: 624 passing, 1,365 todo, and 3,487 skip.
+
+Wrangler's dev pipeline cases are skipped because `cf dev` selects and starts
+the project's dev server rather than implementing one. Delegate behavior is
+tested by the tools that own it; cf's CLI suite covers the delegation itself.
 
 The package has 110 test files: 98 ported/adapted files and 12 generated fallback shards under `src/__tests__/upstream/`. File count and canonical-case count are different units.
 

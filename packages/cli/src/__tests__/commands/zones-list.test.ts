@@ -74,31 +74,44 @@ describe("cf zones list (network)", () => {
 			.join("\n");
 	}
 
-	it("unwraps the result envelope and prints it as JSON", async () => {
-		server.use(
-			http.get(`${TEST_BASE_URL}/zones`, () =>
-				HttpResponse.json({
-					success: true,
-					errors: [],
-					messages: [{ code: 1001, message: "Informational notice" }],
-					result: [
-						{ id: "zone-1", name: "example.com" },
-						{ id: "zone-2", name: "example.org" },
-					],
-					result_info: { page: 1, total_pages: 1 },
-				})
-			)
-		);
+	it.each([{ flags: [] }, { flags: ["--quiet"] }])(
+		"prints success warnings on stderr (flags: $flags)",
+		async ({ flags }) => {
+			server.use(
+				http.get(`${TEST_BASE_URL}/zones`, () =>
+					HttpResponse.json({
+						success: true,
+						errors: [],
+						messages: [
+							{ code: 1001, message: "\u001b[31mAPI warning\u001b[0m" },
+							null,
+							{ message: false },
+							"Another warning",
+						],
+						result: [
+							{ id: "zone-1", name: "example.com" },
+							{ id: "zone-2", name: "example.org" },
+						],
+						result_info: { page: 1, total_pages: 1 },
+					})
+				)
+			);
 
-		const { exitCode } = await runCf(["zones", "list"], ENV);
+			const { exitCode } = await runCf(["zones", "list", ...flags], ENV);
 
-		expect(exitCode).toBe(0);
-		expect(JSON.parse(stdout())).toEqual([
-			{ id: "zone-1", name: "example.com" },
-			{ id: "zone-2", name: "example.org" },
-		]);
-		expect(stderr()).not.toContain("Informational notice");
-	});
+			expect(exitCode).toBe(0);
+			expect(JSON.parse(stdout())).toEqual([
+				{ id: "zone-1", name: "example.com" },
+				{ id: "zone-2", name: "example.org" },
+			]);
+			const output = errSpy.mock.calls
+				.map((call: unknown[]) => String(call[0]))
+				.join("");
+			expect(output).toContain("[1001] API warning");
+			expect(output).toContain("Another warning");
+			expect(output).not.toContain("\u001b[31mAPI warning");
+		}
+	);
 
 	it("stamps the bearer token and cf default headers on the request", async () => {
 		let captured: Headers | undefined;

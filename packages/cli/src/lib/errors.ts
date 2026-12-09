@@ -1,5 +1,6 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
 import { VERSION } from "../version.js";
+import { apiMessages } from "./api-messages.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
@@ -44,31 +45,6 @@ function shortenUrl(url: string): string {
 	} catch {
 		return url;
 	}
-}
-
-interface ApiMessage {
-	code?: number;
-	message?: string;
-}
-
-function apiMessages(value: unknown): ApiMessage[] {
-	if (!Array.isArray(value)) {
-		return [];
-	}
-	return value.flatMap<ApiMessage>((entry: unknown) => {
-		if (typeof entry === "string") {
-			return [{ message: entry }];
-		}
-		if (entry === null || typeof entry !== "object") {
-			return [];
-		}
-		const data = entry as Record<string, unknown>;
-		const code = typeof data.code === "number" ? data.code : undefined;
-		const message = typeof data.message === "string" ? data.message : undefined;
-		return code !== undefined || message !== undefined
-			? [{ code, message }]
-			: [];
-	});
 }
 
 /**

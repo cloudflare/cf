@@ -14,12 +14,24 @@
  * `CF_QUIET=1` is unset, so stdout stays clean for scripts piping to jq.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
 import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
 import { supportsColor } from "./ui/theme.js";
+
+const progressOutput = new AsyncLocalStorage<Set<() => void>>();
+
+export function afterProgress(write: () => void): void {
+	const pending = progressOutput.getStore();
+	if (pending) {
+		pending.add(write);
+	} else {
+		write();
+	}
+}
 
 /** Braille spinner frames (same set Claude Code uses). */
 const BRAILLE_FRAMES = [
@@ -104,8 +116,9 @@ export async function withProgress<T>(
 	process.on("SIGINT", interrupted);
 	process.on("SIGTERM", interrupted);
 	process.on("exit", exiting);
+	const pending = new Set<() => void>();
 	try {
-		const result = await task();
+		const result = await progressOutput.run(pending, task);
 		terminalProgress.clear();
 		s.stop(message);
 		return result;
@@ -120,5 +133,8 @@ export async function withProgress<T>(
 		process.off("SIGINT", interrupted);
 		process.off("SIGTERM", interrupted);
 		process.off("exit", exiting);
+		for (const write of pending) {
+			write();
+		}
 	}
 }

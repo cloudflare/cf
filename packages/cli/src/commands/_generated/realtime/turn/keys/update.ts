@@ -66,7 +66,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/calls/turn_keys/${argv["key-id"] == null ? "<key-id>" : encodeURIComponent(String(argv["key-id"]))}`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/turn_keys/${argv["key-id"] == null ? "<key-id>" : encodeURIComponent(String(argv["key-id"]))}`,
 						pathParams: { "key-id": String(argv["key-id"] ?? "") },
 						bodyKind: "json",
 						body:

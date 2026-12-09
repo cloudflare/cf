@@ -87012,7 +87012,7 @@
 		"realtime sfu apps create": {
 			"operationId": "realtime.sfu.apps.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/calls/apps",
+			"path": "/accounts/{account_id}/realtime/sfu_apps",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87034,7 +87034,7 @@
 		"realtime sfu apps delete": {
 			"operationId": "realtime.sfu.apps.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/calls/apps/{app_id}",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87056,7 +87056,7 @@
 		"realtime sfu apps get": {
 			"operationId": "realtime.sfu.apps.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/apps/{app_id}",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87078,7 +87078,7 @@
 		"realtime sfu apps list": {
 			"operationId": "realtime.sfu.apps.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/apps",
+			"path": "/accounts/{account_id}/realtime/sfu_apps",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87093,7 +87093,7 @@
 		"realtime sfu apps update": {
 			"operationId": "realtime.sfu.apps.update",
 			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/calls/apps/{app_id}",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87122,7 +87122,7 @@
 		"realtime turn keys create": {
 			"operationId": "realtime.turn.keys.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/calls/turn_keys",
+			"path": "/accounts/{account_id}/realtime/turn_keys",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87144,7 +87144,7 @@
 		"realtime turn keys delete": {
 			"operationId": "realtime.turn.keys.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"path": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87166,7 +87166,7 @@
 		"realtime turn keys get": {
 			"operationId": "realtime.turn.keys.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"path": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87188,7 +87188,7 @@
 		"realtime turn keys list": {
 			"operationId": "realtime.turn.keys.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/turn_keys",
+			"path": "/accounts/{account_id}/realtime/turn_keys",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -87203,7 +87203,7 @@
 		"realtime turn keys update": {
 			"operationId": "realtime.turn.keys.update",
 			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"path": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"pathParams": [
 				{
 					"name": "account_id",

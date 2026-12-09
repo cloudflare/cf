@@ -120070,7 +120070,7 @@
 			"category": "create",
 			"hasRequestBody": true,
 			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/calls/apps",
+			"apiPath": "/accounts/{account_id}/realtime/sfu_apps",
 			"operationId": "realtime.sfu.apps.create",
 			"hideCommand": false
 		},
@@ -120110,7 +120110,7 @@
 			"category": "delete",
 			"hasRequestBody": false,
 			"httpMethod": "DELETE",
-			"apiPath": "/accounts/{account_id}/calls/apps/{app_id}",
+			"apiPath": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"operationId": "realtime.sfu.apps.delete",
 			"hideCommand": false
 		},
@@ -120142,7 +120142,7 @@
 			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/calls/apps/{app_id}",
+			"apiPath": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"operationId": "realtime.sfu.apps.get",
 			"hideCommand": false
 		},
@@ -120166,7 +120166,7 @@
 			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/calls/apps",
+			"apiPath": "/accounts/{account_id}/realtime/sfu_apps",
 			"operationId": "realtime.sfu.apps.list",
 			"hideCommand": false
 		},
@@ -120210,7 +120210,7 @@
 			"category": "update",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/calls/apps/{app_id}",
+			"apiPath": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"operationId": "realtime.sfu.apps.update",
 			"hideCommand": false
 		},
@@ -120247,7 +120247,7 @@
 			"category": "create",
 			"hasRequestBody": true,
 			"httpMethod": "POST",
-			"apiPath": "/accounts/{account_id}/calls/turn_keys",
+			"apiPath": "/accounts/{account_id}/realtime/turn_keys",
 			"operationId": "realtime.turn.keys.create",
 			"hideCommand": false
 		},
@@ -120287,7 +120287,7 @@
 			"category": "delete",
 			"hasRequestBody": false,
 			"httpMethod": "DELETE",
-			"apiPath": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"apiPath": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"operationId": "realtime.turn.keys.delete",
 			"hideCommand": false
 		},
@@ -120319,7 +120319,7 @@
 			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"apiPath": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"operationId": "realtime.turn.keys.get",
 			"hideCommand": false
 		},
@@ -120343,7 +120343,7 @@
 			"category": "read",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
-			"apiPath": "/accounts/{account_id}/calls/turn_keys",
+			"apiPath": "/accounts/{account_id}/realtime/turn_keys",
 			"operationId": "realtime.turn.keys.list",
 			"hideCommand": false
 		},
@@ -120387,7 +120387,7 @@
 			"category": "update",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
-			"apiPath": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"apiPath": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"operationId": "realtime.turn.keys.update",
 			"hideCommand": false
 		},

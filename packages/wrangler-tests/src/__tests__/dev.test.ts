@@ -2,8 +2,9 @@ import { describe, it } from "vite-plus/test";
 
 // cf dev selects and launches the project's dev server. These cases assert
 // Wrangler's dev pipeline behavior, including how Wrangler interprets --port,
-// --ip, --inspector-port, and --env after launch. Argument forwarding is a
-// separate cf responsibility covered by the CLI suite. Keep these cases as skips.
+// --ip, --inspector-port, and --env after launch. They do not test cf's forwarding
+// contract; the CLI suite tests representative forwarding, such as --mode and
+// --port. Keep the Wrangler cases as skips.
 describe("dev", () => {
 	describe("config file support", () => {
 		it.skip("should support wrangler.toml");

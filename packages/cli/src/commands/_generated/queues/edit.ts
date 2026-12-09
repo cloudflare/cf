@@ -45,12 +45,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("settings-delivery-paused", {
 			type: "boolean",
 			description:
-				"Indicates if message delivery to consumers is currently paused.",
+				"Indicates if this queue will attempt delivery of messages to any attached consumers.",
 		})
 		.option("settings-message-retention-period", {
 			type: "number",
 			description:
-				"Number of seconds after which an unconsumed message will be delayed.",
+				"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
 		})
 		.option("dry-run", {
 			type: "boolean",

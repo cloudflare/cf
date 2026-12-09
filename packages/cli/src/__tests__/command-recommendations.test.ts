@@ -9,6 +9,8 @@ import {
 import { captureOutput } from "./helpers/capture-output.js";
 import { runCf } from "./helpers/run-cf.js";
 
+vi.mock("../lib/error-output.js", () => ({ shouldUseJsonErrors: () => false }));
+
 describe("command recommendations", () => {
 	let output: ReturnType<typeof captureOutput>;
 	let consoleError: ReturnType<typeof vi.spyOn>;

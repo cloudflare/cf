@@ -15,6 +15,9 @@ import { runCf } from "../../helpers/run-cf.js";
 import { buildOutputRootConfig, workerConfig } from "../deploy/helpers.js";
 
 vi.mock("tinyexec", { spy: true });
+vi.mock("../../../lib/error-output.js", () => ({
+	shouldUseJsonErrors: () => false,
+}));
 
 describe("cf build", () => {
 	runInTempDir();

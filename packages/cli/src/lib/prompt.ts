@@ -1,9 +1,7 @@
 import { cancel } from "@clack/prompts";
-import { hasJsonErrorsFlag } from "./args.js";
 import { CliExit } from "./cli-exit.js";
 import { confirm as confirmDialog, prompt, select } from "./dialog.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
-import { theme } from "./ui/theme.js";
 
 /**
  * Read all of stdin as a UTF-8 string. Trailing newline (if any) is stripped
@@ -201,17 +199,9 @@ export async function confirmDelete(
 	const approved = await confirmDialog(question, {
 		defaultValue: false,
 		onNonInteractive: () => {
-			if (hasJsonErrorsFlag()) {
-				throw new CliExit(1, {
-					diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
-				});
-			}
-			process.stderr.write(
-				`${theme.warning("?")} ${question}\n` +
-					`  ${theme.muted("(non-interactive; pass --force to confirm)")}\n` +
-					"Aborted.\n"
-			);
-			throw new CliExit(1);
+			throw new CliExit(1, {
+				diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
+			});
 		},
 	});
 	if (!approved) {

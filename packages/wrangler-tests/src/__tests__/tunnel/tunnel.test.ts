@@ -39,6 +39,7 @@ const secondTunnel: CloudflareTunnel = {
 // Wrangler's cloudflared process management remains outside cf.
 describe("tunnel help", () => {
 	const std = mockConsoleMethods();
+	const { setIsTTY } = useMockIsTTY();
 	runInTempDir();
 
 	it("should show help text when no arguments are passed", async ({
@@ -56,6 +57,7 @@ describe("tunnel help", () => {
 	it("should show help when an invalid argument is passed", async ({
 		expect,
 	}) => {
+		setIsTTY(true);
 		await expect(runWrangler("tunnels invalid")).rejects.toThrow(
 			/Unknown command: invalid/
 		);
@@ -199,10 +201,12 @@ describe("tunnel permission errors", () => {
 	mockApiToken();
 	runInTempDir();
 	const std = mockConsoleMethods();
+	const { setIsTTY } = useMockIsTTY();
 
 	it("should show helpful error message when permission is denied", async ({
 		expect,
 	}) => {
+		setIsTTY(true);
 		mockTunnelPermissionError();
 
 		await expect(runWrangler("tunnels list")).rejects.toThrow(

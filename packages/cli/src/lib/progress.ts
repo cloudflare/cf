@@ -17,7 +17,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
-import { hasJsonErrorsFlag } from "./args.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
 import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
@@ -79,7 +78,7 @@ export async function withProgress<T>(
 	message: string,
 	task: () => Promise<T>
 ): Promise<T> {
-	if (hasJsonErrorsFlag() || !canAnimate()) {
+	if (!canAnimate()) {
 		return task();
 	}
 

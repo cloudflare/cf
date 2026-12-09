@@ -440,6 +440,26 @@ describe("send", () => {
 		assert.equal(calls, 2);
 		assert.ok(Date.now() - started >= 0);
 	});
+
+	test("preserves the status, headers and attempt count on a malformed 429", async () => {
+		const { client: api } = client(
+			() =>
+				new Response("{", {
+					status: 429,
+					headers: { "Content-Type": "application/json", "Retry-After": "30" },
+				})
+		);
+		await assert.rejects(
+			api.send({ method: "GET", path: () => "/a" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(error.statusCode, 429);
+				assert.equal(error.rawResponse?.headers.get("Retry-After"), "30");
+				assert.equal(error.rawResponse?.attempts, 1);
+				return true;
+			}
+		);
+	});
 });
 
 describe("fetch", () => {

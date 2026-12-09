@@ -9,6 +9,7 @@ export {
 	ApiError,
 	type ApiErrorInit,
 	ApiTimeoutError,
+	rawResponse,
 	type RawResponse,
 } from "./error.js";
 export type { BinaryResponse } from "./fetch.js";

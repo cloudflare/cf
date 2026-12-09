@@ -806,6 +806,18 @@ path that bypasses the client's response decoding and uses
 the body verbatim to stdout. `--text` flips `binary` endpoints to UTF-8 decoded
 mode at runtime; `text` endpoints decode by default.
 
+API HTTP 429 failures write one compact JSON object (also a valid NDJSON
+record) to non-TTY stderr. Identify it by `type: "rate_limit_error"`. It
+contains `status: 429`, `errors`, and `messages`; each API entry carries its
+`code` and/or `message` when available. Optional fields are omitted when
+unavailable: `retryAfter`, `rateLimit`, and `rateLimitPolicy` are the original
+header values; `retryAfterMs` is the normalized delay from valid `Retry-After`
+seconds or an HTTP date, not the CLI's local backoff. `requestId` and `cfRay`
+carry correlation headers. `attempts` counts sends for the failed request,
+including the initial send. The deploy library only exposes a subset of these
+fields. Stdout and the nonzero exit status are unchanged. On a terminal,
+stderr instead explains whether the server provided a retry time.
+
 ### List pagination (intentional divergence)
 
 `cf <product> list` returns a single API page. cf does NOT

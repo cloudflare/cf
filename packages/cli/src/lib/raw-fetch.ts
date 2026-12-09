@@ -31,7 +31,7 @@ import { getDefaultHeaders } from "./request-headers.js";
  * Throws a `ApiError` on non-2xx responses so the existing
  * `handleError` rendering still applies.
  */
-import { ApiError } from "#api";
+import { ApiError, rawResponse } from "#api";
 
 /**
  * Request body for a raw-output call. Mirrors the shapes the generated
@@ -202,14 +202,7 @@ export async function fetchRawResponse(
 		throw new ApiError({
 			statusCode: response.status,
 			body: errorData,
-			rawResponse: {
-				status: response.status,
-				statusText: response.statusText,
-				url: response.url || url,
-				headers: response.headers,
-				redirected: response.redirected,
-				type: response.type,
-			},
+			rawResponse: rawResponse(response, url),
 		});
 	}
 	return response;

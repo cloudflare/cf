@@ -101,6 +101,81 @@ describe("handleError", () => {
 	});
 
 	describe("APIError", () => {
+		it.each([
+			["12", 12000],
+			["0", 0],
+			["12 seconds", undefined],
+			[null, undefined],
+		])(
+			"emits a JSON/NDJSON 429 record for Retry-After %s",
+			(retryAfter, retryAfterMs) => {
+				const headers = new Headers({
+					"cf-ray": "ray-id",
+					"x-request-id": "request-id",
+					Ratelimit: '"default";r=0;t=12',
+					"Ratelimit-Policy": '"default";q=100;w=60',
+				});
+				if (retryAfter !== null) {
+					headers.set("Retry-After", retryAfter);
+				}
+				const error = new ApiError({
+					statusCode: 429,
+					body: {
+						errors: [{ code: 10000, message: "Limited" }],
+						messages: ["Try again"],
+					},
+					rawResponse: {
+						status: 429,
+						statusText: "",
+						url: "",
+						headers,
+						redirected: false,
+						type: "basic",
+						attempts: 3,
+					},
+				});
+				expect(handleError(error)).toBe(error);
+				expect(errSpy).toHaveBeenCalledTimes(1);
+				expect(JSON.parse(stderr())).toStrictEqual({
+					type: "rate_limit_error",
+					status: 429,
+					errors: [{ code: 10000, message: "Limited" }],
+					messages: [{ message: "Try again" }],
+					...(retryAfter !== null ? { retryAfter } : {}),
+					...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+					rateLimit: '"default";r=0;t=12',
+					rateLimitPolicy: '"default";q=100;w=60',
+					requestId: "request-id",
+					cfRay: "ray-id",
+					attempts: 3,
+				});
+			}
+		);
+
+		it("uses deploy's retry timing for an interactive hint", () => {
+			const tty = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+			Object.defineProperty(process.stderr, "isTTY", {
+				configurable: true,
+				value: true,
+			});
+			try {
+				handleError(
+					new WorkersUtilsAPIError({
+						text: "Limited",
+						telemetryMessage: "Rate limited",
+						status: 429,
+						retryAfterMs: 1200,
+					})
+				);
+				expect(stderr()).toContain("Retry after 2 seconds");
+			} finally {
+				if (tty) {
+					Object.defineProperty(process.stderr, "isTTY", tty);
+				} else {
+					Reflect.deleteProperty(process.stderr, "isTTY");
+				}
+			}
+		});
 		it("renders code, message, status text, and a path-only request line", () => {
 			const err = new ApiError({
 				message: "Bad Request",

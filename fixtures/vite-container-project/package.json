@@ -7,10 +7,10 @@
 		"check:type": "vp run task:check:type"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "2.0.1",
-		"@cloudflare/workers-types": "5.20261208.1",
+		"@cloudflare/vite-plugin": "2.0.2",
+		"@cloudflare/workers-types": "5.20261209.1",
 		"cf": "workspace:*",
 		"vite": "catalog:",
-		"wrangler": "4.172.1"
+		"wrangler": "4.173.0"
 	}
 }

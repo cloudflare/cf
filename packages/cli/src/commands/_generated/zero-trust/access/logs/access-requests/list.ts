@@ -62,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter. Use `email` instead.",
+			deprecated: true,
 		})
 		.option("allowed-op", {
 			type: "string",
@@ -108,6 +109,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter (the `user_id` parameter is itself deprecated).",
+			deprecated: true,
 			choices: ["eq", "neq"],
 		})
 		.option("fields", {

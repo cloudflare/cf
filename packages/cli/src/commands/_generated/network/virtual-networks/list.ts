@@ -47,6 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included.",
+			deprecated: true,
 		})
 		.option("is-default-network", {
 			type: "boolean",

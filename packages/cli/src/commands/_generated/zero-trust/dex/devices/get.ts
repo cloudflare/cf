@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("time-now", {
 			type: "string",
 			description: "Current time in ISO format.",
+			deprecated: true,
 		})
 		.option("colo", {
 			type: "string",

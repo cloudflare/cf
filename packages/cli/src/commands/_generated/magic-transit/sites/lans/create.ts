@@ -93,6 +93,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("static-addressing-dhcp-server-dns-server", {
 			type: "string",
 			description: "A valid IPv4 address.",
+			deprecated: true,
 		})
 		.option("static-addressing-dhcp-server-dns-servers", {
 			type: "string",

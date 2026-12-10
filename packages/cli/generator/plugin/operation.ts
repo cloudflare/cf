@@ -38,6 +38,7 @@ export interface ParameterInfo {
 	/** The kebab-case name of the field, when `x-fern-parameter-name` renames it. */
 	sdkName?: string;
 	required: boolean;
+	deprecated?: boolean;
 	/**
 	 * What the old resolver's `extractType` said of the parameter's schema:
 	 * `string`, `number`, `boolean`, `array`, `object` or `unknown`.
@@ -51,6 +52,7 @@ export interface ParameterInfo {
 export interface BodyParamInfo {
 	name: string;
 	required: boolean;
+	deprecated?: boolean;
 	/**
 	 * The nearest optional object containing this field. A required field is
 	 * required only when this object is present; defaults must not create it.
@@ -72,6 +74,7 @@ export interface BodyParamInfo {
 /** A field of a `multipart/form-data` body. */
 export interface MultipartField {
 	name: string;
+	deprecated?: boolean;
 	type: "number" | "boolean" | "array" | "object" | "string";
 	isBinary: boolean;
 	readOnly: boolean;
@@ -385,6 +388,7 @@ function parameter(field: Field, path: boolean): ParameterInfo {
 		name: field.wireName,
 		sdkName: renamed(field),
 		required: field.required,
+		deprecated: field.deprecated,
 		type: path ? "string" : parameterType(type),
 		description:
 			nonEmpty(field.description.trim()) ?? referencedDescription(type, 0),
@@ -666,6 +670,7 @@ function multipart(body: Body): MultipartInfo | undefined {
 				: field.description;
 		fields.push({
 			name,
+			deprecated: field.deprecated,
 			type,
 			isBinary,
 			readOnly: field.readOnly,

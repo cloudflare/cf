@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+			deprecated: true,
 		})
 		.option("source-config-owner", {
 			type: "string",

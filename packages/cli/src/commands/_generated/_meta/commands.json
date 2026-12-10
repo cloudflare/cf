@@ -2370,6 +2370,7 @@
 					"type": "string",
 					"required": false,
 					"description": "the type of account being created. For self-serve customers, use standard. for enterprise customers, use enterprise.",
+					"deprecated": true,
 					"default": "standard",
 					"enum": ["standard", "enterprise"]
 				},
@@ -3410,7 +3411,8 @@
 					"name": "app-install-id",
 					"type": "string",
 					"required": false,
-					"description": "app install id."
+					"description": "app install id.",
+					"deprecated": true
 				},
 				{
 					"name": "component-values",
@@ -3699,7 +3701,8 @@
 					"name": "app-install-id",
 					"type": "string",
 					"required": false,
-					"description": "app install id."
+					"description": "app install id.",
+					"deprecated": true
 				},
 				{
 					"name": "component-values",
@@ -11465,7 +11468,8 @@
 					"name": "hybrid-search-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated — use index_method instead. Defaults to true for new instances; set false to create a vector-only instance."
+					"description": "Deprecated — use index_method instead. Defaults to true for new instances; set false to create a vector-only instance.",
+					"deprecated": true
 				},
 				{
 					"name": "index-method-keyword",
@@ -14460,13 +14464,15 @@
 					"name": "summarization",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead."
+					"description": "Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
+					"deprecated": true
 				},
 				{
 					"name": "summarization-model",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead."
+					"description": "Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
+					"deprecated": true
 				},
 				{
 					"name": "sync-interval",
@@ -14484,7 +14490,8 @@
 					"name": "system-prompt-index-summarization",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated and has no effect. Use indexing_options.file_summary instead."
+					"description": "Deprecated and has no effect. Use indexing_options.file_summary instead.",
+					"deprecated": true
 				},
 				{
 					"name": "system-prompt-rewrite-query",
@@ -38772,6 +38779,7 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Deprecated and ignored: saved-query alerting and rules were removed.",
+					"deprecated": true,
 					"default": false
 				},
 				{
@@ -38797,13 +38805,15 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Deprecated and ignored: saved-query alerting and rules were removed.",
+					"deprecated": true,
 					"default": false
 				},
 				{
 					"name": "rule-scope",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed.",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -38905,7 +38915,8 @@
 					"name": "alert-rollup-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed.",
+					"deprecated": true
 				},
 				{
 					"name": "display-json",
@@ -38929,13 +38940,15 @@
 					"name": "rule-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed.",
+					"deprecated": true
 				},
 				{
 					"name": "rule-scope",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+					"description": "Deprecated and ignored: saved-query alerting and rules were removed.",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -51908,7 +51921,8 @@
 					"name": "subdomain",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated. When supplied, the response shape differs from the documented default and is not modeled in generated SDKs. Do not rely on this parameter."
+					"description": "Deprecated. When supplied, the response shape differs from the documented default and is not modeled in generated SDKs. Do not rely on this parameter.",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -52627,7 +52641,8 @@
 					"name": "is-recipient",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-regex",
@@ -52639,13 +52654,15 @@
 					"name": "is-sender",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-spoof",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-trusted-sender",
@@ -52778,7 +52795,8 @@
 					"name": "is-recipient",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-regex",
@@ -52790,13 +52808,15 @@
 					"name": "is-sender",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-spoof",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-trusted-sender",
@@ -53020,7 +53040,8 @@
 					"name": "is-recipient",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-regex",
@@ -53032,13 +53053,15 @@
 					"name": "is-sender",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-spoof",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026."
+					"description": "Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "is-trusted-sender",
@@ -53590,6 +53613,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Nonfunctional field. End of life: December 1, 2026.",
+					"deprecated": true,
 					"enum": [
 						"MALICIOUS",
 						"MALICIOUS-BEC",
@@ -53608,6 +53632,7 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Deprecated, use `GET /investigate/{investigate_id}/action_log` instead. End of life: November 1, 2026.",
+					"deprecated": true,
 					"default": false
 				},
 				{
@@ -54878,7 +54903,8 @@
 					"name": "external-directory-node-id",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated. External identifier of the directory node."
+					"description": "Deprecated. External identifier of the directory node.",
+					"deprecated": true
 				},
 				{
 					"name": "is-email-regex",
@@ -55010,7 +55036,8 @@
 					"name": "external-directory-node-id",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated. External identifier of the directory node."
+					"description": "Deprecated. External identifier of the directory node.",
+					"deprecated": true
 				},
 				{
 					"name": "is-email-regex",
@@ -55396,7 +55423,8 @@
 					"name": "page",
 					"type": "number",
 					"required": false,
-					"description": "Deprecated: Use cursor pagination instead. End of life: November 1, 2026."
+					"description": "Deprecated: Use cursor pagination instead. End of life: November 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -55440,6 +55468,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Nonfunctional field. End of life: December 1, 2026.",
+					"deprecated": true,
 					"enum": [
 						"MALICIOUS",
 						"MALICIOUS-BEC",
@@ -55463,7 +55492,8 @@
 					"name": "postfix-ids",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated, use `ids` instead. End of life: November 1, 2026."
+					"description": "Deprecated, use `ids` instead. End of life: November 1, 2026.",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -55679,13 +55709,15 @@
 					"name": "from-date",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated, use `start` instead. Start date in YYYY-MM-DD format."
+					"description": "Deprecated, use `start` instead. Start date in YYYY-MM-DD format.",
+					"deprecated": true
 				},
 				{
 					"name": "to-date",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated, use `end` instead. End date in YYYY-MM-DD format."
+					"description": "Deprecated, use `end` instead. End date in YYYY-MM-DD format.",
+					"deprecated": true
 				},
 				{
 					"name": "page",
@@ -59354,6 +59386,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.",
+					"deprecated": true,
 					"enum": ["boolean", "string", "number", "json"]
 				},
 				{
@@ -59691,6 +59724,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.",
+					"deprecated": true,
 					"enum": ["boolean", "string", "number", "json"]
 				},
 				{
@@ -59968,7 +60002,8 @@
 					"name": "hide-original-ip",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated. This value is stored but has no effect on traffic. Use `forwardClientIpHeaders` to request forwarding of client IP-related headers to Google. Optional in requests: if omitted, the previously stored value is kept. Responses always include it."
+					"description": "Deprecated. This value is stored but has no effect on traffic. Use `forwardClientIpHeaders` to request forwarding of client IP-related headers to Google. Optional in requests: if omitted, the previously stored value is kept. Responses always include it.",
+					"deprecated": true
 				},
 				{
 					"name": "measurement-id",
@@ -64532,7 +64567,8 @@
 					"name": "skip-ranking",
 					"type": "boolean",
 					"required": false,
-					"description": "**Deprecated.** Previously controlled whether the ranking lookup\nwas skipped (defaulted to `false`, meaning ranking ran). The\nendpoint's default behavior is being flipped — ranking is now\nopt-in via `include_ranking=true` — and this parameter will be\nsilently ignored. Remove it from your callers and use\n`include_ranking` instead."
+					"description": "**Deprecated.** Previously controlled whether the ranking lookup\nwas skipped (defaulted to `false`, meaning ranking ran). The\nendpoint's default behavior is being flipped — ranking is now\nopt-in via `include_ranking=true` — and this parameter will be\nsilently ignored. Remove it from your callers and use\n`include_ranking` instead.",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -74964,13 +75000,15 @@
 					"name": "bgp-as-no",
 					"type": "number",
 					"required": false,
-					"description": "Deprecated. Use customer_asn."
+					"description": "Deprecated. Use customer_asn.",
+					"deprecated": true
 				},
 				{
 					"name": "bgp-cloudflare-endpoint",
 					"type": "string",
 					"required": false,
-					"description": "Read-only for v1.5; derived from interface_address."
+					"description": "Read-only for v1.5; derived from interface_address.",
+					"deprecated": true
 				},
 				{
 					"name": "bgp-customer-asn",
@@ -74982,7 +75020,8 @@
 					"name": "bgp-customer-endpoint",
 					"type": "string",
 					"required": false,
-					"description": "Read-only for v1.5; derived from interface_address."
+					"description": "Read-only for v1.5; derived from interface_address.",
+					"deprecated": true
 				},
 				{
 					"name": "bgp-export-filter-id",
@@ -78290,7 +78329,8 @@
 					"name": "static-addressing-dhcp-server-dns-server",
 					"type": "string",
 					"required": false,
-					"description": "A valid IPv4 address."
+					"description": "A valid IPv4 address.",
+					"deprecated": true
 				},
 				{
 					"name": "static-addressing-dhcp-server-dns-servers",
@@ -78500,7 +78540,8 @@
 					"name": "static-addressing-dhcp-server-dns-server",
 					"type": "string",
 					"required": false,
-					"description": "A valid IPv4 address."
+					"description": "A valid IPv4 address.",
+					"deprecated": true
 				},
 				{
 					"name": "static-addressing-dhcp-server-dns-servers",
@@ -78732,7 +78773,8 @@
 					"name": "static-addressing-dhcp-server-dns-server",
 					"type": "string",
 					"required": false,
-					"description": "A valid IPv4 address."
+					"description": "A valid IPv4 address.",
+					"deprecated": true
 				},
 				{
 					"name": "static-addressing-dhcp-server-dns-servers",
@@ -80209,7 +80251,8 @@
 					"name": "allow-code-mode",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated: use `code_mode` for new integrations. `true` maps to any non-off Code Mode policy; `false` maps to `code_mode: off`. If both fields are sent, they must be consistent or the request returns a 400."
+					"description": "Deprecated: use `code_mode` for new integrations. `true` maps to any non-off Code Mode policy; `false` maps to `code_mode: off`. If both fields are sent, they must be consistent or the request returns a 400.",
+					"deprecated": true
 				},
 				{
 					"name": "code-mode",
@@ -80476,7 +80519,8 @@
 					"name": "allow-code-mode",
 					"type": "boolean",
 					"required": false,
-					"description": "Deprecated: use `code_mode` for new integrations. `true` maps to any non-off Code Mode policy; `false` maps to `code_mode: off`. If both fields are sent, they must be consistent or the request returns a 400."
+					"description": "Deprecated: use `code_mode` for new integrations. `true` maps to any non-off Code Mode policy; `false` maps to `code_mode: off`. If both fields are sent, they must be consistent or the request returns a 400.",
+					"deprecated": true
 				},
 				{
 					"name": "code-mode",
@@ -83055,7 +83099,8 @@
 					"name": "is-default",
 					"type": "boolean",
 					"required": false,
-					"description": "If `true`, this virtual network is the default for the account."
+					"description": "If `true`, this virtual network is the default for the account.",
+					"deprecated": true
 				},
 				{
 					"name": "is-default-network",
@@ -83256,7 +83301,8 @@
 					"name": "is-default",
 					"type": "boolean",
 					"required": false,
-					"description": "If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included."
+					"description": "If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included.",
+					"deprecated": true
 				},
 				{
 					"name": "is-default-network",
@@ -86769,25 +86815,29 @@
 					"name": "account-pubname",
 					"type": "string",
 					"required": false,
-					"description": "(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string."
+					"description": "(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "account-pubname-starts-with",
 					"type": "string",
 					"required": false,
-					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string."
+					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "account-pubname-ends-with",
 					"type": "string",
 					"required": false,
-					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string."
+					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "account-pubname-contains",
 					"type": "string",
 					"required": false,
-					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string."
+					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "name",
@@ -88573,6 +88623,7 @@
 					"type": "string",
 					"required": false,
 					"description": "The usage model for Pages Functions.",
+					"deprecated": true,
 					"enum": ["standard", "bundled", "unbound"]
 				},
 				{
@@ -88706,6 +88757,7 @@
 					"type": "string",
 					"required": false,
 					"description": "The usage model for Pages Functions.",
+					"deprecated": true,
 					"enum": ["standard", "bundled", "unbound"]
 				},
 				{
@@ -88736,7 +88788,8 @@
 					"name": "source-config-deployments-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n"
+					"description": "Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+					"deprecated": true
 				},
 				{
 					"name": "source-config-owner",
@@ -89665,6 +89718,7 @@
 					"type": "string",
 					"required": false,
 					"description": "The usage model for Pages Functions.",
+					"deprecated": true,
 					"enum": ["standard", "bundled", "unbound"]
 				},
 				{
@@ -89798,6 +89852,7 @@
 					"type": "string",
 					"required": false,
 					"description": "The usage model for Pages Functions.",
+					"deprecated": true,
 					"enum": ["standard", "bundled", "unbound"]
 				},
 				{
@@ -89828,7 +89883,8 @@
 					"name": "source-config-deployments-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n"
+					"description": "Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+					"deprecated": true
 				},
 				{
 					"name": "source-config-owner",
@@ -90020,7 +90076,8 @@
 					"name": "source-config-deployments-enabled",
 					"type": "boolean",
 					"required": true,
-					"description": "Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n"
+					"description": "Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+					"deprecated": true
 				},
 				{
 					"name": "source-config-owner",
@@ -96199,7 +96256,8 @@
 					"name": "prefix",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated. Create a `prefixDelete` job with the Create Bucket Job endpoint instead.\nWhen present, the request body is ignored and a prefix-delete job is created for this\nprefix, exactly as Create Bucket Job does; an empty value empties the bucket. The\nresponse is the job descriptor, with a `Deprecation` header and a deprecation message\nin `messages`."
+					"description": "Deprecated. Create a `prefixDelete` job with the Create Bucket Job endpoint instead.\nWhen present, the request body is ignored and a prefix-delete job is created for this\nprefix, exactly as Create Bucket Job does; an empty value empties the bucket. The\nresponse is the job descriptor, with a `Deprecation` header and a deprecation message\nin `messages`.",
+					"deprecated": true
 				},
 				{
 					"name": "cf-r2-jurisdiction",
@@ -102956,6 +103014,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+					"deprecated": true,
 					"enum": ["AGENT", "BOT"]
 				},
 				{
@@ -103095,6 +103154,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+					"deprecated": true,
 					"enum": ["AGENT", "BOT"]
 				},
 				{
@@ -103227,6 +103287,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+					"deprecated": true,
 					"enum": ["AGENT", "BOT"]
 				},
 				{
@@ -103373,6 +103434,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+					"deprecated": true,
 					"enum": ["AGENT", "BOT"]
 				},
 				{
@@ -115328,6 +115390,7 @@
 					"type": "boolean",
 					"required": false,
 					"description": "This field is ignored. Muted participants can unmute themselves if their preset allows them to produce audio.",
+					"deprecated": true,
 					"default": false
 				},
 				{
@@ -134847,25 +134910,29 @@
 					"name": "account-pubname",
 					"type": "string",
 					"required": false,
-					"description": "(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string."
+					"description": "(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "account-pubname-starts-with",
 					"type": "string",
 					"required": false,
-					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string."
+					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "account-pubname-ends-with",
 					"type": "string",
 					"required": false,
-					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string."
+					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "account-pubname-contains",
 					"type": "string",
 					"required": false,
-					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string."
+					"description": "(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string.",
+					"deprecated": true
 				},
 				{
 					"name": "name",
@@ -139503,7 +139570,8 @@
 					"name": "app-install-id",
 					"type": "string",
 					"required": false,
-					"description": "app install id."
+					"description": "app install id.",
+					"deprecated": true
 				},
 				{
 					"name": "component-values",
@@ -149789,7 +149857,8 @@
 					"name": "user-id",
 					"type": "string",
 					"required": false,
-					"description": "Deprecated. Accepted for backward compatibility but no longer applied\nas a filter. Use `email` instead."
+					"description": "Deprecated. Accepted for backward compatibility but no longer applied\nas a filter. Use `email` instead.",
+					"deprecated": true
 				},
 				{
 					"name": "allowed-op",
@@ -149852,6 +149921,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Deprecated. Accepted for backward compatibility but no longer applied\nas a filter (the `user_id` parameter is itself deprecated).",
+					"deprecated": true,
 					"enum": ["eq", "neq"]
 				},
 				{
@@ -162613,7 +162683,8 @@
 					"name": "time-now",
 					"type": "string",
 					"required": false,
-					"description": "Current time in ISO format."
+					"description": "Current time in ISO format.",
+					"deprecated": true
 				},
 				{
 					"name": "colo",
@@ -166062,13 +166133,15 @@
 					"name": "context-awareness-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "If true, scan the context of predefined entries to only return matches surrounded by keywords."
+					"description": "If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+					"deprecated": true
 				},
 				{
 					"name": "context-awareness-skip-files",
 					"type": "boolean",
 					"required": false,
-					"description": "If the content type is a file, skip context analysis and return all matches."
+					"description": "If the content type is a file, skip context analysis and return all matches.",
+					"deprecated": true
 				},
 				{
 					"name": "data-classes",
@@ -166219,13 +166292,15 @@
 					"name": "context-awareness-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "If true, scan the context of predefined entries to only return matches surrounded by keywords."
+					"description": "If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+					"deprecated": true
 				},
 				{
 					"name": "context-awareness-skip-files",
 					"type": "boolean",
 					"required": false,
-					"description": "If the content type is a file, skip context analysis and return all matches."
+					"description": "If the content type is a file, skip context analysis and return all matches.",
+					"deprecated": true
 				},
 				{
 					"name": "data-classes",
@@ -166249,7 +166324,8 @@
 					"name": "entries",
 					"type": "string",
 					"required": false,
-					"description": "Custom entries from this profile.\nIf this field is omitted, entries owned by this profile will not be changed. Provide as a JSON array of objects or null. Shape: [(({\"enabled\": boolean, \"name\": string, \"pattern\": {...}, \"description\"?: (string | null)} & {\"entry_id\": string}) | {\"enabled\": boolean, \"name\": string, \"pattern\": {...}, \"description\"?: (string | null)})]. ? marks optional keys."
+					"description": "Custom entries from this profile.\nIf this field is omitted, entries owned by this profile will not be changed. Provide as a JSON array of objects or null. Shape: [(({\"enabled\": boolean, \"name\": string, \"pattern\": {...}, \"description\"?: (string | null)} & {\"entry_id\": string}) | {\"enabled\": boolean, \"name\": string, \"pattern\": {...}, \"description\"?: (string | null)})]. ? marks optional keys.",
+					"deprecated": true
 				},
 				{
 					"name": "name",
@@ -166397,19 +166473,22 @@
 					"name": "context-awareness-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "If true, scan the context of predefined entries to only return matches surrounded by keywords."
+					"description": "If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+					"deprecated": true
 				},
 				{
 					"name": "context-awareness-skip-files",
 					"type": "boolean",
 					"required": false,
-					"description": "If the content type is a file, skip context analysis and return all matches."
+					"description": "If the content type is a file, skip context analysis and return all matches.",
+					"deprecated": true
 				},
 				{
 					"name": "entries",
 					"type": "string",
 					"required": false,
-					"description": "The entries field. Provide as a JSON array of objects. Shape: [{\"enabled\": boolean, \"id\": string}]."
+					"description": "The entries field. Provide as a JSON array of objects. Shape: [{\"enabled\": boolean, \"id\": string}].",
+					"deprecated": true
 				},
 				{
 					"name": "ocr-enabled",
@@ -168775,6 +168854,7 @@
 					"type": "string",
 					"required": false,
 					"description": "Specify the list type.",
+					"deprecated": true,
 					"enum": [
 						"SERIAL",
 						"URL",
@@ -175391,7 +175471,8 @@
 					"name": "app-install-id",
 					"type": "string",
 					"required": false,
-					"description": "app install id."
+					"description": "app install id.",
+					"deprecated": true
 				},
 				{
 					"name": "component-values",
@@ -175538,7 +175619,8 @@
 					"name": "app-install-id",
 					"type": "string",
 					"required": false,
-					"description": "app install id."
+					"description": "app install id.",
+					"deprecated": true
 				},
 				{
 					"name": "component-values",

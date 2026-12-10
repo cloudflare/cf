@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Deprecated and ignored: saved-query alerting and rules were removed.",
+			deprecated: true,
 		})
 		.option("display-json", {
 			type: "string",
@@ -55,11 +56,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Deprecated and ignored: saved-query alerting and rules were removed.",
+			deprecated: true,
 		})
 		.option("rule-scope", {
 			type: "string",
 			description:
 				"Deprecated and ignored: saved-query alerting and rules were removed.",
+			deprecated: true,
 		})
 		.option("dry-run", {
 			type: "boolean",

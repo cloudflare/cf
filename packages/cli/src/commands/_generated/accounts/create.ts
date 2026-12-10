@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"the type of account being created. For self-serve customers, use standard. for enterprise customers, use enterprise.",
+			deprecated: true,
 			choices: ["standard", "enterprise"],
 			default: "standard",
 		})

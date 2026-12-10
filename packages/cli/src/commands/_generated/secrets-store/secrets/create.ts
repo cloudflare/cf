@@ -71,6 +71,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						pathParams: { "store-id": String(argv["store-id"] ?? "") },
 						bodyKind: "json",
 						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
+						sensitiveBodyPaths: [["value"]],
 					});
 					return;
 				}

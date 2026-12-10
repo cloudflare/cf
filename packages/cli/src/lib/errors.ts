@@ -189,7 +189,7 @@ function jsonError(error: unknown, usage: boolean) {
 
 export function writeJsonError(error: unknown, usage = false): void {
 	process.stderr.write(
-		`${JSON.stringify({ error: jsonError(error, usage) })}\n`
+		`\n${JSON.stringify({ error: jsonError(error, usage) })}\n`
 	);
 }
 

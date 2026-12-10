@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import * as local from "../lib/local.js";
 import { mockOutputStreams } from "./helpers/capture-output.js";
 import { server, setupMsw, TEST_BASE_URL } from "./helpers/msw.js";
 import { runCf } from "./helpers/run-cf.js";
@@ -190,7 +191,9 @@ describe("automatic error output", () => {
 			});
 			const lines = output.err.trimEnd().split("\n");
 			const record = lines.pop() ?? "";
-			expect(lines).toEqual(command === "build" ? ["├  Build"] : []);
+			expect(lines.join("\n").trim()).toBe(
+				command === "build" ? "├  Build" : ""
+			);
 			expect(JSON.parse(record)).toEqual({
 				error: {
 					kind: "command",
@@ -199,6 +202,37 @@ describe("automatic error output", () => {
 					),
 				},
 			});
+		}
+	);
+
+	it.each([
+		{ args: ["schema"], kind: "command" },
+		{ args: ["--not-a-flag"], kind: "usage" },
+	])(
+		"writes $kind errors after unterminated cleanup output",
+		async ({ args, kind }) => {
+			vi.spyOn(local, "disposeLocalRuntime").mockImplementationOnce(
+				async () => {
+					await Promise.resolve();
+					process.stderr.write("Runtime cleanup output without a newline");
+				}
+			);
+			if (kind === "command") {
+				await expect(runCf([...args, "--quiet"], env)).resolves.toEqual({
+					exitCode: 1,
+				});
+			} else {
+				await expect(runCf([...args, "--quiet"], env)).rejects.toThrow();
+			}
+			const stderr = vi
+				.mocked(process.stderr.write)
+				.mock.calls.map(([chunk]) => String(chunk))
+				.join("");
+			const lines = stderr.trimEnd().split("\n");
+			expect(JSON.parse(lines.pop() ?? "")).toEqual({
+				error: { kind, message: expect.any(String) },
+			});
+			expect(lines.at(-1)).toBe("Runtime cleanup output without a newline");
 		}
 	);
 

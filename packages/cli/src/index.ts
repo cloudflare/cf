@@ -1032,6 +1032,7 @@ export async function main(): Promise<void> {
 	// to stderr itself; this catch is the sole render site. `CliExit`
 	// flows through unchanged so explicit exit codes (e.g. from
 	// `--help` early-exits) survive.
+	let jsonFailure: { error: unknown; usage?: boolean } | undefined;
 	try {
 		const parse = async () => {
 			await cli.parse(rawArgs);
@@ -1042,7 +1043,7 @@ export async function main(): Promise<void> {
 		if (err instanceof CliExit) {
 			if (err.code !== 0) {
 				if (jsonErrors) {
-					writeJsonError(err);
+					jsonFailure = { error: err };
 				} else if (err.diagnostic !== undefined) {
 					console.error(err.formatDiagnostic?.() ?? err.diagnostic);
 				}
@@ -1072,7 +1073,7 @@ export async function main(): Promise<void> {
 			failure
 		);
 		if (jsonErrors) {
-			writeJsonError(err, err instanceof CliUsageError);
+			jsonFailure = { error: err, usage: err instanceof CliUsageError };
 			throw err;
 		}
 		const handledError = handleError(err);
@@ -1097,5 +1098,8 @@ export async function main(): Promise<void> {
 		// registered lazily, so non-local commands do not import Miniflare.
 		await disposeLocalRuntime();
 		await flushTelemetry();
+		if (jsonFailure) {
+			writeJsonError(jsonFailure.error, jsonFailure.usage);
+		}
 	}
 }

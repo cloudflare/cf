@@ -140,6 +140,7 @@ export interface OperationInfo {
 	queryParams: ParameterInfo[];
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
+	arrayBodySensitivePaths?: string[][];
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -254,6 +255,8 @@ export function resolve(method: Method): OperationInfo {
 		queryParams,
 		headerParams,
 		bodyParams: json ? bodyProperties(json) : [],
+		arrayBodySensitivePaths:
+			unwrapped?.kind === "array" ? sensitivePaths(unwrapped.elem) : undefined,
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:
@@ -278,6 +281,42 @@ export function resolve(method: Method): OperationInfo {
 		]),
 	};
 	return { ...info, wire: wire(method, info) };
+}
+
+function sensitivePaths(type: Type): string[][] {
+	const paths = new Map<string, string[]>();
+	const activeModels = new Set<string>();
+	function visit(schema: Type, path: string[]): void {
+		switch (schema.kind) {
+			case "model": {
+				const key = schema.model.schemaName;
+				if (activeModels.has(key)) return;
+				activeModels.add(key);
+				visit(schema.model.type, path);
+				activeModels.delete(key);
+				break;
+			}
+			case "object":
+				for (const field of schema.fields) {
+					const fieldPath = [...path, field.wireName];
+					if (field.sensitive) {
+						paths.set(JSON.stringify(fieldPath), fieldPath);
+					} else {
+						visit(field.type, fieldPath);
+					}
+				}
+				break;
+			case "array":
+				visit(schema.elem, path);
+				break;
+			case "intersection":
+			case "union":
+				for (const member of schema.members) visit(member, path);
+				break;
+		}
+	}
+	visit(type, []);
+	return [...paths.values()];
 }
 
 function requestBodyDescription(body: Body): string | undefined {

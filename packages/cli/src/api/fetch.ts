@@ -1,7 +1,7 @@
 // How requests are built, sent and read. These follow the client cf used
 // before, which the commands' requests must keep matching byte for byte.
 
-import { ApiError, rawResponse } from "./error.js";
+import { ApiError, rawResponse, recordResponseAttempts } from "./error.js";
 import { withResultInfo } from "./result-info.js";
 
 function trimSlashes(s: string): string {
@@ -306,7 +306,17 @@ export async function errorBody(response: Response): Promise<unknown> {
 			contentType.endsWith("+json"))
 	) {
 		const text = await response.text();
-		return text.length > 0 ? JSON.parse(text) : undefined;
+		if (text.length === 0) {
+			return undefined;
+		}
+		try {
+			return JSON.parse(text);
+		} catch (error) {
+			if (response.status === 429) {
+				return undefined;
+			}
+			throw error;
+		}
 	}
 	return await response.text();
 }
@@ -404,6 +414,7 @@ export async function send(
 		maxRetries?: number | undefined;
 	}
 ): Promise<Response> {
+	let attempts = 1;
 	let response = await sendOnce(
 		fetcher,
 		url,
@@ -425,6 +436,8 @@ export async function send(
 			options.timeoutMs,
 			options.signal
 		);
+		attempts++;
 	}
+	recordResponseAttempts(response, attempts);
 	return response;
 }

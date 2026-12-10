@@ -20,6 +20,7 @@ import { withCloudflareDotEnv } from "../../lib/dotenv.js";
 import { fetchRawResponse } from "../../lib/raw-fetch.js";
 import { log } from "../../lib/ui/log.js";
 import { writeWorkerFiles } from "./template.js";
+import type { Client } from "#api";
 import type { ServiceMetadataRes } from "@cloudflare/workers-utils";
 import { path } from "#api";
 
@@ -29,6 +30,38 @@ type DashboardDomain = {
 	enabled?: boolean;
 	previews_enabled?: boolean;
 };
+
+async function downloadDashboardDomains(
+	client: Client,
+	account: string,
+	worker: string,
+	environment: string
+): Promise<DashboardDomain[]> {
+	const domains = new Map<string, DashboardDomain>();
+	const endpoint = path`/accounts/${account}/workers/domains/records`;
+	for (let page = 0; ; page++) {
+		const results = await requestApi<DashboardDomain[]>(
+			client,
+			"GET",
+			endpoint,
+			{
+				query: { page, per_page: 5, service: worker, environment },
+			}
+		);
+		if (results.length === 0) {
+			return [...domains.values()];
+		}
+		const previousCount = domains.size;
+		for (const domain of results) {
+			domains.set(domain.hostname, domain);
+		}
+		if (domains.size === previousCount) {
+			throw new Error(
+				`Could not paginate custom domains for Worker ${worker}.`
+			);
+		}
+	}
+}
 
 async function downloadDashboardWorker(worker: string) {
 	const client = await createCommandClient({});
@@ -62,14 +95,7 @@ async function downloadDashboardWorker(worker: string) {
 					query: { show_zonename: true },
 				}
 			),
-			requestApi<DashboardDomain[]>(
-				client,
-				"GET",
-				path`/accounts/${account}/workers/domains/records`,
-				{
-					query: { page: 0, per_page: 5, service: worker, environment },
-				}
-			),
+			downloadDashboardDomains(client, account, worker, environment),
 			requestApi<WorkerConfigInputs["subdomain"]>(
 				client,
 				"GET",

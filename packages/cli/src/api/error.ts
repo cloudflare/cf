@@ -3,6 +3,7 @@
  */
 export interface RawResponse {
 	readonly headers: Headers;
+	readonly attempts?: number | undefined;
 	readonly redirected: boolean;
 	readonly status: number;
 	readonly statusText: string;
@@ -10,17 +11,30 @@ export interface RawResponse {
 	readonly url: string;
 }
 
+const responseAttempts = new WeakMap<Response, number>();
+
+export function recordResponseAttempts(
+	response: Response,
+	attempts: number
+): void {
+	responseAttempts.set(response, attempts);
+}
+
 /**
  * Returns the raw response of `response`.
  */
-export function rawResponse(response: Response): RawResponse {
+export function rawResponse(
+	response: Response,
+	fallbackUrl = response.url
+): RawResponse {
 	return {
 		headers: response.headers,
+		attempts: responseAttempts.get(response) ?? 1,
 		redirected: response.redirected,
 		status: response.status,
 		statusText: response.statusText,
 		type: response.type,
-		url: response.url,
+		url: response.url || fallbackUrl,
 	};
 }
 

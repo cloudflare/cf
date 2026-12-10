@@ -31,39 +31,54 @@ const compatibilityTests = {
 		},
 	},
 	resolve: {
-		alias: {
-			vitest: "vite-plus/test",
+		alias: [
+			// Match only the package root: workers-utils also imports Undici internals.
+			{
+				find: /^undici$/,
+				replacement: path.resolve(root, "src/__tests__/helpers/undici-mock.ts"),
+			},
+			{
+				// Keep internal imports on the same initialized copy as the mock's exports.
+				find: /^undici\//,
+				replacement: path.join(root, "node_modules/undici/"),
+			},
+			{ find: "vitest", replacement: "vite-plus/test" },
 			// The Workflow peer fixture must use the exact Miniflare build cf
 			// embeds for local routing. Resolve it from the cli package so tests
 			// and cf cannot accidentally join the registry with different builds.
-			miniflare: path.resolve(root, "../cli/node_modules/miniflare"),
+			{
+				find: "miniflare",
+				replacement: path.resolve(root, "../cli/node_modules/miniflare"),
+			},
 			// A few Wrangler tests exercise cf internals, but relative imports
 			// across workspace package boundaries are forbidden. Keep these
 			// test-only entries out of cf's published exports.
-			"cf/d1-migrations-bookkeeping": path.resolve(
-				root,
-				"../cli/src/commands/d1/migrations/bookkeeping.ts"
-			),
-			"cf/oauth": path.resolve(root, "../cli/src/lib/oauth/index.ts"),
+			{
+				find: "cf/d1-migrations-bookkeeping",
+				replacement: path.resolve(
+					root,
+					"../cli/src/commands/d1/migrations/bookkeeping.ts"
+				),
+			},
+			{
+				find: "cf/oauth",
+				replacement: path.resolve(root, "../cli/src/lib/oauth/index.ts"),
+			},
 			// Exercise the compiled CLI. Test-sensitive runtime boundaries are
 			// kept external by Vite+ Pack, so aliases and vi.mock can still replace
 			// prompts, CI detection, and process spawning deterministically.
-			cf: path.resolve(root, "../cli/dist/index.mjs"),
+			{ find: "cf", replacement: path.resolve(root, "../cli/dist/index.mjs") },
 			// Route every `@clack/prompts` import (including transitive ones
 			// from cf's source) through a bridge module that consumes the
 			// shared mock-dialogs queues. Vite resolve.alias hits before
 			// node_modules resolution, so this works regardless of where in
 			// the workspace the importer lives — vi.mock alone wouldn't
 			// intercept cf's `import * as clack from "@clack/prompts"`.
-			"@clack/prompts": path.resolve(
-				root,
-				"src/__tests__/helpers/clack-mock.ts"
-			),
-			// The compiled bundle imports Undici through native ESM, beyond the
-			// reach of a setup-file vi.mock. Keep Undici's API but delegate fetch
-			// to the global implementation that MSW intercepts.
-			undici: path.resolve(root, "src/__tests__/helpers/undici-mock.ts"),
-		},
+			{
+				find: "@clack/prompts",
+				replacement: path.resolve(root, "src/__tests__/helpers/clack-mock.ts"),
+			},
+		],
 	},
 };
 

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -87,16 +86,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										default_sni: resolveFileToken(
-											argv["default-sni"] as string | undefined,
-											"default-sni",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										default_sni: argv["default-sni"],
+										description: argv["description"],
 										enabled: argv["enabled"],
 									}),
 					});
@@ -123,16 +114,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					default_sni: resolveFileToken(
-						argv["default-sni"] as string | undefined,
-						"default-sni",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					default_sni: argv["default-sni"],
+					description: argv["description"],
 					enabled: argv["enabled"],
 				});
 				const result = await withProgress(`Updating`, async () =>

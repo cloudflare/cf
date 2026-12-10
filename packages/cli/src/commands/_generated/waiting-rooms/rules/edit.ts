@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -38,7 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The action to take when the expression matches.",
 			choices: ["bypass_waiting_room"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("description", {
 			type: "string",
 			description: "The description of the rule.",
@@ -57,6 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Places the rule in the exact position specified by the integer number <POSITION_NUMBER>. Position numbers start with 1. Existing rules in the ruleset from the specified position number onward are shifted one position (no rule is overwritten).",
 		})
+		.coerce("position-index", finiteNumber("--position-index"))
 		.option("position-before", {
 			type: "string",
 			description:
@@ -130,29 +130,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										action: argv["action"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										expression: resolveFileToken(
-											argv["expression"] as string | undefined,
-											"expression",
-											"text"
-										),
+										expression: argv["expression"],
 										position: {
 											index: argv["position-index"],
-											before: resolveFileToken(
-												argv["position-before"] as string | undefined,
-												"position-before",
-												"text"
-											),
-											after: resolveFileToken(
-												argv["position-after"] as string | undefined,
-												"position-after",
-												"text"
-											),
+											before: argv["position-before"],
+											after: argv["position-after"],
 										},
 									}),
 					});
@@ -184,29 +168,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					action: argv["action"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					expression: resolveFileToken(
-						argv["expression"] as string | undefined,
-						"expression",
-						"text"
-					),
+					expression: argv["expression"],
 					position: {
 						index: argv["position-index"],
-						before: resolveFileToken(
-							argv["position-before"] as string | undefined,
-							"position-before",
-							"text"
-						),
-						after: resolveFileToken(
-							argv["position-after"] as string | undefined,
-							"position-after",
-							"text"
-						),
+						before: argv["position-before"],
+						after: argv["position-after"],
 					},
 				});
 				const result = await withProgress(`Updating`, async () =>

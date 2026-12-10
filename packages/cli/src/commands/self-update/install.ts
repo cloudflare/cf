@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { readFile, realpath } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { access, readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
@@ -27,6 +28,7 @@ type UpdatePlan = {
 	scope: "local" | "global";
 	cwd: string;
 	command: [Manager, ...string[]];
+	npmManifest?: string;
 };
 
 export function isReleaseTag(target: string): boolean {
@@ -325,7 +327,80 @@ export async function planUpdate(
 		owner.manager === "pnpm"
 			? await planGlobalPnpmUpdate(owner.manifest, target)
 			: commands[owner.manager];
-	return { scope: "global", cwd: globalCwd, command };
+	return {
+		scope: "global",
+		cwd: globalCwd,
+		command,
+		npmManifest: owner.manager === "npm" ? owner.manifest : undefined,
+	};
+}
+
+export async function currentNpmVersion(
+	{ cwd, npmManifest }: UpdatePlan,
+	target: string
+): Promise<string | undefined> {
+	if (!npmManifest) {
+		return undefined;
+	}
+	try {
+		const { version } = JSON.parse(await readFile(npmManifest, "utf8")) as {
+			version?: string;
+		};
+		if (typeof version !== "string" || valid(version) !== version) {
+			return undefined;
+		}
+		const entrypoint = join(dirname(npmManifest), "bin", "cf");
+		const modules = dirname(dirname(npmManifest));
+		const bin =
+			process.platform === "win32"
+				? dirname(modules)
+				: join(modules, "../../bin");
+		await access(
+			entrypoint,
+			process.platform === "win32" ? fsConstants.R_OK : fsConstants.X_OK
+		);
+		const targetPath = await realpath(entrypoint);
+		for (const alias of ["cf", "cloudflare"]) {
+			if (process.platform === "win32") {
+				for (const extension of ["", ".cmd", ".ps1"]) {
+					const shim = await readFile(
+						join(bin, `${alias}${extension}`),
+						"utf8"
+					);
+					if (!shim.replaceAll("\\", "/").includes("/node_modules/cf/bin/cf")) {
+						return undefined;
+					}
+				}
+			} else if ((await realpath(join(bin, alias))) !== targetPath) {
+				return undefined;
+			}
+		}
+		if (valid(target)) {
+			return target === version ? version : undefined;
+		}
+		const [file, ...args] = resolveNpmLauncher(
+			[
+				"npm",
+				"view",
+				`cf@${target}`,
+				"version",
+				"--json",
+				"--global",
+				"--prefer-online",
+			],
+			cwd
+		);
+		const result = await x(file, args, {
+			timeout: 5_000,
+			nodePath: false,
+			nodeOptions: { cwd, stdio: ["ignore", "pipe", "pipe"] },
+		});
+		return result.exitCode === 0 && JSON.parse(result.stdout) === version
+			? version
+			: undefined;
+	} catch {
+		return undefined;
+	}
 }
 
 export async function runUpdate({
@@ -334,30 +409,47 @@ export async function runUpdate({
 	scope,
 }: UpdatePlan): Promise<void> {
 	const [file, ...args] = resolveNpmLauncher(command, cwd);
+	const isPosix = process.platform !== "win32";
 	const launch = normalizeSpawnCommand(file, args, {
 		cwd,
-		stdio: ["inherit", process.stderr, "inherit"],
+		// Isolate the package manager in its own session on POSIX so terminal
+		// SIGINT and SIGHUP do not hit it alongside cf's signal handling.
+		detached: isPosix,
+		// Detached POSIX children cannot read the controlling terminal without
+		// stopping on SIGTTIN; Windows keeps inherited stdin for console Ctrl+C.
+		stdio: [isPosix ? "ignore" : "inherit", process.stderr, "inherit"],
 		windowsHide: true,
 	});
 	log.info(`Updating the ${scope} installation of cf with ${command[0]}.`);
 	const child = spawn(launch.command, launch.args, launch.options);
-	const { code, signal } = await createChildProcessController(child, {
+	const controller = createChildProcessController(child, {
 		forwardSignals: true,
-	}).exited.catch((error: unknown) => {
+		processGroup: isPosix,
+		// Never SIGKILL a package manager mid-install or mid-rollback.
+		forceKillAfterMs: null,
+		forceKillOnRepeat: false,
+		onInterrupt: () =>
+			log.warn(
+				"Cancellation requested; waiting for the package manager to exit."
+			),
+	});
+	const { code, signal } = await controller.exited.catch((error: unknown) => {
 		throw new Error(`Could not run ${command[0]}. Check that it is on PATH.`, {
 			cause: error,
 		});
 	});
+	await controller.waitForShutdown();
 	if (code !== 0) {
-		if (signal !== "SIGINT" && code !== 130) {
-			log.warn(
-				`The update failed. You can retry manually${scope === "local" ? ` in ${cwd}` : ""}:`,
-				command.join(" ")
-			);
-		}
+		const cancelled = signal === "SIGINT" || code === 130;
+		log.warn(
+			cancelled
+				? `The update was interrupted. If cf is unavailable, reinstall manually${scope === "local" ? ` in ${cwd}` : ""}:`
+				: `The update failed. ${isPosix ? "If the package manager needs interactive input, run it directly. " : ""}You can retry manually${scope === "local" ? ` in ${cwd}` : ""}:`,
+			command.join(" ")
+		);
 		throw new CliExit(code ?? (signal ? 128 + constants.signals[signal] : 1), {
 			signal: signal ?? undefined,
-			cancelled: signal === "SIGINT" || code === 130,
+			cancelled,
 		});
 	}
 }

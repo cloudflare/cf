@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -122,26 +121,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										custom_participant_id: resolveFileToken(
-											argv["custom-participant-id"] as string | undefined,
-											"custom-participant-id",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										picture: resolveFileToken(
-											argv["picture"] as string | undefined,
-											"picture",
-											"text"
-										),
-										preset_name: resolveFileToken(
-											argv["preset-name"] as string | undefined,
-											"preset-name",
-											"text"
-										),
+										custom_participant_id: argv["custom-participant-id"],
+										name: argv["name"],
+										picture: argv["picture"],
+										preset_name: argv["preset-name"],
 									}),
 					});
 					return;
@@ -170,26 +153,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					custom_participant_id: resolveFileToken(
-						argv["custom-participant-id"] as string | undefined,
-						"custom-participant-id",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					picture: resolveFileToken(
-						argv["picture"] as string | undefined,
-						"picture",
-						"text"
-					),
-					preset_name: resolveFileToken(
-						argv["preset-name"] as string | undefined,
-						"preset-name",
-						"text"
-					),
+					custom_participant_id: argv["custom-participant-id"],
+					name: argv["name"],
+					picture: argv["picture"],
+					preset_name: argv["preset-name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,25 +41,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The fit property describes how the width and height dimensions should be interpreted.",
 			choices: ["scale-down", "contain", "cover", "crop", "pad"],
 		})
-		.coerce("options-fit", (value) =>
-			resolveFileToken(value, "options-fit", "text")
-		)
 		.option("options-height", {
 			type: "number",
 			description: "Maximum height in image pixels.",
 		})
+		.coerce("options-height", finiteNumber("--options-height"))
 		.option("options-metadata", {
 			type: "string",
 			description: "What EXIF data should be preserved in the output image.",
 			choices: ["keep", "copyright", "none"],
 		})
-		.coerce("options-metadata", (value) =>
-			resolveFileToken(value, "options-metadata", "text")
-		)
 		.option("options-width", {
 			type: "number",
 			description: "Maximum width in image pixels.",
 		})
+		.coerce("options-width", finiteNumber("--options-width"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -138,11 +134,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										id: resolveFileToken(
-											argv["id"] as string | undefined,
-											"id",
-											"text"
-										),
+										id: argv["id"],
 										neverRequireSignedURLs: argv["never-require-signed-urls"],
 										options: {
 											fit: argv["options-fit"],
@@ -172,7 +164,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					id: resolveFileToken(argv["id"] as string | undefined, "id", "text"),
+					id: argv["id"],
 					neverRequireSignedURLs: argv["never-require-signed-urls"],
 					options: {
 						fit: argv["options-fit"],

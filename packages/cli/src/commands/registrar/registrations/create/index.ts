@@ -21,7 +21,6 @@ import {
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { NO_LOCAL_EQUIVALENT } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -577,14 +576,6 @@ function resolveRegistrationTerm(
 /** Captured so the handler can reuse yargs' own renderer for static help. */
 let commandYargs: Argv | undefined;
 
-function resolveDomain(value: string | undefined): string | undefined {
-	const resolved = resolveFileToken(value, "domain-name", "text");
-	if (resolved !== undefined && typeof resolved !== "string") {
-		throw new Error("--domain-name must be a string");
-	}
-	return resolved;
-}
-
 function builder(yargs: Argv<CommonYargsOptions>) {
 	commandYargs = yargs;
 	return (
@@ -611,12 +602,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			})
 			.option("contacts", {
 				type: "string",
-				description:
-					"Registrant contacts as inline JSON or @path to a reusable JSON file",
+				description: "Registrant contacts as an inline JSON object",
 			})
 			.option("body", {
 				type: "string",
-				description: "Raw JSON request body, or @path to a JSON file",
+				description: "Inline JSON request body",
 			})
 			.option("dry-run", {
 				type: "boolean",
@@ -651,7 +641,7 @@ type Args = InferArgs<typeof builder>;
 async function showHelp(argv: Args): Promise<void> {
 	commandYargs?.showHelp("log");
 
-	const domain = resolveDomain(argv["domain-name"]);
+	const domain = argv["domain-name"];
 	if (!domain) {
 		return;
 	}
@@ -748,25 +738,17 @@ function parseRegistrationBody(value: string): Record<string, unknown> {
 
 function parseContacts(value: string): Record<string, unknown> {
 	let contacts: unknown;
-	if (value.startsWith("@")) {
-		contacts = resolveFileToken(value, "contacts", "json");
-	} else {
-		try {
-			contacts = JSON.parse(value) as unknown;
-		} catch {
-			throw new Error(
-				"--contacts must contain a JSON object or @path to a JSON file"
-			);
-		}
+	try {
+		contacts = JSON.parse(value) as unknown;
+	} catch {
+		throw new Error("--contacts must contain a JSON object");
 	}
 	if (
 		contacts === null ||
 		typeof contacts !== "object" ||
 		Array.isArray(contacts)
 	) {
-		throw new Error(
-			"--contacts must contain a JSON object or @path to a JSON file"
-		);
+		throw new Error("--contacts must contain a JSON object");
 	}
 	return contacts as Record<string, unknown>;
 }
@@ -805,7 +787,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 		const contacts =
 			argv.contacts === undefined ? undefined : parseContacts(argv.contacts);
 
-		const positionalDomain = resolveDomain(argv["domain-name"]);
+		const positionalDomain = argv["domain-name"];
 		const bodyDomain = body?.domain_name;
 		if (bodyDomain !== undefined && typeof bodyDomain !== "string") {
 			throw new Error("--body field domain_name must be a string");

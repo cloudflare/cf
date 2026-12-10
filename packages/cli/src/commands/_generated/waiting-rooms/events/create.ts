@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -60,6 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, the event will override the waiting room's `new_users_per_minute` property while it is active. If null, the event will inherit it. This can only be set if the event's `total_active_users` property is also set.",
 		})
+		.coerce("new-users-per-minute", finiteNumber("--new-users-per-minute"))
 		.option("prequeue-start-time", {
 			type: "string",
 			description:
@@ -75,6 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, the event will override the waiting room's `session_duration` property while it is active. If null, the event will inherit it.",
 		})
+		.coerce("session-duration", finiteNumber("--session-duration"))
 		.option("shuffle-at-event-start", {
 			type: "boolean",
 			description:
@@ -92,15 +94,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, the event will override the waiting room's `total_active_users` property while it is active. If null, the event will inherit it. This can only be set if the event's `new_users_per_minute` property is also set.",
 		})
+		.coerce("total-active-users", finiteNumber("--total-active-users"))
 		.option("turnstile-action", {
 			type: "string",
 			description:
 				"If set, the event will override the waiting room's `turnstile_action` property while it is active. If null, the event will inherit it.",
 			choices: ["log", "infinite_queue"],
 		})
-		.coerce("turnstile-action", (value) =>
-			resolveFileToken(value, "turnstile-action", "text")
-		)
 		.option("turnstile-mode", {
 			type: "string",
 			description:
@@ -112,9 +112,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"visible_managed",
 			],
 		})
-		.coerce("turnstile-mode", (value) =>
-			resolveFileToken(value, "turnstile-mode", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -188,43 +185,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										custom_page_html: resolveFileToken(
-											argv["custom-page-html"] as string | undefined,
-											"custom-page-html",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										custom_page_html: argv["custom-page-html"],
+										description: argv["description"],
 										disable_session_renewal: argv["disable-session-renewal"],
-										event_end_time: resolveFileToken(
-											argv["event-end-time"] as string | undefined,
-											"event-end-time",
-											"text"
-										),
-										event_start_time: resolveFileToken(
-											argv["event-start-time"] as string | undefined,
-											"event-start-time",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										event_end_time: argv["event-end-time"],
+										event_start_time: argv["event-start-time"],
+										name: argv["name"],
 										new_users_per_minute: argv["new-users-per-minute"],
-										prequeue_start_time: resolveFileToken(
-											argv["prequeue-start-time"] as string | undefined,
-											"prequeue-start-time",
-											"text"
-										),
-										queueing_method: resolveFileToken(
-											argv["queueing-method"] as string | undefined,
-											"queueing-method",
-											"text"
-										),
+										prequeue_start_time: argv["prequeue-start-time"],
+										queueing_method: argv["queueing-method"],
 										session_duration: argv["session-duration"],
 										shuffle_at_event_start: argv["shuffle-at-event-start"],
 										suspended: argv["suspended"],
@@ -259,43 +228,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					custom_page_html: resolveFileToken(
-						argv["custom-page-html"] as string | undefined,
-						"custom-page-html",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					custom_page_html: argv["custom-page-html"],
+					description: argv["description"],
 					disable_session_renewal: argv["disable-session-renewal"],
-					event_end_time: resolveFileToken(
-						argv["event-end-time"] as string | undefined,
-						"event-end-time",
-						"text"
-					),
-					event_start_time: resolveFileToken(
-						argv["event-start-time"] as string | undefined,
-						"event-start-time",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					event_end_time: argv["event-end-time"],
+					event_start_time: argv["event-start-time"],
+					name: argv["name"],
 					new_users_per_minute: argv["new-users-per-minute"],
-					prequeue_start_time: resolveFileToken(
-						argv["prequeue-start-time"] as string | undefined,
-						"prequeue-start-time",
-						"text"
-					),
-					queueing_method: resolveFileToken(
-						argv["queueing-method"] as string | undefined,
-						"queueing-method",
-						"text"
-					),
+					prequeue_start_time: argv["prequeue-start-time"],
+					queueing_method: argv["queueing-method"],
 					session_duration: argv["session-duration"],
 					shuffle_at_event_start: argv["shuffle-at-event-start"],
 					suspended: argv["suspended"],

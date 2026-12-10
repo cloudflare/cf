@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import {
 	readFileForFlag,
-	resolveFileToken,
+	readMultipartFile,
 } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
@@ -35,7 +35,7 @@ function setup(files: Map<string, string>, name = "update") {
 		resolveAccountIdSilent: async () => "account",
 		requestApi,
 		readFileForFlag,
-		resolveFileToken,
+		readMultipartFile,
 		formatOutput,
 		formatDryRun,
 		withProgress: async (_label: string, task: () => Promise<unknown>) =>
@@ -132,26 +132,23 @@ describe.each(["text/plain", "application/octet-stream"])(
 			}
 		);
 
-		it.each(["--body", "--file"])(
-			"sends a file supplied through %s",
-			async (flag) => {
-				await seed({ "body value.txt": "preview" });
-				const { run, requestApi, client, send } = setup(files);
-				await run([flag, `${flag === "--body" ? "@" : ""}body value.txt`]);
-				expect(requestApi).toHaveBeenCalledExactlyOnceWith(
-					client,
-					"PUT",
-					"/accounts/account/things",
-					{
-						body: Buffer.from("preview"),
-						headers: { "Content-Type": contentType },
-					}
-				);
-				expect(send).not.toHaveBeenCalled();
-			}
-		);
+		it("sends a file supplied through --file", async () => {
+			await seed({ "body value.txt": "preview" });
+			const { run, requestApi, client, send } = setup(files);
+			await run(["--file", "body value.txt"]);
+			expect(requestApi).toHaveBeenCalledExactlyOnceWith(
+				client,
+				"PUT",
+				"/accounts/account/things",
+				{
+					body: Buffer.from("preview"),
+					headers: { "Content-Type": contentType },
+				}
+			);
+			expect(send).not.toHaveBeenCalled();
+		});
 
-		it("ignores an unreadable --body when --file supplies the payload", async () => {
+		it("uses the file when --file and --body are both supplied", async () => {
 			await seed({ "body value.txt": "preview" });
 			const { run, requestApi, client, send } = setup(files);
 			await run(["--file", "body value.txt", "--body", "@missing.txt"]);
@@ -188,14 +185,19 @@ describe.each(["text/plain", "application/octet-stream"])(
 			expect(requestApi).not.toHaveBeenCalled();
 		});
 
-		it("rejects an unreadable @file body before authentication", async () => {
-			const { run, createCommandClient, requestApi, send } = setup(files);
-			await expect(run(["--body", "@missing.txt"])).rejects.toThrow(
-				"missing.txt"
+		it("sends an @-prefixed --body as literal text", async () => {
+			await seed({ "body value.txt": "contents" });
+			const { run, requestApi, client } = setup(files);
+			await run(["--body", "@body value.txt"]);
+			expect(requestApi).toHaveBeenCalledExactlyOnceWith(
+				client,
+				"PUT",
+				"/accounts/account/things",
+				{
+					body: "@body value.txt",
+					headers: { "Content-Type": contentType },
+				}
 			);
-			expect(createCommandClient).not.toHaveBeenCalled();
-			expect(requestApi).not.toHaveBeenCalled();
-			expect(send).not.toHaveBeenCalled();
 		});
 
 		it("does not import the JSON body parser", () => {
@@ -250,6 +252,7 @@ describe("mixed raw and multipart bodies", () => {
 									properties: {
 										value: { $ref: "#/components/schemas/Value" },
 										metadata: { type: "object", additionalProperties: true },
+										note: { type: "string" },
 										attachment: { type: "string", format: "binary" },
 									},
 								},
@@ -264,11 +267,13 @@ describe("mixed raw and multipart bodies", () => {
 	});
 
 	it.each([
-		["metadata", "{}"],
-		["attachment", "inline attachment"],
+		["metadata", "@literal", "@literal"],
+		["note", "@literal", "@literal"],
+		["attachment", "literal", "file contents"],
 	])(
 		"keeps --body literal when --%s selects multipart",
-		async (flag, value) => {
+		async (flag, value, expected) => {
+			await seed({ literal: "file contents" });
 			const { run, requestApi, client, send } = setup(files);
 			await run([`--${flag}`, value, "--body", "@literal"]);
 			expect(requestApi).toHaveBeenCalledExactlyOnceWith(
@@ -282,9 +287,9 @@ describe("mixed raw and multipart bodies", () => {
 			const part = form.get(flag);
 			if (flag === "attachment") {
 				expect(part).toBeInstanceOf(Blob);
-				expect(await (part as Blob).text()).toBe(value);
+				expect(await (part as Blob).text()).toBe(expected);
 			} else {
-				expect(part).toBe(value);
+				expect(part).toBe(expected);
 			}
 			expect(send).not.toHaveBeenCalled();
 		}
@@ -344,7 +349,10 @@ describe("multipart bodies", () => {
 			expect(code).not.toContain(`.option('${field}',`);
 			expect(code).not.toContain(`formData.append('${field}',`);
 		}
-		await seed({ "payload.txt": "writable content" });
+		await seed({
+			"payload.txt": "writable content",
+			"attachment.txt": "extra content",
+		});
 		const { run, requestApi } = setup(files);
 		await run([
 			"--file",
@@ -352,7 +360,7 @@ describe("multipart bodies", () => {
 			"--label",
 			"preview",
 			"--attachment",
-			"extra content",
+			"attachment.txt",
 		]);
 		const form = requestApi.mock.calls[0]?.[3].body as FormData;
 		expect([...form.keys()]).toEqual(["file", "label", "attachment"]);

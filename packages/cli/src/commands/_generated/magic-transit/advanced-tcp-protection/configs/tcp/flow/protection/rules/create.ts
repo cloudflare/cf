@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -128,31 +127,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										burst_sensitivity: resolveFileToken(
-											argv["burst-sensitivity"] as string | undefined,
-											"burst-sensitivity",
-											"text"
-										),
-										mode: resolveFileToken(
-											argv["protection-mode"] as string | undefined,
-											"protection-mode",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										rate_sensitivity: resolveFileToken(
-											argv["rate-sensitivity"] as string | undefined,
-											"rate-sensitivity",
-											"text"
-										),
-										scope: resolveFileToken(
-											argv["scope"] as string | undefined,
-											"scope",
-											"text"
-										),
+										burst_sensitivity: argv["burst-sensitivity"],
+										mode: argv["protection-mode"],
+										name: argv["name"],
+										rate_sensitivity: argv["rate-sensitivity"],
+										scope: argv["scope"],
 									}),
 					});
 					return;
@@ -175,31 +154,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					burst_sensitivity: resolveFileToken(
-						argv["burst-sensitivity"] as string | undefined,
-						"burst-sensitivity",
-						"text"
-					),
-					mode: resolveFileToken(
-						argv["protection-mode"] as string | undefined,
-						"protection-mode",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					rate_sensitivity: resolveFileToken(
-						argv["rate-sensitivity"] as string | undefined,
-						"rate-sensitivity",
-						"text"
-					),
-					scope: resolveFileToken(
-						argv["scope"] as string | undefined,
-						"scope",
-						"text"
-					),
+					burst_sensitivity: argv["burst-sensitivity"],
+					mode: argv["protection-mode"],
+					name: argv["name"],
+					rate_sensitivity: argv["rate-sensitivity"],
+					scope: argv["scope"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

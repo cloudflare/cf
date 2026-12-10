@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -25,13 +24,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The type of criterion. Currently only `status_code` is supported.",
 			choices: ["status_code"],
 		})
-		.coerce("authentication-settings-failure-criteria-kind", (value) =>
-			resolveFileToken(
-				value,
-				"authentication-settings-failure-criteria-kind",
-				"text"
-			)
-		)
 		.option("authentication-settings-failure-criteria-status-codes", {
 			type: "string",
 			array: true,
@@ -44,13 +36,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The type of criterion. Currently only `status_code` is supported.",
 			choices: ["status_code"],
 		})
-		.coerce("authentication-settings-success-criteria-kind", (value) =>
-			resolveFileToken(
-				value,
-				"authentication-settings-success-criteria-kind",
-				"text"
-			)
-		)
 		.option("authentication-settings-success-criteria-status-codes", {
 			type: "string",
 			array: true,
@@ -62,9 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Whether Fraud User Profiles is enabled for the zone.",
 			choices: ["enabled", "disabled"],
 		})
-		.coerce("user-profiles", (value) =>
-			resolveFileToken(value, "user-profiles", "text")
-		)
 		.option("username-expressions", {
 			type: "string",
 			array: true,

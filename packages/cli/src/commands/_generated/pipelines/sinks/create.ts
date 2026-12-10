@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -53,9 +53,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Filename generation strategy.",
 			choices: ["serial", "uuid", "uuid_v7", "ulid"],
 		})
-		.coerce("sink-config-file-naming-strategy", (value) =>
-			resolveFileToken(value, "sink-config-file-naming-strategy", "text")
-		)
 		.option("sink-config-file-naming-suffix", {
 			type: "string",
 			description:
@@ -77,16 +74,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Files will be rolled after reaching this number of bytes",
 		})
+		.coerce(
+			"sink-config-rolling-policy-file-size-bytes",
+			finiteNumber("--sink-config-rolling-policy-file-size-bytes")
+		)
 		.option("sink-config-rolling-policy-inactivity-seconds", {
 			type: "number",
 			description:
 				"Number of seconds of inactivity to wait before rolling over to a new file",
 		})
+		.coerce(
+			"sink-config-rolling-policy-inactivity-seconds",
+			finiteNumber("--sink-config-rolling-policy-inactivity-seconds")
+		)
 		.option("sink-config-rolling-policy-interval-seconds", {
 			type: "number",
 			description:
 				"Number of seconds to wait before rolling over to a new file",
 		})
+		.coerce(
+			"sink-config-rolling-policy-interval-seconds",
+			finiteNumber("--sink-config-rolling-policy-interval-seconds")
+		)
 		.option("sink-config-namespace", {
 			type: "string",
 			description: "Table namespace",
@@ -104,17 +113,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The format.decimal_encoding field",
 			choices: ["number", "string", "bytes"],
 		})
-		.coerce("format-decimal-encoding", (value) =>
-			resolveFileToken(value, "format-decimal-encoding", "text")
-		)
 		.option("format-timestamp-format", {
 			type: "string",
 			description: "The format.timestamp_format field",
 			choices: ["rfc3339", "unix_millis"],
 		})
-		.coerce("format-timestamp-format", (value) =>
-			resolveFileToken(value, "format-timestamp-format", "text")
-		)
 		.option("format-unstructured", {
 			type: "boolean",
 			description: "The format.unstructured field",
@@ -125,21 +128,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `uncompressed`, `gzip`: Specifies the compression applied to JSON sink output.",
 			choices: ["uncompressed", "gzip", "snappy", "zstd", "lz4"],
 		})
-		.coerce("format-compression", (value) =>
-			resolveFileToken(value, "format-compression", "text")
-		)
 		.option("format-type", {
 			type: "string",
 			description: "The format.type field",
 			choices: ["json", "parquet"],
 		})
-		.coerce("format-type", (value) =>
-			resolveFileToken(value, "format-type", "text")
-		)
 		.option("format-row-group-bytes", {
 			type: "number",
 			description: "The format.row_group_bytes field",
 		})
+		.coerce("format-row-group-bytes", finiteNumber("--format-row-group-bytes"))
 		.option("name", {
 			type: "string",
 			description: "Defines the name of the Sink.",
@@ -147,7 +145,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("schema-fields", {
 			type: "string",
 			description:
-				'The schema.fields field. Provide as a JSON array of objects or @path/to/file.json. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
+				'The schema.fields field. Provide as a JSON array of objects. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
 		})
 		.option("schema-inferred", {
 			type: "boolean",
@@ -158,7 +156,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the type of sink.",
 			choices: ["r2", "r2_data_catalog", "basin_catalog"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -393,68 +390,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										config: {
-											account_id: resolveFileToken(
-												argv["sink-config-account-id"] as string | undefined,
-												"sink-config-account-id",
-												"text"
-											),
-											bucket: resolveFileToken(
-												argv["sink-config-bucket"] as string | undefined,
-												"sink-config-bucket",
-												"text"
-											),
+											account_id: argv["sink-config-account-id"],
+											bucket: argv["sink-config-bucket"],
 											credentials: {
-												access_key_id: resolveFileToken(
-													argv["sink-config-credentials-access-key-id"] as
-														| string
-														| undefined,
-													"sink-config-credentials-access-key-id",
-													"text"
-												),
-												secret_access_key: resolveFileToken(
-													argv["sink-config-credentials-secret-access-key"] as
-														| string
-														| undefined,
-													"sink-config-credentials-secret-access-key",
-													"text"
-												),
+												access_key_id:
+													argv["sink-config-credentials-access-key-id"],
+												secret_access_key:
+													argv["sink-config-credentials-secret-access-key"],
 											},
 											file_naming: {
-												prefix: resolveFileToken(
-													argv["sink-config-file-naming-prefix"] as
-														| string
-														| undefined,
-													"sink-config-file-naming-prefix",
-													"text"
-												),
+												prefix: argv["sink-config-file-naming-prefix"],
 												strategy: argv["sink-config-file-naming-strategy"],
-												suffix: resolveFileToken(
-													argv["sink-config-file-naming-suffix"] as
-														| string
-														| undefined,
-													"sink-config-file-naming-suffix",
-													"text"
-												),
+												suffix: argv["sink-config-file-naming-suffix"],
 											},
-											jurisdiction: resolveFileToken(
-												argv["sink-config-jurisdiction"] as string | undefined,
-												"sink-config-jurisdiction",
-												"text"
-											),
+											jurisdiction: argv["sink-config-jurisdiction"],
 											partitioning: {
-												time_pattern: resolveFileToken(
-													argv["sink-config-partitioning-time-pattern"] as
-														| string
-														| undefined,
-													"sink-config-partitioning-time-pattern",
-													"text"
-												),
+												time_pattern:
+													argv["sink-config-partitioning-time-pattern"],
 											},
-											path: resolveFileToken(
-												argv["sink-config-path"] as string | undefined,
-												"sink-config-path",
-												"text"
-											),
+											path: argv["sink-config-path"],
 											rolling_policy: {
 												file_size_bytes:
 													argv["sink-config-rolling-policy-file-size-bytes"],
@@ -463,21 +417,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												interval_seconds:
 													argv["sink-config-rolling-policy-interval-seconds"],
 											},
-											namespace: resolveFileToken(
-												argv["sink-config-namespace"] as string | undefined,
-												"sink-config-namespace",
-												"text"
-											),
-											table_name: resolveFileToken(
-												argv["sink-config-table-name"] as string | undefined,
-												"sink-config-table-name",
-												"text"
-											),
-											token: resolveFileToken(
-												argv["sink-config-token"] as string | undefined,
-												"sink-config-token",
-												"text"
-											),
+											namespace: argv["sink-config-namespace"],
+											table_name: argv["sink-config-table-name"],
+											token: argv["sink-config-token"],
 										},
 										format: {
 											decimal_encoding: argv["format-decimal-encoding"],
@@ -487,11 +429,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											type: argv["format-type"],
 											row_group_bytes: argv["format-row-group-bytes"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										schema: {
 											fields: parseObjectArray(
 												argv["schema-fields"],
@@ -527,64 +465,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					config: {
-						account_id: resolveFileToken(
-							argv["sink-config-account-id"] as string | undefined,
-							"sink-config-account-id",
-							"text"
-						),
-						bucket: resolveFileToken(
-							argv["sink-config-bucket"] as string | undefined,
-							"sink-config-bucket",
-							"text"
-						),
+						account_id: argv["sink-config-account-id"],
+						bucket: argv["sink-config-bucket"],
 						credentials: {
-							access_key_id: resolveFileToken(
-								argv["sink-config-credentials-access-key-id"] as
-									| string
-									| undefined,
-								"sink-config-credentials-access-key-id",
-								"text"
-							),
-							secret_access_key: resolveFileToken(
-								argv["sink-config-credentials-secret-access-key"] as
-									| string
-									| undefined,
-								"sink-config-credentials-secret-access-key",
-								"text"
-							),
+							access_key_id: argv["sink-config-credentials-access-key-id"],
+							secret_access_key:
+								argv["sink-config-credentials-secret-access-key"],
 						},
 						file_naming: {
-							prefix: resolveFileToken(
-								argv["sink-config-file-naming-prefix"] as string | undefined,
-								"sink-config-file-naming-prefix",
-								"text"
-							),
+							prefix: argv["sink-config-file-naming-prefix"],
 							strategy: argv["sink-config-file-naming-strategy"],
-							suffix: resolveFileToken(
-								argv["sink-config-file-naming-suffix"] as string | undefined,
-								"sink-config-file-naming-suffix",
-								"text"
-							),
+							suffix: argv["sink-config-file-naming-suffix"],
 						},
-						jurisdiction: resolveFileToken(
-							argv["sink-config-jurisdiction"] as string | undefined,
-							"sink-config-jurisdiction",
-							"text"
-						),
+						jurisdiction: argv["sink-config-jurisdiction"],
 						partitioning: {
-							time_pattern: resolveFileToken(
-								argv["sink-config-partitioning-time-pattern"] as
-									| string
-									| undefined,
-								"sink-config-partitioning-time-pattern",
-								"text"
-							),
+							time_pattern: argv["sink-config-partitioning-time-pattern"],
 						},
-						path: resolveFileToken(
-							argv["sink-config-path"] as string | undefined,
-							"sink-config-path",
-							"text"
-						),
+						path: argv["sink-config-path"],
 						rolling_policy: {
 							file_size_bytes:
 								argv["sink-config-rolling-policy-file-size-bytes"],
@@ -593,21 +490,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							interval_seconds:
 								argv["sink-config-rolling-policy-interval-seconds"],
 						},
-						namespace: resolveFileToken(
-							argv["sink-config-namespace"] as string | undefined,
-							"sink-config-namespace",
-							"text"
-						),
-						table_name: resolveFileToken(
-							argv["sink-config-table-name"] as string | undefined,
-							"sink-config-table-name",
-							"text"
-						),
-						token: resolveFileToken(
-							argv["sink-config-token"] as string | undefined,
-							"sink-config-token",
-							"text"
-						),
+						namespace: argv["sink-config-namespace"],
+						table_name: argv["sink-config-table-name"],
+						token: argv["sink-config-token"],
 					},
 					format: {
 						decimal_encoding: argv["format-decimal-encoding"],
@@ -617,11 +502,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						type: argv["format-type"],
 						row_group_bytes: argv["format-row-group-bytes"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					schema: {
 						fields: parseObjectArray(argv["schema-fields"], "schema-fields"),
 						inferred: argv["schema-inferred"],

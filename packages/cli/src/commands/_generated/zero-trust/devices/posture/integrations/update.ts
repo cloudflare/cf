@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -91,7 +90,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"custom_s2s",
 			],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -192,73 +190,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										config: {
-											api_url: resolveFileToken(
-												argv["integration-config-api-url"] as
-													| string
-													| undefined,
-												"integration-config-api-url",
-												"text"
-											),
-											auth_url: resolveFileToken(
-												argv["integration-config-auth-url"] as
-													| string
-													| undefined,
-												"integration-config-auth-url",
-												"text"
-											),
-											client_id: resolveFileToken(
-												argv["integration-config-client-id"] as
-													| string
-													| undefined,
-												"integration-config-client-id",
-												"text"
-											),
-											client_secret: resolveFileToken(
-												argv["integration-config-client-secret"] as
-													| string
-													| undefined,
-												"integration-config-client-secret",
-												"text"
-											),
-											customer_id: resolveFileToken(
-												argv["integration-config-customer-id"] as
-													| string
-													| undefined,
-												"integration-config-customer-id",
-												"text"
-											),
-											client_key: resolveFileToken(
-												argv["integration-config-client-key"] as
-													| string
-													| undefined,
-												"integration-config-client-key",
-												"text"
-											),
-											access_client_id: resolveFileToken(
-												argv["integration-config-access-client-id"] as
-													| string
-													| undefined,
-												"integration-config-access-client-id",
-												"text"
-											),
-											access_client_secret: resolveFileToken(
-												argv["integration-config-access-client-secret"] as
-													| string
-													| undefined,
-												"integration-config-access-client-secret",
-												"text"
-											),
+											api_url: argv["integration-config-api-url"],
+											auth_url: argv["integration-config-auth-url"],
+											client_id: argv["integration-config-client-id"],
+											client_secret: argv["integration-config-client-secret"],
+											customer_id: argv["integration-config-customer-id"],
+											client_key: argv["integration-config-client-key"],
+											access_client_id:
+												argv["integration-config-access-client-id"],
+											access_client_secret:
+												argv["integration-config-access-client-secret"],
 										},
-										interval: resolveFileToken(
-											argv["interval"] as string | undefined,
-											"interval",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										interval: argv["interval"],
+										name: argv["name"],
 										type: argv["type"],
 									}),
 						sensitiveBodyPaths: [
@@ -291,59 +235,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					config: {
-						api_url: resolveFileToken(
-							argv["integration-config-api-url"] as string | undefined,
-							"integration-config-api-url",
-							"text"
-						),
-						auth_url: resolveFileToken(
-							argv["integration-config-auth-url"] as string | undefined,
-							"integration-config-auth-url",
-							"text"
-						),
-						client_id: resolveFileToken(
-							argv["integration-config-client-id"] as string | undefined,
-							"integration-config-client-id",
-							"text"
-						),
-						client_secret: resolveFileToken(
-							argv["integration-config-client-secret"] as string | undefined,
-							"integration-config-client-secret",
-							"text"
-						),
-						customer_id: resolveFileToken(
-							argv["integration-config-customer-id"] as string | undefined,
-							"integration-config-customer-id",
-							"text"
-						),
-						client_key: resolveFileToken(
-							argv["integration-config-client-key"] as string | undefined,
-							"integration-config-client-key",
-							"text"
-						),
-						access_client_id: resolveFileToken(
-							argv["integration-config-access-client-id"] as string | undefined,
-							"integration-config-access-client-id",
-							"text"
-						),
-						access_client_secret: resolveFileToken(
-							argv["integration-config-access-client-secret"] as
-								| string
-								| undefined,
-							"integration-config-access-client-secret",
-							"text"
-						),
+						api_url: argv["integration-config-api-url"],
+						auth_url: argv["integration-config-auth-url"],
+						client_id: argv["integration-config-client-id"],
+						client_secret: argv["integration-config-client-secret"],
+						customer_id: argv["integration-config-customer-id"],
+						client_key: argv["integration-config-client-key"],
+						access_client_id: argv["integration-config-access-client-id"],
+						access_client_secret:
+							argv["integration-config-access-client-secret"],
 					},
-					interval: resolveFileToken(
-						argv["interval"] as string | undefined,
-						"interval",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					interval: argv["interval"],
+					name: argv["name"],
 					type: argv["type"],
 				});
 				const result = await withProgress(`Updating`, async () =>

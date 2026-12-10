@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("behaviors", {
 			type: "string",
 			description:
-				'Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("dry-run", {
 			type: "boolean",

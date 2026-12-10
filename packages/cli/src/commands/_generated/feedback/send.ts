@@ -14,7 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("agent-commands", {
 			type: "string",
 			description:
-				'Commands the agent ran. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"command": string, "duration_ms"?: number, "exit_code"?: number, "flags"?: [string]}]. ? marks optional keys.',
+				'Commands the agent ran. Provide as a JSON array of objects. Shape: [{"command": string, "duration_ms"?: number, "exit_code"?: number, "flags"?: [string]}]. ? marks optional keys.',
 		})
 		.option("agent-docs-urls", {
 			type: "string",
@@ -39,7 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("agent-errors", {
 			type: "string",
 			description:
-				'Errors the agent hit. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"message": string, "code"?: string, "command"?: string}]. ? marks optional keys.',
+				'Errors the agent hit. Provide as a JSON array of objects. Shape: [{"message": string, "code"?: string, "command"?: string}]. ? marks optional keys.',
 		})
 		.option("agent-model", {
 			type: "string",
@@ -58,18 +58,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "How long the task took, in milliseconds.",
 		})
+		.coerce(
+			"agent-stats-duration-ms",
+			finiteNumber("--agent-stats-duration-ms")
+		)
 		.option("agent-stats-retries", {
 			type: "number",
 			description: "Retries made.",
 		})
+		.coerce("agent-stats-retries", finiteNumber("--agent-stats-retries"))
 		.option("agent-stats-tool-calls", {
 			type: "number",
 			description: "Tool calls made.",
 		})
+		.coerce("agent-stats-tool-calls", finiteNumber("--agent-stats-tool-calls"))
 		.option("agent-stats-turns", {
 			type: "number",
 			description: "Conversation turns.",
 		})
+		.coerce("agent-stats-turns", finiteNumber("--agent-stats-turns"))
 		.option("agent-version", {
 			type: "string",
 			description: "The agent's version.",
@@ -96,9 +103,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "How the CLI was run.",
 			choices: ["ci", "interactive", "non-interactive"],
 		})
-		.coerce("client-cli-mode", (value) =>
-			resolveFileToken(value, "client-cli-mode", "text")
-		)
 		.option("client-cli-version", {
 			type: "string",
 			description: "The cf CLI version.",
@@ -145,22 +149,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The command's exit code.",
 		})
+		.coerce(
+			"client-last-command-exit-code",
+			finiteNumber("--client-last-command-exit-code")
+		)
 		.option("client-last-command-http-status", {
 			type: "number",
 			description: "The HTTP status of the failed API call, if any.",
 		})
+		.coerce(
+			"client-last-command-http-status",
+			finiteNumber("--client-last-command-http-status")
+		)
 		.option("client-last-command-outcome", {
 			type: "string",
 			description: "How the command ended.",
 			choices: ["success", "error", "cancelled"],
 		})
-		.coerce("client-last-command-outcome", (value) =>
-			resolveFileToken(value, "client-last-command-outcome", "text")
-		)
 		.option("client-node-major", {
 			type: "number",
 			description: "The Node.js major version.",
 		})
+		.coerce("client-node-major", finiteNumber("--client-node-major"))
 		.option("client-os", {
 			type: "string",
 			description: "The operating system.",
@@ -174,9 +184,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The package manager that installed the CLI.",
 			choices: ["npm", "pnpm", "yarn", "bun", "unknown"],
 		})
-		.coerce("client-package-manager", (value) =>
-			resolveFileToken(value, "client-package-manager", "text")
-		)
 		.option("client-telemetry-enabled", {
 			type: "boolean",
 			description: "Whether CLI telemetry was on.",
@@ -192,14 +199,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("fields", {
 			type: "string",
 			description:
-				'Any other details as string values, keyed by lowercase names such as `region`. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Any other details as string values, keyed by lowercase names such as `region`. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("impact", {
 			type: "string",
 			description: "How much it got in the way.",
 			choices: ["blocked", "worked_around", "friction", "none"],
 		})
-		.coerce("impact", (value) => resolveFileToken(value, "impact", "text"))
 		.option("message", {
 			type: "string",
 			description: "The feedback, in the user's or agent's words.",
@@ -213,10 +219,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "An overall rating from 1 to 5.",
 		})
+		.coerce("rating", finiteNumber("--rating"))
 		.option("schema-version", {
 			type: "number",
 			description: "Version of this request format.",
 		})
+		.coerce("schema-version", finiteNumber("--schema-version"))
 		.option("sent-at", {
 			type: "string",
 			description: "When the client sent the feedback.",
@@ -226,9 +234,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The overall sentiment.",
 			choices: ["positive", "neutral", "negative"],
 		})
-		.coerce("sentiment", (value) =>
-			resolveFileToken(value, "sentiment", "text")
-		)
 		.option("submission-id", {
 			type: "string",
 			description:
@@ -247,7 +252,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "What kind of feedback this is.",
 			choices: ["bug", "friction", "feature", "docs", "praise", "other"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -317,11 +321,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											actual: resolveFileToken(
-												argv["actual"] as string | undefined,
-												"actual",
-												"text"
-											),
+											actual: argv["actual"],
 											agent: {
 												commands: parseObjectArray(
 													argv["agent-commands"],
@@ -332,16 +332,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													argv["agent-errors"],
 													"agent-errors"
 												),
-												model: resolveFileToken(
-													argv["agent-model"] as string | undefined,
-													"agent-model",
-													"text"
-												),
-												name: resolveFileToken(
-													argv["agent-name"] as string | undefined,
-													"agent-name",
-													"text"
-												),
+												model: argv["agent-model"],
+												name: argv["agent-name"],
 												repro_steps: argv["agent-repro-steps"],
 												stats: {
 													duration_ms: argv["agent-stats-duration-ms"],
@@ -349,143 +341,53 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													tool_calls: argv["agent-stats-tool-calls"],
 													turns: argv["agent-stats-turns"],
 												},
-												version: resolveFileToken(
-													argv["agent-version"] as string | undefined,
-													"agent-version",
-													"text"
-												),
+												version: argv["agent-version"],
 											},
-											attempted: resolveFileToken(
-												argv["attempted"] as string | undefined,
-												"attempted",
-												"text"
-											),
+											attempted: argv["attempted"],
 											client: {
-												agent_detected: resolveFileToken(
-													argv["client-agent-detected"] as string | undefined,
-													"client-agent-detected",
-													"text"
-												),
-												agent_model_detected: resolveFileToken(
-													argv["client-agent-model-detected"] as
-														| string
-														| undefined,
-													"client-agent-model-detected",
-													"text"
-												),
-												arch: resolveFileToken(
-													argv["client-arch"] as string | undefined,
-													"client-arch",
-													"text"
-												),
+												agent_detected: argv["client-agent-detected"],
+												agent_model_detected:
+													argv["client-agent-model-detected"],
+												arch: argv["client-arch"],
 												cli_delegated: argv["client-cli-delegated"],
 												cli_mode: argv["client-cli-mode"],
-												cli_version: resolveFileToken(
-													argv["client-cli-version"] as string | undefined,
-													"client-cli-version",
-													"text"
-												),
+												cli_version: argv["client-cli-version"],
 												error: {
-													message: resolveFileToken(
-														argv["client-error-message"] as string | undefined,
-														"client-error-message",
-														"text"
-													),
-													stack: resolveFileToken(
-														argv["client-error-stack"] as string | undefined,
-														"client-error-stack",
-														"text"
-													),
-													telemetry_message: resolveFileToken(
-														argv["client-error-telemetry-message"] as
-															| string
-															| undefined,
-														"client-error-telemetry-message",
-														"text"
-													),
+													message: argv["client-error-message"],
+													stack: argv["client-error-stack"],
+													telemetry_message:
+														argv["client-error-telemetry-message"],
 												},
 												is_ci: argv["client-is-ci"],
 												is_interactive: argv["client-is-interactive"],
 												last_command: {
 													args_used: argv["client-last-command-args-used"],
-													command: resolveFileToken(
-														argv["client-last-command-command"] as
-															| string
-															| undefined,
-														"client-last-command-command",
-														"text"
-													),
+													command: argv["client-last-command-command"],
 													error_codes: argv["client-last-command-error-codes"],
-													error_type: resolveFileToken(
-														argv["client-last-command-error-type"] as
-															| string
-															| undefined,
-														"client-last-command-error-type",
-														"text"
-													),
+													error_type: argv["client-last-command-error-type"],
 													exit_code: argv["client-last-command-exit-code"],
 													http_status: argv["client-last-command-http-status"],
 													outcome: argv["client-last-command-outcome"],
 												},
 												node_major: argv["client-node-major"],
-												os: resolveFileToken(
-													argv["client-os"] as string | undefined,
-													"client-os",
-													"text"
-												),
-												os_release: resolveFileToken(
-													argv["client-os-release"] as string | undefined,
-													"client-os-release",
-													"text"
-												),
+												os: argv["client-os"],
+												os_release: argv["client-os-release"],
 												package_manager: argv["client-package-manager"],
 												telemetry_enabled: argv["client-telemetry-enabled"],
 											},
-											command: resolveFileToken(
-												argv["command"] as string | undefined,
-												"command",
-												"text"
-											),
-											expected: resolveFileToken(
-												argv["expected"] as string | undefined,
-												"expected",
-												"text"
-											),
+											command: argv["command"],
+											expected: argv["expected"],
 											fields: parseJsonMap(argv["fields"], "fields"),
 											impact: argv["impact"],
-											message: resolveFileToken(
-												argv["message"] as string | undefined,
-												"message",
-												"text"
-											),
-											product: resolveFileToken(
-												argv["product"] as string | undefined,
-												"product",
-												"text"
-											),
+											message: argv["message"],
+											product: argv["product"],
 											rating: argv["rating"],
 											schema_version: argv["schema-version"],
-											sent_at: resolveFileToken(
-												argv["sent-at"] as string | undefined,
-												"sent-at",
-												"text"
-											),
+											sent_at: argv["sent-at"],
 											sentiment: argv["sentiment"],
-											submission_id: resolveFileToken(
-												argv["submission-id"] as string | undefined,
-												"submission-id",
-												"text"
-											),
-											suggestion: resolveFileToken(
-												argv["suggestion"] as string | undefined,
-												"suggestion",
-												"text"
-											),
-											task: resolveFileToken(
-												argv["task"] as string | undefined,
-												"task",
-												"text"
-											),
+											submission_id: argv["submission-id"],
+											suggestion: argv["suggestion"],
+											task: argv["task"],
 											type: argv["type"],
 										},
 										[["fields"]]
@@ -510,11 +412,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						actual: resolveFileToken(
-							argv["actual"] as string | undefined,
-							"actual",
-							"text"
-						),
+						actual: argv["actual"],
 						agent: {
 							commands: parseObjectArray(
 								argv["agent-commands"],
@@ -522,16 +420,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							),
 							docs_urls: argv["agent-docs-urls"],
 							errors: parseObjectArray(argv["agent-errors"], "agent-errors"),
-							model: resolveFileToken(
-								argv["agent-model"] as string | undefined,
-								"agent-model",
-								"text"
-							),
-							name: resolveFileToken(
-								argv["agent-name"] as string | undefined,
-								"agent-name",
-								"text"
-							),
+							model: argv["agent-model"],
+							name: argv["agent-name"],
 							repro_steps: argv["agent-repro-steps"],
 							stats: {
 								duration_ms: argv["agent-stats-duration-ms"],
@@ -539,135 +429,51 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								tool_calls: argv["agent-stats-tool-calls"],
 								turns: argv["agent-stats-turns"],
 							},
-							version: resolveFileToken(
-								argv["agent-version"] as string | undefined,
-								"agent-version",
-								"text"
-							),
+							version: argv["agent-version"],
 						},
-						attempted: resolveFileToken(
-							argv["attempted"] as string | undefined,
-							"attempted",
-							"text"
-						),
+						attempted: argv["attempted"],
 						client: {
-							agent_detected: resolveFileToken(
-								argv["client-agent-detected"] as string | undefined,
-								"client-agent-detected",
-								"text"
-							),
-							agent_model_detected: resolveFileToken(
-								argv["client-agent-model-detected"] as string | undefined,
-								"client-agent-model-detected",
-								"text"
-							),
-							arch: resolveFileToken(
-								argv["client-arch"] as string | undefined,
-								"client-arch",
-								"text"
-							),
+							agent_detected: argv["client-agent-detected"],
+							agent_model_detected: argv["client-agent-model-detected"],
+							arch: argv["client-arch"],
 							cli_delegated: argv["client-cli-delegated"],
 							cli_mode: argv["client-cli-mode"],
-							cli_version: resolveFileToken(
-								argv["client-cli-version"] as string | undefined,
-								"client-cli-version",
-								"text"
-							),
+							cli_version: argv["client-cli-version"],
 							error: {
-								message: resolveFileToken(
-									argv["client-error-message"] as string | undefined,
-									"client-error-message",
-									"text"
-								),
-								stack: resolveFileToken(
-									argv["client-error-stack"] as string | undefined,
-									"client-error-stack",
-									"text"
-								),
-								telemetry_message: resolveFileToken(
-									argv["client-error-telemetry-message"] as string | undefined,
-									"client-error-telemetry-message",
-									"text"
-								),
+								message: argv["client-error-message"],
+								stack: argv["client-error-stack"],
+								telemetry_message: argv["client-error-telemetry-message"],
 							},
 							is_ci: argv["client-is-ci"],
 							is_interactive: argv["client-is-interactive"],
 							last_command: {
 								args_used: argv["client-last-command-args-used"],
-								command: resolveFileToken(
-									argv["client-last-command-command"] as string | undefined,
-									"client-last-command-command",
-									"text"
-								),
+								command: argv["client-last-command-command"],
 								error_codes: argv["client-last-command-error-codes"],
-								error_type: resolveFileToken(
-									argv["client-last-command-error-type"] as string | undefined,
-									"client-last-command-error-type",
-									"text"
-								),
+								error_type: argv["client-last-command-error-type"],
 								exit_code: argv["client-last-command-exit-code"],
 								http_status: argv["client-last-command-http-status"],
 								outcome: argv["client-last-command-outcome"],
 							},
 							node_major: argv["client-node-major"],
-							os: resolveFileToken(
-								argv["client-os"] as string | undefined,
-								"client-os",
-								"text"
-							),
-							os_release: resolveFileToken(
-								argv["client-os-release"] as string | undefined,
-								"client-os-release",
-								"text"
-							),
+							os: argv["client-os"],
+							os_release: argv["client-os-release"],
 							package_manager: argv["client-package-manager"],
 							telemetry_enabled: argv["client-telemetry-enabled"],
 						},
-						command: resolveFileToken(
-							argv["command"] as string | undefined,
-							"command",
-							"text"
-						),
-						expected: resolveFileToken(
-							argv["expected"] as string | undefined,
-							"expected",
-							"text"
-						),
+						command: argv["command"],
+						expected: argv["expected"],
 						fields: parseJsonMap(argv["fields"], "fields"),
 						impact: argv["impact"],
-						message: resolveFileToken(
-							argv["message"] as string | undefined,
-							"message",
-							"text"
-						),
-						product: resolveFileToken(
-							argv["product"] as string | undefined,
-							"product",
-							"text"
-						),
+						message: argv["message"],
+						product: argv["product"],
 						rating: argv["rating"],
 						schema_version: argv["schema-version"],
-						sent_at: resolveFileToken(
-							argv["sent-at"] as string | undefined,
-							"sent-at",
-							"text"
-						),
+						sent_at: argv["sent-at"],
 						sentiment: argv["sentiment"],
-						submission_id: resolveFileToken(
-							argv["submission-id"] as string | undefined,
-							"submission-id",
-							"text"
-						),
-						suggestion: resolveFileToken(
-							argv["suggestion"] as string | undefined,
-							"suggestion",
-							"text"
-						),
-						task: resolveFileToken(
-							argv["task"] as string | undefined,
-							"task",
-							"text"
-						),
+						submission_id: argv["submission-id"],
+						suggestion: argv["suggestion"],
+						task: argv["task"],
 						type: argv["type"],
 					},
 					[["fields"]]

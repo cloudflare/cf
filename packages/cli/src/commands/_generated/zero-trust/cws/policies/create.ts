@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -48,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tags", {
 			type: "string",
 			description:
-				'Tags to attach. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Tags to attach. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -121,31 +120,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											entrypoint: resolveFileToken(
-												argv["entrypoint"] as string | undefined,
-												"entrypoint",
-												"text"
-											),
-											filter: resolveFileToken(
-												argv["filter"] as string | undefined,
-												"filter",
-												"text"
-											),
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
-											rego_source: resolveFileToken(
-												argv["rego-source"] as string | undefined,
-												"rego-source",
-												"text"
-											),
+											description: argv["description"],
+											entrypoint: argv["entrypoint"],
+											filter: argv["filter"],
+											name: argv["name"],
+											rego_source: argv["rego-source"],
 											tags: parseJsonMap(argv["tags"], "tags"),
 										},
 										[["tags"]]
@@ -172,31 +151,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						entrypoint: resolveFileToken(
-							argv["entrypoint"] as string | undefined,
-							"entrypoint",
-							"text"
-						),
-						filter: resolveFileToken(
-							argv["filter"] as string | undefined,
-							"filter",
-							"text"
-						),
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
-						rego_source: resolveFileToken(
-							argv["rego-source"] as string | undefined,
-							"rego-source",
-							"text"
-						),
+						description: argv["description"],
+						entrypoint: argv["entrypoint"],
+						filter: argv["filter"],
+						name: argv["name"],
+						rego_source: argv["rego-source"],
 						tags: parseJsonMap(argv["tags"], "tags"),
 					},
 					[["tags"]]

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,14 +35,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How long the live view URLs remain valid, in milliseconds. Default: 5 minutes. Max: 60 minutes.",
 			default: 300000,
 		})
+		.coerce("expires-in-ms", finiteNumber("--expires-in-ms"))
 		.option("guardrails-mode", {
 			type: "string",
 			description: "The guardrails.mode field",
 			choices: ["readonly"],
 		})
-		.coerce("guardrails-mode", (value) =>
-			resolveFileToken(value, "guardrails-mode", "text")
-		)
 		.option("view-mode", {
 			type: "string",
 			description:
@@ -50,9 +48,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["devtools", "tab", "full"],
 			default: "devtools",
 		})
-		.coerce("view-mode", (value) =>
-			resolveFileToken(value, "view-mode", "text")
-		)
 		.option("target-id", {
 			type: "string",
 			description:
@@ -104,11 +99,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											mode: argv["guardrails-mode"],
 										},
 										mode: argv["view-mode"],
-										targetId: resolveFileToken(
-											argv["target-id"] as string | undefined,
-											"target-id",
-											"text"
-										),
+										targetId: argv["target-id"],
 									}),
 					});
 					return;
@@ -139,11 +130,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						mode: argv["guardrails-mode"],
 					},
 					mode: argv["view-mode"],
-					targetId: resolveFileToken(
-						argv["target-id"] as string | undefined,
-						"target-id",
-						"text"
-					),
+					targetId: argv["target-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

@@ -1,8 +1,10 @@
 // How requests are built, sent and read. These follow the client cf used
 // before, which the commands' requests must keep matching byte for byte.
 
-import { ApiError, rawResponse } from "./error.js";
+import { setTimeout as sleep } from "node:timers/promises";
+import { ApiError, rawResponse, recordResponseAttempts } from "./error.js";
 import { withResultInfo } from "./result-info.js";
+import { parseRetryAfter } from "./retry-after.js";
 
 function trimSlashes(s: string): string {
 	if (!s) {
@@ -306,27 +308,19 @@ export async function errorBody(response: Response): Promise<unknown> {
 			contentType.endsWith("+json"))
 	) {
 		const text = await response.text();
-		return text.length > 0 ? JSON.parse(text) : undefined;
+		if (text.length === 0) {
+			return undefined;
+		}
+		try {
+			return JSON.parse(text);
+		} catch (error) {
+			if (response.status === 429) {
+				return undefined;
+			}
+			throw error;
+		}
 	}
 	return await response.text();
-}
-
-function anySignal(signals: AbortSignal[]): AbortSignal {
-	const controller = new AbortController();
-	for (const signal of signals) {
-		if (signal.aborted) {
-			controller.abort(signal.reason);
-			return controller.signal;
-		}
-		signal.addEventListener("abort", () => controller.abort(signal.reason), {
-			signal: controller.signal,
-		});
-		if (signal.aborted) {
-			controller.abort(signal.reason);
-			return controller.signal;
-		}
-	}
-	return controller.signal;
 }
 
 /**
@@ -350,7 +344,9 @@ async function sendOnce(
 		signals.push(signal);
 	}
 	try {
-		return await fetcher(url, { ...init, signal: anySignal(signals) });
+		const combined = signals.length > 0 ? AbortSignal.any(signals) : undefined;
+		combined?.throwIfAborted();
+		return await fetcher(url, combined ? { ...init, signal: combined } : init);
 	} finally {
 		if (timer !== undefined) {
 			clearTimeout(timer);
@@ -358,41 +354,58 @@ async function sendOnce(
 	}
 }
 
-const RETRYABLE = new Set([408, 429, 502, 503, 504]);
+const MAX_RETRIES = 2;
+const MAX_RETRY_WAIT_MS = 10_000;
+
+function exhaustedQuotaDelay(value: string | null): number | undefined {
+	if (value === null) {
+		return undefined;
+	}
+	let delay: number | undefined;
+	for (const item of value.matchAll(/"(?:[^"\\]|\\["\\])*"((?:\s*;[^,]+)*)/g)) {
+		const params = item[1]?.split(";").map((param) => param.trim());
+		const remaining = params?.find((param) => /^r=\d+$/.test(param));
+		const reset = params?.find((param) => /^t=\d+$/.test(param));
+		if (
+			remaining !== undefined &&
+			Number(remaining.slice(2)) === 0 &&
+			reset !== undefined
+		) {
+			delay = Math.max(delay ?? 0, Number(reset.slice(2)) * 1000);
+		}
+	}
+	return delay;
+}
 
 function retryDelay(response: Response, attempt: number): number {
 	const retryAfter = response.headers.get("Retry-After");
-	if (retryAfter) {
-		const seconds = Number.parseInt(retryAfter, 10);
-		if (!Number.isNaN(seconds) && seconds > 0) {
-			return Math.min(seconds * 1000, 60_000);
+	if (retryAfter !== null) {
+		const delay = parseRetryAfter(retryAfter);
+		if (delay !== undefined) {
+			return delay;
 		}
-		const date = new Date(retryAfter);
-		if (!Number.isNaN(date.getTime())) {
-			const delay = date.getTime() - Date.now();
-			if (delay > 0) {
-				return Math.min(delay, 60_000);
-			}
+		if (/^\d+$/.test(retryAfter)) {
+			return Infinity;
+		}
+	}
+	if (response.status === 429) {
+		const delay = exhaustedQuotaDelay(response.headers.get("Ratelimit"));
+		if (delay !== undefined) {
+			return delay;
 		}
 	}
 	const reset = response.headers.get("X-RateLimit-Reset");
-	if (reset) {
-		const time = Number.parseInt(reset, 10);
-		if (!Number.isNaN(time)) {
-			const delay = time * 1000 - Date.now();
-			if (delay > 0) {
-				return Math.min(delay, 60_000) * (1 + Math.random() * 0.2);
-			}
+	if (reset !== null && /^\d+$/.test(reset)) {
+		const delay = Number(reset) * 1000 - Date.now();
+		if (delay > 0) {
+			return delay;
 		}
 	}
-	return (
-		Math.min(1000 * 2 ** attempt, 60_000) * (1 + (Math.random() - 0.5) * 0.2)
-	);
+	return Math.ceil(1000 * 2 ** attempt * (1 + (Math.random() - 0.5) * 0.2));
 }
 
 /**
- * Sends a request, retrying up to `maxRetries` times while the response has
- * a status worth retrying.
+ * Sends a request, retrying eligible reads up to `maxRetries` times on HTTP 429.
  */
 export async function send(
 	fetcher: typeof fetch,
@@ -404,27 +417,32 @@ export async function send(
 		maxRetries?: number | undefined;
 	}
 ): Promise<Response> {
-	let response = await sendOnce(
-		fetcher,
-		url,
-		init,
-		options.timeoutMs,
-		options.signal
+	const method = init.method?.toUpperCase() ?? "GET";
+	const canRetry =
+		(method === "GET" || method === "HEAD") &&
+		(init.body === null || init.body === undefined);
+	const retryCount = Math.min(
+		Math.floor(options.maxRetries ?? MAX_RETRIES),
+		MAX_RETRIES
 	);
-	for (let i = 0; i < (options.maxRetries ?? 2); i++) {
-		if (!RETRYABLE.has(response.status)) {
+	const signal = options.signal ?? init.signal ?? undefined;
+	let remainingWaitMs = MAX_RETRY_WAIT_MS;
+	let attempts = 1;
+	let response = await sendOnce(fetcher, url, init, options.timeoutMs, signal);
+	for (let retry = 0; canRetry && retry < retryCount; retry++) {
+		if (response.status !== 429) {
 			break;
 		}
-		await new Promise((resolve) => {
-			setTimeout(resolve, retryDelay(response, i));
-		});
-		response = await sendOnce(
-			fetcher,
-			url,
-			init,
-			options.timeoutMs,
-			options.signal
-		);
+		const delay = retryDelay(response, retry);
+		if (delay > remainingWaitMs) {
+			break;
+		}
+		remainingWaitMs -= delay;
+		void response.body?.cancel().catch(() => {});
+		await sleep(delay, undefined, { signal });
+		response = await sendOnce(fetcher, url, init, options.timeoutMs, signal);
+		attempts++;
 	}
+	recordResponseAttempts(response, attempts);
 	return response;
 }

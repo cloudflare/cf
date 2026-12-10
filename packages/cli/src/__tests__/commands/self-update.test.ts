@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, realpath } from "node:fs/promises";
+import { chmod, mkdir, realpath, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
@@ -69,6 +69,70 @@ describe("cf self-update", () => {
 			waitForShutdown: vi.fn(async () => {}),
 		});
 	}
+
+	it.each([
+		{ tag: "latest", resolved: '"1.2.3"', missingAlias: false, skip: true },
+		{ tag: "1.2.3", resolved: undefined, missingAlias: false, skip: true },
+		{ tag: "latest", resolved: '"1.2.4"', missingAlias: false, skip: false },
+		{ tag: "latest", resolved: "", missingAlias: false, skip: false },
+		{ tag: "latest", resolved: '"1.2.3"', missingAlias: true, skip: false },
+	])(
+		"checks the installed global npm version ($tag, registry $resolved, missing alias $missingAlias)",
+		async ({ tag, resolved, missingAlias, skip }) => {
+			const windows = process.platform === "win32";
+			const modules = windows
+				? "prefix/node_modules"
+				: "prefix/lib/node_modules";
+			const bin = windows ? "prefix" : "prefix/bin";
+			const entrypoint = `${modules}/cf/bin/cf`;
+			await seed({
+				[`${modules}/cf/package.json`]: installedPackage,
+				[entrypoint]: "#!/usr/bin/env node\n",
+			});
+			await mkdir(bin, { recursive: true });
+			if (!windows) {
+				await chmod(entrypoint, 0o755);
+			}
+			for (const alias of missingAlias ? ["cf"] : ["cf", "cloudflare"]) {
+				if (windows) {
+					await seed(
+						Object.fromEntries(
+							["", ".cmd", ".ps1"].map((extension) => [
+								`${bin}/${alias}${extension}`,
+								'node "$basedir/node_modules/cf/bin/cf"',
+							])
+						)
+					);
+				} else {
+					await symlink(join(process.cwd(), entrypoint), `${bin}/${alias}`);
+				}
+			}
+			const globalRoot = join(process.cwd(), modules);
+			vi.mocked(findOwnPackageJson).mockReturnValue(
+				join(globalRoot, "cf", "package.json")
+			);
+			vi.mocked(x).mockImplementation((name, args) => {
+				if (args?.includes("view")) {
+					return probeResult(resolved ?? "", resolved ? 0 : 1);
+				}
+				return name === "npm" && args?.[0] === "root"
+					? probeResult(globalRoot, 0)
+					: probeResult("", 1);
+			});
+			mockUpdateExit(0, null);
+
+			await expect(runCf(["self-update", tag])).resolves.toEqual({
+				exitCode: 0,
+			});
+
+			if (skip) {
+				expect(spawn).not.toHaveBeenCalled();
+				expect(std.err).toContain("cf 1.2.3 is already installed");
+			} else {
+				expect(spawn).toHaveBeenCalledOnce();
+			}
+		}
+	);
 
 	it("shows the self-update command in help without probing", async () => {
 		await expect(runCf(["self-update", "--help"])).resolves.toEqual({
@@ -492,17 +556,71 @@ describe("cf self-update", () => {
 			runCf(["self-update", "--quiet"], { CLOUDFLARE_API_TOKEN: undefined })
 		).resolves.toEqual({ exitCode: 42 });
 
+		const isPosix = process.platform !== "win32";
 		expect(spawn).toHaveBeenCalledWith(
 			expect.any(String),
 			expect.any(Array),
 			expect.objectContaining({
 				cwd: process.cwd(),
-				stdio: ["inherit", process.stderr, "inherit"],
+				detached: isPosix,
+				stdio: [isPosix ? "ignore" : "inherit", process.stderr, "inherit"],
 			})
+		);
+		expect(createChildProcessController).toHaveBeenCalledWith(
+			expect.anything(),
+			{
+				forwardSignals: true,
+				processGroup: isPosix,
+				forceKillAfterMs: null,
+				forceKillOnRepeat: false,
+				onInterrupt: expect.any(Function),
+			}
 		);
 		expect(childToken).toBeUndefined();
 		expect(std.out).toBe("");
 		expect(std.err).toContain("bun add cf@latest --dev");
+	});
+	it("shows a manual reinstall hint when interrupted by SIGINT", async () => {
+		await mockLocalInstall({ "package-lock.json": "{}" });
+		mockUpdateExit(null, "SIGINT");
+
+		await expect(runCf(["self-update"])).resolves.toEqual({ exitCode: 130 });
+
+		expect(std.err).toContain("The update was interrupted");
+		expect(std.err).toContain("npm install cf@latest --save-dev");
+	});
+
+	it("keeps inherited stdin and disables process-group isolation on Windows", async () => {
+		const platform = vi
+			.spyOn(process, "platform", "get")
+			.mockReturnValue("win32");
+		try {
+			await mockLocalInstall({ "bun.lock": "" });
+			mockUpdateExit(0, null);
+
+			await expect(runCf(["self-update"])).resolves.toEqual({ exitCode: 0 });
+
+			expect(spawn).toHaveBeenCalledWith(
+				expect.any(String),
+				expect.any(Array),
+				expect.objectContaining({
+					detached: false,
+					stdio: ["inherit", process.stderr, "inherit"],
+				})
+			);
+			expect(createChildProcessController).toHaveBeenCalledWith(
+				expect.anything(),
+				{
+					forwardSignals: true,
+					processGroup: false,
+					forceKillAfterMs: null,
+					forceKillOnRepeat: false,
+					onInterrupt: expect.any(Function),
+				}
+			);
+		} finally {
+			platform.mockRestore();
+		}
 	});
 
 	it("supports cf self-upgrade as a hidden alias without dotenv leakage", async () => {

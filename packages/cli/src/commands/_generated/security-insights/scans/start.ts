@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,9 +36,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"configuration_suggestion",
 			],
 		})
-		.coerce("issue-type", (value) =>
-			resolveFileToken(value, "issue-type", "text")
-		)
 		.option("issue-class", {
 			type: "string",
 			description: "The issue_class field",
@@ -98,11 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										issue_type: argv["issue-type"],
-										issue_class: resolveFileToken(
-											argv["issue-class"] as string | undefined,
-											"issue-class",
-											"text"
-										),
+										issue_class: argv["issue-class"],
 									}),
 					});
 					return;
@@ -141,11 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					issue_type: argv["issue-type"],
-					issue_class: resolveFileToken(
-						argv["issue-class"] as string | undefined,
-						"issue-class",
-						"text"
-					),
+					issue_class: argv["issue-class"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

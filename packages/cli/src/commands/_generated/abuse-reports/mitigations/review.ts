@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("appeals", {
 			type: "string",
 			description:
-				'List of mitigations to appeal. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string, "reason": "removed" | "misclassified"}].',
+				'List of mitigations to appeal. Provide as a JSON array of objects. Shape: [{"id": string, "reason": "removed" | "misclassified"}].',
 		})
 		.option("data-city", { type: "string", description: "The data.city field" })
 		.option("data-company", {
@@ -99,7 +98,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'The type of appeal being submitted. "misclassified" says the report is a mistake (shown as "False positive").',
 			choices: ["counter_notice", "content_removed", "misclassified"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -189,72 +187,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										appeals: parseObjectArray(argv["appeals"], "appeals"),
 										data: {
-											city: resolveFileToken(
-												argv["data-city"] as string | undefined,
-												"data-city",
-												"text"
-											),
-											company: resolveFileToken(
-												argv["data-company"] as string | undefined,
-												"data-company",
-												"text"
-											),
-											counter_notice_response: resolveFileToken(
-												argv["data-counter-notice-response"] as
-													| string
-													| undefined,
-												"data-counter-notice-response",
-												"text"
-											),
-											country: resolveFileToken(
-												argv["data-country"] as string | undefined,
-												"data-country",
-												"text"
-											),
-											email: resolveFileToken(
-												argv["data-email"] as string | undefined,
-												"data-email",
-												"text"
-											),
-											full_name: resolveFileToken(
-												argv["data-full-name"] as string | undefined,
-												"data-full-name",
-												"text"
-											),
+											city: argv["data-city"],
+											company: argv["data-company"],
+											counter_notice_response:
+												argv["data-counter-notice-response"],
+											country: argv["data-country"],
+											email: argv["data-email"],
+											full_name: argv["data-full-name"],
 											jurisdiction_consent: argv["data-jurisdiction-consent"],
 											perjury_attestation: argv["data-perjury-attestation"],
-											phone_number: resolveFileToken(
-												argv["data-phone-number"] as string | undefined,
-												"data-phone-number",
-												"text"
-											),
-											signature: resolveFileToken(
-												argv["data-signature"] as string | undefined,
-												"data-signature",
-												"text"
-											),
-											state: resolveFileToken(
-												argv["data-state"] as string | undefined,
-												"data-state",
-												"text"
-											),
-											street_address: resolveFileToken(
-												argv["data-street-address"] as string | undefined,
-												"data-street-address",
-												"text"
-											),
+											phone_number: argv["data-phone-number"],
+											signature: argv["data-signature"],
+											state: argv["data-state"],
+											street_address: argv["data-street-address"],
 											urls: argv["data-urls"],
-											zip_code: resolveFileToken(
-												argv["data-zip-code"] as string | undefined,
-												"data-zip-code",
-												"text"
-											),
+											zip_code: argv["data-zip-code"],
 										},
-										explanation: resolveFileToken(
-											argv["explanation"] as string | undefined,
-											"explanation",
-											"text"
-										),
+										explanation: argv["explanation"],
 										type: argv["type"],
 									}),
 					});
@@ -283,70 +232,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					appeals: parseObjectArray(argv["appeals"], "appeals"),
 					data: {
-						city: resolveFileToken(
-							argv["data-city"] as string | undefined,
-							"data-city",
-							"text"
-						),
-						company: resolveFileToken(
-							argv["data-company"] as string | undefined,
-							"data-company",
-							"text"
-						),
-						counter_notice_response: resolveFileToken(
-							argv["data-counter-notice-response"] as string | undefined,
-							"data-counter-notice-response",
-							"text"
-						),
-						country: resolveFileToken(
-							argv["data-country"] as string | undefined,
-							"data-country",
-							"text"
-						),
-						email: resolveFileToken(
-							argv["data-email"] as string | undefined,
-							"data-email",
-							"text"
-						),
-						full_name: resolveFileToken(
-							argv["data-full-name"] as string | undefined,
-							"data-full-name",
-							"text"
-						),
+						city: argv["data-city"],
+						company: argv["data-company"],
+						counter_notice_response: argv["data-counter-notice-response"],
+						country: argv["data-country"],
+						email: argv["data-email"],
+						full_name: argv["data-full-name"],
 						jurisdiction_consent: argv["data-jurisdiction-consent"],
 						perjury_attestation: argv["data-perjury-attestation"],
-						phone_number: resolveFileToken(
-							argv["data-phone-number"] as string | undefined,
-							"data-phone-number",
-							"text"
-						),
-						signature: resolveFileToken(
-							argv["data-signature"] as string | undefined,
-							"data-signature",
-							"text"
-						),
-						state: resolveFileToken(
-							argv["data-state"] as string | undefined,
-							"data-state",
-							"text"
-						),
-						street_address: resolveFileToken(
-							argv["data-street-address"] as string | undefined,
-							"data-street-address",
-							"text"
-						),
+						phone_number: argv["data-phone-number"],
+						signature: argv["data-signature"],
+						state: argv["data-state"],
+						street_address: argv["data-street-address"],
 						urls: argv["data-urls"],
-						zip_code: resolveFileToken(
-							argv["data-zip-code"] as string | undefined,
-							"data-zip-code",
-							"text"
-						),
+						zip_code: argv["data-zip-code"],
 					},
-					explanation: resolveFileToken(
-						argv["explanation"] as string | undefined,
-						"explanation",
-						"text"
-					),
+					explanation: argv["explanation"],
 					type: argv["type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

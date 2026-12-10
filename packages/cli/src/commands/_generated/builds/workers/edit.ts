@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -64,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("previews-base-config-environment-variables", {
 			type: "string",
 			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("previews-base-config-path-excludes", {
 			type: "string",
@@ -106,7 +105,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("production-settings-environment-variables", {
 			type: "string",
 			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("production-settings-path-excludes", {
 			type: "string",
@@ -177,36 +176,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											git_repository: {
-												branch: resolveFileToken(
-													argv["git-repository-branch"] as string | undefined,
-													"git-repository-branch",
-													"text"
-												),
+												branch: argv["git-repository-branch"],
 											},
 											previews_base_config: {
 												build_caching_enabled:
 													argv["previews-base-config-build-caching-enabled"],
-												build_command: resolveFileToken(
-													argv["previews-base-config-build-command"] as
-														| string
-														| undefined,
-													"previews-base-config-build-command",
-													"text"
-												),
-												build_token_uuid: resolveFileToken(
-													argv["previews-base-config-build-token-uuid"] as
-														| string
-														| undefined,
-													"previews-base-config-build-token-uuid",
-													"text"
-												),
-												deploy_command: resolveFileToken(
-													argv["previews-base-config-deploy-command"] as
-														| string
-														| undefined,
-													"previews-base-config-deploy-command",
-													"text"
-												),
+												build_command:
+													argv["previews-base-config-build-command"],
+												build_token_uuid:
+													argv["previews-base-config-build-token-uuid"],
+												deploy_command:
+													argv["previews-base-config-deploy-command"],
 												environment_variables: parseJsonMap(
 													argv["previews-base-config-environment-variables"],
 													"previews-base-config-environment-variables"
@@ -215,39 +195,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													argv["previews-base-config-path-excludes"],
 												path_includes:
 													argv["previews-base-config-path-includes"],
-												root_directory: resolveFileToken(
-													argv["previews-base-config-root-directory"] as
-														| string
-														| undefined,
-													"previews-base-config-root-directory",
-													"text"
-												),
+												root_directory:
+													argv["previews-base-config-root-directory"],
 											},
 											previews_enabled: argv["previews-enabled"],
 											production_settings: {
 												build_caching_enabled:
 													argv["production-settings-build-caching-enabled"],
-												build_command: resolveFileToken(
-													argv["production-settings-build-command"] as
-														| string
-														| undefined,
-													"production-settings-build-command",
-													"text"
-												),
-												build_token_uuid: resolveFileToken(
-													argv["production-settings-build-token-uuid"] as
-														| string
-														| undefined,
-													"production-settings-build-token-uuid",
-													"text"
-												),
-												deploy_command: resolveFileToken(
-													argv["production-settings-deploy-command"] as
-														| string
-														| undefined,
-													"production-settings-deploy-command",
-													"text"
-												),
+												build_command:
+													argv["production-settings-build-command"],
+												build_token_uuid:
+													argv["production-settings-build-token-uuid"],
+												deploy_command:
+													argv["production-settings-deploy-command"],
 												environment_variables: parseJsonMap(
 													argv["production-settings-environment-variables"],
 													"production-settings-environment-variables"
@@ -256,13 +216,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													argv["production-settings-path-excludes"],
 												path_includes:
 													argv["production-settings-path-includes"],
-												root_directory: resolveFileToken(
-													argv["production-settings-root-directory"] as
-														| string
-														| undefined,
-													"production-settings-root-directory",
-													"text"
-												),
+												root_directory:
+													argv["production-settings-root-directory"],
 											},
 										},
 										[
@@ -304,11 +259,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["git_repository", "branch"],
-						resolveFileToken(
-							argv["git-repository-branch"] as string | undefined,
-							"git-repository-branch",
-							"text"
-						)
+						argv["git-repository-branch"]
 					);
 				if (argv["previews-base-config-build-caching-enabled"] !== undefined)
 					setNestedValue(
@@ -320,33 +271,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["previews_base_config", "build_command"],
-						resolveFileToken(
-							argv["previews-base-config-build-command"] as string | undefined,
-							"previews-base-config-build-command",
-							"text"
-						)
+						argv["previews-base-config-build-command"]
 					);
 				if (argv["previews-base-config-build-token-uuid"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["previews_base_config", "build_token_uuid"],
-						resolveFileToken(
-							argv["previews-base-config-build-token-uuid"] as
-								| string
-								| undefined,
-							"previews-base-config-build-token-uuid",
-							"text"
-						)
+						argv["previews-base-config-build-token-uuid"]
 					);
 				if (argv["previews-base-config-deploy-command"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["previews_base_config", "deploy_command"],
-						resolveFileToken(
-							argv["previews-base-config-deploy-command"] as string | undefined,
-							"previews-base-config-deploy-command",
-							"text"
-						)
+						argv["previews-base-config-deploy-command"]
 					);
 				if (argv["previews-base-config-environment-variables"] !== undefined)
 					setNestedValue(
@@ -373,11 +310,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["previews_base_config", "root_directory"],
-						resolveFileToken(
-							argv["previews-base-config-root-directory"] as string | undefined,
-							"previews-base-config-root-directory",
-							"text"
-						)
+						argv["previews-base-config-root-directory"]
 					);
 				if (argv["previews-enabled"] !== undefined)
 					setNestedValue(
@@ -395,33 +328,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["production_settings", "build_command"],
-						resolveFileToken(
-							argv["production-settings-build-command"] as string | undefined,
-							"production-settings-build-command",
-							"text"
-						)
+						argv["production-settings-build-command"]
 					);
 				if (argv["production-settings-build-token-uuid"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["production_settings", "build_token_uuid"],
-						resolveFileToken(
-							argv["production-settings-build-token-uuid"] as
-								| string
-								| undefined,
-							"production-settings-build-token-uuid",
-							"text"
-						)
+						argv["production-settings-build-token-uuid"]
 					);
 				if (argv["production-settings-deploy-command"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["production_settings", "deploy_command"],
-						resolveFileToken(
-							argv["production-settings-deploy-command"] as string | undefined,
-							"production-settings-deploy-command",
-							"text"
-						)
+						argv["production-settings-deploy-command"]
 					);
 				if (argv["production-settings-environment-variables"] !== undefined)
 					setNestedValue(
@@ -448,11 +367,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["production_settings", "root_directory"],
-						resolveFileToken(
-							argv["production-settings-root-directory"] as string | undefined,
-							"production-settings-root-directory",
-							"text"
-						)
+						argv["production-settings-root-directory"]
 					);
 				const qs = new URLSearchParams(
 					Object.entries(queryParams)

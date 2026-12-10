@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
@@ -26,18 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'The default mitigation action used\nMitigation actions are as follows:\n\n  - `"log"` - log request when request does not conform to schema\n  - `"block"` - deny access to the site when request does not conform to schema\n  - `"none"` - skip running schema validation\n',
 			choices: ["none", "log", "block"],
 		})
-		.coerce("validation-default-mitigation-action", (value) =>
-			resolveFileToken(value, "validation-default-mitigation-action", "text")
-		)
 		.option("validation-override-mitigation-action", {
 			type: "string",
 			description:
 				'When set, this overrides both zone level and operation level mitigation actions.\n\n  - `"none"` - skip running schema validation entirely for the request\n  - `null` - clears any existing override\n',
 			choices: ["none"],
 		})
-		.coerce("validation-override-mitigation-action", (value) =>
-			resolveFileToken(value, "validation-override-mitigation-action", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

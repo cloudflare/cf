@@ -1,5 +1,9 @@
-Hi @{author}. Thanks for contributing to `cf`!
+Hi @{author}. Thanks for taking the time to contribute to `cf`.
 
-During the release candidate phase, we’re being very intentional about the changes we accept so that we can prioritise stability for GA. We’re limiting pull requests to contributions coordinated with the team in advance, so this PR has been automatically closed.
+This PR has been automatically closed because you are not currently a registered (vouched) collaborator for this repository.
 
-We’d still love to hear about your use case, so please make sure it’s captured in a [`cf` issue](https://github.com/cloudflare/cf/issues). If the proposed change fits our priorities, we’d be happy to take another look at this PR.
+AI tools now let our team generate proposed code changes quickly. Reviewing changes, checking that they solve the right problem, and maintaining code quality over time still take substantial care and effort. We therefore limit PRs to registered collaborators so we can focus that effort where it is most useful.
+
+For the majority of external contributors, the most effective way to help is through [issues](https://github.com/cloudflare/cf/issues): describing a problem or use case, providing a minimal reproduction, investigating its cause, or helping us verify a fix. Those contributions help us understand what needs to change and are very welcome.
+
+We will take an initial look at this PR and decide whether it is something we want to invest time in reviewing and maintaining. We may reopen it if we decide to proceed, but we cannot guarantee that it will be reopened or receive a full review.

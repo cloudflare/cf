@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,7 +24,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 cloudforce-one threat-intel tags actors list\n\nLists threat actors from the Cloudforce One actor catalog. Use `value` to match actor names and `filters` to filter by fields such as origin country. Accounts outside Cloudforce One receive only public fields: identity, description, discovery date, TLP, confidence, custom properties, origin country, public aliases, and external references. Fields such as internal aliases, attribution, motive, and OPSEC level are omitted."
 		)
 		.option("page", { type: "number", description: "Page" })
+		.coerce("page", finiteNumber("--page"))
 		.option("page-size", { type: "number", description: "PageSize" })
+		.coerce("page-size", finiteNumber("--page-size"))
 		.option("value", {
 			type: "string",
 			description: "Free-text substring match on actor name (Tag.value).",

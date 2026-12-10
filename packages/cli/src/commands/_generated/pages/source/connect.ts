@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -81,13 +80,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Controls whether commits to preview branches trigger a preview deployment.",
 			choices: ["all", "none", "custom"],
 		})
-		.coerce("source-config-preview-deployment-setting", (value) =>
-			resolveFileToken(
-				value,
-				"source-config-preview-deployment-setting",
-				"text"
-			)
-		)
 		.option("source-config-production-branch", {
 			type: "string",
 			description: "The production branch of the repository.",
@@ -110,7 +102,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The source control management provider.",
 			choices: ["github", "gitlab"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -251,16 +242,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										config: {
 											deployments_enabled:
 												argv["source-config-deployments-enabled"],
-											owner: resolveFileToken(
-												argv["source-config-owner"] as string | undefined,
-												"source-config-owner",
-												"text"
-											),
-											owner_id: resolveFileToken(
-												argv["source-config-owner-id"] as string | undefined,
-												"source-config-owner-id",
-												"text"
-											),
+											owner: argv["source-config-owner"],
+											owner_id: argv["source-config-owner-id"],
 											path_excludes: argv["source-config-path-excludes"],
 											path_includes: argv["source-config-path-includes"],
 											pr_comments_enabled:
@@ -271,25 +254,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["source-config-preview-branch-includes"],
 											preview_deployment_setting:
 												argv["source-config-preview-deployment-setting"],
-											production_branch: resolveFileToken(
-												argv["source-config-production-branch"] as
-													| string
-													| undefined,
-												"source-config-production-branch",
-												"text"
-											),
+											production_branch:
+												argv["source-config-production-branch"],
 											production_deployments_enabled:
 												argv["source-config-production-deployments-enabled"],
-											repo_id: resolveFileToken(
-												argv["source-config-repo-id"] as string | undefined,
-												"source-config-repo-id",
-												"text"
-											),
-											repo_name: resolveFileToken(
-												argv["source-config-repo-name"] as string | undefined,
-												"source-config-repo-name",
-												"text"
-											),
+											repo_id: argv["source-config-repo-id"],
+											repo_name: argv["source-config-repo-name"],
 										},
 										type: argv["type"],
 									}),
@@ -320,16 +290,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					config: {
 						deployments_enabled: argv["source-config-deployments-enabled"],
-						owner: resolveFileToken(
-							argv["source-config-owner"] as string | undefined,
-							"source-config-owner",
-							"text"
-						),
-						owner_id: resolveFileToken(
-							argv["source-config-owner-id"] as string | undefined,
-							"source-config-owner-id",
-							"text"
-						),
+						owner: argv["source-config-owner"],
+						owner_id: argv["source-config-owner-id"],
 						path_excludes: argv["source-config-path-excludes"],
 						path_includes: argv["source-config-path-includes"],
 						pr_comments_enabled: argv["source-config-pr-comments-enabled"],
@@ -339,23 +301,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["source-config-preview-branch-includes"],
 						preview_deployment_setting:
 							argv["source-config-preview-deployment-setting"],
-						production_branch: resolveFileToken(
-							argv["source-config-production-branch"] as string | undefined,
-							"source-config-production-branch",
-							"text"
-						),
+						production_branch: argv["source-config-production-branch"],
 						production_deployments_enabled:
 							argv["source-config-production-deployments-enabled"],
-						repo_id: resolveFileToken(
-							argv["source-config-repo-id"] as string | undefined,
-							"source-config-repo-id",
-							"text"
-						),
-						repo_name: resolveFileToken(
-							argv["source-config-repo-name"] as string | undefined,
-							"source-config-repo-name",
-							"text"
-						),
+						repo_id: argv["source-config-repo-id"],
+						repo_name: argv["source-config-repo-name"],
 					},
 					type: argv["type"],
 				});

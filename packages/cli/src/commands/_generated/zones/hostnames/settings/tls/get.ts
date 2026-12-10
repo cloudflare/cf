@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -28,21 +29,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Page number, starting at 1. Defaults to 1. Ignored when offset is provided.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of results per page. Defaults to 50 when neither per_page nor limit is provided. Ignored when limit is provided. Values above 1000 are capped at 1000.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("limit", {
 			type: "number",
 			description:
 				"Alias for per_page. Defaults to 50 when neither per_page nor limit is provided. Takes precedence over per_page. Values above 1000 are capped at 1000.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", {
 			type: "number",
 			description:
 				"Number of results to skip. Defaults to 0. Takes precedence over page, including when offset is 0.",
 		})
+		.coerce("offset", finiteNumber("--offset"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

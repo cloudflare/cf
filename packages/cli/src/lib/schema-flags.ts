@@ -17,7 +17,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { setNestedValue } from "./body-parser.js";
 import { flagOwnership, GLOBAL_OPTION_NAMES } from "./global-options.js";
-import { resolveFileToken } from "./input-validation.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
 import { theme } from "./ui/theme.js";
 
@@ -1602,7 +1601,7 @@ function coerce(
 			try {
 				return JSON.parse(value) as unknown;
 			} catch {
-				return resolveFileToken(value, descriptor.name, "json");
+				return value;
 			}
 		}
 		case "string-or-array": {
@@ -1617,18 +1616,14 @@ function coerce(
 			} catch {
 				// A bare value is the string variant, not malformed JSON.
 			}
-			return resolveFileToken(value, descriptor.name, "text");
+			return value;
 		}
 		default: {
 			const raw = Array.isArray(value) ? value.at(-1) : value;
 			if (typeof raw === "boolean") {
 				return fail("a string");
 			}
-			// Strings honour the universal `@path` file-ingestion token, same
-			// as every generated string body flag.
-			return typeof raw === "string"
-				? resolveFileToken(raw, descriptor.name, "text")
-				: describeValue(raw);
+			return describeValue(raw);
 		}
 	}
 }

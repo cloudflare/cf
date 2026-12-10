@@ -18,7 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The accountId field",
 		})
+		.coerce("account-id-body", finiteNumber("--account-id-body"))
 		.option("attacker", { type: "string", description: "The attacker field" })
 		.option("attacker-country", {
 			type: "string",
@@ -54,13 +55,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("indicators", {
 			type: "string",
 			description:
-				'Array of indicators for this event. Supports multiple indicators per event for complex scenarios. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"indicatorType": string, "value": string}].',
+				'Array of indicators for this event. Supports multiple indicators per event for complex scenarios. Provide as a JSON array of objects. Shape: [{"indicatorType": string, "value": string}].',
 		})
 		.option("insight", { type: "string", description: "The insight field" })
 		.option("raw-data", {
 			type: "string",
 			description:
-				'The raw.data field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'The raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("raw-source", {
 			type: "string",
@@ -76,17 +77,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The source.resourceType field",
 			choices: ["article"],
 		})
-		.coerce("source-resource-type", (value) =>
-			resolveFileToken(value, "source-resource-type", "text")
-		)
 		.option("source-system", {
 			type: "string",
 			description: "The source.system field",
 			choices: ["threat-signals"],
 		})
-		.coerce("source-system", (value) =>
-			resolveFileToken(value, "source-system", "text")
-		)
 		.option("source-title", {
 			type: "string",
 			description:
@@ -203,98 +198,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											accountId: argv["account-id-body"],
-											attacker: resolveFileToken(
-												argv["attacker"] as string | undefined,
-												"attacker",
-												"text"
-											),
-											attackerCountry: resolveFileToken(
-												argv["attacker-country"] as string | undefined,
-												"attacker-country",
-												"text"
-											),
-											category: resolveFileToken(
-												argv["category"] as string | undefined,
-												"category",
-												"text"
-											),
-											datasetId: resolveFileToken(
-												argv["dataset-id"] as string | undefined,
-												"dataset-id",
-												"text"
-											),
-											date: resolveFileToken(
-												argv["date"] as string | undefined,
-												"date",
-												"text"
-											),
-											event: resolveFileToken(
-												argv["event"] as string | undefined,
-												"event",
-												"text"
-											),
-											indicator: resolveFileToken(
-												argv["indicator"] as string | undefined,
-												"indicator",
-												"text"
-											),
-											indicatorType: resolveFileToken(
-												argv["indicator-type"] as string | undefined,
-												"indicator-type",
-												"text"
-											),
+											attacker: argv["attacker"],
+											attackerCountry: argv["attacker-country"],
+											category: argv["category"],
+											datasetId: argv["dataset-id"],
+											date: argv["date"],
+											event: argv["event"],
+											indicator: argv["indicator"],
+											indicatorType: argv["indicator-type"],
 											indicators: parseObjectArray(
 												argv["indicators"],
 												"indicators"
 											),
-											insight: resolveFileToken(
-												argv["insight"] as string | undefined,
-												"insight",
-												"text"
-											),
+											insight: argv["insight"],
 											raw: {
 												data: parseJsonMap(argv["raw-data"], "raw-data", true),
-												source: resolveFileToken(
-													argv["raw-source"] as string | undefined,
-													"raw-source",
-													"text"
-												),
-												tlp: resolveFileToken(
-													argv["raw-tlp"] as string | undefined,
-													"raw-tlp",
-													"text"
-												),
+												source: argv["raw-source"],
+												tlp: argv["raw-tlp"],
 											},
 											source: {
-												resourceId: resolveFileToken(
-													argv["source-resource-id"] as string | undefined,
-													"source-resource-id",
-													"text"
-												),
+												resourceId: argv["source-resource-id"],
 												resourceType: argv["source-resource-type"],
 												system: argv["source-system"],
-												title: resolveFileToken(
-													argv["source-title"] as string | undefined,
-													"source-title",
-													"text"
-												),
+												title: argv["source-title"],
 											},
 											tags: argv["tags"],
-											targetCountry: resolveFileToken(
-												argv["target-country"] as string | undefined,
-												"target-country",
-												"text"
-											),
-											targetIndustry: resolveFileToken(
-												argv["target-industry"] as string | undefined,
-												"target-industry",
-												"text"
-											),
-											tlp: resolveFileToken(
-												argv["tlp"] as string | undefined,
-												"tlp",
-												"text"
-											),
+											targetCountry: argv["target-country"],
+											targetIndustry: argv["target-industry"],
+											tlp: argv["tlp"],
 										},
 										[["raw", "data"]]
 									),
@@ -325,95 +256,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						accountId: argv["account-id-body"],
-						attacker: resolveFileToken(
-							argv["attacker"] as string | undefined,
-							"attacker",
-							"text"
-						),
-						attackerCountry: resolveFileToken(
-							argv["attacker-country"] as string | undefined,
-							"attacker-country",
-							"text"
-						),
-						category: resolveFileToken(
-							argv["category"] as string | undefined,
-							"category",
-							"text"
-						),
-						datasetId: resolveFileToken(
-							argv["dataset-id"] as string | undefined,
-							"dataset-id",
-							"text"
-						),
-						date: resolveFileToken(
-							argv["date"] as string | undefined,
-							"date",
-							"text"
-						),
-						event: resolveFileToken(
-							argv["event"] as string | undefined,
-							"event",
-							"text"
-						),
-						indicator: resolveFileToken(
-							argv["indicator"] as string | undefined,
-							"indicator",
-							"text"
-						),
-						indicatorType: resolveFileToken(
-							argv["indicator-type"] as string | undefined,
-							"indicator-type",
-							"text"
-						),
+						attacker: argv["attacker"],
+						attackerCountry: argv["attacker-country"],
+						category: argv["category"],
+						datasetId: argv["dataset-id"],
+						date: argv["date"],
+						event: argv["event"],
+						indicator: argv["indicator"],
+						indicatorType: argv["indicator-type"],
 						indicators: parseObjectArray(argv["indicators"], "indicators"),
-						insight: resolveFileToken(
-							argv["insight"] as string | undefined,
-							"insight",
-							"text"
-						),
+						insight: argv["insight"],
 						raw: {
 							data: parseJsonMap(argv["raw-data"], "raw-data", true),
-							source: resolveFileToken(
-								argv["raw-source"] as string | undefined,
-								"raw-source",
-								"text"
-							),
-							tlp: resolveFileToken(
-								argv["raw-tlp"] as string | undefined,
-								"raw-tlp",
-								"text"
-							),
+							source: argv["raw-source"],
+							tlp: argv["raw-tlp"],
 						},
 						source: {
-							resourceId: resolveFileToken(
-								argv["source-resource-id"] as string | undefined,
-								"source-resource-id",
-								"text"
-							),
+							resourceId: argv["source-resource-id"],
 							resourceType: argv["source-resource-type"],
 							system: argv["source-system"],
-							title: resolveFileToken(
-								argv["source-title"] as string | undefined,
-								"source-title",
-								"text"
-							),
+							title: argv["source-title"],
 						},
 						tags: argv["tags"],
-						targetCountry: resolveFileToken(
-							argv["target-country"] as string | undefined,
-							"target-country",
-							"text"
-						),
-						targetIndustry: resolveFileToken(
-							argv["target-industry"] as string | undefined,
-							"target-industry",
-							"text"
-						),
-						tlp: resolveFileToken(
-							argv["tlp"] as string | undefined,
-							"tlp",
-							"text"
-						),
+						targetCountry: argv["target-country"],
+						targetIndustry: argv["target-industry"],
+						tlp: argv["tlp"],
 					},
 					[["raw", "data"]]
 				);

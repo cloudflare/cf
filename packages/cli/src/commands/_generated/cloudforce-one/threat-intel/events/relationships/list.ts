@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The maximum depth to traverse. Defaults to 5.",
 		})
+		.coerce("max-depth", finiteNumber("--max-depth"))
 		.option("relationship-types", {
 			type: "string",
 			description: "An optional array of relationship types to filter by.",
@@ -58,7 +60,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Whether to include the starting event in the results. Defaults to true.",
 		})
 		.option("page", { type: "number", description: "Page" })
+		.coerce("page", finiteNumber("--page"))
 		.option("page-size", { type: "number", description: "PageSize" })
+		.coerce("page-size", finiteNumber("--page-size"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

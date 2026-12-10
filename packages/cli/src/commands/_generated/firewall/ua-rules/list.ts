@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -21,6 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Page number of paginated results.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("description", {
 			type: "string",
 			description:
@@ -31,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("user-agent", {
 			type: "string",
 			description:

@@ -204,7 +204,7 @@ describe("binary multipart file flags", () => {
 				requestApi,
 				confirmDelete,
 				readFileForFlag: () => fileContent,
-				resolveFileToken: (value: string) => value,
+				readMultipartFile: (path: string) => new File([fileContent], path),
 				withProgress: async (_label: string, task: () => Promise<unknown>) =>
 					task(),
 				formatOutput: () => {},
@@ -247,7 +247,7 @@ describe("multipart field flag names", () => {
 		expect(builderLines(ctx).join("\n")).toContain(".option('form-label', {");
 		const code = handler(ctx).join("\n");
 		expect(code).toContain(
-			"if (argv[\"form-label\"] !== undefined) formData.append('label'"
+			'if (argv["form-label"] !== undefined) formData.append("label", String(argv["form-label"]))'
 		);
 		expect(code).not.toContain('argv["label"]');
 	});
@@ -265,7 +265,7 @@ describe("multipart field flag names", () => {
 		expect(builder.match(/\.option\('display-label'/g)).toHaveLength(1);
 		expect(builder).not.toContain("'label'");
 		expect(handler(ctx).join("\n")).toContain(
-			"if (argv[\"display-label\"] !== undefined) formData.append('label'"
+			'if (argv["display-label"] !== undefined) formData.append("label", String(argv["display-label"]))'
 		);
 	});
 

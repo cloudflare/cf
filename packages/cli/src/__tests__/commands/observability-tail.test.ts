@@ -300,12 +300,16 @@ describe("cf observability tail", () => {
 		expect(std.err).not.toContain("Connected to live tail.");
 	});
 
-	it("rejects invalid filters before authenticating", async () => {
-		await expect(runTail(["--filters", "{"])).rejects.toThrow(
-			/Invalid JSON.*--filters/
-		);
-		expect(runLiveTail).not.toHaveBeenCalled();
-	});
+	it.each(["{", "@filters.json"])(
+		"rejects invalid inline filters before authenticating: %s",
+		async (input) => {
+			await writeFile("filters.json", JSON.stringify(ERROR_FILTERS));
+			await expect(runTail(["--filters", input])).rejects.toThrow(
+				/Invalid JSON.*--filters/
+			);
+			expect(runLiveTail).not.toHaveBeenCalled();
+		}
+	);
 
 	it("requires JSON filters to be provided once", async () => {
 		await expect(
@@ -314,7 +318,7 @@ describe("cf observability tail", () => {
 		expect(runLiveTail).not.toHaveBeenCalled();
 	});
 
-	it("reads nested filters from a relative file and preserves JSON value types", async () => {
+	it("preserves the JSON value types of inline nested filters", async () => {
 		const filters = {
 			filterCombination: "and",
 			filters: [
@@ -334,8 +338,7 @@ describe("cf observability tail", () => {
 				},
 			],
 		};
-		await writeFile("filters.json", JSON.stringify(filters));
-		await runTail(["--filters", "@filters.json"], API_ENV);
+		await runTail(["--filters", JSON.stringify(filters)], API_ENV);
 		expect(tailOptions()?.body).toEqual(filters);
 	});
 

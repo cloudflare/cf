@@ -1,5 +1,6 @@
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
-import { API_TIMEOUT_MS } from "./api-constants.js";
+import { send } from "../api/fetch.js";
+import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
@@ -31,7 +32,7 @@ import { getDefaultHeaders } from "./request-headers.js";
  * Throws a `ApiError` on non-2xx responses so the existing
  * `handleError` rendering still applies.
  */
-import { ApiError } from "#api";
+import { ApiError, rawResponse } from "#api";
 
 /**
  * Request body for a raw-output call. Mirrors the shapes the generated
@@ -178,14 +179,23 @@ export async function fetchRawResponse(
 		}
 	}
 
-	const response = await fetchImpl(url, {
-		method,
-		headers,
-		...(body !== undefined ? { body } : {}),
-		...(isUploadBody(body) || timeoutMs === null
-			? {}
-			: { signal: AbortSignal.timeout(timeoutMs) }),
-	});
+	const fetchAttempt: typeof fetch =
+		isUploadBody(body) || timeoutMs === null
+			? fetchImpl
+			: (input, init) =>
+					fetchImpl(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+	const response = await send(
+		fetchAttempt,
+		url,
+		{
+			method,
+			headers,
+			...(body !== undefined ? { body } : {}),
+		},
+		{
+			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,
+		}
+	);
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent
 		// rendering by handleError. Falls back to a status-only error
@@ -202,14 +212,7 @@ export async function fetchRawResponse(
 		throw new ApiError({
 			statusCode: response.status,
 			body: errorData,
-			rawResponse: {
-				status: response.status,
-				statusText: response.statusText,
-				url: response.url || url,
-				headers: response.headers,
-				redirected: response.redirected,
-				type: response.type,
-			},
+			rawResponse: rawResponse(response, url),
 		});
 	}
 	return response;

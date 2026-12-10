@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Action to take when a route matches one of the targets in this profile",
 			choices: ["allow", "deny"],
 		})
-		.coerce("match-action", (value) =>
-			resolveFileToken(value, "match-action", "text")
-		)
 		.option("name", {
 			type: "string",
 			description: "Friendly name for the filter profile",
@@ -116,17 +112,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										match_action: argv["match-action"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										targets: argv["targets"],
 									}),
 					});
@@ -150,17 +138,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					match_action: argv["match-action"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					targets: argv["targets"],
 				});
 				const result = await withProgress(`Creating`, async () =>

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -113,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										anonymous: argv["anonymous"],
 										hide_votes: argv["hide-votes"],
 										options: argv["options"],
-										question: resolveFileToken(
-											argv["question"] as string | undefined,
-											"question",
-											"text"
-										),
+										question: argv["question"],
 									}),
 					});
 					return;
@@ -148,11 +143,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					anonymous: argv["anonymous"],
 					hide_votes: argv["hide-votes"],
 					options: argv["options"],
-					question: resolveFileToken(
-						argv["question"] as string | undefined,
-						"question",
-						"text"
-					),
+					question: argv["question"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

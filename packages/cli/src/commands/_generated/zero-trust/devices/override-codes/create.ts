@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,19 +35,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of hours for which the override code should remain valid.",
 		})
+		.coerce("duration-hours", finiteNumber("--duration-hours"))
 		.option("scope", {
 			type: "string",
 			description:
 				"Whether the code applies to every device in the account or one physical device.",
 			choices: ["account", "device"],
 		})
-		.coerce("scope", (value) => resolveFileToken(value, "scope", "text"))
 		.option("type", {
 			type: "string",
 			description: "The feature that the override code applies to.",
 			choices: ["uninstall_protection"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -113,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										device_id: resolveFileToken(
-											argv["device-id"] as string | undefined,
-											"device-id",
-											"text"
-										),
+										device_id: argv["device-id"],
 										duration_hours: argv["duration-hours"],
 										scope: argv["scope"],
 										type: argv["type"],
@@ -143,11 +138,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					device_id: resolveFileToken(
-						argv["device-id"] as string | undefined,
-						"device-id",
-						"text"
-					),
+					device_id: argv["device-id"],
 					duration_hours: argv["duration-hours"],
 					scope: argv["scope"],
 					type: argv["type"],

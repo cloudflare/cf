@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -93,11 +92,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										begin_verification: argv["begin-verification"],
-										email_domain: resolveFileToken(
-											argv["email-domain"] as string | undefined,
-											"email-domain",
-											"text"
-										),
+										email_domain: argv["email-domain"],
 										use_fedramp_language: argv["use-fedramp-language"],
 									}),
 					});
@@ -122,11 +117,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					begin_verification: argv["begin-verification"],
-					email_domain: resolveFileToken(
-						argv["email-domain"] as string | undefined,
-						"email-domain",
-						"text"
-					),
+					email_domain: argv["email-domain"],
 					use_fedramp_language: argv["use-fedramp-language"],
 				});
 				const result = await withProgress(`Creating`, async () =>

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Customer-defined byte budget signed into the token for downstream enforcement and billing",
 		})
+		.coerce("bytes", finiteNumber("--bytes"))
 		.option("eyeball-id", {
 			type: "string",
 			description: "The eyeball_id field",
@@ -97,11 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										bytes: argv["bytes"],
-										eyeball_id: resolveFileToken(
-											argv["eyeball-id"] as string | undefined,
-											"eyeball-id",
-											"text"
-										),
+										eyeball_id: argv["eyeball-id"],
 										source_ips: argv["source-ips"],
 									}),
 					});
@@ -126,11 +123,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					bytes: argv["bytes"],
-					eyeball_id: resolveFileToken(
-						argv["eyeball-id"] as string | undefined,
-						"eyeball-id",
-						"text"
-					),
+					eyeball_id: argv["eyeball-id"],
 					source_ips: argv["source-ips"],
 				});
 				const result = await withProgress(`Creating`, async () =>

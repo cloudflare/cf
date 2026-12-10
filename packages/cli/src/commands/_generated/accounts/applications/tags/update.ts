@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tags", {
 			type: "string",
 			description:
-				'Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("dry-run", {
 			type: "boolean",

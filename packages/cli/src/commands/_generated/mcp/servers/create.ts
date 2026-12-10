@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Authentication method used to connect to the upstream MCP server.",
 			choices: ["oauth", "bearer", "unauthenticated"],
 		})
-		.coerce("auth-type", (value) =>
-			resolveFileToken(value, "auth-type", "text")
-		)
 		.option("client-secret", {
 			type: "string",
 			description:
@@ -63,7 +59,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When true, per-user authorization uses the shared Cloudflare callback URL as the 'redirect_uri' instead of the portal callback URL. The default is false. Set 'is_shared_oauth_callback_enabled' to true to enable the shared Cloudflare callback URL for this MCP server.",
-			default: false,
 		})
 		.option("name", {
 			type: "string",
@@ -78,12 +73,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("updated-prompts", {
 			type: "string",
 			description:
-				'Server-wide prompt capability overrides. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
+				'Server-wide prompt capability overrides. Provide as a JSON array of objects. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 		})
 		.option("updated-tools", {
 			type: "string",
 			description:
-				'Server-wide tool capability overrides. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
+				'Server-wide tool capability overrides. Provide as a JSON array of objects. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -161,39 +156,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										auth_credentials: resolveFileToken(
-											argv["auth-credentials"] as string | undefined,
-											"auth-credentials",
-											"text"
-										),
+										auth_credentials: argv["auth-credentials"],
 										auth_type: argv["auth-type"],
-										client_secret: resolveFileToken(
-											argv["client-secret"] as string | undefined,
-											"client-secret",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										hostname: resolveFileToken(
-											argv["hostname"] as string | undefined,
-											"hostname",
-											"text"
-										),
-										id: resolveFileToken(
-											argv["id"] as string | undefined,
-											"id",
-											"text"
-										),
+										client_secret: argv["client-secret"],
+										description: argv["description"],
+										hostname: argv["hostname"],
+										id: argv["id"],
 										is_shared_oauth_callback_enabled:
 											argv["is-shared-oauth-callback-enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										secure_web_gateway: argv["secure-web-gateway"],
 										updated_prompts: parseObjectArray(
 											argv["updated-prompts"],
@@ -226,35 +197,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					auth_credentials: resolveFileToken(
-						argv["auth-credentials"] as string | undefined,
-						"auth-credentials",
-						"text"
-					),
+					auth_credentials: argv["auth-credentials"],
 					auth_type: argv["auth-type"],
-					client_secret: resolveFileToken(
-						argv["client-secret"] as string | undefined,
-						"client-secret",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					hostname: resolveFileToken(
-						argv["hostname"] as string | undefined,
-						"hostname",
-						"text"
-					),
-					id: resolveFileToken(argv["id"] as string | undefined, "id", "text"),
+					client_secret: argv["client-secret"],
+					description: argv["description"],
+					hostname: argv["hostname"],
+					id: argv["id"],
 					is_shared_oauth_callback_enabled:
 						argv["is-shared-oauth-callback-enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					secure_web_gateway: argv["secure-web-gateway"],
 					updated_prompts: parseObjectArray(
 						argv["updated-prompts"],

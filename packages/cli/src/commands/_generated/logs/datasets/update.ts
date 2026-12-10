@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,7 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("fields", {
 			type: "string",
 			description:
-				'Controls which fields the API ingests after the update. Defaults\nto all available fields when absent. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"enabled": boolean, "name": string}].',
+				'Controls which fields the API ingests after the update. Defaults\nto all available fields when absent. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "name": string}].',
 		})
 		.option("filter", {
 			type: "string",
@@ -122,11 +121,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										deletion_protection: argv["deletion-protection"],
 										enabled: argv["enabled"],
 										fields: parseObjectArray(argv["fields"], "fields"),
-										filter: resolveFileToken(
-											argv["filter"] as string | undefined,
-											"filter",
-											"text"
-										),
+										filter: argv["filter"],
 										filter_attack_traffic: argv["filter-attack-traffic"],
 									}),
 					});
@@ -170,11 +165,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					deletion_protection: argv["deletion-protection"],
 					enabled: argv["enabled"],
 					fields: parseObjectArray(argv["fields"], "fields"),
-					filter: resolveFileToken(
-						argv["filter"] as string | undefined,
-						"filter",
-						"text"
-					),
+					filter: argv["filter"],
 					filter_attack_traffic: argv["filter-attack-traffic"],
 				});
 				const result = await withProgress(`Updating`, async () =>

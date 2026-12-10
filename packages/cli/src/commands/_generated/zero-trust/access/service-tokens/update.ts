@@ -14,7 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"A version number identifying the current `client_secret` associated with the service token. Incrementing it triggers a rotation; the previous secret will still be accepted until the time indicated by `previous_client_secret_expires_at`. If the service token was reported as leaked, `previous_client_secret_expires_at` is not required, may not be in the future, and the previous secret is discarded immediately.",
 		})
+		.coerce("client-secret-version", finiteNumber("--client-secret-version"))
 		.option("duration", {
 			type: "string",
 			description:
@@ -57,7 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tags", {
 			type: "string",
 			description:
-				'Tags associated with the service token, as key-value pairs. On update, replaces all existing tags. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Tags associated with the service token, as key-value pairs. On update, replaces all existing tags. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -112,24 +113,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											client_secret_version: argv["client-secret-version"],
-											duration: resolveFileToken(
-												argv["duration"] as string | undefined,
-												"duration",
-												"text"
-											),
+											duration: argv["duration"],
 											enabled: argv["enabled"],
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
-											previous_client_secret_expires_at: resolveFileToken(
-												argv["previous-client-secret-expires-at"] as
-													| string
-													| undefined,
-												"previous-client-secret-expires-at",
-												"text"
-											),
+											name: argv["name"],
+											previous_client_secret_expires_at:
+												argv["previous-client-secret-expires-at"],
 											tags: parseJsonMap(argv["tags"], "tags"),
 										},
 										[["tags"]]
@@ -173,22 +161,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						client_secret_version: argv["client-secret-version"],
-						duration: resolveFileToken(
-							argv["duration"] as string | undefined,
-							"duration",
-							"text"
-						),
+						duration: argv["duration"],
 						enabled: argv["enabled"],
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
-						previous_client_secret_expires_at: resolveFileToken(
-							argv["previous-client-secret-expires-at"] as string | undefined,
-							"previous-client-secret-expires-at",
-							"text"
-						),
+						name: argv["name"],
+						previous_client_secret_expires_at:
+							argv["previous-client-secret-expires-at"],
 						tags: parseJsonMap(argv["tags"], "tags"),
 					},
 					[["tags"]]

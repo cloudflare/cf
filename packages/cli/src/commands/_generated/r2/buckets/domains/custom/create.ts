@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +55,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to 1.0.",
 			choices: ["1.0", "1.1", "1.2", "1.3"],
 		})
-		.coerce("min-tls", (value) => resolveFileToken(value, "min-tls", "text"))
 		.option("zone-id", {
 			type: "string",
 			description: "Zone ID of the custom domain.",
@@ -128,18 +126,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										ciphers: argv["ciphers"],
-										domain: resolveFileToken(
-											argv["domain"] as string | undefined,
-											"domain",
-											"text"
-										),
+										domain: argv["domain"],
 										enabled: argv["enabled"],
 										minTLS: argv["min-tls"],
-										zoneId: resolveFileToken(
-											argv["zone-id"] as string | undefined,
-											"zone-id",
-											"text"
-										),
+										zoneId: argv["zone-id"],
 									}),
 					});
 					return;
@@ -173,29 +163,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["ciphers"] !== undefined)
 					setNestedValue(bodyData, ["ciphers"], argv["ciphers"]);
 				if (argv["domain"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["domain"],
-						resolveFileToken(
-							argv["domain"] as string | undefined,
-							"domain",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["domain"], argv["domain"]);
 				if (argv["enabled"] !== undefined)
 					setNestedValue(bodyData, ["enabled"], argv["enabled"]);
 				if (argv["min-tls"] !== undefined)
 					setNestedValue(bodyData, ["minTLS"], argv["min-tls"]);
 				if (argv["zone-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["zoneId"],
-						resolveFileToken(
-							argv["zone-id"] as string | undefined,
-							"zone-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["zoneId"], argv["zone-id"]);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

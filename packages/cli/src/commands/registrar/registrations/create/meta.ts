@@ -2,7 +2,7 @@ import type { LeafOverrideMeta } from "../../../../lib/command-meta.js";
 
 export default {
 	description:
-		"Register a domain. Billable and non-refundable — a successful registration charges the account's default payment method. Input fields are extension-specific: they come from `GET /registrar/extensions/{name}` at run time. Humans can run `create <domain> --help` and use prompts; reusable contacts can be passed as `--contacts @contacts.json`. Agents should call with `--dry-run --body '<json>'`: incomplete input returns structured `missingFields` with paths, choices, labels, and acknowledgement text without submitting. Retain the other input, collect the missing values, and repeat the dry run before checking availability and creating with explicit confirmation. Inspect unfinished workflows with `cf registrar registrations get-registration-status <domain>`.",
+		"Register a domain. Billable and non-refundable — a successful registration charges the account's default payment method. Input fields are extension-specific: they come from `GET /registrar/extensions/{name}` at run time. Humans can run `create <domain> --help` and use prompts. Pass contacts as an inline JSON object with `--contacts`. Agents should call with `--dry-run --body '<json>'`: incomplete input returns structured `missingFields` with paths, choices, labels, and acknowledgement text without submitting. Retain the other input, collect the missing values, and repeat the dry run before checking availability and creating with explicit confirmation. Inspect unfinished workflows with `cf registrar registrations get-registration-status <domain>`.",
 	usage:
 		"cf registrar registrations create [domain-name] [--<field> ...] [options]",
 	arguments: [
@@ -41,14 +41,14 @@ export default {
 			type: "string",
 			required: false,
 			description:
-				"Registrant contacts as inline JSON or @path to a reusable JSON file. The JSON value is inserted as the request's `contacts` field, so the file has no outer `contacts` wrapper.",
+				"Registrant contacts as an inline JSON object. The object becomes the request's `contacts` field.",
 		},
 		{
 			name: "body",
 			type: "string",
 			required: false,
 			description:
-				"Raw JSON request body, or @path to a JSON file. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body.",
+				"Inline JSON request body. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body.",
 		},
 		{
 			name: "dry-run",

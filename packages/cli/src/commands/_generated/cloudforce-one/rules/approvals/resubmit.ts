@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -86,27 +85,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										commit_message: resolveFileToken(
-											argv["commit-message"] as string | undefined,
-											"commit-message",
-											"text"
-										),
-										content: resolveFileToken(
-											argv["content"] as string | undefined,
-											"content",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										commit_message: argv["commit-message"],
+										content: argv["content"],
+										description: argv["description"],
 										enabled: argv["enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										namespaces: argv["namespaces"],
 									}),
 					});
@@ -133,27 +116,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					commit_message: resolveFileToken(
-						argv["commit-message"] as string | undefined,
-						"commit-message",
-						"text"
-					),
-					content: resolveFileToken(
-						argv["content"] as string | undefined,
-						"content",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					commit_message: argv["commit-message"],
+					content: argv["content"],
+					description: argv["description"],
 					enabled: argv["enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					namespaces: argv["namespaces"],
 				});
 				const result = await withProgress(`Creating`, async () =>

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Numeric identifier for an application category.",
 		})
+		.coerce("category-id", finiteNumber("--category-id"))
 		.option("hostnames", {
 			type: "string",
 			array: true,
@@ -122,17 +123,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										category_id: argv["category-id"],
 										hostnames: argv["hostnames"],
-										human_id: resolveFileToken(
-											argv["human-id"] as string | undefined,
-											"human-id",
-											"text"
-										),
+										human_id: argv["human-id"],
 										ip_subnets: argv["ip-subnets"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										port_protocols: argv["port-protocols"],
 										support_domains: argv["support-domains"],
 									}),
@@ -159,17 +152,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					category_id: argv["category-id"],
 					hostnames: argv["hostnames"],
-					human_id: resolveFileToken(
-						argv["human-id"] as string | undefined,
-						"human-id",
-						"text"
-					),
+					human_id: argv["human-id"],
 					ip_subnets: argv["ip-subnets"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					port_protocols: argv["port-protocols"],
 					support_domains: argv["support-domains"],
 				});

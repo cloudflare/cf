@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -48,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sets the record retention period from 1 hour (3600 seconds) to 30 days (2592000 seconds), inclusive.",
 		})
+		.coerce("retention-seconds", finiteNumber("--retention-seconds"))
 		.option("worker-binding-enabled", {
 			type: "boolean",
 			description:

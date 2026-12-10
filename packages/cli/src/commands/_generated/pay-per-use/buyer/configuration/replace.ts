@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -30,6 +30,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared.",
 		})
+		.coerce(
+			"default-price-usd-microcents",
+			finiteNumber("--default-price-usd-microcents")
+		)
 		.option("enabled", {
 			type: "boolean",
 			description: "Optional: when omitted or null the operator is disabled.",
@@ -91,11 +95,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										default_price_usd_microcents:
 											argv["default-price-usd-microcents"],
 										enabled: argv["enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -120,11 +120,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					default_price_usd_microcents: argv["default-price-usd-microcents"],
 					enabled: argv["enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

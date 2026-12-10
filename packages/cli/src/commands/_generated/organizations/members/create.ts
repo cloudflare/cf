@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -84,11 +83,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										member: {
 											user: {
-												email: resolveFileToken(
-													argv["member-user-email"] as string | undefined,
-													"member-user-email",
-													"text"
-												),
+												email: argv["member-user-email"],
 											},
 										},
 									}),
@@ -116,11 +111,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					member: {
 						user: {
-							email: resolveFileToken(
-								argv["member-user-email"] as string | undefined,
-								"member-user-email",
-								"text"
-							),
+							email: argv["member-user-email"],
 						},
 					},
 				});

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("prices", {
 			type: "string",
 			description:
-				'0 to 20 price agreements. A deal with none, or with a price left empty, stays awaiting_cf until Cloudflare sets its prices, because Cloudflare cannot approve a deal before its price agreements each have a price and a label. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"description"?: string, "labels"?: [string], "price_usd_microcents"?: (number | null), "suggested_unit"?: string}]. ? marks optional keys.',
+				'0 to 20 price agreements. A deal with none, or with a price left empty, stays awaiting_cf until Cloudflare sets its prices, because Cloudflare cannot approve a deal before its price agreements each have a price and a label. Provide as a JSON array of objects. Shape: [{"description"?: string, "labels"?: [string], "price_usd_microcents"?: (number | null), "suggested_unit"?: string}]. ? marks optional keys.',
 		})
 		.option("publisher-id", {
 			type: "string",
@@ -95,11 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										labels: argv["labels"],
 										prices: parseObjectArray(argv["prices"], "prices"),
-										publisher_id: resolveFileToken(
-											argv["publisher-id"] as string | undefined,
-											"publisher-id",
-											"text"
-										),
+										publisher_id: argv["publisher-id"],
 									}),
 					});
 					return;
@@ -124,11 +119,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					labels: argv["labels"],
 					prices: parseObjectArray(argv["prices"], "prices"),
-					publisher_id: resolveFileToken(
-						argv["publisher-id"] as string | undefined,
-						"publisher-id",
-						"text"
-					),
+					publisher_id: argv["publisher-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

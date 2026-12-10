@@ -18,7 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("aliases", {
 			type: "string",
 			description:
-				'Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
+				'Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
 		})
 		.option("category-uuid", {
 			type: "string",
@@ -58,6 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Overall tag confidence (1-10). Omit to preserve existing.",
 		})
+		.coerce("confidence", finiteNumber("--confidence"))
 		.option("date-of-discovery", {
 			type: "string",
 			description:
@@ -75,12 +76,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("external-references", {
 			type: "string",
 			description:
-				'Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"url": string, "description"?: (string | null)}]. ? marks optional keys.',
+				'Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects. Shape: [{"url": string, "description"?: (string | null)}]. ? marks optional keys.',
 		})
 		.option("internal-aliases", {
 			type: "string",
 			description:
-				'Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
+				'Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
 		})
 		.option("internal-description", {
 			type: "string",
@@ -90,7 +91,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("properties", {
 			type: "string",
 			description:
-				'Custom field values blob. When omitted, the existing value is preserved. When provided, performs a shallow per-key merge over the stored value (unmentioned keys are retained). Setting an individual key to null deletes that key. Validation runs against the merged result, so a partial update may omit a schema-required key if the stored value supplies it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Custom field values blob. When omitted, the existing value is preserved. When provided, performs a shallow per-key merge over the stored value (unmentioned keys are retained). Setting an individual key to null deletes that key. Validation runs against the merged result, so a partial update may omit a schema-required key if the stored value supplies it. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("tlp", {
 			type: "string",
@@ -106,7 +107,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"amber+strict",
 			],
 		})
-		.coerce("tlp", (value) => resolveFileToken(value, "tlp", "text"))
 		.option("value", { type: "string", description: "The value field" })
 		.option("dry-run", {
 			type: "boolean",
@@ -154,22 +154,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											aliasGroupNamesInternal:
 												argv["alias-group-names-internal"],
 											aliases: parseObjectArray(argv["aliases"], "aliases"),
-											categoryUuid: resolveFileToken(
-												argv["category-uuid"] as string | undefined,
-												"category-uuid",
-												"text"
-											),
+											categoryUuid: argv["category-uuid"],
 											confidence: argv["confidence"],
-											dateOfDiscovery: resolveFileToken(
-												argv["date-of-discovery"] as string | undefined,
-												"date-of-discovery",
-												"text"
-											),
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
+											dateOfDiscovery: argv["date-of-discovery"],
+											description: argv["description"],
 											externalReferenceLinks: argv["external-reference-links"],
 											externalReferences: parseObjectArray(
 												argv["external-references"],
@@ -179,26 +167,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["internal-aliases"],
 												"internal-aliases"
 											),
-											internalDescription: resolveFileToken(
-												argv["internal-description"] as string | undefined,
-												"internal-description",
-												"text"
-											),
-											lastSeen: resolveFileToken(
-												argv["last-seen"] as string | undefined,
-												"last-seen",
-												"text"
-											),
+											internalDescription: argv["internal-description"],
+											lastSeen: argv["last-seen"],
 											properties: parseJsonMap(
 												argv["properties"],
 												"properties"
 											),
 											tlp: argv["tlp"],
-											value: resolveFileToken(
-												argv["value"] as string | undefined,
-												"value",
-												"text"
-											),
+											value: argv["value"],
 										},
 										[["properties"]]
 									),
@@ -230,22 +206,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						aliasGroupNames: argv["alias-group-names"],
 						aliasGroupNamesInternal: argv["alias-group-names-internal"],
 						aliases: parseObjectArray(argv["aliases"], "aliases"),
-						categoryUuid: resolveFileToken(
-							argv["category-uuid"] as string | undefined,
-							"category-uuid",
-							"text"
-						),
+						categoryUuid: argv["category-uuid"],
 						confidence: argv["confidence"],
-						dateOfDiscovery: resolveFileToken(
-							argv["date-of-discovery"] as string | undefined,
-							"date-of-discovery",
-							"text"
-						),
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
+						dateOfDiscovery: argv["date-of-discovery"],
+						description: argv["description"],
 						externalReferenceLinks: argv["external-reference-links"],
 						externalReferences: parseObjectArray(
 							argv["external-references"],
@@ -255,23 +219,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["internal-aliases"],
 							"internal-aliases"
 						),
-						internalDescription: resolveFileToken(
-							argv["internal-description"] as string | undefined,
-							"internal-description",
-							"text"
-						),
-						lastSeen: resolveFileToken(
-							argv["last-seen"] as string | undefined,
-							"last-seen",
-							"text"
-						),
+						internalDescription: argv["internal-description"],
+						lastSeen: argv["last-seen"],
 						properties: parseJsonMap(argv["properties"], "properties"),
 						tlp: argv["tlp"],
-						value: resolveFileToken(
-							argv["value"] as string | undefined,
-							"value",
-							"text"
-						),
+						value: argv["value"],
 					},
 					[["properties"]]
 				);

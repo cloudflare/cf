@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -97,16 +96,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										cidr: resolveFileToken(
-											argv["cidr"] as string | undefined,
-											"cidr",
-											"text"
-										),
-										delegated_account_id: resolveFileToken(
-											argv["delegated-account-id"] as string | undefined,
-											"delegated-account-id",
-											"text"
-										),
+										cidr: argv["cidr"],
+										delegated_account_id: argv["delegated-account-id"],
 									}),
 					});
 					return;
@@ -133,16 +124,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					cidr: resolveFileToken(
-						argv["cidr"] as string | undefined,
-						"cidr",
-						"text"
-					),
-					delegated_account_id: resolveFileToken(
-						argv["delegated-account-id"] as string | undefined,
-						"delegated-account-id",
-						"text"
-					),
+					cidr: argv["cidr"],
+					delegated_account_id: argv["delegated-account-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

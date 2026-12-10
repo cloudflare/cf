@@ -203,13 +203,13 @@ describe("cf init", () => {
 			}
 		);
 
-		it("uses the Vite plugin release candidate range without Wrangler", async () => {
+		it("uses the stable Vite plugin range without Wrangler", async () => {
 			await runCf(["init", "my-app", "--no-install"]);
 
 			const packageJson = readJson("my-app/package.json");
 			expect(packageJson.devDependencies).not.toHaveProperty("wrangler");
 			expect(WORKER_TEMPLATE_DEV_DEPENDENCIES["@cloudflare/vite-plugin"]).toBe(
-				"^2.0.0-rc.0"
+				"^2.0.0"
 			);
 		});
 

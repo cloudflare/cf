@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("input", {
 			type: "string",
 			description:
-				'A single log record to transform (JSON object). Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A single log record to transform (JSON object). Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("sql", {
 			type: "string",
@@ -94,11 +93,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											input: parseJsonMap(argv["input"], "input", true),
-											sql: resolveFileToken(
-												argv["sql"] as string | undefined,
-												"sql",
-												"text"
-											),
+											sql: argv["sql"],
 										},
 										[["input"]]
 									),
@@ -127,11 +122,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						input: parseJsonMap(argv["input"], "input", true),
-						sql: resolveFileToken(
-							argv["sql"] as string | undefined,
-							"sql",
-							"text"
-						),
+						sql: argv["sql"],
 					},
 					[["input"]]
 				);

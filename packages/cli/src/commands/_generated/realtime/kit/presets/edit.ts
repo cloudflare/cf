@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,14 +44,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of screen shares that can be active at a given time",
 		})
+		.coerce(
+			"preset-config-max-screenshare-count",
+			finiteNumber("--preset-config-max-screenshare-count")
+		)
 		.option("preset-config-max-video-streams-desktop", {
 			type: "number",
 			description: "Maximum number of video streams visible on desktop devices",
 		})
+		.coerce(
+			"preset-config-max-video-streams-desktop",
+			finiteNumber("--preset-config-max-video-streams-desktop")
+		)
 		.option("preset-config-max-video-streams-mobile", {
 			type: "number",
 			description: "Maximum number of streams visible on mobile devices",
 		})
+		.coerce(
+			"preset-config-max-video-streams-mobile",
+			finiteNumber("--preset-config-max-video-streams-mobile")
+		)
 		.option("preset-config-media-audio-enable-high-bitrate", {
 			type: "boolean",
 			description: "Enable High Quality Audio for your meetings",
@@ -64,26 +76,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Frame rate of screen share",
 		})
+		.coerce(
+			"preset-config-media-screenshare-frame-rate",
+			finiteNumber("--preset-config-media-screenshare-frame-rate")
+		)
 		.option("preset-config-media-screenshare-quality", {
 			type: "string",
 			description: "Quality of screen share ",
 			choices: ["hd", "vga", "qvga", "fhd", "uhd"],
 		})
-		.coerce("preset-config-media-screenshare-quality", (value) =>
-			resolveFileToken(value, "preset-config-media-screenshare-quality", "text")
-		)
 		.option("preset-config-media-video-frame-rate", {
 			type: "number",
 			description: "Frame rate of participants' video",
 		})
+		.coerce(
+			"preset-config-media-video-frame-rate",
+			finiteNumber("--preset-config-media-video-frame-rate")
+		)
 		.option("preset-config-media-video-quality", {
 			type: "string",
 			description: "Video quality of participants",
 			choices: ["hd", "vga", "qvga", "fhd", "uhd"],
 		})
-		.coerce("preset-config-media-video-quality", (value) =>
-			resolveFileToken(value, "preset-config-media-video-quality", "text")
-		)
 		.option("preset-config-media-video-simulcast", {
 			type: "boolean",
 			description: "Enable simulcast for participant videos.",
@@ -93,9 +107,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Type of the meeting",
 			choices: ["GROUP_CALL", "WEBINAR", "AUDIO_ROOM", "LIVESTREAM"],
 		})
-		.coerce("preset-config-view-type", (value) =>
-			resolveFileToken(value, "preset-config-view-type", "text")
-		)
 		.option("name", { type: "string", description: "Name of the preset" })
 		.option("permissions-accept-stage-requests", {
 			type: "boolean",
@@ -205,29 +216,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Can produce audio",
 			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
 		})
-		.coerce("permissions-media-audio-can-produce", (value) =>
-			resolveFileToken(value, "permissions-media-audio-can-produce", "text")
-		)
 		.option("permissions-media-screenshare-can-produce", {
 			type: "string",
 			description: "Can produce screen share video",
 			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
 		})
-		.coerce("permissions-media-screenshare-can-produce", (value) =>
-			resolveFileToken(
-				value,
-				"permissions-media-screenshare-can-produce",
-				"text"
-			)
-		)
 		.option("permissions-media-video-can-produce", {
 			type: "string",
 			description: "Can produce video",
 			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
 		})
-		.coerce("permissions-media-video-can-produce", (value) =>
-			resolveFileToken(value, "permissions-media-video-can-produce", "text")
-		)
 		.option("permissions-pin-participant", {
 			type: "boolean",
 			description: "The permissions.pin_participant field",
@@ -247,7 +245,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("permissions-plugins-config", {
 			type: "string",
 			description:
-				'Plugin configuration keyed by plugin UUID. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Plugin configuration keyed by plugin UUID. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("permissions-polls-can-create", {
 			type: "boolean",
@@ -266,9 +264,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Type of the recording peer",
 			choices: ["RECORDER", "LIVESTREAMER", "NONE"],
 		})
-		.coerce("permissions-recorder-type", (value) =>
-			resolveFileToken(value, "permissions-recorder-type", "text")
-		)
 		.option("permissions-show-participant-list", {
 			type: "boolean",
 			description: "The permissions.show_participant_list field",
@@ -278,9 +273,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The permissions.stage_access field",
 			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
 		})
-		.coerce("permissions-stage-access", (value) =>
-			resolveFileToken(value, "permissions-stage-access", "text")
-		)
 		.option("permissions-stage-enabled", {
 			type: "boolean",
 			description: "The permissions.stage_enabled field",
@@ -294,25 +286,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Waiting room type",
 			choices: ["SKIP", "ON_PRIVILEGED_USER_ENTRY", "SKIP_ON_ACCEPT"],
 		})
-		.coerce("permissions-waiting-room-type", (value) =>
-			resolveFileToken(value, "permissions-waiting-room-type", "text")
-		)
 		.option("ui-design-tokens-border-radius", {
 			type: "string",
 			description: "The ui.design_tokens.border_radius field",
 			choices: ["sharp", "rounded", "extra-rounded", "circular"],
 		})
-		.coerce("ui-design-tokens-border-radius", (value) =>
-			resolveFileToken(value, "ui-design-tokens-border-radius", "text")
-		)
 		.option("ui-design-tokens-border-width", {
 			type: "string",
 			description: "The ui.design_tokens.border_width field",
 			choices: ["none", "thin", "fat"],
 		})
-		.coerce("ui-design-tokens-border-width", (value) =>
-			resolveFileToken(value, "ui-design-tokens-border-width", "text")
-		)
 		.option("ui-design-tokens-colors-danger", {
 			type: "string",
 			description: "The ui.design_tokens.colors.danger field",
@@ -353,14 +336,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The ui.design_tokens.spacing_base field",
 		})
+		.coerce(
+			"ui-design-tokens-spacing-base",
+			finiteNumber("--ui-design-tokens-spacing-base")
+		)
 		.option("ui-design-tokens-theme", {
 			type: "string",
 			description: "The ui.design_tokens.theme field",
 			choices: ["darkest", "dark", "light"],
 		})
-		.coerce("ui-design-tokens-theme", (value) =>
-			resolveFileToken(value, "ui-design-tokens-theme", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -496,11 +480,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 												view_type: argv["preset-config-view-type"],
 											},
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											permissions: {
 												accept_stage_requests:
 													argv["permissions-accept-stage-requests"],
@@ -602,68 +582,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													border_radius: argv["ui-design-tokens-border-radius"],
 													border_width: argv["ui-design-tokens-border-width"],
 													colors: {
-														danger: resolveFileToken(
-															argv["ui-design-tokens-colors-danger"] as
-																| string
-																| undefined,
-															"ui-design-tokens-colors-danger",
-															"text"
-														),
-														success: resolveFileToken(
-															argv["ui-design-tokens-colors-success"] as
-																| string
-																| undefined,
-															"ui-design-tokens-colors-success",
-															"text"
-														),
-														text: resolveFileToken(
-															argv["ui-design-tokens-colors-text"] as
-																| string
-																| undefined,
-															"ui-design-tokens-colors-text",
-															"text"
-														),
-														text_on_brand: resolveFileToken(
-															argv["ui-design-tokens-colors-text-on-brand"] as
-																| string
-																| undefined,
-															"ui-design-tokens-colors-text-on-brand",
-															"text"
-														),
-														video_bg: resolveFileToken(
-															argv["ui-design-tokens-colors-video-bg"] as
-																| string
-																| undefined,
-															"ui-design-tokens-colors-video-bg",
-															"text"
-														),
-														warning: resolveFileToken(
-															argv["ui-design-tokens-colors-warning"] as
-																| string
-																| undefined,
-															"ui-design-tokens-colors-warning",
-															"text"
-														),
+														danger: argv["ui-design-tokens-colors-danger"],
+														success: argv["ui-design-tokens-colors-success"],
+														text: argv["ui-design-tokens-colors-text"],
+														text_on_brand:
+															argv["ui-design-tokens-colors-text-on-brand"],
+														video_bg: argv["ui-design-tokens-colors-video-bg"],
+														warning: argv["ui-design-tokens-colors-warning"],
 													},
-													font_family: resolveFileToken(
-														argv["ui-design-tokens-font-family"] as
-															| string
-															| undefined,
-														"ui-design-tokens-font-family",
-														"text"
-													),
-													google_font: resolveFileToken(
-														argv["ui-design-tokens-google-font"] as
-															| string
-															| undefined,
-														"ui-design-tokens-google-font",
-														"text"
-													),
-													logo: resolveFileToken(
-														argv["ui-design-tokens-logo"] as string | undefined,
-														"ui-design-tokens-logo",
-														"text"
-													),
+													font_family: argv["ui-design-tokens-font-family"],
+													google_font: argv["ui-design-tokens-google-font"],
+													logo: argv["ui-design-tokens-logo"],
 													spacing_base: argv["ui-design-tokens-spacing-base"],
 													theme: argv["ui-design-tokens-theme"],
 												},
@@ -726,11 +655,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							},
 							view_type: argv["preset-config-view-type"],
 						},
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						name: argv["name"],
 						permissions: {
 							accept_stage_requests: argv["permissions-accept-stage-requests"],
 							accept_waiting_requests:
@@ -820,62 +745,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								border_radius: argv["ui-design-tokens-border-radius"],
 								border_width: argv["ui-design-tokens-border-width"],
 								colors: {
-									danger: resolveFileToken(
-										argv["ui-design-tokens-colors-danger"] as
-											| string
-											| undefined,
-										"ui-design-tokens-colors-danger",
-										"text"
-									),
-									success: resolveFileToken(
-										argv["ui-design-tokens-colors-success"] as
-											| string
-											| undefined,
-										"ui-design-tokens-colors-success",
-										"text"
-									),
-									text: resolveFileToken(
-										argv["ui-design-tokens-colors-text"] as string | undefined,
-										"ui-design-tokens-colors-text",
-										"text"
-									),
-									text_on_brand: resolveFileToken(
-										argv["ui-design-tokens-colors-text-on-brand"] as
-											| string
-											| undefined,
-										"ui-design-tokens-colors-text-on-brand",
-										"text"
-									),
-									video_bg: resolveFileToken(
-										argv["ui-design-tokens-colors-video-bg"] as
-											| string
-											| undefined,
-										"ui-design-tokens-colors-video-bg",
-										"text"
-									),
-									warning: resolveFileToken(
-										argv["ui-design-tokens-colors-warning"] as
-											| string
-											| undefined,
-										"ui-design-tokens-colors-warning",
-										"text"
-									),
+									danger: argv["ui-design-tokens-colors-danger"],
+									success: argv["ui-design-tokens-colors-success"],
+									text: argv["ui-design-tokens-colors-text"],
+									text_on_brand: argv["ui-design-tokens-colors-text-on-brand"],
+									video_bg: argv["ui-design-tokens-colors-video-bg"],
+									warning: argv["ui-design-tokens-colors-warning"],
 								},
-								font_family: resolveFileToken(
-									argv["ui-design-tokens-font-family"] as string | undefined,
-									"ui-design-tokens-font-family",
-									"text"
-								),
-								google_font: resolveFileToken(
-									argv["ui-design-tokens-google-font"] as string | undefined,
-									"ui-design-tokens-google-font",
-									"text"
-								),
-								logo: resolveFileToken(
-									argv["ui-design-tokens-logo"] as string | undefined,
-									"ui-design-tokens-logo",
-									"text"
-								),
+								font_family: argv["ui-design-tokens-font-family"],
+								google_font: argv["ui-design-tokens-google-font"],
+								logo: argv["ui-design-tokens-logo"],
 								spacing_base: argv["ui-design-tokens-spacing-base"],
 								theme: argv["ui-design-tokens-theme"],
 							},

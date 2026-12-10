@@ -19,7 +19,7 @@ import {
 	parseScalarValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("browser", {
 			type: "string",
 			description:
@@ -45,15 +46,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error.",
 		})
+		.coerce("action-timeout", finiteNumber("--action-timeout"))
 		.option("add-script-tag", {
 			type: "string",
 			description:
-				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
+				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
 		})
 		.option("add-style-tag", {
 			type: "string",
 			description:
-				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
+				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
 		})
 		.option("allow-request-pattern", {
 			type: "string",
@@ -82,17 +84,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cookies", {
 			type: "string",
 			description:
-				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
+				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
 		})
 		.option("custom-ai", {
 			type: "string",
 			description:
-				'Optional list of custom AI models to use for the request. The models will be tried in the order provided, and in case a model returns an error, the next one will be used as fallback. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"model": string, "authorization"?: string}]. ? marks optional keys.',
+				'Optional list of custom AI models to use for the request. The models will be tried in the order provided, and in case a model returns an error, the next one will be used as fallback. Provide as a JSON array of objects. Shape: [{"model": string, "authorization"?: string}]. ? marks optional keys.',
 		})
 		.option("elements", {
 			type: "string",
 			description:
-				'The elements field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"selector": string}].',
+				'The elements field. Provide as a JSON array of objects. Shape: [{"selector": string}].',
 		})
 		.option("emulate-media-type", {
 			type: "string",
@@ -120,6 +122,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The gotoOptions.timeout field",
 		})
+		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
 		.option("html", {
 			type: "string",
 			description:
@@ -154,9 +157,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"a6",
 			],
 		})
-		.coerce("pdf-options-format", (value) =>
-			resolveFileToken(value, "pdf-options-format", "text")
-		)
 		.option("pdf-options-header-template", {
 			type: "string",
 			description: "HTML template for the print header.",
@@ -164,7 +164,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-height", {
 			type: "string",
 			description:
-				"Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-landscape", {
 			type: "boolean",
@@ -173,22 +173,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-margin-bottom", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-margin-left", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.left field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.left field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-margin-right", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.right field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.right field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-margin-top", {
 			type: "string",
 			description:
-				"The pdfOptions.margin.top field. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"The pdfOptions.margin.top field. Accepts a JSON scalar or plain string.",
 		})
 		.option("pdf-options-omit-background", {
 			type: "boolean",
@@ -216,6 +216,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Scales the rendering of the web page. Amount must be between 0.1 and 2.",
 		})
+		.coerce("pdf-options-scale", finiteNumber("--pdf-options-scale"))
 		.option("pdf-options-tagged", {
 			type: "boolean",
 			description: "Generate tagged (accessible) PDF.",
@@ -224,10 +225,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Timeout in milliseconds.",
 		})
+		.coerce("pdf-options-timeout", finiteNumber("--pdf-options-timeout"))
 		.option("pdf-options-width", {
 			type: "string",
 			description:
-				"Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string.",
 		})
 		.option("prompt", { type: "string", description: "The prompt field" })
 		.option("reject-request-pattern", {
@@ -245,7 +247,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("response-format-json-schema", {
 			type: "string",
 			description:
-				'Schema for the response format. More information here: https://developers.cloudflare.com/workers-ai/json-mode/. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Schema for the response format. More information here: https://developers.cloudflare.com/workers-ai/json-mode/. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("response-format-type", {
 			type: "string",
@@ -260,22 +262,42 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The screenshotOptions.clip.height field",
 		})
+		.coerce(
+			"screenshot-options-clip-height",
+			finiteNumber("--screenshot-options-clip-height")
+		)
 		.option("screenshot-options-clip-scale", {
 			type: "number",
 			description: "The screenshotOptions.clip.scale field",
 		})
+		.coerce(
+			"screenshot-options-clip-scale",
+			finiteNumber("--screenshot-options-clip-scale")
+		)
 		.option("screenshot-options-clip-width", {
 			type: "number",
 			description: "The screenshotOptions.clip.width field",
 		})
+		.coerce(
+			"screenshot-options-clip-width",
+			finiteNumber("--screenshot-options-clip-width")
+		)
 		.option("screenshot-options-clip-x", {
 			type: "number",
 			description: "The screenshotOptions.clip.x field",
 		})
+		.coerce(
+			"screenshot-options-clip-x",
+			finiteNumber("--screenshot-options-clip-x")
+		)
 		.option("screenshot-options-clip-y", {
 			type: "number",
 			description: "The screenshotOptions.clip.y field",
 		})
+		.coerce(
+			"screenshot-options-clip-y",
+			finiteNumber("--screenshot-options-clip-y")
+		)
 		.option("screenshot-options-from-surface", {
 			type: "boolean",
 			description: "The screenshotOptions.fromSurface field",
@@ -296,14 +318,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The screenshotOptions.quality field",
 		})
+		.coerce(
+			"screenshot-options-quality",
+			finiteNumber("--screenshot-options-quality")
+		)
 		.option("screenshot-options-type", {
 			type: "string",
 			description: "The screenshotOptions.type field",
 			choices: ["png", "jpeg", "webp"],
 		})
-		.coerce("screenshot-options-type", (value) =>
-			resolveFileToken(value, "screenshot-options-type", "text")
-		)
 		.option("scroll-page", {
 			type: "boolean",
 			description: "The scrollPage field",
@@ -312,7 +335,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("set-extra-httpheaders", {
 			type: "string",
 			description:
-				'The setExtraHTTPHeaders field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'The setExtraHTTPHeaders field. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("set-java-script-enabled", {
 			type: "boolean",
@@ -332,6 +355,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.deviceScaleFactor field",
 		})
+		.coerce(
+			"viewport-device-scale-factor",
+			finiteNumber("--viewport-device-scale-factor")
+		)
 		.option("viewport-has-touch", {
 			type: "boolean",
 			description: "The viewport.hasTouch field",
@@ -340,6 +367,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.height field",
 		})
+		.coerce("viewport-height", finiteNumber("--viewport-height"))
 		.option("viewport-is-landscape", {
 			type: "boolean",
 			description: "The viewport.isLandscape field",
@@ -352,6 +380,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.width field",
 		})
+		.coerce("viewport-width", finiteNumber("--viewport-width"))
 		.option("visible-links-only", {
 			type: "boolean",
 			description: "The visibleLinksOnly field",
@@ -369,14 +398,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The waitForSelector.timeout field",
 		})
+		.coerce(
+			"wait-for-selector-timeout",
+			finiteNumber("--wait-for-selector-timeout")
+		)
 		.option("wait-for-selector-visible", {
 			type: "boolean",
 			description: "The waitForSelector.visible field",
 		})
 		.option("wait-for-timeout", {
 			type: "number",
-			description: "Waits for a specified timeout before continuing.",
+			description:
+				"Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset.",
 		})
+		.coerce("wait-for-timeout", finiteNumber("--wait-for-timeout"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -561,16 +596,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											allowRequestPattern: argv["allow-request-pattern"],
 											allowResourceTypes: argv["allow-resource-types"],
 											authenticate: {
-												password: resolveFileToken(
-													argv["authenticate-password"] as string | undefined,
-													"authenticate-password",
-													"text"
-												),
-												username: resolveFileToken(
-													argv["authenticate-username"] as string | undefined,
-													"authenticate-username",
-													"text"
-												),
+												password: argv["authenticate-password"],
+												username: argv["authenticate-username"],
 											},
 											bestAttempt: argv["best-attempt"],
 											cookies: parseObjectArray(argv["cookies"], "cookies"),
@@ -579,52 +606,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"custom-ai"
 											),
 											elements: parseObjectArray(argv["elements"], "elements"),
-											emulateMediaType: resolveFileToken(
-												argv["emulate-media-type"] as string | undefined,
-												"emulate-media-type",
-												"text"
-											),
+											emulateMediaType: argv["emulate-media-type"],
 											excludeExternalLinks: argv["exclude-external-links"],
 											formats: argv["formats"],
 											gotoOptions: {
-												referer: resolveFileToken(
-													argv["goto-options-referer"] as string | undefined,
-													"goto-options-referer",
-													"text"
-												),
-												referrerPolicy: resolveFileToken(
-													argv["goto-options-referrer-policy"] as
-														| string
-														| undefined,
-													"goto-options-referrer-policy",
-													"text"
-												),
+												referer: argv["goto-options-referer"],
+												referrerPolicy: argv["goto-options-referrer-policy"],
 												timeout: argv["goto-options-timeout"],
 											},
-											html: resolveFileToken(
-												argv["html"] as string | undefined,
-												"html",
-												"text"
-											),
+											html: argv["html"],
 											interestingOnly: argv["interesting-only"],
 											pdfOptions: {
 												displayHeaderFooter:
 													argv["pdf-options-display-header-footer"],
-												footerTemplate: resolveFileToken(
-													argv["pdf-options-footer-template"] as
-														| string
-														| undefined,
-													"pdf-options-footer-template",
-													"text"
-												),
+												footerTemplate: argv["pdf-options-footer-template"],
 												format: argv["pdf-options-format"],
-												headerTemplate: resolveFileToken(
-													argv["pdf-options-header-template"] as
-														| string
-														| undefined,
-													"pdf-options-header-template",
-													"text"
-												),
+												headerTemplate: argv["pdf-options-header-template"],
 												height: parseScalarValue(
 													argv["pdf-options-height"],
 													"pdf-options-height"
@@ -650,11 +647,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 												omitBackground: argv["pdf-options-omit-background"],
 												outline: argv["pdf-options-outline"],
-												pageRanges: resolveFileToken(
-													argv["pdf-options-page-ranges"] as string | undefined,
-													"pdf-options-page-ranges",
-													"text"
-												),
+												pageRanges: argv["pdf-options-page-ranges"],
 												preferCSSPageSize:
 													argv["pdf-options-prefer-csspage-size"],
 												printBackground: argv["pdf-options-print-background"],
@@ -666,11 +659,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													"pdf-options-width"
 												),
 											},
-											prompt: resolveFileToken(
-												argv["prompt"] as string | undefined,
-												"prompt",
-												"text"
-											),
+											prompt: argv["prompt"],
 											rejectRequestPattern: argv["reject-request-pattern"],
 											rejectResourceTypes: argv["reject-resource-types"],
 											response_format: {
@@ -678,17 +667,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													argv["response-format-json-schema"],
 													"response-format-json-schema"
 												),
-												type: resolveFileToken(
-													argv["response-format-type"] as string | undefined,
-													"response-format-type",
-													"text"
-												),
+												type: argv["response-format-type"],
 											},
-											root: resolveFileToken(
-												argv["root"] as string | undefined,
-												"root",
-												"text"
-											),
+											root: argv["root"],
 											screenshotOptions: {
 												captureBeyondViewport:
 													argv["screenshot-options-capture-beyond-viewport"],
@@ -709,26 +690,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												type: argv["screenshot-options-type"],
 											},
 											scrollPage: argv["scroll-page"],
-											selector: resolveFileToken(
-												argv["selector"] as string | undefined,
-												"selector",
-												"text"
-											),
+											selector: argv["selector"],
 											setExtraHTTPHeaders: parseJsonMap(
 												argv["set-extra-httpheaders"],
 												"set-extra-httpheaders"
 											),
 											setJavaScriptEnabled: argv["set-java-script-enabled"],
-											url: resolveFileToken(
-												argv["url"] as string | undefined,
-												"url",
-												"text"
-											),
-											userAgent: resolveFileToken(
-												argv["user-agent"] as string | undefined,
-												"user-agent",
-												"text"
-											),
+											url: argv["url"],
+											userAgent: argv["user-agent"],
 											viewport: {
 												deviceScaleFactor: argv["viewport-device-scale-factor"],
 												hasTouch: argv["viewport-has-touch"],
@@ -740,13 +709,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											visibleLinksOnly: argv["visible-links-only"],
 											waitForSelector: {
 												hidden: argv["wait-for-selector-hidden"],
-												selector: resolveFileToken(
-													argv["wait-for-selector-selector"] as
-														| string
-														| undefined,
-													"wait-for-selector-selector",
-													"text"
-												),
+												selector: argv["wait-for-selector-selector"],
 												timeout: argv["wait-for-selector-timeout"],
 												visible: argv["wait-for-selector-visible"],
 											},
@@ -800,60 +763,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						allowRequestPattern: argv["allow-request-pattern"],
 						allowResourceTypes: argv["allow-resource-types"],
 						authenticate: {
-							password: resolveFileToken(
-								argv["authenticate-password"] as string | undefined,
-								"authenticate-password",
-								"text"
-							),
-							username: resolveFileToken(
-								argv["authenticate-username"] as string | undefined,
-								"authenticate-username",
-								"text"
-							),
+							password: argv["authenticate-password"],
+							username: argv["authenticate-username"],
 						},
 						bestAttempt: argv["best-attempt"],
 						cookies: parseObjectArray(argv["cookies"], "cookies"),
 						custom_ai: parseObjectArray(argv["custom-ai"], "custom-ai"),
 						elements: parseObjectArray(argv["elements"], "elements"),
-						emulateMediaType: resolveFileToken(
-							argv["emulate-media-type"] as string | undefined,
-							"emulate-media-type",
-							"text"
-						),
+						emulateMediaType: argv["emulate-media-type"],
 						excludeExternalLinks: argv["exclude-external-links"],
 						formats: argv["formats"],
 						gotoOptions: {
-							referer: resolveFileToken(
-								argv["goto-options-referer"] as string | undefined,
-								"goto-options-referer",
-								"text"
-							),
-							referrerPolicy: resolveFileToken(
-								argv["goto-options-referrer-policy"] as string | undefined,
-								"goto-options-referrer-policy",
-								"text"
-							),
+							referer: argv["goto-options-referer"],
+							referrerPolicy: argv["goto-options-referrer-policy"],
 							timeout: argv["goto-options-timeout"],
 						},
-						html: resolveFileToken(
-							argv["html"] as string | undefined,
-							"html",
-							"text"
-						),
+						html: argv["html"],
 						interestingOnly: argv["interesting-only"],
 						pdfOptions: {
 							displayHeaderFooter: argv["pdf-options-display-header-footer"],
-							footerTemplate: resolveFileToken(
-								argv["pdf-options-footer-template"] as string | undefined,
-								"pdf-options-footer-template",
-								"text"
-							),
+							footerTemplate: argv["pdf-options-footer-template"],
 							format: argv["pdf-options-format"],
-							headerTemplate: resolveFileToken(
-								argv["pdf-options-header-template"] as string | undefined,
-								"pdf-options-header-template",
-								"text"
-							),
+							headerTemplate: argv["pdf-options-header-template"],
 							height: parseScalarValue(
 								argv["pdf-options-height"],
 								"pdf-options-height"
@@ -879,11 +810,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							},
 							omitBackground: argv["pdf-options-omit-background"],
 							outline: argv["pdf-options-outline"],
-							pageRanges: resolveFileToken(
-								argv["pdf-options-page-ranges"] as string | undefined,
-								"pdf-options-page-ranges",
-								"text"
-							),
+							pageRanges: argv["pdf-options-page-ranges"],
 							preferCSSPageSize: argv["pdf-options-prefer-csspage-size"],
 							printBackground: argv["pdf-options-print-background"],
 							scale: argv["pdf-options-scale"],
@@ -894,11 +821,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								"pdf-options-width"
 							),
 						},
-						prompt: resolveFileToken(
-							argv["prompt"] as string | undefined,
-							"prompt",
-							"text"
-						),
+						prompt: argv["prompt"],
 						rejectRequestPattern: argv["reject-request-pattern"],
 						rejectResourceTypes: argv["reject-resource-types"],
 						response_format: {
@@ -906,17 +829,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								argv["response-format-json-schema"],
 								"response-format-json-schema"
 							),
-							type: resolveFileToken(
-								argv["response-format-type"] as string | undefined,
-								"response-format-type",
-								"text"
-							),
+							type: argv["response-format-type"],
 						},
-						root: resolveFileToken(
-							argv["root"] as string | undefined,
-							"root",
-							"text"
-						),
+						root: argv["root"],
 						screenshotOptions: {
 							captureBeyondViewport:
 								argv["screenshot-options-capture-beyond-viewport"],
@@ -935,26 +850,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							type: argv["screenshot-options-type"],
 						},
 						scrollPage: argv["scroll-page"],
-						selector: resolveFileToken(
-							argv["selector"] as string | undefined,
-							"selector",
-							"text"
-						),
+						selector: argv["selector"],
 						setExtraHTTPHeaders: parseJsonMap(
 							argv["set-extra-httpheaders"],
 							"set-extra-httpheaders"
 						),
 						setJavaScriptEnabled: argv["set-java-script-enabled"],
-						url: resolveFileToken(
-							argv["url"] as string | undefined,
-							"url",
-							"text"
-						),
-						userAgent: resolveFileToken(
-							argv["user-agent"] as string | undefined,
-							"user-agent",
-							"text"
-						),
+						url: argv["url"],
+						userAgent: argv["user-agent"],
 						viewport: {
 							deviceScaleFactor: argv["viewport-device-scale-factor"],
 							hasTouch: argv["viewport-has-touch"],
@@ -966,11 +869,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						visibleLinksOnly: argv["visible-links-only"],
 						waitForSelector: {
 							hidden: argv["wait-for-selector-hidden"],
-							selector: resolveFileToken(
-								argv["wait-for-selector-selector"] as string | undefined,
-								"wait-for-selector-selector",
-								"text"
-							),
+							selector: argv["wait-for-selector-selector"],
 							timeout: argv["wait-for-selector-timeout"],
 							visible: argv["wait-for-selector-visible"],
 						},

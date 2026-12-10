@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -50,63 +50,73 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The latitude of the data center containing the origins used in this pool in decimal degrees. If this is set, longitude must also be set.",
 		})
+		.coerce("latitude", finiteNumber("--latitude"))
 		.option("load-shedding-default-percent", {
 			type: "number",
 			description:
 				"The percent of traffic to shed from the pool, according to the default policy. Applies to new sessions and traffic without session affinity. Must be 0 or omitted when mode is dynamic.",
 		})
+		.coerce(
+			"load-shedding-default-percent",
+			finiteNumber("--load-shedding-default-percent")
+		)
 		.option("load-shedding-default-policy", {
 			type: "string",
 			description:
 				"The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 			choices: ["random", "hash"],
 		})
-		.coerce("load-shedding-default-policy", (value) =>
-			resolveFileToken(value, "load-shedding-default-policy", "text")
-		)
 		.option("load-shedding-mode", {
 			type: "string",
 			description:
 				"How the amount of traffic to shed is determined. Omit to shed a fixed percentage of traffic set by default_percent and session_percent. Set to dynamic to shed traffic automatically when the load reported by the pool's origins exceeds target_load. Dynamic load shedding only applies to new sessions and traffic without session affinity. Dynamic load shedding is currently in beta.",
 			choices: ["dynamic"],
 		})
-		.coerce("load-shedding-mode", (value) =>
-			resolveFileToken(value, "load-shedding-mode", "text")
-		)
 		.option("load-shedding-scaling-factor", {
 			type: "number",
 			description:
 				"Controls how aggressively traffic is shed once the pool load exceeds target_load. Higher values shed more traffic for the same amount of excess load. Must be greater than 0. Required when mode is dynamic, and cannot be set otherwise.",
 		})
+		.coerce(
+			"load-shedding-scaling-factor",
+			finiteNumber("--load-shedding-scaling-factor")
+		)
 		.option("load-shedding-session-percent", {
 			type: "number",
 			description:
 				"The percent of existing sessions to shed from the pool, according to the session policy. Must be 0 or omitted when mode is dynamic.",
 		})
+		.coerce(
+			"load-shedding-session-percent",
+			finiteNumber("--load-shedding-session-percent")
+		)
 		.option("load-shedding-session-policy", {
 			type: "string",
 			description:
 				"Only the hash policy is supported for existing sessions (to avoid exponential decay). If omitted, hash is used when session_percent is greater than 0. Cannot be set when mode is dynamic.",
 			choices: ["hash"],
 		})
-		.coerce("load-shedding-session-policy", (value) =>
-			resolveFileToken(value, "load-shedding-session-policy", "text")
-		)
 		.option("load-shedding-target-load", {
 			type: "number",
 			description:
 				"The load threshold for the pool. Only used in dynamic mode, and cannot be set otherwise. Defaults to 0 if omitted, which sheds traffic as soon as the pool load is above 0, so set it explicitly. Origins report their load as a non-negative number in the CF-Origin-Load-Factor header of their responses to HTTP and HTTPS health monitor requests. Cloudflare smooths these values over time into a pool load and starts shedding traffic when the pool load exceeds target_load. Use the same units your origins report in the header.",
 		})
+		.coerce(
+			"load-shedding-target-load",
+			finiteNumber("--load-shedding-target-load")
+		)
 		.option("longitude", {
 			type: "number",
 			description:
 				"The longitude of the data center containing the origins used in this pool in decimal degrees. If this is set, latitude must also be set.",
 		})
+		.coerce("longitude", finiteNumber("--longitude"))
 		.option("minimum-origins", {
 			type: "number",
 			description:
 				"The minimum number of origins that must be healthy for this pool to serve traffic. If the number of healthy origins falls below this number, the pool will be marked unhealthy and will failover to the next available pool.",
 		})
+		.coerce("minimum-origins", finiteNumber("--minimum-origins"))
 		.option("monitor", {
 			type: "string",
 			description:
@@ -163,13 +173,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"least_connections",
 			],
 		})
-		.coerce("origin-steering-policy", (value) =>
-			resolveFileToken(value, "origin-steering-policy", "text")
-		)
 		.option("origins", {
 			type: "string",
 			description:
-				'The list of origins within this pool. Traffic directed at this pool is balanced across all currently healthy origins, provided the pool itself is healthy. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"address"?: string, "enabled"?: boolean, "flatten_cname"?: boolean, "header"?: {...}, "name"?: string, ...more}]. ? marks optional keys.',
+				'The list of origins within this pool. Traffic directed at this pool is balanced across all currently healthy origins, provided the pool itself is healthy. Provide as a JSON array of objects. Shape: [{"address"?: string, "enabled"?: boolean, "flatten_cname"?: boolean, "header"?: {...}, "name"?: string, ...more}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -223,11 +230,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										check_regions: argv["check-regions"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
 										health_sources: argv["health-sources"],
 										latitude: argv["latitude"],
@@ -242,27 +245,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										longitude: argv["longitude"],
 										minimum_origins: argv["minimum-origins"],
-										monitor: resolveFileToken(
-											argv["monitor"] as string | undefined,
-											"monitor",
-											"text"
-										),
-										monitor_group: resolveFileToken(
-											argv["monitor-group"] as string | undefined,
-											"monitor-group",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										monitor: argv["monitor"],
+										monitor_group: argv["monitor-group"],
+										name: argv["name"],
 										networks: argv["networks"],
-										notification_email: resolveFileToken(
-											argv["notification-email"] as string | undefined,
-											"notification-email",
-											"text"
-										),
+										notification_email: argv["notification-email"],
 										notification_filter: {
 											origin: {
 												disable: argv["notification-filter-origin-disable"],
@@ -297,11 +284,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					check_regions: argv["check-regions"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
 					health_sources: argv["health-sources"],
 					latitude: argv["latitude"],
@@ -316,27 +299,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					longitude: argv["longitude"],
 					minimum_origins: argv["minimum-origins"],
-					monitor: resolveFileToken(
-						argv["monitor"] as string | undefined,
-						"monitor",
-						"text"
-					),
-					monitor_group: resolveFileToken(
-						argv["monitor-group"] as string | undefined,
-						"monitor-group",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					monitor: argv["monitor"],
+					monitor_group: argv["monitor-group"],
+					name: argv["name"],
 					networks: argv["networks"],
-					notification_email: resolveFileToken(
-						argv["notification-email"] as string | undefined,
-						"notification-email",
-						"text"
-					),
+					notification_email: argv["notification-email"],
 					notification_filter: {
 						origin: {
 							disable: argv["notification-filter-origin-disable"],

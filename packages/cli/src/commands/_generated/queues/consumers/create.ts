@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,36 +42,50 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The maximum number of messages to include in a batch.",
 		})
+		.coerce("settings-batch-size", finiteNumber("--settings-batch-size"))
 		.option("settings-max-concurrency", {
 			type: "number",
 			description:
 				"Maximum number of concurrent consumers that may consume from this Queue. Set to `null` to automatically opt in to the platform's maximum (recommended).",
 		})
+		.coerce(
+			"settings-max-concurrency",
+			finiteNumber("--settings-max-concurrency")
+		)
 		.option("settings-max-retries", {
 			type: "number",
 			description: "The maximum number of retries",
 		})
+		.coerce("settings-max-retries", finiteNumber("--settings-max-retries"))
 		.option("settings-max-wait-time-ms", {
 			type: "number",
 			description:
 				"The number of milliseconds to wait for a batch to fill up before attempting to deliver it",
 		})
+		.coerce(
+			"settings-max-wait-time-ms",
+			finiteNumber("--settings-max-wait-time-ms")
+		)
 		.option("settings-retry-delay", {
 			type: "number",
 			description:
 				"The number of seconds to delay before making the message available for another attempt.",
 		})
+		.coerce("settings-retry-delay", finiteNumber("--settings-retry-delay"))
 		.option("settings-visibility-timeout-ms", {
 			type: "number",
 			description:
 				"The number of milliseconds that a message is exclusively leased. After the timeout, the message becomes available for another attempt.",
 		})
+		.coerce(
+			"settings-visibility-timeout-ms",
+			finiteNumber("--settings-visibility-timeout-ms")
+		)
 		.option("type", {
 			type: "string",
 			description: "The type field",
 			choices: ["worker", "http_pull"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -144,16 +158,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										dead_letter_queue: resolveFileToken(
-											argv["dead-letter-queue"] as string | undefined,
-											"dead-letter-queue",
-											"text"
-										),
-										script_name: resolveFileToken(
-											argv["script-name"] as string | undefined,
-											"script-name",
-											"text"
-										),
+										dead_letter_queue: argv["dead-letter-queue"],
+										script_name: argv["script-name"],
 										settings: {
 											batch_size: argv["settings-batch-size"],
 											max_concurrency: argv["settings-max-concurrency"],
@@ -190,16 +196,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					dead_letter_queue: resolveFileToken(
-						argv["dead-letter-queue"] as string | undefined,
-						"dead-letter-queue",
-						"text"
-					),
-					script_name: resolveFileToken(
-						argv["script-name"] as string | undefined,
-						"script-name",
-						"text"
-					),
+					dead_letter_queue: argv["dead-letter-queue"],
+					script_name: argv["script-name"],
 					settings: {
 						batch_size: argv["settings-batch-size"],
 						max_concurrency: argv["settings-max-concurrency"],

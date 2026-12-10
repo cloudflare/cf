@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,9 +28,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The jurisdiction field",
 			choices: ["eu", "us", "fedramp"],
 		})
-		.coerce("jurisdiction", (value) =>
-			resolveFileToken(value, "jurisdiction", "text")
-		)
 		.option("queue-name", {
 			type: "string",
 			description: "The queue_name field",
@@ -40,11 +37,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of seconds to delay delivery of all messages to consumers.",
 		})
+		.coerce(
+			"settings-delivery-delay",
+			finiteNumber("--settings-delivery-delay")
+		)
+		.option("settings-delivery-paused", {
+			type: "boolean",
+			description:
+				"Indicates if this queue will attempt delivery of messages to any attached consumers.",
+		})
 		.option("settings-message-retention-period", {
 			type: "number",
 			description:
 				"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
 		})
+		.coerce(
+			"settings-message-retention-period",
+			finiteNumber("--settings-message-retention-period")
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -67,7 +77,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "queues create",
 				classification: {
-					safeFlags: ["jurisdiction", "dry-run"],
+					safeFlags: ["jurisdiction", "settings-delivery-paused", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -98,13 +108,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										jurisdiction: argv["jurisdiction"],
-										queue_name: resolveFileToken(
-											argv["queue-name"] as string | undefined,
-											"queue-name",
-											"text"
-										),
+										queue_name: argv["queue-name"],
 										settings: {
 											delivery_delay: argv["settings-delivery-delay"],
+											delivery_paused: argv["settings-delivery-paused"],
 											message_retention_period:
 												argv["settings-message-retention-period"],
 										},
@@ -131,13 +138,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					jurisdiction: argv["jurisdiction"],
-					queue_name: resolveFileToken(
-						argv["queue-name"] as string | undefined,
-						"queue-name",
-						"text"
-					),
+					queue_name: argv["queue-name"],
 					settings: {
 						delivery_delay: argv["settings-delivery-delay"],
+						delivery_paused: argv["settings-delivery-paused"],
 						message_retention_period: argv["settings-message-retention-period"],
 					},
 				});

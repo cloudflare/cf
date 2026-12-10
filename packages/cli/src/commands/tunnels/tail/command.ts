@@ -2,6 +2,7 @@ import { createCommandClient } from "../../../lib/auth.js";
 import { CliExit } from "../../../lib/cli-exit.js";
 import { getAccountId } from "../../../lib/context.js";
 import { withCloudflareDotEnv } from "../../../lib/dotenv.js";
+import { finiteNumber } from "../../../lib/input-validation.js";
 import { withProgress } from "../../../lib/progress.js";
 import { runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
@@ -57,8 +58,9 @@ const command: CommandModule<CommonYargsOptions, TunnelTailArgs> = {
 			})
 			.option("sample", {
 				type: "number",
-				coerce: (sample: number) => {
-					if (!Number.isFinite(sample) || sample <= 0 || sample > 1) {
+				coerce: (value: unknown) => {
+					const sample = finiteNumber("--sample")(value);
+					if (sample <= 0 || sample > 1) {
 						throw new Error(
 							"--sample must be greater than 0.0 and no greater than 1.0."
 						);

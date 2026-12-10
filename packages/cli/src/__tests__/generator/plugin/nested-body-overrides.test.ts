@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { derive } from "../../../../generator/plugin/args.js";
 import { compactBody, parseBody } from "../../../lib/body-parser.js";
-import { resolveFileToken } from "../../../lib/input-validation.js";
 import {
 	bodyParam,
 	find,
@@ -39,7 +38,6 @@ describe("exact body-field overrides", () => {
 		{ choices: ["parent"] },
 		{ array: true },
 		{ required: false },
-		{ fromFile: false },
 		{ default: "parent" },
 	];
 	it.each(parentOverrides)(
@@ -50,9 +48,8 @@ describe("exact body-field overrides", () => {
 	);
 
 	it.each([
-		[{ array: true }, { type: "array", fromFile: undefined }],
+		[{ array: true }, { type: "array" }],
 		[{ required: true }, { required: true }],
-		[{ fromFile: { format: "json" } }, { fromFile: { format: "json" } }],
 		[{ default: false }, { default: false }],
 	] as const)("applies the exact child override %j", (override, expected) => {
 		expect(
@@ -66,14 +63,12 @@ describe("exact body-field overrides", () => {
 				choices: ["parent"],
 				array: true,
 				required: true,
-				fromFile: false,
 				default: "parent",
 			},
 			"settings.label": {
 				choices: ["child"],
 				array: false,
 				required: false,
-				fromFile: false,
 				default: "child",
 			},
 		});
@@ -81,7 +76,6 @@ describe("exact body-field overrides", () => {
 			type: "enum",
 			choices: ["child"],
 			required: false,
-			fromFile: undefined,
 			default: "child",
 		});
 		expect(find(derived, "settings-sibling")).toEqual(
@@ -95,14 +89,12 @@ describe("exact body-field overrides", () => {
 				choices: ["parent"],
 				array: true,
 				required: false,
-				fromFile: false,
 				default: "parent",
 			},
 			"settings.label": {
 				choices: null,
 				array: null,
 				required: null,
-				fromFile: null,
 				default: null,
 			},
 			"settings.sibling": null,
@@ -111,7 +103,6 @@ describe("exact body-field overrides", () => {
 			type: "string",
 			choices: undefined,
 			required: true,
-			fromFile: { format: "text" },
 			default: undefined,
 		});
 		expect(find(derived, "settings-sibling")).toEqual(
@@ -126,7 +117,6 @@ describe("exact body-field overrides", () => {
 					label: {
 						choices: ["top"],
 						required: true,
-						fromFile: false,
 						default: false,
 					},
 				}),
@@ -136,7 +126,6 @@ describe("exact body-field overrides", () => {
 			type: "enum",
 			choices: ["top"],
 			required: true,
-			fromFile: undefined,
 			default: false,
 		});
 	});
@@ -161,14 +150,12 @@ describe("emitted nested overrides and metadata", () => {
 									choices: ["parent"],
 									array: true,
 									required: true,
-									fromFile: false,
 									default: "parent",
 								},
 								"settings.label": {
 									choices: ["child"],
 									array: false,
 									required: false,
-									fromFile: false,
 									default: "child",
 								},
 								"settings.enabled": { default: false },
@@ -218,7 +205,6 @@ describe("emitted nested overrides and metadata", () => {
 			const command = new Script(source).runInNewContext({
 				compactBody,
 				parseBody,
-				resolveFileToken,
 				formatDryRun,
 				runWithTelemetry: (
 					_info: unknown,
@@ -274,9 +260,8 @@ describe("emitted nested overrides and metadata", () => {
 				"--settings-enabled=false",
 			]);
 			const body = formatDryRun.mock.lastCall?.[0].body;
-			// Only the exact label override disables @file handling; a sibling retains it.
 			expect(body.settings.label).toBe("child");
-			expect(body.settings.sibling).toBe("file sibling");
+			expect(body.settings.sibling).toBe("@sibling value.txt");
 			expect(body.settings.enabled).toBe(false);
 			await expect(parse(["--settings-label", "parent"])).rejects.toThrow(
 				"Invalid values"

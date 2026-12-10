@@ -78,11 +78,12 @@ export default defineConfig({
 		unstubEnvs: true,
 		server: {
 			deps: {
-				// Native loading of workers-auth would bypass the Undici alias.
+				// Native loading would bypass the Undici alias for fetch and body types.
 				inline: [
 					"@cloudflare/workers-utils",
 					"@cloudflare/workers-auth",
 					"@cloudflare/autoconfig",
+					"@cloudflare/deploy-helpers",
 				],
 			},
 		},
@@ -96,6 +97,13 @@ export default defineConfig({
 				find: /^undici$/,
 				replacement: fileURLToPath(
 					new URL("./src/__tests__/helpers/undici-mock.ts", import.meta.url)
+				),
+			},
+			{
+				// Keep internal imports on the same initialized copy as the mock's exports.
+				find: /^undici\//,
+				replacement: fileURLToPath(
+					new URL("./node_modules/undici/", import.meta.url)
 				),
 			},
 		],

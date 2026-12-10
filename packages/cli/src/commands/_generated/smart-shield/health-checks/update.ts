@@ -14,7 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -32,12 +32,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("errors", {
 			type: "string",
 			description:
-				'The errors field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"code": number, "message": string}].',
+				'The errors field. Provide as a JSON array of objects. Shape: [{"code": number, "message": string}].',
 		})
 		.option("messages", {
 			type: "string",
 			description:
-				'The messages field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"code": number, "message": string}].',
+				'The messages field. Provide as a JSON array of objects. Shape: [{"code": number, "message": string}].',
 		})
 		.option("result-address", {
 			type: "string",
@@ -55,11 +55,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of consecutive fails required from a health check before changing the health to unhealthy.",
 		})
+		.coerce(
+			"result-consecutive-fails",
+			finiteNumber("--result-consecutive-fails")
+		)
 		.option("result-consecutive-successes", {
 			type: "number",
 			description:
 				"The number of consecutive successes required from a health check before changing the health to healthy.",
 		})
+		.coerce(
+			"result-consecutive-successes",
+			finiteNumber("--result-consecutive-successes")
+		)
 		.option("result-description", {
 			type: "string",
 			description: "A human-readable description of the health check.",
@@ -87,16 +95,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("result-http-config-header", {
 			type: "string",
 			description:
-				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("result-http-config-method", {
 			type: "string",
 			description: "The HTTP method to use for the health check.",
 			choices: ["GET", "HEAD"],
 		})
-		.coerce("result-http-config-method", (value) =>
-			resolveFileToken(value, "result-http-config-method", "text")
-		)
 		.option("result-http-config-path", {
 			type: "string",
 			description: "The endpoint path to health check against.",
@@ -106,11 +111,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Port number to connect to for the health check. Defaults to 80 if type is HTTP or 443 if type is HTTPS.",
 		})
+		.coerce(
+			"result-http-config-port",
+			finiteNumber("--result-http-config-port")
+		)
 		.option("result-interval", {
 			type: "number",
 			description:
 				"The interval between each health check. Shorter intervals may give quicker notifications if the origin status changes, but will increase load on the origin as we check from multiple locations.",
 		})
+		.coerce("result-interval", finiteNumber("--result-interval"))
 		.option("result-name", {
 			type: "string",
 			description:
@@ -121,6 +131,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
 		})
+		.coerce("result-retries", finiteNumber("--result-retries"))
 		.option("result-suspended", {
 			type: "boolean",
 			description: "If suspended, no health checks are sent to the origin.",
@@ -130,19 +141,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The TCP connection method to use for the health check.",
 			choices: ["connection_established"],
 		})
-		.coerce("result-tcp-config-method", (value) =>
-			resolveFileToken(value, "result-tcp-config-method", "text")
-		)
 		.option("result-tcp-config-port", {
 			type: "number",
 			description:
 				"Port number to connect to for the health check. Defaults to 80.",
 		})
+		.coerce("result-tcp-config-port", finiteNumber("--result-tcp-config-port"))
 		.option("result-timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
 		})
+		.coerce("result-timeout", finiteNumber("--result-timeout"))
 		.option("result-type", {
 			type: "string",
 			description:
@@ -227,30 +237,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											errors: parseObjectArray(argv["errors"], "errors"),
 											messages: parseObjectArray(argv["messages"], "messages"),
 											result: {
-												address: resolveFileToken(
-													argv["result-address"] as string | undefined,
-													"result-address",
-													"text"
-												),
+												address: argv["result-address"],
 												check_regions: argv["result-check-regions"],
 												consecutive_fails: argv["result-consecutive-fails"],
 												consecutive_successes:
 													argv["result-consecutive-successes"],
-												description: resolveFileToken(
-													argv["result-description"] as string | undefined,
-													"result-description",
-													"text"
-												),
+												description: argv["result-description"],
 												http_config: {
 													allow_insecure:
 														argv["result-http-config-allow-insecure"],
-													expected_body: resolveFileToken(
-														argv["result-http-config-expected-body"] as
-															| string
-															| undefined,
-														"result-http-config-expected-body",
-														"text"
-													),
+													expected_body:
+														argv["result-http-config-expected-body"],
 													expected_codes:
 														argv["result-http-config-expected-codes"],
 													follow_redirects:
@@ -260,21 +257,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														"result-http-config-header"
 													),
 													method: argv["result-http-config-method"],
-													path: resolveFileToken(
-														argv["result-http-config-path"] as
-															| string
-															| undefined,
-														"result-http-config-path",
-														"text"
-													),
+													path: argv["result-http-config-path"],
 													port: argv["result-http-config-port"],
 												},
 												interval: argv["result-interval"],
-												name: resolveFileToken(
-													argv["result-name"] as string | undefined,
-													"result-name",
-													"text"
-												),
+												name: argv["result-name"],
 												retries: argv["result-retries"],
 												suspended: argv["result-suspended"],
 												tcp_config: {
@@ -282,11 +269,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													port: argv["result-tcp-config-port"],
 												},
 												timeout: argv["result-timeout"],
-												type: resolveFileToken(
-													argv["result-type"] as string | undefined,
-													"result-type",
-													"text"
-												),
+												type: argv["result-type"],
 											},
 											success: argv["success"],
 										},
@@ -323,28 +306,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						errors: parseObjectArray(argv["errors"], "errors"),
 						messages: parseObjectArray(argv["messages"], "messages"),
 						result: {
-							address: resolveFileToken(
-								argv["result-address"] as string | undefined,
-								"result-address",
-								"text"
-							),
+							address: argv["result-address"],
 							check_regions: argv["result-check-regions"],
 							consecutive_fails: argv["result-consecutive-fails"],
 							consecutive_successes: argv["result-consecutive-successes"],
-							description: resolveFileToken(
-								argv["result-description"] as string | undefined,
-								"result-description",
-								"text"
-							),
+							description: argv["result-description"],
 							http_config: {
 								allow_insecure: argv["result-http-config-allow-insecure"],
-								expected_body: resolveFileToken(
-									argv["result-http-config-expected-body"] as
-										| string
-										| undefined,
-									"result-http-config-expected-body",
-									"text"
-								),
+								expected_body: argv["result-http-config-expected-body"],
 								expected_codes: argv["result-http-config-expected-codes"],
 								follow_redirects: argv["result-http-config-follow-redirects"],
 								header: parseJsonMap(
@@ -352,19 +321,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									"result-http-config-header"
 								),
 								method: argv["result-http-config-method"],
-								path: resolveFileToken(
-									argv["result-http-config-path"] as string | undefined,
-									"result-http-config-path",
-									"text"
-								),
+								path: argv["result-http-config-path"],
 								port: argv["result-http-config-port"],
 							},
 							interval: argv["result-interval"],
-							name: resolveFileToken(
-								argv["result-name"] as string | undefined,
-								"result-name",
-								"text"
-							),
+							name: argv["result-name"],
 							retries: argv["result-retries"],
 							suspended: argv["result-suspended"],
 							tcp_config: {
@@ -372,11 +333,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								port: argv["result-tcp-config-port"],
 							},
 							timeout: argv["result-timeout"],
-							type: resolveFileToken(
-								argv["result-type"] as string | undefined,
-								"result-type",
-								"text"
-							),
+							type: argv["result-type"],
 						},
 						success: argv["success"],
 					},

@@ -251,9 +251,7 @@ describe("wrangler pipelines", () => {
 			});
 		});
 
-		// Wrangler-only: cf doesn't accept --sql-file. The forge overlay
-		// would need a paramOverride.fromFile annotation on `sql` to
-		// support `--sql @file.sql`; that's tracked elsewhere.
+		// Wrangler-only: cf takes inline SQL via --sql.
 		it.skip("should create pipeline from SQL file", async () => {});
 
 		// Wrangler-only: cf doesn't pre-validate SQL via
@@ -604,7 +602,7 @@ describe("wrangler pipelines", () => {
 		// the JSON contents as the body's `schema` field. cf's
 		// `pipelines streams create` exposes only --schema-inferred (a
 		// boolean); inline schema field arrays don't have a CLI
-		// affordance — users would pass --body @schema.json instead.
+		// affordance. Pass the schema in an inline JSON `--body`.
 		it.skip("should create stream with schema from file", async () => {});
 	});
 

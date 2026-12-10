@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -34,11 +34,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"To be marked unhealthy the monitored origin must fail this healthcheck N consecutive times.",
 		})
+		.coerce("consecutive-down", finiteNumber("--consecutive-down"))
 		.option("consecutive-up", {
 			type: "number",
 			description:
 				"To be marked healthy the monitored origin must pass this healthcheck N consecutive times.",
 		})
+		.coerce("consecutive-up", finiteNumber("--consecutive-up"))
 		.option("description", {
 			type: "string",
 			description: "Object description.",
@@ -61,13 +63,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("header", {
 			type: "string",
 			description:
-				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. This parameter is only valid for HTTP and HTTPS monitors. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [string]}.',
+				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. This parameter is only valid for HTTP and HTTPS monitors. Provide as a JSON object. Shape: {"<key>": [string]}.',
 		})
 		.option("interval", {
 			type: "number",
 			description:
 				"The interval between each health check. Shorter intervals may improve failover time, but will increase load on the origins as we check from multiple locations.",
 		})
+		.coerce("interval", finiteNumber("--interval"))
 		.option("method", {
 			type: "string",
 			description:
@@ -83,6 +86,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The port number to connect to for the health check. Required for TCP, UDP, and SMTP checks. HTTP and HTTPS checks should only define the port when using a non-standard port (HTTP: default 80, HTTPS: default 443).",
 		})
+		.coerce("port", finiteNumber("--port"))
 		.option("probe-zone", {
 			type: "string",
 			description:
@@ -93,18 +97,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
 		})
+		.coerce("retries", finiteNumber("--retries"))
 		.option("timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
 		})
+		.coerce("timeout", finiteNumber("--timeout"))
 		.option("type", {
 			type: "string",
 			description:
 				"The protocol to use for the health check. Currently supported protocols are 'HTTP','HTTPS', 'TCP', 'ICMP-PING', 'UDP-ICMP', and 'SMTP'.",
 			choices: ["http", "https", "tcp", "udp_icmp", "icmp_ping", "smtp"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -149,40 +154,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											allow_insecure: argv["allow-insecure"],
 											consecutive_down: argv["consecutive-down"],
 											consecutive_up: argv["consecutive-up"],
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											expected_body: resolveFileToken(
-												argv["expected-body"] as string | undefined,
-												"expected-body",
-												"text"
-											),
-											expected_codes: resolveFileToken(
-												argv["expected-codes"] as string | undefined,
-												"expected-codes",
-												"text"
-											),
+											description: argv["description"],
+											expected_body: argv["expected-body"],
+											expected_codes: argv["expected-codes"],
 											follow_redirects: argv["follow-redirects"],
 											header: parseJsonMap(argv["header"], "header"),
 											interval: argv["interval"],
-											method: resolveFileToken(
-												argv["method"] as string | undefined,
-												"method",
-												"text"
-											),
-											path: resolveFileToken(
-												argv["path"] as string | undefined,
-												"path",
-												"text"
-											),
+											method: argv["method"],
+											path: argv["path"],
 											port: argv["port"],
-											probe_zone: resolveFileToken(
-												argv["probe-zone"] as string | undefined,
-												"probe-zone",
-												"text"
-											),
+											probe_zone: argv["probe-zone"],
 											retries: argv["retries"],
 											timeout: argv["timeout"],
 											type: argv["type"],
@@ -214,40 +195,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						allow_insecure: argv["allow-insecure"],
 						consecutive_down: argv["consecutive-down"],
 						consecutive_up: argv["consecutive-up"],
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						expected_body: resolveFileToken(
-							argv["expected-body"] as string | undefined,
-							"expected-body",
-							"text"
-						),
-						expected_codes: resolveFileToken(
-							argv["expected-codes"] as string | undefined,
-							"expected-codes",
-							"text"
-						),
+						description: argv["description"],
+						expected_body: argv["expected-body"],
+						expected_codes: argv["expected-codes"],
 						follow_redirects: argv["follow-redirects"],
 						header: parseJsonMap(argv["header"], "header"),
 						interval: argv["interval"],
-						method: resolveFileToken(
-							argv["method"] as string | undefined,
-							"method",
-							"text"
-						),
-						path: resolveFileToken(
-							argv["path"] as string | undefined,
-							"path",
-							"text"
-						),
+						method: argv["method"],
+						path: argv["path"],
 						port: argv["port"],
-						probe_zone: resolveFileToken(
-							argv["probe-zone"] as string | undefined,
-							"probe-zone",
-							"text"
-						),
+						probe_zone: argv["probe-zone"],
 						retries: argv["retries"],
 						timeout: argv["timeout"],
 						type: argv["type"],

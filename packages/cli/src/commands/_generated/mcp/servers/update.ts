@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -60,12 +59,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("updated-prompts", {
 			type: "string",
 			description:
-				'Prompt overrides. Omit to preserve, send [] to clear, or null to reset the field to absence. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
+				'Prompt overrides. Omit to preserve, send [] to clear, or null to reset the field to absence. Provide as a JSON array of objects or null. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 		})
 		.option("updated-tools", {
 			type: "string",
 			description:
-				'Tool overrides. Omit to preserve, send [] to clear, or null to reset the field to absence. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
+				'Tool overrides. Omit to preserve, send [] to clear, or null to reset the field to absence. Provide as a JSON array of objects or null. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -112,28 +111,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										auth_credentials: resolveFileToken(
-											argv["auth-credentials"] as string | undefined,
-											"auth-credentials",
-											"text"
-										),
-										client_secret: resolveFileToken(
-											argv["client-secret"] as string | undefined,
-											"client-secret",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										auth_credentials: argv["auth-credentials"],
+										client_secret: argv["client-secret"],
+										description: argv["description"],
 										is_shared_oauth_callback_enabled:
 											argv["is-shared-oauth-callback-enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										secure_web_gateway: argv["secure-web-gateway"],
 										updated_prompts: parseObjectArray(
 											argv["updated-prompts"],
@@ -171,28 +154,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					auth_credentials: resolveFileToken(
-						argv["auth-credentials"] as string | undefined,
-						"auth-credentials",
-						"text"
-					),
-					client_secret: resolveFileToken(
-						argv["client-secret"] as string | undefined,
-						"client-secret",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					auth_credentials: argv["auth-credentials"],
+					client_secret: argv["client-secret"],
+					description: argv["description"],
 					is_shared_oauth_callback_enabled:
 						argv["is-shared-oauth-callback-enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					secure_web_gateway: argv["secure-web-gateway"],
 					updated_prompts: parseObjectArray(
 						argv["updated-prompts"],

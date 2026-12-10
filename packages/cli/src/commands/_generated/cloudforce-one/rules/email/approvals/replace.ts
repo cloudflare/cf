@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,24 +40,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("condition-conditions", {
 			type: "string",
 			description:
-				'The condition.conditions field. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"field": string, "operator": "==" | "!=" | ">" | ...more, "type": "scalar", "value": (string | number | boolean)} | {"conditions": [{...}], "field": string, "type": "array", "quantifier"?: "any" | "all"} | ...more)]. ? marks optional keys.',
+				'The condition.conditions field. Provide as a JSON array of objects. Shape: [({"field": string, "operator": "==" | "!=" | ">" | ...more, "type": "scalar", "value": (string | number | boolean)} | {"conditions": [{...}], "field": string, "type": "array", "quantifier"?: "any" | "all"} | ...more)]. ? marks optional keys.',
 		})
 		.option("condition-operator", {
 			type: "string",
 			description: "The condition.operator field",
 			choices: ["and", "or"],
 		})
-		.coerce("condition-operator", (value) =>
-			resolveFileToken(value, "condition-operator", "text")
-		)
 		.option("condition-type", {
 			type: "string",
 			description: "The condition.type field",
 			choices: ["group"],
 		})
-		.coerce("condition-type", (value) =>
-			resolveFileToken(value, "condition-type", "text")
-		)
 		.option("description", {
 			type: "string",
 			description: "The description field",
@@ -67,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				'The meta field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"key": string, "value": (string | number | boolean)}].',
+				'The meta field. Provide as a JSON array of objects. Shape: [{"key": string, "value": (string | number | boolean)}].',
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("status", {
@@ -76,11 +69,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Disposition for matching email. This emits status metadata with the selected value.",
 			choices: ["silent", "blocking"],
 		})
-		.coerce("status", (value) => resolveFileToken(value, "status", "text"))
 		.option("strings", {
 			type: "string",
 			description:
-				'The strings field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
+				'The strings field. Provide as a JSON array of objects. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -172,18 +164,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											operator: argv["condition-operator"],
 											type: argv["condition-type"],
 										},
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
 										meta: parseObjectArray(argv["meta"], "meta"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										status: argv["status"],
 										strings: parseObjectArray(argv["strings"], "strings"),
 									}),
@@ -226,18 +210,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						operator: argv["condition-operator"],
 						type: argv["condition-type"],
 					},
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
 					meta: parseObjectArray(argv["meta"], "meta"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					status: argv["status"],
 					strings: parseObjectArray(argv["strings"], "strings"),
 				});

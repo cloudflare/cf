@@ -34,6 +34,9 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 	builder: (yargs: Argv): Argv<DevArgs> => {
 		return (
 			yargs
+				// The global middleware rejects both flags for cf dev.
+				.hide("local")
+				.hide("persist-to")
 				.positional("implArgs", {
 					type: "string",
 					array: true,

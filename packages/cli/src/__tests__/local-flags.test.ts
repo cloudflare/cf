@@ -1,4 +1,7 @@
-import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
+import {
+	mockConsoleMethods,
+	runInTempDir,
+} from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it } from "vite-plus/test";
 import { runCf } from "./helpers/run-cf.js";
 
@@ -107,6 +110,27 @@ describe("--local flag middleware", () => {
 			).resolves.toEqual({ exitCode: 0 });
 		}
 	);
+
+	describe("cf dev help (issue #834)", () => {
+		const std = mockConsoleMethods();
+
+		it.each([
+			["cf dev --help", ["dev", "--help"]],
+			[
+				"cf dev --persist-to state --help",
+				["dev", "--persist-to", "state", "--help"],
+			],
+		] as const)(
+			"does not list unsupported local flags in %s",
+			async (_name, args) => {
+				await expect(runCf([...args])).resolves.toEqual({ exitCode: 0 });
+
+				expect(std.out).toContain("cf dev starts the appropriate");
+				expect(std.out).not.toContain("Use local resource simulations");
+				expect(std.out).not.toContain("--persist-to");
+			}
+		);
+	});
 
 	it("leaves unknown commands with --local to yargs", async () => {
 		await expect(runCf(["typoo", "--local"])).rejects.toThrow(

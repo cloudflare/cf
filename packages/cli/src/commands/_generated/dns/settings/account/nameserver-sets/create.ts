@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Selects the account-specific IP set that supplies the nameserver addresses. Nameserver sets with the same `ip_set` and `advanced` value may reuse addresses; otherwise, they use disjoint address groups.",
 			default: 1,
 		})
+		.coerce("ip-set", finiteNumber("--ip-set"))
 		.option("name", {
 			type: "string",
 			description:
@@ -45,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("nameservers", {
 			type: "string",
 			description:
-				'Lists each nameserver and the number of addresses to allocate to it. Requires a unique name for each entry in the set. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "ip_count"?: number}]. ? marks optional keys.',
+				'Lists each nameserver and the number of addresses to allocate to it. Requires a unique name for each entry in the set. Provide as a JSON array of objects. Shape: [{"name": string, "ip_count"?: number}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -106,11 +107,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										advanced: argv["advanced"],
 										ip_set: argv["ip-set"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										nameservers: parseObjectArray(
 											argv["nameservers"],
 											"nameservers"
@@ -139,11 +136,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					advanced: argv["advanced"],
 					ip_set: argv["ip-set"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					nameservers: parseObjectArray(argv["nameservers"], "nameservers"),
 				});
 				const result = await withProgress(`Creating`, async () =>

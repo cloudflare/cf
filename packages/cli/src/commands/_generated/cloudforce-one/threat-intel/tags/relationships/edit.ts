@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,10 +43,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Updated confidence. null clears it.",
 		})
+		.coerce("confidence", finiteNumber("--confidence"))
 		.option("metadata", {
 			type: "string",
 			description:
-				'Updated metadata. null clears it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Updated metadata. null clears it. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("type", {
 			type: "string",
@@ -103,11 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										{
 											confidence: argv["confidence"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
-											type: resolveFileToken(
-												argv["type"] as string | undefined,
-												"type",
-												"text"
-											),
+											type: argv["type"],
 										},
 										[["metadata"]]
 									),
@@ -145,11 +142,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					{
 						confidence: argv["confidence"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
-						type: resolveFileToken(
-							argv["type"] as string | undefined,
-							"type",
-							"text"
-						),
+						type: argv["type"],
 					},
 					[["metadata"]]
 				);

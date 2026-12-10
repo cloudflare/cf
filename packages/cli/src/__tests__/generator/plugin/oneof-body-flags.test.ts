@@ -7,7 +7,6 @@ import {
 	parseBody,
 	setNestedValue,
 } from "../../../lib/body-parser.js";
-import { resolveFileToken } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
 const network = {
@@ -117,7 +116,6 @@ function setup(code: string, initialFlags: string[] = []) {
 		compactBody,
 		parseBody,
 		setNestedValue,
-		resolveFileToken,
 		formatDryRun,
 		createCommandClient: async () => ({
 			send: async (_operation: unknown, request: { body: unknown }) =>

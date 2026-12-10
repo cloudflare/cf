@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -21,7 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("bot-overrides", {
 			type: "string",
 			description:
-				'The bot_overrides field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": "charge" | "bypass"}.',
+				'The bot_overrides field. Provide as a JSON object. Shape: {"<key>": "charge" | "bypass"}.',
 		})
 		.option("enabled", { type: "boolean", description: "The enabled field" })
 		.option("price-usd-microcents", {
@@ -29,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Price in microcents 1 USD = 100,000,000 microcents. Must be 0 or a multiple of 100,000 $0.001. Range: $0.001–$9,999.999.",
 		})
+		.coerce("price-usd-microcents", finiteNumber("--price-usd-microcents"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

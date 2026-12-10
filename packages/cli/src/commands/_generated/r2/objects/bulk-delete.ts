@@ -92,7 +92,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv.body === undefined) {
 					throw new Error(
-						"--body is required for this command. Pass --body '<json>' or --body @path/to/file.json."
+						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
 				if (argv.dryRun) {

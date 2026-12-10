@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,7 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"abuse_ncsei",
 			],
 		})
-		.coerce("act", (value) => resolveFileToken(value, "act", "text"))
 		.option("comments", {
 			type: "string",
 			description:
@@ -109,6 +108,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Can be `0` for false or `1` for true. Must be value: 1 for DMCA reports",
 		})
+		.coerce("agree", finiteNumber("--agree"))
 		.option("city", {
 			type: "string",
 			description:
@@ -125,9 +125,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Notification type based on the abuse type. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of this value. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.",
 			choices: ["send", "send-anon"],
 		})
-		.coerce("host-notification", (value) =>
-			resolveFileToken(value, "host-notification", "text")
-		)
 		.option("original-work", {
 			type: "string",
 			description:
@@ -139,9 +136,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Notification type based on the abuse type. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of this value. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.",
 			choices: ["send", "send-anon", "none"],
 		})
-		.coerce("owner-notification", (value) =>
-			resolveFileToken(value, "owner-notification", "text")
-		)
 		.option("signature", {
 			type: "string",
 			description:
@@ -190,9 +184,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Notification type based on the abuse type. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.\n",
 			choices: ["send", "send-anon"],
 		})
-		.coerce("ncmec-notification", (value) =>
-			resolveFileToken(value, "ncmec-notification", "text")
-		)
 		.option("reg-who-request-reg-who-authorization-statement", {
 			type: "string",
 			description:
@@ -218,9 +209,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type of WHOIS data request per RDP procedure.",
 			choices: ["disclosure", "invalid_whois"],
 		})
-		.coerce("reg-who-request-reg-who-request-type", (value) =>
-			resolveFileToken(value, "reg-who-request-reg-who-request-type", "text")
-		)
 		.option("reg-who-request-reg-who-requested-data-elements", {
 			type: "string",
 			array: true,
@@ -232,9 +220,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The nature of the requestor per RDP 10.2.1.2.",
 			choices: ["government", "corporation", "individual"],
 		})
-		.coerce("reg-who-request-reg-who-requestor-type", (value) =>
-			resolveFileToken(value, "reg-who-request-reg-who-requestor-type", "text")
-		)
 		.option("ncsei-subject-representation", {
 			type: "boolean",
 			description:
@@ -959,151 +944,45 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										act: argv["act"],
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
-										company: resolveFileToken(
-											argv["company"] as string | undefined,
-											"company",
-											"text"
-										),
-										email: resolveFileToken(
-											argv["email"] as string | undefined,
-											"email",
-											"text"
-										),
-										email2: resolveFileToken(
-											argv["email2"] as string | undefined,
-											"email2",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										reported_country: resolveFileToken(
-											argv["reported-country"] as string | undefined,
-											"reported-country",
-											"text"
-										),
-										reported_user_agent: resolveFileToken(
-											argv["reported-user-agent"] as string | undefined,
-											"reported-user-agent",
-											"text"
-										),
-										tele: resolveFileToken(
-											argv["tele"] as string | undefined,
-											"tele",
-											"text"
-										),
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
-										urls: resolveFileToken(
-											argv["urls"] as string | undefined,
-											"urls",
-											"text"
-										),
-										address1: resolveFileToken(
-											argv["address1"] as string | undefined,
-											"address1",
-											"text"
-										),
-										agent_name: resolveFileToken(
-											argv["agent-name"] as string | undefined,
-											"agent-name",
-											"text"
-										),
+										comments: argv["comments"],
+										company: argv["company"],
+										email: argv["email"],
+										email2: argv["email2"],
+										name: argv["name"],
+										reported_country: argv["reported-country"],
+										reported_user_agent: argv["reported-user-agent"],
+										tele: argv["tele"],
+										title: argv["title"],
+										urls: argv["urls"],
+										address1: argv["address1"],
+										agent_name: argv["agent-name"],
 										agree: argv["agree"],
-										city: resolveFileToken(
-											argv["city"] as string | undefined,
-											"city",
-											"text"
-										),
-										country: resolveFileToken(
-											argv["country"] as string | undefined,
-											"country",
-											"text"
-										),
+										city: argv["city"],
+										country: argv["country"],
 										host_notification: argv["host-notification"],
-										original_work: resolveFileToken(
-											argv["original-work"] as string | undefined,
-											"original-work",
-											"text"
-										),
+										original_work: argv["original-work"],
 										owner_notification: argv["owner-notification"],
-										signature: resolveFileToken(
-											argv["signature"] as string | undefined,
-											"signature",
-											"text"
-										),
-										state: resolveFileToken(
-											argv["state"] as string | undefined,
-											"state",
-											"text"
-										),
-										justification: resolveFileToken(
-											argv["justification"] as string | undefined,
-											"justification",
-											"text"
-										),
-										trademark_number: resolveFileToken(
-											argv["trademark-number"] as string | undefined,
-											"trademark-number",
-											"text"
-										),
-										trademark_office: resolveFileToken(
-											argv["trademark-office"] as string | undefined,
-											"trademark-office",
-											"text"
-										),
-										trademark_symbol: resolveFileToken(
-											argv["trademark-symbol"] as string | undefined,
-											"trademark-symbol",
-											"text"
-										),
-										destination_ips: resolveFileToken(
-											argv["destination-ips"] as string | undefined,
-											"destination-ips",
-											"text"
-										),
-										ports_protocols: resolveFileToken(
-											argv["ports-protocols"] as string | undefined,
-											"ports-protocols",
-											"text"
-										),
-										source_ips: resolveFileToken(
-											argv["source-ips"] as string | undefined,
-											"source-ips",
-											"text"
-										),
+										signature: argv["signature"],
+										state: argv["state"],
+										justification: argv["justification"],
+										trademark_number: argv["trademark-number"],
+										trademark_office: argv["trademark-office"],
+										trademark_symbol: argv["trademark-symbol"],
+										destination_ips: argv["destination-ips"],
+										ports_protocols: argv["ports-protocols"],
+										source_ips: argv["source-ips"],
 										ncmec_notification: argv["ncmec-notification"],
 										reg_who_request: {
-											reg_who_authorization_statement: resolveFileToken(
-												argv[
-													"reg-who-request-reg-who-authorization-statement"
-												] as string | undefined,
-												"reg-who-request-reg-who-authorization-statement",
-												"text"
-											),
+											reg_who_authorization_statement:
+												argv["reg-who-request-reg-who-authorization-statement"],
 											reg_who_good_faith_affirmation:
 												argv["reg-who-request-reg-who-good-faith-affirmation"],
 											reg_who_lawful_processing_agreement:
 												argv[
 													"reg-who-request-reg-who-lawful-processing-agreement"
 												],
-											reg_who_legal_basis: resolveFileToken(
-												argv["reg-who-request-reg-who-legal-basis"] as
-													| string
-													| undefined,
-												"reg-who-request-reg-who-legal-basis",
-												"text"
-											),
+											reg_who_legal_basis:
+												argv["reg-who-request-reg-who-legal-basis"],
 											reg_who_request_type:
 												argv["reg-who-request-reg-who-request-type"],
 											reg_who_requested_data_elements:
@@ -1143,131 +1022,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["act"] !== undefined)
 					setNestedValue(bodyData, ["act"], argv["act"]);
 				if (argv["comments"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["comments"],
-						resolveFileToken(
-							argv["comments"] as string | undefined,
-							"comments",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["comments"], argv["comments"]);
 				if (argv["company"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["company"],
-						resolveFileToken(
-							argv["company"] as string | undefined,
-							"company",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["company"], argv["company"]);
 				if (argv["email"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["email"],
-						resolveFileToken(
-							argv["email"] as string | undefined,
-							"email",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["email"], argv["email"]);
 				if (argv["email2"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["email2"],
-						resolveFileToken(
-							argv["email2"] as string | undefined,
-							"email2",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["email2"], argv["email2"]);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["reported-country"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["reported_country"],
-						resolveFileToken(
-							argv["reported-country"] as string | undefined,
-							"reported-country",
-							"text"
-						)
+						argv["reported-country"]
 					);
 				if (argv["reported-user-agent"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["reported_user_agent"],
-						resolveFileToken(
-							argv["reported-user-agent"] as string | undefined,
-							"reported-user-agent",
-							"text"
-						)
+						argv["reported-user-agent"]
 					);
 				if (argv["tele"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["tele"],
-						resolveFileToken(argv["tele"] as string | undefined, "tele", "text")
-					);
+					setNestedValue(bodyData, ["tele"], argv["tele"]);
 				if (argv["title"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["title"],
-						resolveFileToken(
-							argv["title"] as string | undefined,
-							"title",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["title"], argv["title"]);
 				if (argv["urls"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["urls"],
-						resolveFileToken(argv["urls"] as string | undefined, "urls", "text")
-					);
+					setNestedValue(bodyData, ["urls"], argv["urls"]);
 				if (argv["address1"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["address1"],
-						resolveFileToken(
-							argv["address1"] as string | undefined,
-							"address1",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["address1"], argv["address1"]);
 				if (argv["agent-name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["agent_name"],
-						resolveFileToken(
-							argv["agent-name"] as string | undefined,
-							"agent-name",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["agent_name"], argv["agent-name"]);
 				if (argv["agree"] !== undefined)
 					setNestedValue(bodyData, ["agree"], argv["agree"]);
 				if (argv["city"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["city"],
-						resolveFileToken(argv["city"] as string | undefined, "city", "text")
-					);
+					setNestedValue(bodyData, ["city"], argv["city"]);
 				if (argv["country"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["country"],
-						resolveFileToken(
-							argv["country"] as string | undefined,
-							"country",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["country"], argv["country"]);
 				if (argv["host-notification"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -1275,15 +1066,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["host-notification"]
 					);
 				if (argv["original-work"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["original_work"],
-						resolveFileToken(
-							argv["original-work"] as string | undefined,
-							"original-work",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["original_work"], argv["original-work"]);
 				if (argv["owner-notification"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -1291,95 +1074,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["owner-notification"]
 					);
 				if (argv["signature"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["signature"],
-						resolveFileToken(
-							argv["signature"] as string | undefined,
-							"signature",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["signature"], argv["signature"]);
 				if (argv["state"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["state"],
-						resolveFileToken(
-							argv["state"] as string | undefined,
-							"state",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["state"], argv["state"]);
 				if (argv["justification"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["justification"],
-						resolveFileToken(
-							argv["justification"] as string | undefined,
-							"justification",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["justification"], argv["justification"]);
 				if (argv["trademark-number"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["trademark_number"],
-						resolveFileToken(
-							argv["trademark-number"] as string | undefined,
-							"trademark-number",
-							"text"
-						)
+						argv["trademark-number"]
 					);
 				if (argv["trademark-office"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["trademark_office"],
-						resolveFileToken(
-							argv["trademark-office"] as string | undefined,
-							"trademark-office",
-							"text"
-						)
+						argv["trademark-office"]
 					);
 				if (argv["trademark-symbol"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["trademark_symbol"],
-						resolveFileToken(
-							argv["trademark-symbol"] as string | undefined,
-							"trademark-symbol",
-							"text"
-						)
+						argv["trademark-symbol"]
 					);
 				if (argv["destination-ips"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["destination_ips"],
-						resolveFileToken(
-							argv["destination-ips"] as string | undefined,
-							"destination-ips",
-							"text"
-						)
+						argv["destination-ips"]
 					);
 				if (argv["ports-protocols"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["ports_protocols"],
-						resolveFileToken(
-							argv["ports-protocols"] as string | undefined,
-							"ports-protocols",
-							"text"
-						)
+						argv["ports-protocols"]
 					);
 				if (argv["source-ips"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["source_ips"],
-						resolveFileToken(
-							argv["source-ips"] as string | undefined,
-							"source-ips",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["source_ips"], argv["source-ips"]);
 				if (argv["ncmec-notification"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -1392,13 +1123,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["reg_who_request", "reg_who_authorization_statement"],
-						resolveFileToken(
-							argv["reg-who-request-reg-who-authorization-statement"] as
-								| string
-								| undefined,
-							"reg-who-request-reg-who-authorization-statement",
-							"text"
-						)
+						argv["reg-who-request-reg-who-authorization-statement"]
 					);
 				if (
 					argv["reg-who-request-reg-who-good-faith-affirmation"] !== undefined
@@ -1421,11 +1146,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["reg_who_request", "reg_who_legal_basis"],
-						resolveFileToken(
-							argv["reg-who-request-reg-who-legal-basis"] as string | undefined,
-							"reg-who-request-reg-who-legal-basis",
-							"text"
-						)
+						argv["reg-who-request-reg-who-legal-basis"]
 					);
 				if (argv["reg-who-request-reg-who-request-type"] !== undefined)
 					setNestedValue(

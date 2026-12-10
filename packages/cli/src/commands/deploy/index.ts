@@ -1,5 +1,11 @@
+import { finiteNumber } from "../../lib/input-validation.js";
 import { terminalStatus } from "../../lib/terminal-status.js";
 import { log } from "../../lib/ui/log.js";
+import {
+	durableObjectsCodeUpdateMaxDelayDescription,
+	durableObjectsCodeUpdateModeDescription,
+	durableObjectsCodeUpdateModes,
+} from "./durable-objects-code-update.js";
 import { forceDescription } from "./force-description.js";
 import { runUpload, sharedUploadBuilder } from "./shared.js";
 import {
@@ -34,6 +40,29 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Rollout strategy for Container changes. Immediate rolls out to all instances in one step; none leaves deployed Containers unchanged.",
 			choices: ["immediate", "gradual", "none"] as const,
+		})
+		.option("durable-objects-code-update-mode", {
+			description: durableObjectsCodeUpdateModeDescription,
+			choices: durableObjectsCodeUpdateModes,
+			requiresArg: true,
+		})
+		.option("durable-objects-code-update-max-delay", {
+			type: "number",
+			description: durableObjectsCodeUpdateMaxDelayDescription,
+			requiresArg: true,
+			// The API enforces the allowed range itself.
+			coerce: finiteNumber("--durable-objects-code-update-max-delay"),
+		})
+		.check((argv) => {
+			if (
+				argv["durable-objects-code-update-max-delay"] !== undefined &&
+				argv["durable-objects-code-update-mode"] !== "deferred"
+			) {
+				throw new Error(
+					"--durable-objects-code-update-max-delay requires --durable-objects-code-update-mode deferred"
+				);
+			}
+			return true;
 		});
 }
 

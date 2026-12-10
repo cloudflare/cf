@@ -163,13 +163,16 @@ describe("the forge model", () => {
 				expect(code).toContain(
 					`.option('${field}', {"type":"string","array":true`
 				);
-				expect(code).toContain(`for (const value of argv["${field}"])`);
+				expect(code).toContain(`for (const filePath of argv["${field}"])`);
+				expect(code).toContain(
+					`formData.append("${field}", readMultipartFile(filePath, "${field}"))`
+				);
 			}
 			expect(code).toContain(
 				"formData.append('files', new Blob([fileContent])"
 			);
 			expect(code).toContain(
-				"formData.append('labels', typeof v === 'string' ? v : JSON.stringify(v))"
+				`formData.append("labels", typeof v === 'string' ? v : JSON.stringify(v))`
 			);
 		}
 	);
@@ -201,8 +204,8 @@ describe("the forge model", () => {
 			'.option(\'dataset-ids\', {"type":"string","array":true'
 		);
 		expect(code).toContain("promptForRequiredField('id'");
-		expect(code).toContain('id: resolveFileToken(argv["id"]');
-		expect(code).toContain('parent_id: resolveFileToken(argv["parent-id"]');
+		expect(code).toContain('id: argv["id"]');
+		expect(code).toContain('parent_id: argv["parent-id"]');
 		expect(code).toContain('dataset_ids: argv["dataset-ids"]');
 		const metadata = JSON.parse(files.get("_meta/commands.json") ?? "{}");
 		expect(metadata.commands[0].options).toEqual(
@@ -428,6 +431,41 @@ describe("the forge model", () => {
 		expect(code).not.toContain("'id'");
 		expect(code).toContain(`"choices":["a","b"],"default":"a"`);
 		expect(code).toContain("promptForRequiredField('display-name'");
+	});
+
+	it("emits redaction paths for array items without exposing item flags", () => {
+		const code = file(
+			create(
+				{ $ref: "#/components/schemas/Batch" },
+				{
+					Batch: {
+						type: "array",
+						items: { $ref: "#/components/schemas/Entry" },
+					},
+					Entry: {
+						type: "object",
+						properties: {
+							credentials: {
+								type: "array",
+								items: {
+									type: "object",
+									properties: {
+										wire_token: { type: "string", "x-forge-sensitive": true },
+										label: { type: "string" },
+									},
+								},
+							},
+						},
+					},
+				}
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain(
+			`sensitiveBodyPaths: [["credentials","wire_token"]]`
+		);
+		expect(code).toContain(".option('body'");
+		expect(code).not.toContain(".option('credentials'");
 	});
 
 	it("scopes nested required fields to their optional object", () => {

@@ -14,7 +14,7 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -24,12 +24,12 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 cloudforce-one priority-intelligence resolve\n\nReturns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called."
+			"$0 cloudforce-one priority-intelligence resolve\n\nReturns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. The query is compiled for `resolved.event_source`, `operational` unless `definition.event_source` is `analytics`: search only datasets of that kind. Analytics events have no tags, so their CVEs are matched in event text. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called."
 		)
 		.option("definition-additional-criteria", {
 			type: "string",
 			description:
-				'The definition.additional_criteria field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+				'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
 		})
 		.option("definition-criterion-selections-add", {
 			type: "string",
@@ -41,22 +41,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description: "The definition.criterion_selections.remove field",
 		})
+		.option("definition-event-source", {
+			type: "string",
+			description:
+				"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+			choices: ["operational", "analytics"],
+		})
 		.option("definition-mode", {
 			type: "string",
 			description: "The definition.mode field",
 			choices: ["managed", "custom"],
 		})
-		.coerce("definition-mode", (value) =>
-			resolveFileToken(value, "definition-mode", "text")
-		)
 		.option("definition-question-mode", {
 			type: "string",
 			description: "The definition.question.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-question-mode", (value) =>
-			resolveFileToken(value, "definition-question-mode", "text")
-		)
 		.option("definition-question-value", {
 			type: "string",
 			description: "The definition.question.value field",
@@ -65,6 +65,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The definition.schema_version field",
 		})
+		.coerce(
+			"definition-schema-version",
+			finiteNumber("--definition-schema-version")
+		)
 		.option("definition-selections-actor-notes", {
 			type: "string",
 			description: "The definition.selections.actor_notes field",
@@ -74,9 +78,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.actor_types.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-actor-types-mode", (value) =>
-			resolveFileToken(value, "definition-selections-actor-types-mode", "text")
-		)
 		.option("definition-selections-actor-types-value", {
 			type: "string",
 			array: true,
@@ -102,9 +103,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.countries.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-countries-mode", (value) =>
-			resolveFileToken(value, "definition-selections-countries-mode", "text")
-		)
 		.option("definition-selections-countries-value", {
 			type: "string",
 			array: true,
@@ -125,17 +123,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.key_suppliers.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-key-suppliers-mode", (value) =>
-			resolveFileToken(
-				value,
-				"definition-selections-key-suppliers-mode",
-				"text"
-			)
-		)
 		.option("definition-selections-key-suppliers-value", {
 			type: "string",
 			description:
-				'The definition.selections.key_suppliers.value field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+				'The definition.selections.key_suppliers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
 		})
 		.option("definition-selections-malware-tools", {
 			type: "string",
@@ -147,9 +138,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.motivations.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-motivations-mode", (value) =>
-			resolveFileToken(value, "definition-selections-motivations-mode", "text")
-		)
 		.option("definition-selections-motivations-value", {
 			type: "string",
 			array: true,
@@ -160,22 +148,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.peers.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-peers-mode", (value) =>
-			resolveFileToken(value, "definition-selections-peers-mode", "text")
-		)
 		.option("definition-selections-peers-value", {
 			type: "string",
 			description:
-				'The definition.selections.peers.value field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+				'The definition.selections.peers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
 		})
 		.option("definition-selections-sectors-mode", {
 			type: "string",
 			description: "The definition.selections.sectors.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-sectors-mode", (value) =>
-			resolveFileToken(value, "definition-selections-sectors-mode", "text")
-		)
 		.option("definition-selections-sectors-value", {
 			type: "string",
 			array: true,
@@ -186,9 +168,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.targets.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-targets-mode", (value) =>
-			resolveFileToken(value, "definition-selections-targets-mode", "text")
-		)
 		.option("definition-selections-targets-value", {
 			type: "string",
 			array: true,
@@ -204,9 +183,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.selections.technologies.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-selections-technologies-mode", (value) =>
-			resolveFileToken(value, "definition-selections-technologies-mode", "text")
-		)
 		.option("definition-selections-technologies-value", {
 			type: "string",
 			array: true,
@@ -217,9 +193,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The definition.title.mode field",
 			choices: ["inherit", "replace"],
 		})
-		.coerce("definition-title-mode", (value) =>
-			resolveFileToken(value, "definition-title-mode", "text")
-		)
 		.option("definition-title-value", {
 			type: "string",
 			description: "The definition.title.value field",
@@ -231,7 +204,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("definition-relevance-criteria", {
 			type: "string",
 			description:
-				'The definition.relevance_criteria field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+				'The definition.relevance_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -343,6 +316,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 							required: [],
 							additionalProperties: false,
 						},
+						event_source: { enum: ["operational", "analytics"] },
 						mode: { enum: ["managed"] },
 						question: {
 							anyOf: [
@@ -719,6 +693,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 				schema: {
 					type: "object",
 					properties: {
+						event_source: { enum: ["operational", "analytics"] },
 						mode: { enum: ["custom"] },
 						question: { type: "string" },
 						relevance_criteria: {
@@ -1087,6 +1062,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "cloudforce-one priority-intelligence resolve",
 				classification: {
 					safeFlags: [
+						"definition-event-source",
 						"definition-mode",
 						"definition-question-mode",
 						"definition-selections-actor-types-mode",
@@ -1146,26 +1122,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													remove:
 														argv["definition-criterion-selections-remove"],
 												},
+												event_source: argv["definition-event-source"],
 												mode: argv["definition-mode"],
 												question: {
 													mode: argv["definition-question-mode"],
-													value: resolveFileToken(
-														argv["definition-question-value"] as
-															| string
-															| undefined,
-														"definition-question-value",
-														"text"
-													),
+													value: argv["definition-question-value"],
 												},
 												schema_version: argv["definition-schema-version"],
 												selections: {
-													actor_notes: resolveFileToken(
-														argv["definition-selections-actor-notes"] as
-															| string
-															| undefined,
-														"definition-selections-actor-notes",
-														"text"
-													),
+													actor_notes:
+														argv["definition-selections-actor-notes"],
 													actor_types: {
 														mode: argv[
 															"definition-selections-actor-types-mode"
@@ -1232,19 +1198,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 												title: {
 													mode: argv["definition-title-mode"],
-													value: resolveFileToken(
-														argv["definition-title-value"] as
-															| string
-															| undefined,
-														"definition-title-value",
-														"text"
-													),
+													value: argv["definition-title-value"],
 												},
-												topic_id: resolveFileToken(
-													argv["definition-topic-id"] as string | undefined,
-													"definition-topic-id",
-													"text"
-												),
+												topic_id: argv["definition-topic-id"],
 												relevance_criteria: parseObjectArray(
 													argv["definition-relevance-criteria"],
 													"definition-relevance-criteria"
@@ -1283,22 +1239,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							add: argv["definition-criterion-selections-add"],
 							remove: argv["definition-criterion-selections-remove"],
 						},
+						event_source: argv["definition-event-source"],
 						mode: argv["definition-mode"],
 						question: {
 							mode: argv["definition-question-mode"],
-							value: resolveFileToken(
-								argv["definition-question-value"] as string | undefined,
-								"definition-question-value",
-								"text"
-							),
+							value: argv["definition-question-value"],
 						},
 						schema_version: argv["definition-schema-version"],
 						selections: {
-							actor_notes: resolveFileToken(
-								argv["definition-selections-actor-notes"] as string | undefined,
-								"definition-selections-actor-notes",
-								"text"
-							),
+							actor_notes: argv["definition-selections-actor-notes"],
 							actor_types: {
 								mode: argv["definition-selections-actor-types-mode"],
 								value: argv["definition-selections-actor-types-value"],
@@ -1350,17 +1299,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						title: {
 							mode: argv["definition-title-mode"],
-							value: resolveFileToken(
-								argv["definition-title-value"] as string | undefined,
-								"definition-title-value",
-								"text"
-							),
+							value: argv["definition-title-value"],
 						},
-						topic_id: resolveFileToken(
-							argv["definition-topic-id"] as string | undefined,
-							"definition-topic-id",
-							"text"
-						),
+						topic_id: argv["definition-topic-id"],
 						relevance_criteria: parseObjectArray(
 							argv["definition-relevance-criteria"],
 							"definition-relevance-criteria"

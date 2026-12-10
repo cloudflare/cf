@@ -35,12 +35,9 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 			requiresArg: true,
 			describe: "Download an existing Worker by name without deploying",
 			coerce: (name: string | string[]) => {
-				if (
-					typeof name !== "string" ||
-					!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)
-				) {
+				if (typeof name !== "string" || !/^[A-Za-z0-9-]{1,255}$/.test(name)) {
 					throw new Error(
-						"--from-dash requires one Worker name of up to 63 lowercase letters, digits, and dashes, starting and ending with a letter or digit."
+						"--from-dash requires one Worker name of up to 255 letters, digits, and dashes."
 					);
 				}
 				return name;

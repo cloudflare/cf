@@ -99,21 +99,22 @@ describe("cf init", () => {
 			CLOUDFLARE_API_TOKEN: "test-token",
 		};
 
-		function mockDownload(configName = "wrangler.jsonc", extraConfig = {}) {
+		function mockDownload(
+			configName = "wrangler.jsonc",
+			worker = "dashboard-worker"
+		) {
 			vi.mocked(runProjectCommand).mockImplementationOnce(
 				async (_command, cwd) => {
 					await seed({
-						[join(cwd, "dashboard-worker", configName)]: JSON.stringify({
-							name: "dashboard-worker",
+						[join(cwd, worker, configName)]: JSON.stringify({
+							name: worker,
 							main: "src/worker.js",
 							compatibility_date: "2026-01-01",
 							vars: { GREETING: "from dashboard" },
-							...extraConfig,
 						}),
-						[join(cwd, "dashboard-worker/src/worker.js")]: downloadedSource,
-						[join(cwd, "dashboard-worker/src/modules/extra.js")]:
-							"export default 42;",
-						[join(cwd, "dashboard-worker/package.json")]: "{}",
+						[join(cwd, worker, "src/worker.js")]: downloadedSource,
+						[join(cwd, worker, "src/modules/extra.js")]: "export default 42;",
+						[join(cwd, worker, "package.json")]: "{}",
 					});
 					return { exitCode: 0 };
 				}
@@ -158,8 +159,7 @@ describe("cf init", () => {
 						"--ignore-scripts",
 						expect.stringMatching(/^wrangler@\d/),
 						"init",
-						"--from-dash",
-						"dashboard-worker",
+						"--from-dash=dashboard-worker",
 						"--yes",
 						"--no-delegate-c3",
 					],
@@ -171,6 +171,22 @@ describe("cf init", () => {
 				false
 			);
 			expect(stdout()).toBe("");
+		});
+
+		it("preserves deployed Worker names that are not valid DNS labels", async () => {
+			const worker = `--${"Custom-Worker".repeat(6)}-`;
+			mockDownload("wrangler.jsonc", worker);
+			const result = await runCf(
+				["init", "imported-worker", `--from-dash=${worker}`, "--no-install"],
+				authEnv
+			);
+			expect(result.exitCode).toBe(0);
+			expect(
+				readFileSync("imported-worker/cloudflare.config.ts", "utf8")
+			).toContain(`name: "${worker}"`);
+			expect(vi.mocked(runProjectCommand).mock.calls[0]?.[2]?.args).toContain(
+				`--from-dash=${worker}`
+			);
 		});
 
 		it("uses a different destination and honors the install options", async () => {
@@ -257,6 +273,7 @@ describe("cf init", () => {
 		it.each([
 			["--from-dash"],
 			["--from-dash=../other"],
+			[`--from-dash=${"a".repeat(256)}`],
 			["--from-dash=first", "--from-dash=second"],
 		])("rejects invalid arguments %j", async (...args) => {
 			await expect(runCf(["init", ...args])).rejects.toThrow("from-dash");

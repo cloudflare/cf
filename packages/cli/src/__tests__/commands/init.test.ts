@@ -165,6 +165,7 @@ describe("cf init", () => {
 					],
 					env: expect.objectContaining(authEnv),
 					output: "silent",
+					sensitiveEnv: ["CLOUDFLARE_API_TOKEN"],
 				}
 			);
 			expect(existsSync(vi.mocked(runProjectCommand).mock.calls[0]![1])).toBe(

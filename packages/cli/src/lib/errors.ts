@@ -1,8 +1,10 @@
+import { stripVTControlCharacters } from "node:util";
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
 import { VERSION } from "../version.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
+import { sanitizeTerminalText } from "./ui/sanitize.js";
 import { theme } from "./ui/theme.js";
 import { ApiError } from "#api";
 
@@ -49,6 +51,7 @@ function shortenUrl(url: string): string {
 interface ApiMessage {
 	code?: number;
 	message?: string;
+	detail?: string;
 }
 
 function apiMessages(value: unknown): ApiMessage[] {
@@ -64,9 +67,22 @@ function apiMessages(value: unknown): ApiMessage[] {
 		}
 		const data = entry as Record<string, unknown>;
 		const code = typeof data.code === "number" ? data.code : undefined;
-		const message = typeof data.message === "string" ? data.message : undefined;
-		return code !== undefined || message !== undefined
-			? [{ code, message }]
+		const message =
+			typeof data.message === "string" && data.message.trim()
+				? data.message
+				: undefined;
+		const detail =
+			typeof data.detail === "string"
+				? sanitizeTerminalText(stripVTControlCharacters(data.detail)).trim()
+				: undefined;
+		return code !== undefined || message !== undefined || detail
+			? [
+					{
+						code,
+						message,
+						detail: detail && detail !== message?.trim() ? detail : undefined,
+					},
+				]
 			: [];
 	});
 }
@@ -165,10 +181,14 @@ export function handleError(error: unknown): unknown {
 							: err.isError
 								? theme.error(theme.bold("[error]"))
 								: undefined;
-					const msg = theme.bold(err.message ?? "");
+					const msg = theme.bold(err.message ?? err.detail ?? "");
 					const line = code ? `${code} ${msg}` : msg;
+					const entry =
+						err.message && err.detail
+							? `${line}\n${theme.muted(err.detail)}`
+							: line;
 					// Show the tail once, after the last entry.
-					return idx === apiEntries.length - 1 ? `${line}\n${tail}` : line;
+					return idx === apiEntries.length - 1 ? `${entry}\n${tail}` : entry;
 				})
 				.join("\n\n");
 		} else {

@@ -28,6 +28,24 @@ function isMissingCredentialsError(error: Error): boolean {
 	);
 }
 
+function errorHint(error: unknown): string | undefined {
+	const status =
+		error instanceof ApiError
+			? error.statusCode
+			: error instanceof WorkersUtilsAPIError
+				? error.status
+				: undefined;
+	if (status === 401) {
+		return "Try running: cf auth login";
+	}
+	if (status === 403) {
+		return "Check your API token permissions";
+	}
+	if (error instanceof Error && isMissingCredentialsError(error)) {
+		return "To continue without logging in, rerun this command with `--temporary-account`. cf will use a temporary account and print a claim URL.";
+	}
+}
+
 /**
  * Drop the protocol+host (and the `/client/v4` API-version prefix)
  * from a Cloudflare API URL so the path-only form fits inside the
@@ -193,9 +211,8 @@ function jsonError(error: unknown, usage: boolean) {
 }
 
 export function writeJsonError(error: unknown, usage = false): void {
-	process.stderr.write(
-		`\n${JSON.stringify({ error: jsonError(error, usage) })}\n`
-	);
+	const record = { ...jsonError(error, usage), hint: errorHint(error) };
+	process.stderr.write(`\n${JSON.stringify({ error: record })}\n`);
 }
 
 /**
@@ -224,6 +241,7 @@ export function writeJsonError(error: unknown, usage = false): void {
  */
 export function handleError(error: unknown): unknown {
 	const rateLimit = rateLimitError(error);
+	const recoveryHint = errorHint(error);
 	// Anchor the error in cf's visual language. Normally `main()`
 	// already opened the session above the command's output, but
 	// errors that short-circuit before `main()`'s session site (e.g.
@@ -310,11 +328,8 @@ export function handleError(error: unknown): unknown {
 			})
 		);
 
-		// Add helpful hints for common errors
-		if (status === 401) {
-			console.error("\n" + hint("Try running: cf auth login"));
-		} else if (status === 403) {
-			console.error("\n" + hint("Check your API token permissions"));
+		if (recoveryHint) {
+			console.error("\n" + hint(recoveryHint));
 		}
 		if (rateLimit) {
 			printRateLimitHint(rateLimit.retryAfterMs);
@@ -364,10 +379,8 @@ export function handleError(error: unknown): unknown {
 			})
 		);
 
-		if (error.status === 401) {
-			console.error("\n" + hint("Try running: cf auth login"));
-		} else if (error.status === 403) {
-			console.error("\n" + hint("Check your API token permissions"));
+		if (recoveryHint) {
+			console.error("\n" + hint(recoveryHint));
 		}
 		if (rateLimit) {
 			printRateLimitHint(rateLimit.retryAfterMs);
@@ -381,13 +394,8 @@ export function handleError(error: unknown): unknown {
 		const details =
 			process.env.DEBUG && error.stack ? sanitize(error.stack) : undefined;
 		console.error(errorBlock(error.message, details));
-		if (isMissingCredentialsError(error)) {
-			console.error(
-				"\n" +
-					hint(
-						"To continue without logging in, rerun this command with `--temporary-account`. cf will use a temporary account and print a claim URL."
-					)
-			);
+		if (recoveryHint) {
+			console.error("\n" + hint(recoveryHint));
 		}
 		return error;
 	}

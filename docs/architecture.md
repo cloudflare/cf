@@ -956,8 +956,9 @@ include `errors` and `messages` arrays (entries contain a numeric `code`, a stri
 Other kinds have no `status`. The record does not include stacks, URLs, raw
 response bodies, or arbitrary response headers. HTTP 429 records include the
 allowlisted retry and correlation fields described above when available.
-Human error boxes and separate error hints are not
-printed in this mode. Progress, prompts, warnings, and subprocess output can
+Credential recovery advice, when available, is included as `error.hint`.
+Human error boxes and separate error hints are not printed in this mode.
+Progress, prompts, warnings, and subprocess output can
 still precede the record; use its final line rather than treating all of stderr
 as JSON.
 

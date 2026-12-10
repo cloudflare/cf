@@ -47,6 +47,7 @@ export async function importDashboardWorker(
 			],
 			env,
 			output: "silent",
+			sensitiveEnv: ["CLOUDFLARE_API_TOKEN"],
 		});
 		if (result.signal) {
 			throw new CliExit(result.exitCode, { signal: result.signal });

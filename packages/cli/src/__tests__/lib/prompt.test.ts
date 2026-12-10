@@ -63,6 +63,8 @@ describe("prompt", () => {
 	let originalCI: string | undefined;
 
 	beforeEach(() => {
+		vi.stubEnv("AI_AGENT", undefined);
+		vi.stubEnv("CODEX_THREAD_ID", undefined);
 		originalIsTTY = process.stdin.isTTY;
 		originalStderrIsTTY = process.stderr.isTTY;
 		writtenStderr = [];
@@ -237,6 +239,28 @@ describe("prompt", () => {
 			stdin.mockRestore();
 		}
 		expect(clack.text).not.toHaveBeenCalled();
+	});
+
+	it("does not prompt or read a secret from an agent's terminal", async () => {
+		setTTY(true);
+		vi.stubEnv("AI_AGENT", "test-agent");
+		await expect(
+			promptForRequiredField("token", "Token", { kind: "secret" })
+		).rejects.toThrow("--token is required");
+		expect(clack.password).not.toHaveBeenCalled();
+	});
+
+	it("does not prompt agents for enum choices or acknowledgements", async () => {
+		setTTY(true);
+		vi.stubEnv("AI_AGENT", "test-agent");
+		await expect(
+			promptForRequiredEnumField("kind", "Kind", ["one"])
+		).rejects.toThrow("--kind is required");
+		await expect(
+			promptForAcknowledgement("terms", "Accept the terms")
+		).rejects.toThrow("--terms is required");
+		expect(clack.select).not.toHaveBeenCalled();
+		expect(clack.confirm).not.toHaveBeenCalled();
 	});
 
 	it("wraps a long message to stderr's width while stdout is redirected", async () => {

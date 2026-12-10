@@ -756,7 +756,7 @@ break at sunset; surfacing them encourages users to adopt doomed paths.
 
 ### Confirmation, force, body limits
 
-- DELETE operations get a `confirmDelete` prompt unless `--force` is passed. `--quiet` never confirms a destructive action. Non-interactive/CI contexts print the prompt and `pass --force` hint, then abort the handler.
+- DELETE operations get a `confirmDelete` prompt unless `--force` is passed. `--quiet` never confirms a destructive action. Agents and non-interactive/CI contexts get an error with a `pass --force` hint instead of a prompt.
 - `--force` / `-f` is auto-emitted for DELETE ops that don't already
   have a forge `force` flag (cascade-delete semantics override).
 - Forge `x-forge-require-confirmation: 'This operation …'`
@@ -953,7 +953,8 @@ example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"c
 The `kind` is `api`, `usage`, `transport`, `cancelled`, or `command`. API errors
 include `errors` and `messages` arrays (entries contain a numeric `code`, a string
 `message`, or both), and include `status` only when the HTTP status is available.
-Other kinds have no `status`. The record does not include stacks, URLs, raw
+Other kinds have no `status`. A plain-text API error can supply a bounded,
+redacted `message`. The record does not include stacks, request URLs, full
 response bodies, or arbitrary response headers. HTTP 429 records include the
 allowlisted retry and correlation fields described above when available.
 Credential recovery advice, when available, is included as `error.hint`.

@@ -1,6 +1,7 @@
 import { isCancel, SelectPrompt } from "@clack/core";
 import * as clack from "@clack/prompts";
 import { VERSION } from "../version.js";
+import { detectAgentContext } from "./agent-context.js";
 import { CliExit } from "./cli-exit.js";
 import { wrapPromptMessage } from "./dialog.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
@@ -18,6 +19,10 @@ import { theme } from "./ui/theme.js";
  */
 function ensureSession(): void {
 	openSession(VERSION);
+}
+
+function skipRequiredPrompt(): boolean {
+	return isNonInteractiveOrCI() || detectAgentContext().isAgentic;
 }
 
 /**
@@ -81,8 +86,17 @@ export async function selectAccount(
  * — so `echo "hunter2" | cf ...` works the obvious way.
  */
 async function readAllStdin(): Promise<string> {
+	let input: typeof process.stdin;
+	try {
+		input = process.stdin;
+	} catch {
+		return "";
+	}
+	if (input.isTTY) {
+		return "";
+	}
 	const chunks: Buffer[] = [];
-	for await (const chunk of process.stdin) {
+	for await (const chunk of input) {
 		chunks.push(Buffer.from(chunk));
 	}
 	const s = Buffer.concat(chunks).toString("utf-8");
@@ -129,7 +143,7 @@ export async function promptForRequiredField(
 ): Promise<string> {
 	const kind = options?.kind ?? "text";
 
-	if (isNonInteractiveOrCI()) {
+	if (skipRequiredPrompt()) {
 		// Only secret-shaped flags accept piped stdin. Non-secret flags
 		// have no sensible "echo X | cf …" shape — fail fast instead.
 		if (kind === "secret") {
@@ -198,7 +212,7 @@ export async function promptForRequiredEnumField(
 ): Promise<string> {
 	const displayFlagName = sanitizeTerminalText(flagName);
 	const displayChoices = choices.map(sanitizeTerminalText);
-	if (isNonInteractiveOrCI()) {
+	if (skipRequiredPrompt()) {
 		throw new Error(
 			`--${displayFlagName} is required (one of: ${displayChoices.join(", ")}). Pass --${displayFlagName} <value> or run interactively.`
 		);
@@ -241,7 +255,7 @@ export async function promptForAcknowledgement(
 	flagName: string,
 	description: string
 ): Promise<boolean> {
-	if (isNonInteractiveOrCI()) {
+	if (skipRequiredPrompt()) {
 		throw new Error(
 			`--${flagName} is required and must be true. Pass --${flagName} or run interactively.`
 		);
@@ -320,7 +334,7 @@ export async function confirmDelete(
 		? `${opts.message} Continue?`
 		: "This permanently deletes the resource. Continue?";
 
-	if (isNonInteractiveOrCI()) {
+	if (skipRequiredPrompt()) {
 		throw new CliExit(1, {
 			diagnostic: `${question} Aborted: pass --force to confirm in a non-interactive session.`,
 		});

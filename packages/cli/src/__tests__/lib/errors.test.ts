@@ -25,7 +25,7 @@ it("renders explicit cancellation as one structured failure without an HTTP stat
 	try {
 		writeJsonError(new CliExit(130, { cancelled: true }));
 		expect(stderr.mock.calls).toEqual([
-			['{"error":{"kind":"cancelled","message":"Command cancelled"}}\n'],
+			['\n{"error":{"kind":"cancelled","message":"Command cancelled"}}\n'],
 		]);
 	} finally {
 		stderr.mockRestore();

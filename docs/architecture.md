@@ -806,9 +806,9 @@ path that bypasses the client's response decoding and uses
 the body verbatim to stdout. `--text` flips `binary` endpoints to UTF-8 decoded
 mode at runtime; `text` endpoints decode by default.
 
-API HTTP 429 failures write one compact JSON object (also a valid NDJSON
-record) to non-TTY stderr. Identify it by `type: "rate_limit_error"`. It
-contains `status: 429`, `errors`, and `messages`; each API entry carries its
+In JSON mode, identify rate-limit failures by `error.kind: "api"` and
+`error.status: 429` in the final stderr record. The nested `error` object
+contains `errors` and `messages`; each API entry carries its
 `code` and/or `message` when available. For API client errors with no structured
 entries, `message` carries a bounded text diagnostic. Optional fields are
 omitted when unavailable: `retryAfter`, `rateLimit`, and `rateLimitPolicy` are the original
@@ -953,8 +953,10 @@ example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"c
 The `kind` is `api`, `usage`, `transport`, `cancelled`, or `command`. API errors
 include `errors` and `messages` arrays (entries contain a numeric `code`, a string
 `message`, or both), and include `status` only when the HTTP status is available.
-Other kinds have no `status`. The record does not include stacks, headers, URLs,
-or raw response bodies. Human error boxes and separate error hints are not
+Other kinds have no `status`. The record does not include stacks, URLs, raw
+response bodies, or arbitrary response headers. HTTP 429 records include the
+allowlisted retry and correlation fields described above when available.
+Human error boxes and separate error hints are not
 printed in this mode. Progress, prompts, warnings, and subprocess output can
 still precede the record; use its final line rather than treating all of stderr
 as JSON.

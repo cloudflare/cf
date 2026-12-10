@@ -77,12 +77,7 @@ function rateLimitError(error: unknown) {
 	if (error instanceof ApiError && error.statusCode === 429) {
 		const headers = error.rawResponse?.headers;
 		const retryAfter = headers?.get("Retry-After") ?? undefined;
-		const body =
-			error.body !== null && typeof error.body === "object"
-				? (error.body as Record<string, unknown>)
-				: undefined;
-		const errors = apiMessages(body?.errors);
-		const messages = apiMessages(body?.messages);
+		const { errors, messages } = apiErrorDetails(error.body);
 		const message =
 			errors.length === 0 && messages.length === 0
 				? sanitize(
@@ -91,7 +86,6 @@ function rateLimitError(error: unknown) {
 					).slice(0, 512)
 				: undefined;
 		return {
-			type: "rate_limit_error",
 			status: 429,
 			errors,
 			messages,
@@ -108,7 +102,6 @@ function rateLimitError(error: unknown) {
 	}
 	if (error instanceof WorkersUtilsAPIError && error.status === 429) {
 		return {
-			type: "rate_limit_error",
 			status: 429,
 			errors: error.notes.map((note, index) => ({
 				code: index === 0 ? error.code : undefined,
@@ -140,6 +133,18 @@ function jsonError(error: unknown, usage: boolean) {
 			message:
 				error.diagnostic ??
 				(cancelled ? "Command cancelled" : "Command failed"),
+		};
+	}
+	const rateLimit = rateLimitError(error);
+	if (rateLimit) {
+		return {
+			...rateLimit,
+			kind: "api",
+			message:
+				rateLimit.message ||
+				rateLimit.errors.find((entry) => entry.message)?.message ||
+				rateLimit.messages.find((entry) => entry.message)?.message ||
+				"Cloudflare API rate limit reached",
 		};
 	}
 	if (error instanceof ApiError) {
@@ -219,10 +224,6 @@ export function writeJsonError(error: unknown, usage = false): void {
  */
 export function handleError(error: unknown): unknown {
 	const rateLimit = rateLimitError(error);
-	if (rateLimit && !process.stderr.isTTY) {
-		console.error(JSON.stringify(rateLimit));
-		return error;
-	}
 	// Anchor the error in cf's visual language. Normally `main()`
 	// already opened the session above the command's output, but
 	// errors that short-circuit before `main()`'s session site (e.g.

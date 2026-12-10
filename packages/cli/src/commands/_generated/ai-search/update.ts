@@ -364,11 +364,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
+			deprecated: true,
 		})
 		.option("summarization-model", {
 			type: "string",
 			description:
 				"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
+			deprecated: true,
 		})
 		.option("sync-interval", {
 			type: "number",
@@ -384,6 +386,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Deprecated and has no effect. Use indexing_options.file_summary instead.",
+			deprecated: true,
 		})
 		.option("system-prompt-rewrite-query", {
 			type: "string",

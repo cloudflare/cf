@@ -68,6 +68,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.",
+			deprecated: true,
 			choices: ["boolean", "string", "number", "json"],
 		})
 		.option("variations", {

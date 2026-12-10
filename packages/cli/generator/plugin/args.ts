@@ -67,6 +67,7 @@ export interface Arg {
 	default?: Value;
 	nullable?: boolean;
 	required: boolean;
+	deprecated?: boolean;
 	positional: boolean;
 	origin: Origin;
 	/** The nearest optional body object containing this field. */
@@ -130,6 +131,14 @@ export interface MultipartFieldFlag {
 export function multipartFileFlagDescription(field: MultipartField): string {
 	const repeat = field.type === "array" ? " Repeat for multiple files." : "";
 	return `File path for the \`${field.name}\` form field.${repeat} ${field.description}`;
+}
+
+export function deprecatedFileUpload(d: Derived): boolean {
+	return (
+		d.multipart?.fields.some(
+			(field) => field.name === d.multipart?.payloadField && field.deprecated
+		) ?? false
+	);
 }
 
 export const positionals = (d: Derived): Arg[] =>
@@ -778,6 +787,7 @@ function pathParams(
 			cls
 		);
 		a.default = defaultValue;
+		a.deprecated = parameter?.deprecated;
 		out.push(a);
 	}
 }
@@ -822,6 +832,7 @@ function queryParams(
 		if (isEnum) {
 			a.choices = p.enumValues;
 		}
+		a.deprecated = p.deprecated;
 		if (!(required || type === "enum")) {
 			a.default = dflt;
 		}
@@ -845,17 +856,17 @@ function headerParams(
 		}
 		const description = hp.description ?? `The ${hp.name} header`;
 		const cls = classify(flagName(hp.name).toLowerCase(), workers);
-		out.push(
-			arg(
-				name,
-				description,
-				"string",
-				hp.required,
-				false,
-				{ in: "header", name: hp.name },
-				cls
-			)
+		const a = arg(
+			name,
+			description,
+			"string",
+			hp.required,
+			false,
+			{ in: "header", name: hp.name },
+			cls
 		);
+		a.deprecated = hp.deprecated;
+		out.push(a);
 	}
 }
 
@@ -936,6 +947,7 @@ function bodyParams(
 				a.optionalParentPath = bp.optionalParentPath;
 			}
 			a.choices = enumValues;
+			a.deprecated = bp.deprecated;
 			out.push(a);
 			continue;
 		}
@@ -1010,6 +1022,7 @@ function bodyParams(
 		a.conflicts = bp.conflicts;
 		a.implies = bp.implies;
 		a.secret = bp.sensitive;
+		a.deprecated = bp.deprecated;
 		out.push(a);
 	}
 	// body.ts relates oneOf branches by their natural flag names.

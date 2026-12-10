@@ -21,6 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Deprecated. When supplied, the response shape differs from the documented default and is not modeled in generated SDKs. Do not rely on this parameter.",
+			deprecated: true,
 		})
 		.option("dry-run", {
 			type: "boolean",

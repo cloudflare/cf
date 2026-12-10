@@ -81,6 +81,7 @@ interface Prop {
 	readonly variantDescriptions?: readonly VariantDescription[];
 	readonly default?: Value;
 	readonly readOnly: boolean;
+	readonly deprecated?: boolean;
 	readonly sensitive: boolean;
 	/** The kebab-case name `x-fern-property-name` gives the property. */
 	readonly fernName?: string;
@@ -165,6 +166,7 @@ function makeView(type: Type): Schema {
 								? d
 								: undefined,
 						readOnly: f.readOnly,
+						deprecated: f.deprecated,
 						sensitive: f.sensitive,
 						fernName: renamed(f),
 					};
@@ -286,6 +288,7 @@ function scalarProperty(
 		type: "scalarUnion",
 		apiFieldPath: path,
 		description: prop.description,
+		deprecated: prop.deprecated,
 		sensitive: prop.sensitive,
 	};
 }
@@ -307,6 +310,7 @@ function flattenAllOf(schemas: readonly Schema[]): Schema {
 						? { allOf: [previous.schema, prop.schema], required: [] }
 						: prop.schema,
 				readOnly: prop.readOnly || previous.readOnly,
+				deprecated: prop.deprecated || previous.deprecated,
 			};
 		} else {
 			properties.push(prop);
@@ -407,6 +411,7 @@ function arrayBodyParam(
 		info.jsonShape = jsonShape(prop.type);
 	}
 	info.description = prop.description;
+	info.deprecated = prop.deprecated;
 	info.sensitive = prop.sensitive;
 	return info;
 }
@@ -426,6 +431,7 @@ function mapBodyParam(
 		jsonShape: jsonShape(prop.type),
 		apiFieldPath: path,
 		description: prop.description,
+		deprecated: prop.deprecated,
 		sensitive: prop.sensitive,
 	};
 }
@@ -450,6 +456,7 @@ function scalarBodyParam(
 					: "string",
 		apiFieldPath: path,
 		description: prop.description,
+		deprecated: prop.deprecated,
 		enumValues: resolved.values?.filter(
 			(v): v is string => typeof v === "string" && v !== ""
 		),
@@ -478,7 +485,8 @@ function propertiesFromSchema(
 	path: readonly string[],
 	required: readonly string[],
 	optionalParentPath: readonly string[] | null,
-	depth: number
+	depth: number,
+	deprecated = false
 ): BodyParamInfo[] {
 	if (depth > 3) {
 		return [];
@@ -487,7 +495,8 @@ function propertiesFromSchema(
 	if (schema.properties === undefined) {
 		return results;
 	}
-	for (const prop of schema.properties) {
+	for (const property of schema.properties) {
+		const prop = deprecated ? { ...property, deprecated: true } : property;
 		const resolved = resolve(prop.schema);
 		if (prop.readOnly) {
 			continue;
@@ -520,7 +529,8 @@ function propertiesFromSchema(
 					flag,
 					current,
 					childOptionalParentPath,
-					depth + 1
+					depth + 1,
+					prop.deprecated
 				)
 			);
 			continue;
@@ -537,7 +547,8 @@ function propertiesFromSchema(
 						flag,
 						current,
 						childOptionalParentPath,
-						depth + 1
+						depth + 1,
+						prop.deprecated
 					)
 				);
 				continue;
@@ -560,7 +571,8 @@ function propertiesFromSchema(
 					current,
 					nested.required,
 					childOptionalParentPath,
-					depth + 1
+					depth + 1,
+					prop.deprecated
 				)
 			);
 		} else if (
@@ -694,7 +706,12 @@ function mergeProperties(a: Prop, b: Prop): Prop {
 						return `- ${label ? `${label}: ` : ""}${text}`;
 					})
 					.join("\n")}`;
-	return { ...merged, description, variantDescriptions: descriptions };
+	return {
+		...merged,
+		description,
+		variantDescriptions: descriptions,
+		deprecated: a.deprecated === true && b.deprecated === true,
+	};
 }
 
 function deepMergeObjects(a: Prop, b: Prop): Prop | undefined {
@@ -744,7 +761,8 @@ function oneOfConstraints(
 	prefix: string,
 	path: readonly string[],
 	optionalParentPath: readonly string[] | null,
-	depth: number
+	depth: number,
+	deprecated = false
 ): BodyParamInfo[] {
 	if (depth > 3) {
 		return [];
@@ -787,7 +805,8 @@ function oneOfConstraints(
 		path,
 		common,
 		optionalParentPath,
-		depth
+		depth,
+		deprecated
 	);
 
 	for (const param of params) {
@@ -859,7 +878,8 @@ export function bodyProperties(type: Type): BodyParamInfo[] {
 					prefix,
 					path,
 					isRequired ? null : path,
-					1
+					1,
+					raw.deprecated
 				)
 			);
 			continue;
@@ -877,7 +897,8 @@ export function bodyProperties(type: Type): BodyParamInfo[] {
 						prefix,
 						path,
 						isRequired ? null : path,
-						1
+						1,
+						raw.deprecated
 					)
 				);
 			} else {
@@ -888,7 +909,8 @@ export function bodyProperties(type: Type): BodyParamInfo[] {
 						path,
 						merged.required,
 						isRequired ? null : path,
-						1
+						1,
+						raw.deprecated
 					)
 				);
 			}
@@ -906,7 +928,8 @@ export function bodyProperties(type: Type): BodyParamInfo[] {
 					path,
 					prop.required,
 					isRequired ? null : path,
-					1
+					1,
+					raw.deprecated
 				)
 			);
 			continue;

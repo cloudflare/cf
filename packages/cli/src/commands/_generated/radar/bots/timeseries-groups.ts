@@ -120,6 +120,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+			deprecated: true,
 			choices: ["AGENT", "BOT"],
 		})
 		.coerce("bot-kind", (values: string[]) =>

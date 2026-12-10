@@ -747,12 +747,20 @@ groups through slash-separated parent paths. Keep their sidecars and collision
 guards in sync. The image commands use the released
 `@cloudflare/containers-shared@0.20.3` package.
 
-### Deprecated methods
+### Deprecation
 
 `status: 'deprecated'` methods are **skipped entirely** at both leaf
 and group level (groups that become empty are pruned —
 forge's `cli` target). Rationale: they'll
 break at sunset; surfacing them encourages users to adopt doomed paths.
+
+Deprecated query parameters, headers, and request-body fields remain accepted
+and show yargs' `[deprecated]` marker in command help. This includes body
+positionals and multipart flags. A deprecated body object marks its flattened
+children; a field shared by union variants is deprecated only when every
+variant declaring it marks it deprecated. Generated argument and option
+metadata includes `deprecated: true` for these inputs. Forge treats required
+URL path parameters as non-deprecated.
 
 ### Confirmation, force, body limits
 

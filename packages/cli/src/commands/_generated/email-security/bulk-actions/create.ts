@@ -48,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("expected-disposition", {
 			type: "string",
 			description: "Nonfunctional field. End of life: December 1, 2026.",
+			deprecated: true,
 			choices: [
 				"MALICIOUS",
 				"MALICIOUS-BEC",
@@ -65,6 +66,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Deprecated, use `GET /investigate/{investigate_id}/action_log` instead. End of life: November 1, 2026.",
+			deprecated: true,
 			default: false,
 		})
 		.option("search-params-alert-id", {

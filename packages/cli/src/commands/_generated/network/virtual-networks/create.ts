@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If `true`, this virtual network is the default for the account.",
+			deprecated: true,
 		})
 		.option("is-default-network", {
 			type: "boolean",

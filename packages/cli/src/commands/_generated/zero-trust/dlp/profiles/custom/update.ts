@@ -47,11 +47,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+			deprecated: true,
 		})
 		.option("context-awareness-skip-files", {
 			type: "boolean",
 			description:
 				"If the content type is a file, skip context analysis and return all matches.",
+			deprecated: true,
 		})
 		.option("data-classes", {
 			type: "string",
@@ -73,6 +75,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'Custom entries from this profile.\nIf this field is omitted, entries owned by this profile will not be changed. Provide as a JSON array of objects or null. Shape: [(({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} & {"entry_id": string}) | {"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)})]. ? marks optional keys.',
+			deprecated: true,
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("ocr-enabled", {

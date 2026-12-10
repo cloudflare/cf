@@ -60,6 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+			deprecated: true,
 			choices: ["AGENT", "BOT"],
 		})
 		.option("bot-verification-status", {

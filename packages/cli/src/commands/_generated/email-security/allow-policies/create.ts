@@ -46,17 +46,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Deprecated as of July 1, 2025. Use `is_exempt_recipient` instead. End of life: July 1, 2026.",
+			deprecated: true,
 		})
 		.option("is-regex", { type: "boolean", description: "The is_regex field" })
 		.option("is-sender", {
 			type: "boolean",
 			description:
 				"Deprecated as of July 1, 2025. Use `is_trusted_sender` instead. End of life: July 1, 2026.",
+			deprecated: true,
 		})
 		.option("is-spoof", {
 			type: "boolean",
 			description:
 				"Deprecated as of July 1, 2025. Use `is_acceptable_sender` instead. End of life: July 1, 2026.",
+			deprecated: true,
 		})
 		.option("is-trusted-sender", {
 			type: "boolean",

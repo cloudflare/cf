@@ -7,6 +7,7 @@
  */
 import {
 	type Arg,
+	deprecatedFileUpload,
 	derive,
 	downgradeOptionalParents,
 	isBody,
@@ -272,6 +273,9 @@ class Walk {
 			m["type"] = scalar(a.type);
 			m["required"] = a.required && !a.isWorkerName;
 			m["description"] = a.description;
+			if (a.deprecated) {
+				m["deprecated"] = true;
+			}
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;
 			}
@@ -283,6 +287,9 @@ class Walk {
 			m["type"] = scalar(a.type);
 			m["required"] = a.required;
 			m["description"] = a.description;
+			if (a.deprecated) {
+				m["deprecated"] = true;
+			}
 			if (a.isWorkerName) {
 				m["alias"] = WORKER_ALIASES;
 			}
@@ -350,6 +357,9 @@ class Walk {
 					["type", "string"],
 					["required", false],
 					["description", "Path to a file to upload as the request body"],
+					...(deprecatedFileUpload(derived)
+						? [["deprecated", true] as const]
+						: []),
 				])
 			);
 		}
@@ -366,6 +376,7 @@ class Walk {
 					],
 					["required", false],
 					["description", field.description],
+					...(field.deprecated ? [["deprecated", true] as const] : []),
 				])
 			);
 		}
@@ -377,6 +388,7 @@ class Walk {
 					...(field.type === "array" ? [["array", true] as const] : []),
 					["required", false],
 					["description", multipartFileFlagDescription(field)],
+					...(field.deprecated ? [["deprecated", true] as const] : []),
 				])
 			);
 		}

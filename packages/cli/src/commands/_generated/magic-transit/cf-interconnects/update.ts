@@ -42,11 +42,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("bgp-as-no", {
 			type: "number",
 			description: "Deprecated. Use customer_asn.",
+			deprecated: true,
 		})
 		.coerce("bgp-as-no", finiteNumber("--bgp-as-no"))
 		.option("bgp-cloudflare-endpoint", {
 			type: "string",
 			description: "Read-only for v1.5; derived from interface_address.",
+			deprecated: true,
 		})
 		.option("bgp-customer-asn", {
 			type: "number",
@@ -56,6 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("bgp-customer-endpoint", {
 			type: "string",
 			description: "Read-only for v1.5; derived from interface_address.",
+			deprecated: true,
 		})
 		.option("bgp-export-filter-id", {
 			type: "string",

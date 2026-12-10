@@ -1,5 +1,6 @@
 /** Emits a command's yargs builder: a port of cf's `emit/builder.ts`. */
 import {
+	deprecatedFileUpload,
 	hasChoices,
 	isBody,
 	multipartFileFlagDescription,
@@ -65,6 +66,9 @@ export function builderLines(ctx: Ctx): string[] {
 			lines.push("        demandOption: true,");
 		}
 		lines.push("      })");
+		if (arg.deprecated) {
+			lines.push(`.deprecateOption('${kebab(arg.name)}', true)`);
+		}
 		if (arg.type === "number") {
 			const name = kebab(arg.name);
 			lines.push(coerceFiniteNumber(name, `<${name}>`));
@@ -92,6 +96,7 @@ export function builderLines(ctx: Ctx): string[] {
 				["array", scalarArray ? true : undefined],
 				["alias", arg.isWorkerName ? WORKER_ALIASES : undefined],
 				["description", arg.description],
+				["deprecated", arg.deprecated || undefined],
 				["choices", arg.choices],
 				["default", defaults.get(arg.name)],
 				["demandOption", demand ? true : undefined],
@@ -146,6 +151,9 @@ export function builderLines(ctx: Ctx): string[] {
 		lines.push(
 			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
 		);
+		if (deprecatedFileUpload(d)) {
+			lines.push(".deprecateOption('file', true)");
+		}
 	}
 	for (const { field, flag } of ownMultipartFlagFields(d)) {
 		const type =
@@ -157,6 +165,9 @@ export function builderLines(ctx: Ctx): string[] {
 		lines.push(`      .option('${flag}', {`);
 		lines.push(`        type: '${type}',`);
 		lines.push(`        description: '${escapeSingle(field.description)}',`);
+		if (field.deprecated) {
+			lines.push("        deprecated: true,");
+		}
 		lines.push("      })");
 		if (type === "number") {
 			lines.push(coerceFiniteNumber(flag, `--${flag}`));
@@ -169,6 +180,7 @@ export function builderLines(ctx: Ctx): string[] {
 				["array", field.type === "array" ? true : undefined],
 				["requiresArg", true],
 				["description", multipartFileFlagDescription(field)],
+				["deprecated", field.deprecated || undefined],
 			])
 		);
 	}

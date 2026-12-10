@@ -37,11 +37,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Deprecated, use `start` instead. Start date in YYYY-MM-DD format.",
+			deprecated: true,
 		})
 		.option("to-date", {
 			type: "string",
 			description:
 				"Deprecated, use `end` instead. End date in YYYY-MM-DD format.",
+			deprecated: true,
 		})
 		.option("page", {
 			type: "number",

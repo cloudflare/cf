@@ -111,6 +111,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Deprecated: Use cursor pagination instead. End of life: November 1, 2026.",
+			deprecated: true,
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("dry-run", {

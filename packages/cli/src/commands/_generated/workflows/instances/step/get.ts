@@ -11,6 +11,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Specific attempt number to retrieve output or error for.",
 		})
+		.coerce("attempt", finiteNumber("--attempt"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -86,8 +88,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf workflows instances step get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workflows/${argv["workflow-name"] == null ? "<workflow-name>" : encodeURIComponent(String(argv["workflow-name"]))}/instances/${argv["instance-id"] == null ? "<instance-id>" : encodeURIComponent(String(argv["instance-id"]))}/step`,
 						pathParams: {

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -51,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Profile duration in milliseconds.",
 		})
+		.coerce("duration-ms", finiteNumber("--duration-ms"))
 		.option("namespace-id", {
 			type: "string",
 			description:
@@ -62,9 +63,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["cpu", "heap"],
 			default: "cpu",
 		})
-		.coerce("profile-type", (value) =>
-			resolveFileToken(value, "profile-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -115,8 +113,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf workers previews deployments profile",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/workers/${encodeURIComponent(scriptName)}/previews/${argv["preview-id"] == null ? "<preview-id>" : encodeURIComponent(String(argv["preview-id"]))}/deployments/${argv["deployment-id"] == null ? "<deployment-id>" : encodeURIComponent(String(argv["deployment-id"]))}/profile`,
 						pathParams: {
@@ -129,17 +129,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										actor_id: resolveFileToken(
-											argv["actor-id"] as string | undefined,
-											"actor-id",
-											"text"
-										),
+										actor_id: argv["actor-id"],
 										duration_ms: argv["duration-ms"],
-										namespace_id: resolveFileToken(
-											argv["namespace-id"] as string | undefined,
-											"namespace-id",
-											"text"
-										),
+										namespace_id: argv["namespace-id"],
 										profile_type: argv["profile-type"],
 									}),
 					});
@@ -175,27 +167,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["actor-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["actor_id"],
-						resolveFileToken(
-							argv["actor-id"] as string | undefined,
-							"actor-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["actor_id"], argv["actor-id"]);
 				if (argv["duration-ms"] !== undefined)
 					setNestedValue(bodyData, ["duration_ms"], argv["duration-ms"]);
 				if (argv["namespace-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["namespace_id"],
-						resolveFileToken(
-							argv["namespace-id"] as string | undefined,
-							"namespace-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["namespace_id"], argv["namespace-id"]);
 				if (argv["profile-type"] !== undefined)
 					setNestedValue(bodyData, ["profile_type"], argv["profile-type"]);
 				const __cfRawBytes = await withProgress(`Creating`, async () =>

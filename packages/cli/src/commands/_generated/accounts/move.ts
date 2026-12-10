@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"The destination organization ID is where the account is to be moved.",
+				"Raw JSON request body (bypasses individual flags). The destination organization ID is where the account is to be moved.",
 		});
 }
 
@@ -70,8 +69,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts move",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/move`,
 						pathParams: {},
@@ -80,11 +81,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										destination_organization_id: resolveFileToken(
-											argv["destination-organization-id"] as string | undefined,
-											"destination-organization-id",
-											"text"
-										),
+										destination_organization_id:
+											argv["destination-organization-id"],
 									}),
 					});
 					return;
@@ -107,11 +105,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					destination_organization_id: resolveFileToken(
-						argv["destination-organization-id"] as string | undefined,
-						"destination-organization-id",
-						"text"
-					),
+					destination_organization_id: argv["destination-organization-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

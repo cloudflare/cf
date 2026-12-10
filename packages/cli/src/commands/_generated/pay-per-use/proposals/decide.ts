@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,19 +23,19 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 pay-per-use proposals decide\n\nAccepts or rejects the pending pay-per-use price proposal identified by price_id in the request body. Acceptance requires an enabled operator with a verified name, an enabled publisher zone, and matching billing classifications; rejection remains available for cleanup."
+			"$0 pay-per-use proposals decide\n\nAccepts or rejects the pending pay-per-use price proposal identified by price_id in the request body. Acceptance requires an enabled operator with a verified name, and an enabled publisher zone; rejection remains available for cleanup."
 		)
 		.option("action", {
 			type: "string",
 			description: "The action field",
 			choices: ["accept", "reject"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("price-id", {
 			type: "number",
 			description:
 				"Pending pay-per-use price id returned in the operator proposal queue.",
 		})
+		.coerce("price-id", finiteNumber("--price-id"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -43,7 +43,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Pay-per-use operator proposal decision",
+			description:
+				"Raw JSON request body (bypasses individual flags). Pay-per-use operator proposal decision",
 		});
 }
 
@@ -82,8 +83,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pay-per-use proposals decide",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pay-per-use/proposals`,
 						pathParams: {},

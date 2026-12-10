@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,10 +44,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum duration in seconds for a video upload. Can be set for a video that is not yet uploaded to limit its duration. Uploads that exceed the specified duration will fail during processing. A value of `-1` means the value is unknown.",
 		})
+		.coerce("max-duration-seconds", finiteNumber("--max-duration-seconds"))
 		.option("meta", {
 			type: "string",
 			description:
-				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("public-details-channel-link", {
 			type: "string",
@@ -82,6 +83,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
 			default: 0,
 		})
+		.coerce(
+			"thumbnail-timestamp-pct",
+			finiteNumber("--thumbnail-timestamp-pct")
+		)
 		.option("uid", {
 			type: "string",
 			description:
@@ -121,8 +126,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf stream videos edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}`,
 						pathParams: { identifier: String(argv["identifier"] ?? "") },
@@ -133,56 +140,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											allowedOrigins: argv["allowed-origins"],
-											creator: resolveFileToken(
-												argv["creator"] as string | undefined,
-												"creator",
-												"text"
-											),
+											creator: argv["creator"],
 											maxDurationSeconds: argv["max-duration-seconds"],
 											meta: parseJsonMap(argv["meta"], "meta"),
 											publicDetails: {
-												channel_link: resolveFileToken(
-													argv["public-details-channel-link"] as
-														| string
-														| undefined,
-													"public-details-channel-link",
-													"text"
-												),
-												logo: resolveFileToken(
-													argv["public-details-logo"] as string | undefined,
-													"public-details-logo",
-													"text"
-												),
-												share_link: resolveFileToken(
-													argv["public-details-share-link"] as
-														| string
-														| undefined,
-													"public-details-share-link",
-													"text"
-												),
-												title: resolveFileToken(
-													argv["public-details-title"] as string | undefined,
-													"public-details-title",
-													"text"
-												),
+												channel_link: argv["public-details-channel-link"],
+												logo: argv["public-details-logo"],
+												share_link: argv["public-details-share-link"],
+												title: argv["public-details-title"],
 											},
 											requireSignedURLs: argv["require-signed-urls"],
-											scheduledDeletion: resolveFileToken(
-												argv["scheduled-deletion"] as string | undefined,
-												"scheduled-deletion",
-												"text"
-											),
+											scheduledDeletion: argv["scheduled-deletion"],
 											thumbnailTimestampPct: argv["thumbnail-timestamp-pct"],
-											uid: resolveFileToken(
-												argv["uid"] as string | undefined,
-												"uid",
-												"text"
-											),
-											uploadExpiry: resolveFileToken(
-												argv["upload-expiry"] as string | undefined,
-												"upload-expiry",
-												"text"
-											),
+											uid: argv["uid"],
+											uploadExpiry: argv["upload-expiry"],
 										},
 										[["meta"]]
 									),
@@ -212,52 +183,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						allowedOrigins: argv["allowed-origins"],
-						creator: resolveFileToken(
-							argv["creator"] as string | undefined,
-							"creator",
-							"text"
-						),
+						creator: argv["creator"],
 						maxDurationSeconds: argv["max-duration-seconds"],
 						meta: parseJsonMap(argv["meta"], "meta"),
 						publicDetails: {
-							channel_link: resolveFileToken(
-								argv["public-details-channel-link"] as string | undefined,
-								"public-details-channel-link",
-								"text"
-							),
-							logo: resolveFileToken(
-								argv["public-details-logo"] as string | undefined,
-								"public-details-logo",
-								"text"
-							),
-							share_link: resolveFileToken(
-								argv["public-details-share-link"] as string | undefined,
-								"public-details-share-link",
-								"text"
-							),
-							title: resolveFileToken(
-								argv["public-details-title"] as string | undefined,
-								"public-details-title",
-								"text"
-							),
+							channel_link: argv["public-details-channel-link"],
+							logo: argv["public-details-logo"],
+							share_link: argv["public-details-share-link"],
+							title: argv["public-details-title"],
 						},
 						requireSignedURLs: argv["require-signed-urls"],
-						scheduledDeletion: resolveFileToken(
-							argv["scheduled-deletion"] as string | undefined,
-							"scheduled-deletion",
-							"text"
-						),
+						scheduledDeletion: argv["scheduled-deletion"],
 						thumbnailTimestampPct: argv["thumbnail-timestamp-pct"],
-						uid: resolveFileToken(
-							argv["uid"] as string | undefined,
-							"uid",
-							"text"
-						),
-						uploadExpiry: resolveFileToken(
-							argv["upload-expiry"] as string | undefined,
-							"upload-expiry",
-							"text"
-						),
+						uid: argv["uid"],
+						uploadExpiry: argv["upload-expiry"],
 					},
 					[["meta"]]
 				);

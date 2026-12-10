@@ -25,7 +25,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Array of Content Scanning custom expressions to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Array of Content Scanning custom expressions to create.",
 		});
 }
 
@@ -47,12 +48,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.body === undefined) {
 					throw new Error(
-						"--body is required for this command. Pass --body '<json>' or --body @path/to/file.json."
+						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf content-scan expressions create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/content-upload-scan/payloads`,
 						pathParams: {

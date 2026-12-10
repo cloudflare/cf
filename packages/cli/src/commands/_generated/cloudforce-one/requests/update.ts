@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -54,7 +53,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"critical",
 			],
 		})
-		.coerce("priority", (value) => resolveFileToken(value, "priority", "text"))
 		.option("request-type", {
 			type: "string",
 			description:
@@ -84,7 +82,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"amber+strict",
 			],
 		})
-		.coerce("tlp", (value) => resolveFileToken(value, "tlp", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -114,8 +111,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one requests update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/requests/${argv["project-type"] == null ? "<project-type>" : encodeURIComponent(String(argv["project-type"]))}/${argv["request-id"] == null ? "<request-id>" : encodeURIComponent(String(argv["request-id"]))}`,
 						pathParams: {
@@ -127,37 +126,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										eventId: resolveFileToken(
-											argv["event-id"] as string | undefined,
-											"event-id",
-											"text"
-										),
+										description: argv["description"],
+										eventId: argv["event-id"],
 										priority: argv["priority"],
-										request_type: resolveFileToken(
-											argv["request-type"] as string | undefined,
-											"request-type",
-											"text"
-										),
-										subtypeId: resolveFileToken(
-											argv["subtype-id"] as string | undefined,
-											"subtype-id",
-											"text"
-										),
-										summary: resolveFileToken(
-											argv["summary"] as string | undefined,
-											"summary",
-											"text"
-										),
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										request_type: argv["request-type"],
+										subtypeId: argv["subtype-id"],
+										summary: argv["summary"],
+										title: argv["title"],
 										tlp: argv["tlp"],
 									}),
 					});
@@ -185,37 +160,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					eventId: resolveFileToken(
-						argv["event-id"] as string | undefined,
-						"event-id",
-						"text"
-					),
+					description: argv["description"],
+					eventId: argv["event-id"],
 					priority: argv["priority"],
-					request_type: resolveFileToken(
-						argv["request-type"] as string | undefined,
-						"request-type",
-						"text"
-					),
-					subtypeId: resolveFileToken(
-						argv["subtype-id"] as string | undefined,
-						"subtype-id",
-						"text"
-					),
-					summary: resolveFileToken(
-						argv["summary"] as string | undefined,
-						"summary",
-						"text"
-					),
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					request_type: argv["request-type"],
+					subtypeId: argv["subtype-id"],
+					summary: argv["summary"],
+					title: argv["title"],
 					tlp: argv["tlp"],
 				});
 				const result = await withProgress(`Updating`, async () =>

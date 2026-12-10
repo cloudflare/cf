@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Maximum number of results to return. Defaults to 20.",
 			default: 20,
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("query", {
 			type: "string",
 			description: "Search text, from 1 to 1000 characters after trimming.",
@@ -86,8 +87,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-intel search",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/search`,
 						pathParams: {},
@@ -100,11 +103,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										include_analytics_datasets:
 											argv["include-analytics-datasets"],
 										limit: argv["limit"],
-										query: resolveFileToken(
-											argv["query"] as string | undefined,
-											"query",
-											"text"
-										),
+										query: argv["query"],
 									}),
 					});
 					return;
@@ -130,11 +129,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					entity_types: argv["entity-types"],
 					include_analytics_datasets: argv["include-analytics-datasets"],
 					limit: argv["limit"],
-					query: resolveFileToken(
-						argv["query"] as string | undefined,
-						"query",
-						"text"
-					),
+					query: argv["query"],
 				});
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

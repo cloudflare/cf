@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,7 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("filter-by-tags", {
 			type: "string",
 			description:
-				'Restrict results by resource tags. Filters for different keys are combined with AND, while values within one filter are combined with OR. Keys must be unique and are case-sensitive. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"Key": string, "Values": [string]}].',
+				'Restrict results by resource tags. Filters for different keys are combined with AND, while values within one filter are combined with OR. Keys must be unique and are case-sensitive. Provide as a JSON array of objects. Shape: [{"Key": string, "Values": [string]}].',
 		})
 		.option("granularity", {
 			type: "string",
@@ -47,13 +46,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Optional time bucket to sum records over. `DAILY` returns one record per day. `PERIOD` returns one record for the whole time period. When set with `Metric` `cost`, cost is summed across pricing tiers into one record per billable metric per bucket. When omitted, records are not summed: `usage` returns daily records and `cost` returns one record per rated breakdown. Available only on `POST` account usage.",
 			choices: ["DAILY", "PERIOD"],
 		})
-		.coerce("granularity", (value) =>
-			resolveFileToken(value, "granularity", "text")
-		)
 		.option("group-by", {
 			type: "string",
 			description:
-				'Grouping definitions used to split result rows. At most two unique keys may be supplied. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"Key": string, "Type": "TAG" | "DIMENSION"}].',
+				'Grouping definitions used to split result rows. At most two unique keys may be supplied. Provide as a JSON array of objects. Shape: [{"Key": string, "Type": "TAG" | "DIMENSION"}].',
 		})
 		.option("metric", {
 			type: "string",
@@ -62,7 +58,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["usage", "cost"],
 			default: "usage",
 		})
-		.coerce("metric", (value) => resolveFileToken(value, "metric", "text"))
 		.option("time-period-from", {
 			type: "string",
 			description: "Start of the range (ISO 8601). Required if `To` is set.",
@@ -80,7 +75,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Filter criteria for a usage query. Every field is optional; an empty object is equivalent to omitting the body entirely. Unknown fields are rejected.",
+				"Raw JSON request body (bypasses individual flags). Filter criteria for a usage query. Every field is optional; an empty object is equivalent to omitting the body entirely. Unknown fields are rejected.",
 		});
 }
 
@@ -102,8 +97,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf billing usage query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/billable/usage`,
 						pathParams: {},
@@ -124,16 +121,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										GroupBy: parseObjectArray(argv["group-by"], "group-by"),
 										Metric: argv["metric"],
 										TimePeriod: {
-											From: resolveFileToken(
-												argv["time-period-from"] as string | undefined,
-												"time-period-from",
-												"text"
-											),
-											To: resolveFileToken(
-												argv["time-period-to"] as string | undefined,
-												"time-period-to",
-												"text"
-											),
+											From: argv["time-period-from"],
+											To: argv["time-period-to"],
 										},
 									}),
 					});
@@ -165,16 +154,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					GroupBy: parseObjectArray(argv["group-by"], "group-by"),
 					Metric: argv["metric"],
 					TimePeriod: {
-						From: resolveFileToken(
-							argv["time-period-from"] as string | undefined,
-							"time-period-from",
-							"text"
-						),
-						To: resolveFileToken(
-							argv["time-period-to"] as string | undefined,
-							"time-period-to",
-							"text"
-						),
+						From: argv["time-period-from"],
+						To: argv["time-period-to"],
 					},
 				});
 				const result = await withProgress(`Loading`, async () =>

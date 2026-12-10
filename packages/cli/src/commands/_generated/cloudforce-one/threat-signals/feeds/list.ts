@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -26,24 +27,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "1-based page number. Minimum 1; defaults to 1.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of feeds per page, from 1 to 100. Defaults to 20.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("limit", {
 			type: "number",
 			description:
 				"Optional 1–100 alias for per_page. When provided, limit takes precedence.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("sort", {
 			type: "string",
 			description:
-				"Sort by created_at, title, category, or url. Prefix the field with - for descending order; defaults to -created_at.",
+				"Sort by created_at, title, category (the category's display name), or url. Prefix the field with - for descending order; defaults to -created_at.",
 		})
 		.option("category", {
 			type: "string",
 			description:
-				"Exact feed-category filter, up to 100 characters. Omit to include all categories.",
+				"Exact feed-category filter, up to 100 characters: a feed's `category_id` from the feed categories list, or the legacy free-form category of an older feed. Omit to include all categories.",
 		})
 		.option("source-type", {
 			type: "string",
@@ -96,8 +100,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-signals feeds list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/threat-signals/feeds`,
 						pathParams: {},

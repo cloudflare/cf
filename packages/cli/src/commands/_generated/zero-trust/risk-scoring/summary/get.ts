@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,17 +21,19 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 zero-trust risk-scoring summary get\n\nGets the users in an account that have risk events, with the highest risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account."
+			"$0 zero-trust risk-scoring summary get\n\nGets the users in an account that have risk events, with the highest recorded risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account."
 		)
 		.option("page", {
 			type: "number",
 			description: "Page number, starting at 1.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of results per page. The server uses 100 for a larger value.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order-by", {
 			type: "string",
 			description: "Field to sort the users by.",
@@ -72,8 +75,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust risk-scoring summary get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zt_risk_scoring/summary`,
 						pathParams: {},

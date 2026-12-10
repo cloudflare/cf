@@ -12,7 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -85,8 +85,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-search items upload",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/namespaces/${argv["namespace"] == null ? "<namespace>" : encodeURIComponent(String(argv["namespace"]))}/instances/${argv["instance-id"] == null ? "<instance-id>" : encodeURIComponent(String(argv["instance-id"]))}/items`,
 						pathParams: {
@@ -125,16 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("file", argv.body);
 					}
 					if (argv["metadata"] !== undefined)
-						formData.append(
-							"metadata",
-							String(
-								resolveFileToken(
-									argv["metadata"] as string | undefined,
-									"metadata",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("metadata", String(argv["metadata"]));
 					if (argv["wait-for-completion"] !== undefined)
 						formData.append(
 							"wait_for_completion",
@@ -153,9 +146,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

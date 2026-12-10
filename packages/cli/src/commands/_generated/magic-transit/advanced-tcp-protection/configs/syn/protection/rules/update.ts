@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +55,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The fields to update on the SYN Protection rule.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The fields to update on the SYN Protection rule.",
 		});
 }
 
@@ -79,9 +79,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf magic-transit advanced-tcp-protection configs syn protection rules update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/syn_protection/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
 						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
@@ -90,26 +92,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										burst_sensitivity: resolveFileToken(
-											argv["burst-sensitivity"] as string | undefined,
-											"burst-sensitivity",
-											"text"
-										),
-										mitigation_type: resolveFileToken(
-											argv["mitigation-type"] as string | undefined,
-											"mitigation-type",
-											"text"
-										),
-										mode: resolveFileToken(
-											argv["protection-mode"] as string | undefined,
-											"protection-mode",
-											"text"
-										),
-										rate_sensitivity: resolveFileToken(
-											argv["rate-sensitivity"] as string | undefined,
-											"rate-sensitivity",
-											"text"
-										),
+										burst_sensitivity: argv["burst-sensitivity"],
+										mitigation_type: argv["mitigation-type"],
+										mode: argv["protection-mode"],
+										rate_sensitivity: argv["rate-sensitivity"],
 									}),
 					});
 					return;
@@ -135,26 +121,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					burst_sensitivity: resolveFileToken(
-						argv["burst-sensitivity"] as string | undefined,
-						"burst-sensitivity",
-						"text"
-					),
-					mitigation_type: resolveFileToken(
-						argv["mitigation-type"] as string | undefined,
-						"mitigation-type",
-						"text"
-					),
-					mode: resolveFileToken(
-						argv["protection-mode"] as string | undefined,
-						"protection-mode",
-						"text"
-					),
-					rate_sensitivity: resolveFileToken(
-						argv["rate-sensitivity"] as string | undefined,
-						"rate-sensitivity",
-						"text"
-					),
+					burst_sensitivity: argv["burst-sensitivity"],
+					mitigation_type: argv["mitigation-type"],
+					mode: argv["protection-mode"],
+					rate_sensitivity: argv["rate-sensitivity"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

@@ -13,7 +13,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -34,13 +33,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Controls Precursor detection for the zone. `off` disables detection,\n`monitor` records detections without affecting bot scores, and `arm`\nallows detections to affect bot scores.",
 			choices: ["off", "monitor", "arm"],
 		})
-		.coerce("detection-mode", (value) =>
-			resolveFileToken(value, "detection-mode", "text")
-		)
 		.option("rules", {
 			type: "string",
 			description:
-				'The ordered list of Precursor rules for the zone. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"expression": string, "show_interstitial": boolean, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
+				'The ordered list of Precursor rules for the zone. Provide as a JSON array of objects. Shape: [{"expression": string, "show_interstitial": boolean, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 		})
 		.option("show-interstitial", {
 			type: "boolean",
@@ -78,8 +74,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["cloudflare-version"] !== undefined)
 					headers["Cloudflare-Version"] = String(argv["cloudflare-version"]);
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf precursor update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/precursor`,
 						pathParams: {

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -25,9 +24,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The Certificate Authority that Total TLS certificates will be issued through. Not returned in responses when Total TLS is disabled.",
 			choices: ["google", "lets_encrypt", "ssl_com"],
 		})
-		.coerce("certificate-authority", (value) =>
-			resolveFileToken(value, "certificate-authority", "text")
-		)
 		.option("enabled", {
 			type: "boolean",
 			description:
@@ -71,8 +67,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf acm total-tls edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/acm/total_tls`,
 						pathParams: {

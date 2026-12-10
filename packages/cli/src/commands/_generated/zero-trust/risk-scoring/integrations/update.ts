@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -90,8 +89,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust risk-scoring integrations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zt_risk_scoring/integrations/${argv["integration-id"] == null ? "<integration-id>" : encodeURIComponent(String(argv["integration-id"]))}`,
 						pathParams: {
@@ -103,16 +104,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										active: argv["active"],
-										reference_id: resolveFileToken(
-											argv["reference-id"] as string | undefined,
-											"reference-id",
-											"text"
-										),
-										tenant_url: resolveFileToken(
-											argv["tenant-url"] as string | undefined,
-											"tenant-url",
-											"text"
-										),
+										reference_id: argv["reference-id"],
+										tenant_url: argv["tenant-url"],
 									}),
 					});
 					return;
@@ -140,16 +133,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					active: argv["active"],
-					reference_id: resolveFileToken(
-						argv["reference-id"] as string | undefined,
-						"reference-id",
-						"text"
-					),
-					tenant_url: resolveFileToken(
-						argv["tenant-url"] as string | undefined,
-						"tenant-url",
-						"text"
-					),
+					reference_id: argv["reference-id"],
+					tenant_url: argv["tenant-url"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

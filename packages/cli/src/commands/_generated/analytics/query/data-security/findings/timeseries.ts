@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("filters", {
 			type: "string",
 			description:
-				'Filters to apply. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
+				'Filters to apply. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
 		})
 		.option("from", {
 			type: "string",
@@ -45,7 +44,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Query for findings timeseries.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Query for findings timeseries.",
 		});
 }
 
@@ -89,8 +89,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf analytics query data-security findings timeseries",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics/query/data-security/findings/timeseries`,
 						pathParams: {},
@@ -100,16 +102,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										filters: parseObjectArray(argv["filters"], "filters"),
-										from: resolveFileToken(
-											argv["from"] as string | undefined,
-											"from",
-											"text"
-										),
-										to: resolveFileToken(
-											argv["to"] as string | undefined,
-											"to",
-											"text"
-										),
+										from: argv["from"],
+										to: argv["to"],
 									}),
 					});
 					return;
@@ -133,12 +127,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					filters: parseObjectArray(argv["filters"], "filters"),
-					from: resolveFileToken(
-						argv["from"] as string | undefined,
-						"from",
-						"text"
-					),
-					to: resolveFileToken(argv["to"] as string | undefined, "to", "text"),
+					from: argv["from"],
+					to: argv["to"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

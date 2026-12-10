@@ -1,4 +1,7 @@
-import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
+import {
+	mockConsoleMethods,
+	runInTempDir,
+} from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it } from "vite-plus/test";
 import { runCf } from "./helpers/run-cf.js";
 
@@ -8,7 +11,8 @@ import { runCf } from "./helpers/run-cf.js";
  *
  * `--local` stands on its own now — there is no endpoint to supply,
  * because cf spawns its own Miniflare. Dispatch (and therefore workerd)
- * is covered in `lib/local-e2e.test.ts`; nothing here gets that far.
+ * is covered in `lib/local-e2e.test.ts`; only the `--dry-run` route check
+ * here starts a throwaway local runtime.
  */
 describe("--local flag middleware", () => {
 	// Isolate cf's global config dir (HOME / XDG_CONFIG_HOME) so a
@@ -18,11 +22,15 @@ describe("--local flag middleware", () => {
 	// resolve against.
 	runInTempDir();
 
-	it("accepts --local --dry-run without starting Miniflare", async () => {
+	it("accepts --local --dry-run and checks the route like a real local run", async () => {
+		// The middleware accepts the pair; the dry run then fails as the real
+		// run would, because the local explorer has no GET /zones route.
 		await expect(
 			runCf(["zones", "list", "--local", "--persist-to", "state", "--dry-run"])
-		).resolves.toEqual({ exitCode: 0 });
-	});
+		).rejects.toThrow(
+			"This command has no local equivalent. Re-run without --local to use the Cloudflare API. The local explorer API does not implement GET /zones."
+		);
+	}, 60_000);
 
 	it("rejects the removed --local-endpoint flag", async () => {
 		await expect(
@@ -102,6 +110,27 @@ describe("--local flag middleware", () => {
 			).resolves.toEqual({ exitCode: 0 });
 		}
 	);
+
+	describe("cf dev help (issue #834)", () => {
+		const std = mockConsoleMethods();
+
+		it.each([
+			["cf dev --help", ["dev", "--help"]],
+			[
+				"cf dev --persist-to state --help",
+				["dev", "--persist-to", "state", "--help"],
+			],
+		] as const)(
+			"does not list unsupported local flags in %s",
+			async (_name, args) => {
+				await expect(runCf([...args])).resolves.toEqual({ exitCode: 0 });
+
+				expect(std.out).toContain("cf dev starts the appropriate");
+				expect(std.out).not.toContain("Use local resource simulations");
+				expect(std.out).not.toContain("--persist-to");
+			}
+		);
+	});
 
 	it("leaves unknown commands with --local to yargs", async () => {
 		await expect(runCf(["typoo", "--local"])).rejects.toThrow(

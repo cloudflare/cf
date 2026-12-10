@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -76,7 +75,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Configuration of the zone security.txt file",
+			description:
+				"Raw JSON request body (bypasses individual flags). Configuration of the zone security.txt file",
 		});
 }
 
@@ -113,8 +113,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf security-txt update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/security-center/securitytxt`,
 						pathParams: {
@@ -130,18 +132,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										contact: argv["contact"],
 										enabled: argv["enabled"],
 										encryption: argv["encryption"],
-										expires: resolveFileToken(
-											argv["expires"] as string | undefined,
-											"expires",
-											"text"
-										),
+										expires: argv["expires"],
 										hiring: argv["hiring"],
 										policy: argv["policy"],
-										preferred_languages: resolveFileToken(
-											argv["preferred-languages"] as string | undefined,
-											"preferred-languages",
-											"text"
-										),
+										preferred_languages: argv["preferred-languages"],
 									}),
 					});
 					return;
@@ -171,18 +165,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					contact: argv["contact"],
 					enabled: argv["enabled"],
 					encryption: argv["encryption"],
-					expires: resolveFileToken(
-						argv["expires"] as string | undefined,
-						"expires",
-						"text"
-					),
+					expires: argv["expires"],
 					hiring: argv["hiring"],
 					policy: argv["policy"],
-					preferred_languages: resolveFileToken(
-						argv["preferred-languages"] as string | undefined,
-						"preferred-languages",
-						"text"
-					),
+					preferred_languages: argv["preferred-languages"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of articles per cursor page, from 1 to 100. Defaults to 20.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("feed-id", {
 			type: "string",
 			array: true,
@@ -104,7 +106,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("feed-category", {
 			type: "string",
 			description:
-				"Exact match on a feed's legacy free-form category after trimming. Omit to include every category; to filter by the categories shown on feeds, use feed_category_id.",
+				"Exact match, after trimming, on a feed's `category_id` or the legacy free-form category of an older feed. Omit to include every category. To filter by several categories, use feed_category_id.",
 		})
 		.option("feed-category-id", {
 			type: "string",
@@ -220,8 +222,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-signals articles list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/threat-signals/articles`,
 						pathParams: {},

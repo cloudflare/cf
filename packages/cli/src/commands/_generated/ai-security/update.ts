@@ -36,7 +36,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "AI Security for Apps enablement status for a zone.",
+			description:
+				"Raw JSON request body (bypasses individual flags). AI Security for Apps enablement status for a zone.",
 		});
 }
 
@@ -58,8 +59,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-security update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/ai-security/settings`,
 						pathParams: {

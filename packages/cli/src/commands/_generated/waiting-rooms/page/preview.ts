@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -65,8 +64,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf waiting-rooms page preview",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/waiting_rooms/preview`,
 						pathParams: {
@@ -77,11 +78,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										custom_html: resolveFileToken(
-											argv["custom-html"] as string | undefined,
-											"custom-html",
-											"text"
-										),
+										custom_html: argv["custom-html"],
 									}),
 					});
 					return;
@@ -106,11 +103,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					custom_html: resolveFileToken(
-						argv["custom-html"] as string | undefined,
-						"custom-html",
-						"text"
-					),
+					custom_html: argv["custom-html"],
 				});
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

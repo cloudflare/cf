@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -31,7 +30,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"A full zone implies that DNS is hosted with Cloudflare. A partial\nzone is typically a partner-hosted zone or a CNAME setup. This\nparameter is only available to Enterprise customers or if it has\nbeen explicitly enabled on a zone.\n",
 			choices: ["full", "partial", "secondary", "internal"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("vanity-name-servers", {
 			type: "string",
 			array: true,
@@ -66,8 +64,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zones edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}`,
 						pathParams: {
@@ -80,11 +80,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										paused: argv["paused"],
 										plan: {
-											id: resolveFileToken(
-												argv["plan-id"] as string | undefined,
-												"plan-id",
-												"text"
-											),
+											id: argv["plan-id"],
 										},
 										type: argv["type"],
 										vanity_name_servers: argv["vanity-name-servers"],
@@ -113,11 +109,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					paused: argv["paused"],
 					plan: {
-						id: resolveFileToken(
-							argv["plan-id"] as string | undefined,
-							"plan-id",
-							"text"
-						),
+						id: argv["plan-id"],
 					},
 					type: argv["type"],
 					vanity_name_servers: argv["vanity-name-servers"],

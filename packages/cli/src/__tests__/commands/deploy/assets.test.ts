@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { unlink } from "node:fs/promises";
+import { rm, unlink } from "node:fs/promises";
 import { basename, resolve } from "node:path";
+import { getScaffoldedAssetsIgnorePatterns } from "@cloudflare/autoconfig";
 import { toValidWorkerName } from "@cloudflare/workers-utils";
 import {
 	mockConsoleMethods,
@@ -8,9 +9,17 @@ import {
 	seed,
 } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vite-plus/test";
 import { prepareStaticAssetsBuildOutput } from "../../../commands/deploy/static-assets.js";
 import { VERSION } from "../../../version.js";
+import { makeExecutable, nodeScript } from "../../helpers/executable.js";
 import { createMockDeployContext } from "../../helpers/mock-deploy-context.js";
 import { createFetchResult, msw, setupMsw } from "../../helpers/msw.js";
 import { runCf } from "../../helpers/run-cf.js";
@@ -29,6 +38,14 @@ vi.mock("../../../lib/deploy-context.js", () => ({
 	createDeployContext: (authToken: string) =>
 		createMockDeployContext(authToken),
 }));
+
+function captureStderr(): () => string {
+	const stderr = vi
+		.spyOn(process.stderr, "write")
+		.mockImplementation(() => true);
+	onTestFinished(() => stderr.mockRestore());
+	return () => stderr.mock.calls.map(([chunk]) => String(chunk)).join("");
+}
 
 describe("cf deploy — assets", () => {
 	setupMsw();
@@ -116,9 +133,38 @@ describe("cf deploy — assets", () => {
 			);
 		});
 
-		it("deploys the project root without including .cloudflare", async () => {
+		it("deploys a static export from an OpenNext project without building or setting it up", async () => {
 			mockWorkerUpload();
 			const assets = mockAssetUpload();
+			const openNextBin = "node_modules/.bin/opennextjs-cloudflare";
+			await seed({
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: { next: "^15.5.0", "@opennextjs/cloudflare": "^1.0.0" },
+					scripts: { build: "opennextjs-cloudflare build" },
+				}),
+				"package-lock.json": "{}",
+				"out/index.html": "static export",
+				[openNextBin]: nodeScript(
+					'require("node:fs").writeFileSync("opennext-invoked.out", "");'
+				),
+			});
+			makeExecutable(openNextBin, { npmBin: true });
+
+			await expect(runCf(["deploy", "out"])).resolves.toEqual({ exitCode: 0 });
+			expect(Object.keys(assets.manifest ?? {})).toEqual(["/index.html"]);
+			expect(existsSync("opennext-invoked.out")).toBe(false);
+			expect(existsSync("cloudflare.config.ts")).toBe(false);
+			expect(buildDelegateWasCalled()).toBe(false);
+		});
+
+		it("deploys the project root without including .cloudflare", async () => {
+			const stderr = captureStderr();
+			vi.stubEnv("DEBUG", "1");
+			mockWorkerUpload();
+			const assets = mockAssetUpload();
+			await unlink("package.json");
+			await rm("node_modules", { recursive: true });
 			await seed({
 				"index.html": "root asset",
 				".cloudflare/project-state.json": "not an asset",
@@ -129,6 +175,7 @@ describe("cf deploy — assets", () => {
 			const { exitCode } = await runCf(["deploy", "."]);
 
 			expect(exitCode).toBe(0);
+			expect(stderr()).not.toContain("Skipped");
 			expect(buildDelegateWasCalled()).toBe(false);
 			const manifestPaths = Object.keys(assets.manifest ?? {});
 			expect(manifestPaths).toContain("/index.html");
@@ -142,7 +189,108 @@ describe("cf deploy — assets", () => {
 			).toBe(false);
 		});
 
+		it("applies all scaffolded ignore rules to a positional directory", async () => {
+			const stderr = captureStderr();
+			mockWorkerUpload();
+			const assets = mockAssetUpload();
+			vi.stubEnv("DEBUG", "");
+			const ignored = [
+				".wrangler/state.json",
+				".dev.vars.local",
+				".env.production",
+				"_worker.js",
+				"_routes.json",
+				"functions/handler.js",
+				"nested/node_modules/lib/index.js",
+				"nested/.git/config",
+				"nested/.DS_Store",
+				"nested/.npmrc",
+				".cloudflare/project-state.json",
+				".gitignore",
+				"cloudflare.config.ts",
+				"wrangler.config.ts",
+				"package.json",
+				"tsconfig.json",
+				"pnpm-lock.yaml",
+			];
+			await seed({
+				...Object.fromEntries(
+					ignored.map((name) => [`public/${name}`, "fixture"])
+				),
+				"public/index.html": "index",
+				"public/.dev.vars.example": "example vars",
+				"public/.env.example": "example env",
+				"public/nested/functions/index.html": "nested asset",
+			});
+
+			const { exitCode } = await runCf(["deploy", "public"]);
+
+			expect(exitCode).toBe(0);
+			expect(Object.keys(assets.manifest ?? {}).sort()).toEqual([
+				"/.dev.vars.example",
+				"/.env.example",
+				"/index.html",
+				"/nested/functions/index.html",
+			]);
+			expect(existsSync("public/.assetsignore")).toBe(false);
+			const output = stderr();
+			expect(output).toContain(
+				`Skipped ${ignored.length} static asset paths due to the default \`.assetsignore\` rules:`
+			);
+			expect(
+				output.split("\n").map((line) => line.replace(/^│\s*/, ""))
+			).toEqual(
+				expect.arrayContaining(getScaffoldedAssetsIgnorePatterns("pnpm"))
+			);
+			expect(output).toContain(
+				"Provide your own `.assetsignore` file to control what is uploaded."
+			);
+			expect(output).not.toContain(".env.production");
+		});
+
+		it.each(["", "/drafts/\n/notes.txt\n"])(
+			"uses an explicit .assetsignore instead of default patterns (%j)",
+			async (ignore) => {
+				const stderr = captureStderr();
+				mockWorkerUpload();
+				const assets = mockAssetUpload();
+				vi.stubEnv("DEBUG", "1");
+				await seed({
+					"public/.assetsignore": ignore,
+					"public/.env.example": "example env",
+					"public/package.json": "{}",
+					"public/drafts/item.html": "draft",
+					"public/notes.txt": "notes",
+				});
+
+				const { exitCode } = await runCf(["deploy", "public"]);
+
+				expect(exitCode).toBe(0);
+				expect(Object.keys(assets.manifest ?? {}).sort()).toEqual(
+					ignore
+						? ["/.env.example", "/package.json"]
+						: [
+								"/.env.example",
+								"/drafts/item.html",
+								"/notes.txt",
+								"/package.json",
+							]
+				);
+				expect(readFileSync("public/.assetsignore", "utf8")).toBe(ignore);
+				expect(stderr()).not.toContain("default `.assetsignore` rules");
+				if (ignore) {
+					expect(stderr()).toContain('Skipped static asset path: "drafts"');
+					expect(stderr()).toContain('Skipped static asset path: "notes.txt"');
+					expect(stderr()).not.toContain("drafts/item.html");
+					expect(stderr()).toContain("Skipped 2 static asset paths.");
+				} else {
+					expect(stderr()).not.toContain("Skipped");
+				}
+			}
+		);
+
 		it("writes Preview Build Output for Preview deployment commands", async () => {
+			const stderr = captureStderr();
 			await seed({ "public/index.html": "preview" });
 
 			await expect(
@@ -158,10 +306,16 @@ describe("cf deploy — assets", () => {
 				buildContext: { isPreview: true, mode: "staging" },
 			});
 			expect(buildDelegateWasCalled()).toBe(false);
+			expect(stderr()).not.toContain("default `.assetsignore` rules");
 		});
 
 		it("suppresses static assets preparation output with --quiet", async () => {
-			await seed({ "public/index.html": "quiet" });
+			const stderr = captureStderr();
+			vi.stubEnv("DEBUG", "1");
+			await seed({
+				"public/index.html": "quiet",
+				"public/.env.local": "excluded",
+			});
 
 			await expect(
 				prepareStaticAssetsBuildOutput(
@@ -170,7 +324,7 @@ describe("cf deploy — assets", () => {
 				)
 			).resolves.toBe(true);
 
-			expect(std.err).toBe("");
+			expect(stderr()).toBe("");
 		});
 
 		it("uses an optional assets-only Worker config", async () => {

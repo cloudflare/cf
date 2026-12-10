@@ -57,13 +57,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.body === undefined) {
 					throw new Error(
-						"--body is required for this command. Pass --body '<json>' or --body @path/to/file.json."
+						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pipelines sinks update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines/v1/sinks/${argv["sink-id"] == null ? "<sink-id>" : encodeURIComponent(String(argv["sink-id"]))}`,
 						pathParams: { "sink-id": String(argv["sink-id"] ?? "") },

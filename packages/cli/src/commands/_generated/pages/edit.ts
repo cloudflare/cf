@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -57,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-preview-ai-bindings", {
 			type: "string",
 			description:
-				'Constellation bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Constellation bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-always-use-latest-compatibility-date", {
 			type: "boolean",
@@ -67,18 +67,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-preview-analytics-engine-datasets", {
 			type: "string",
 			description:
-				'Analytics Engine bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Analytics Engine bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-browsers", {
 			type: "string",
 			description:
-				'Browser bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Browser bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-build-image-major-version", {
 			type: "number",
 			description:
 				"The major version of the build image to use for Pages Functions. Version 1 is retired and its projects are moved to version 3. Once a project's builds have been moved, a request that sets version 1 is rejected.",
 		})
+		.coerce(
+			"deployment-configs-preview-build-image-major-version",
+			finiteNumber("--deployment-configs-preview-build-image-major-version")
+		)
 		.option("deployment-configs-preview-compatibility-date", {
 			type: "string",
 			description: "Compatibility date used for Pages Functions.",
@@ -91,17 +95,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-preview-d1-databases", {
 			type: "string",
 			description:
-				'D1 databases used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'D1 databases used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-durable-object-namespaces", {
 			type: "string",
 			description:
-				'Durable Object namespaces used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Durable Object namespaces used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-env-vars", {
 			type: "string",
 			description:
-				'Environment variables used for builds and Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Environment variables used for builds and Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-fail-open", {
 			type: "boolean",
@@ -111,21 +115,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-preview-hyperdrive-bindings", {
 			type: "string",
 			description:
-				'Hyperdrive bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Hyperdrive bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-kv-namespaces", {
 			type: "string",
 			description:
-				'KV namespaces used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'KV namespaces used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-limits-cpu-ms", {
 			type: "number",
 			description: "CPU time limit in milliseconds.",
 		})
+		.coerce(
+			"deployment-configs-preview-limits-cpu-ms",
+			finiteNumber("--deployment-configs-preview-limits-cpu-ms")
+		)
 		.option("deployment-configs-preview-mtls-certificates", {
 			type: "string",
 			description:
-				'mTLS bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'mTLS bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-placement-mode", {
 			type: "string",
@@ -134,30 +142,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-preview-queue-producers", {
 			type: "string",
 			description:
-				'Queue Producer bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Queue Producer bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-r2-buckets", {
 			type: "string",
 			description:
-				'R2 buckets used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'R2 buckets used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-services", {
 			type: "string",
 			description:
-				'Services used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Services used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-usage-model", {
 			type: "string",
 			description: "The usage model for Pages Functions.",
 			choices: ["standard", "bundled", "unbound"],
 		})
-		.coerce("deployment-configs-preview-usage-model", (value) =>
-			resolveFileToken(value, "deployment-configs-preview-usage-model", "text")
-		)
 		.option("deployment-configs-preview-vectorize-bindings", {
 			type: "string",
 			description:
-				'Vectorize bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Vectorize bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-preview-wrangler-config-hash", {
 			type: "string",
@@ -167,7 +172,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-production-ai-bindings", {
 			type: "string",
 			description:
-				'Constellation bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Constellation bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option(
 			"deployment-configs-production-always-use-latest-compatibility-date",
@@ -180,18 +185,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-production-analytics-engine-datasets", {
 			type: "string",
 			description:
-				'Analytics Engine bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Analytics Engine bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-browsers", {
 			type: "string",
 			description:
-				'Browser bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Browser bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-build-image-major-version", {
 			type: "number",
 			description:
 				"The major version of the build image to use for Pages Functions. Version 1 is retired and its projects are moved to version 3. Once a project's builds have been moved, a request that sets version 1 is rejected.",
 		})
+		.coerce(
+			"deployment-configs-production-build-image-major-version",
+			finiteNumber("--deployment-configs-production-build-image-major-version")
+		)
 		.option("deployment-configs-production-compatibility-date", {
 			type: "string",
 			description: "Compatibility date used for Pages Functions.",
@@ -204,17 +213,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-production-d1-databases", {
 			type: "string",
 			description:
-				'D1 databases used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'D1 databases used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-durable-object-namespaces", {
 			type: "string",
 			description:
-				'Durable Object namespaces used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Durable Object namespaces used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-env-vars", {
 			type: "string",
 			description:
-				'Environment variables used for builds and Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Environment variables used for builds and Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-fail-open", {
 			type: "boolean",
@@ -224,21 +233,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-production-hyperdrive-bindings", {
 			type: "string",
 			description:
-				'Hyperdrive bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Hyperdrive bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-kv-namespaces", {
 			type: "string",
 			description:
-				'KV namespaces used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'KV namespaces used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-limits-cpu-ms", {
 			type: "number",
 			description: "CPU time limit in milliseconds.",
 		})
+		.coerce(
+			"deployment-configs-production-limits-cpu-ms",
+			finiteNumber("--deployment-configs-production-limits-cpu-ms")
+		)
 		.option("deployment-configs-production-mtls-certificates", {
 			type: "string",
 			description:
-				'mTLS bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'mTLS bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-placement-mode", {
 			type: "string",
@@ -247,34 +260,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-production-queue-producers", {
 			type: "string",
 			description:
-				'Queue Producer bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Queue Producer bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-r2-buckets", {
 			type: "string",
 			description:
-				'R2 buckets used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'R2 buckets used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-services", {
 			type: "string",
 			description:
-				'Services used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Services used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-usage-model", {
 			type: "string",
 			description: "The usage model for Pages Functions.",
 			choices: ["standard", "bundled", "unbound"],
 		})
-		.coerce("deployment-configs-production-usage-model", (value) =>
-			resolveFileToken(
-				value,
-				"deployment-configs-production-usage-model",
-				"text"
-			)
-		)
 		.option("deployment-configs-production-vectorize-bindings", {
 			type: "string",
 			description:
-				'Vectorize bindings used for Pages Functions. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Vectorize bindings used for Pages Functions. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("deployment-configs-production-wrangler-config-hash", {
 			type: "string",
@@ -338,13 +344,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Controls whether commits to preview branches trigger a preview deployment.",
 			choices: ["all", "none", "custom"],
 		})
-		.coerce("source-config-preview-deployment-setting", (value) =>
-			resolveFileToken(
-				value,
-				"source-config-preview-deployment-setting",
-				"text"
-			)
-		)
 		.option("source-config-production-branch", {
 			type: "string",
 			description: "The production branch of the repository.",
@@ -367,9 +366,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The source control management provider.",
 			choices: ["github", "gitlab"],
 		})
-		.coerce("source-type", (value) =>
-			resolveFileToken(value, "source-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -440,8 +436,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pages edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects/${argv["project-name"] == null ? "<project-name>" : encodeURIComponent(String(argv["project-name"]))}`,
 						pathParams: { "project-name": String(argv["project-name"] ?? "") },
@@ -453,39 +451,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										{
 											build_config: {
 												build_caching: argv["build-config-build-caching"],
-												build_command: resolveFileToken(
-													argv["build-config-build-command"] as
-														| string
-														| undefined,
-													"build-config-build-command",
-													"text"
-												),
-												destination_dir: resolveFileToken(
-													argv["build-config-destination-dir"] as
-														| string
-														| undefined,
-													"build-config-destination-dir",
-													"text"
-												),
-												root_dir: resolveFileToken(
-													argv["build-config-root-dir"] as string | undefined,
-													"build-config-root-dir",
-													"text"
-												),
-												web_analytics_tag: resolveFileToken(
-													argv["build-config-web-analytics-tag"] as
-														| string
-														| undefined,
-													"build-config-web-analytics-tag",
-													"text"
-												),
-												web_analytics_token: resolveFileToken(
-													argv["build-config-web-analytics-token"] as
-														| string
-														| undefined,
-													"build-config-web-analytics-token",
-													"text"
-												),
+												build_command: argv["build-config-build-command"],
+												destination_dir: argv["build-config-destination-dir"],
+												root_dir: argv["build-config-root-dir"],
+												web_analytics_tag:
+													argv["build-config-web-analytics-tag"],
+												web_analytics_token:
+													argv["build-config-web-analytics-token"],
 											},
 											deployment_configs: {
 												preview: {
@@ -511,13 +483,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv[
 															"deployment-configs-preview-build-image-major-version"
 														],
-													compatibility_date: resolveFileToken(
+													compatibility_date:
 														argv[
 															"deployment-configs-preview-compatibility-date"
-														] as string | undefined,
-														"deployment-configs-preview-compatibility-date",
-														"text"
-													),
+														],
 													compatibility_flags:
 														argv[
 															"deployment-configs-preview-compatibility-flags"
@@ -559,13 +528,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														"deployment-configs-preview-mtls-certificates"
 													),
 													placement: {
-														mode: resolveFileToken(
-															argv[
-																"deployment-configs-preview-placement-mode"
-															] as string | undefined,
-															"deployment-configs-preview-placement-mode",
-															"text"
-														),
+														mode: argv[
+															"deployment-configs-preview-placement-mode"
+														],
 													},
 													queue_producers: parseJsonMap(
 														argv["deployment-configs-preview-queue-producers"],
@@ -587,13 +552,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														],
 														"deployment-configs-preview-vectorize-bindings"
 													),
-													wrangler_config_hash: resolveFileToken(
+													wrangler_config_hash:
 														argv[
 															"deployment-configs-preview-wrangler-config-hash"
-														] as string | undefined,
-														"deployment-configs-preview-wrangler-config-hash",
-														"text"
-													),
+														],
 												},
 												production: {
 													ai_bindings: parseJsonMap(
@@ -618,13 +580,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv[
 															"deployment-configs-production-build-image-major-version"
 														],
-													compatibility_date: resolveFileToken(
+													compatibility_date:
 														argv[
 															"deployment-configs-production-compatibility-date"
-														] as string | undefined,
-														"deployment-configs-production-compatibility-date",
-														"text"
-													),
+														],
 													compatibility_flags:
 														argv[
 															"deployment-configs-production-compatibility-flags"
@@ -668,13 +627,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														"deployment-configs-production-mtls-certificates"
 													),
 													placement: {
-														mode: resolveFileToken(
-															argv[
-																"deployment-configs-production-placement-mode"
-															] as string | undefined,
-															"deployment-configs-production-placement-mode",
-															"text"
-														),
+														mode: argv[
+															"deployment-configs-production-placement-mode"
+														],
 													},
 													queue_producers: parseJsonMap(
 														argv[
@@ -698,41 +653,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														],
 														"deployment-configs-production-vectorize-bindings"
 													),
-													wrangler_config_hash: resolveFileToken(
+													wrangler_config_hash:
 														argv[
 															"deployment-configs-production-wrangler-config-hash"
-														] as string | undefined,
-														"deployment-configs-production-wrangler-config-hash",
-														"text"
-													),
+														],
 												},
 											},
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
-											production_branch: resolveFileToken(
-												argv["production-branch"] as string | undefined,
-												"production-branch",
-												"text"
-											),
+											name: argv["name"],
+											production_branch: argv["production-branch"],
 											source: {
 												config: {
 													deployments_enabled:
 														argv["source-config-deployments-enabled"],
-													owner: resolveFileToken(
-														argv["source-config-owner"] as string | undefined,
-														"source-config-owner",
-														"text"
-													),
-													owner_id: resolveFileToken(
-														argv["source-config-owner-id"] as
-															| string
-															| undefined,
-														"source-config-owner-id",
-														"text"
-													),
+													owner: argv["source-config-owner"],
+													owner_id: argv["source-config-owner-id"],
 													path_excludes: argv["source-config-path-excludes"],
 													path_includes: argv["source-config-path-includes"],
 													pr_comments_enabled:
@@ -743,29 +677,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv["source-config-preview-branch-includes"],
 													preview_deployment_setting:
 														argv["source-config-preview-deployment-setting"],
-													production_branch: resolveFileToken(
-														argv["source-config-production-branch"] as
-															| string
-															| undefined,
-														"source-config-production-branch",
-														"text"
-													),
+													production_branch:
+														argv["source-config-production-branch"],
 													production_deployments_enabled:
 														argv[
 															"source-config-production-deployments-enabled"
 														],
-													repo_id: resolveFileToken(
-														argv["source-config-repo-id"] as string | undefined,
-														"source-config-repo-id",
-														"text"
-													),
-													repo_name: resolveFileToken(
-														argv["source-config-repo-name"] as
-															| string
-															| undefined,
-														"source-config-repo-name",
-														"text"
-													),
+													repo_id: argv["source-config-repo-id"],
+													repo_name: argv["source-config-repo-name"],
 												},
 												type: argv["source-type"],
 											},
@@ -851,31 +770,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					{
 						build_config: {
 							build_caching: argv["build-config-build-caching"],
-							build_command: resolveFileToken(
-								argv["build-config-build-command"] as string | undefined,
-								"build-config-build-command",
-								"text"
-							),
-							destination_dir: resolveFileToken(
-								argv["build-config-destination-dir"] as string | undefined,
-								"build-config-destination-dir",
-								"text"
-							),
-							root_dir: resolveFileToken(
-								argv["build-config-root-dir"] as string | undefined,
-								"build-config-root-dir",
-								"text"
-							),
-							web_analytics_tag: resolveFileToken(
-								argv["build-config-web-analytics-tag"] as string | undefined,
-								"build-config-web-analytics-tag",
-								"text"
-							),
-							web_analytics_token: resolveFileToken(
-								argv["build-config-web-analytics-token"] as string | undefined,
-								"build-config-web-analytics-token",
-								"text"
-							),
+							build_command: argv["build-config-build-command"],
+							destination_dir: argv["build-config-destination-dir"],
+							root_dir: argv["build-config-root-dir"],
+							web_analytics_tag: argv["build-config-web-analytics-tag"],
+							web_analytics_token: argv["build-config-web-analytics-token"],
 						},
 						deployment_configs: {
 							preview: {
@@ -897,13 +796,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								),
 								build_image_major_version:
 									argv["deployment-configs-preview-build-image-major-version"],
-								compatibility_date: resolveFileToken(
-									argv["deployment-configs-preview-compatibility-date"] as
-										| string
-										| undefined,
-									"deployment-configs-preview-compatibility-date",
-									"text"
-								),
+								compatibility_date:
+									argv["deployment-configs-preview-compatibility-date"],
 								compatibility_flags:
 									argv["deployment-configs-preview-compatibility-flags"],
 								d1_databases: parseJsonMap(
@@ -935,13 +829,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									"deployment-configs-preview-mtls-certificates"
 								),
 								placement: {
-									mode: resolveFileToken(
-										argv["deployment-configs-preview-placement-mode"] as
-											| string
-											| undefined,
-										"deployment-configs-preview-placement-mode",
-										"text"
-									),
+									mode: argv["deployment-configs-preview-placement-mode"],
 								},
 								queue_producers: parseJsonMap(
 									argv["deployment-configs-preview-queue-producers"],
@@ -960,13 +848,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									argv["deployment-configs-preview-vectorize-bindings"],
 									"deployment-configs-preview-vectorize-bindings"
 								),
-								wrangler_config_hash: resolveFileToken(
-									argv["deployment-configs-preview-wrangler-config-hash"] as
-										| string
-										| undefined,
-									"deployment-configs-preview-wrangler-config-hash",
-									"text"
-								),
+								wrangler_config_hash:
+									argv["deployment-configs-preview-wrangler-config-hash"],
 							},
 							production: {
 								ai_bindings: parseJsonMap(
@@ -991,13 +874,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									argv[
 										"deployment-configs-production-build-image-major-version"
 									],
-								compatibility_date: resolveFileToken(
-									argv["deployment-configs-production-compatibility-date"] as
-										| string
-										| undefined,
-									"deployment-configs-production-compatibility-date",
-									"text"
-								),
+								compatibility_date:
+									argv["deployment-configs-production-compatibility-date"],
 								compatibility_flags:
 									argv["deployment-configs-production-compatibility-flags"],
 								d1_databases: parseJsonMap(
@@ -1031,13 +909,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									"deployment-configs-production-mtls-certificates"
 								),
 								placement: {
-									mode: resolveFileToken(
-										argv["deployment-configs-production-placement-mode"] as
-											| string
-											| undefined,
-										"deployment-configs-production-placement-mode",
-										"text"
-									),
+									mode: argv["deployment-configs-production-placement-mode"],
 								},
 								queue_producers: parseJsonMap(
 									argv["deployment-configs-production-queue-producers"],
@@ -1056,38 +928,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									argv["deployment-configs-production-vectorize-bindings"],
 									"deployment-configs-production-vectorize-bindings"
 								),
-								wrangler_config_hash: resolveFileToken(
-									argv["deployment-configs-production-wrangler-config-hash"] as
-										| string
-										| undefined,
-									"deployment-configs-production-wrangler-config-hash",
-									"text"
-								),
+								wrangler_config_hash:
+									argv["deployment-configs-production-wrangler-config-hash"],
 							},
 						},
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
-						production_branch: resolveFileToken(
-							argv["production-branch"] as string | undefined,
-							"production-branch",
-							"text"
-						),
+						name: argv["name"],
+						production_branch: argv["production-branch"],
 						source: {
 							config: {
 								deployments_enabled: argv["source-config-deployments-enabled"],
-								owner: resolveFileToken(
-									argv["source-config-owner"] as string | undefined,
-									"source-config-owner",
-									"text"
-								),
-								owner_id: resolveFileToken(
-									argv["source-config-owner-id"] as string | undefined,
-									"source-config-owner-id",
-									"text"
-								),
+								owner: argv["source-config-owner"],
+								owner_id: argv["source-config-owner-id"],
 								path_excludes: argv["source-config-path-excludes"],
 								path_includes: argv["source-config-path-includes"],
 								pr_comments_enabled: argv["source-config-pr-comments-enabled"],
@@ -1097,23 +948,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									argv["source-config-preview-branch-includes"],
 								preview_deployment_setting:
 									argv["source-config-preview-deployment-setting"],
-								production_branch: resolveFileToken(
-									argv["source-config-production-branch"] as string | undefined,
-									"source-config-production-branch",
-									"text"
-								),
+								production_branch: argv["source-config-production-branch"],
 								production_deployments_enabled:
 									argv["source-config-production-deployments-enabled"],
-								repo_id: resolveFileToken(
-									argv["source-config-repo-id"] as string | undefined,
-									"source-config-repo-id",
-									"text"
-								),
-								repo_name: resolveFileToken(
-									argv["source-config-repo-name"] as string | undefined,
-									"source-config-repo-name",
-									"text"
-								),
+								repo_id: argv["source-config-repo-id"],
+								repo_name: argv["source-config-repo-name"],
 							},
 							type: argv["source-type"],
 						},

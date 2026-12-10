@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,11 +37,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Number of apps the custom page is assigned to.",
 		})
+		.coerce("app-count", finiteNumber("--app-count"))
 		.option("contract-version", {
 			type: "number",
 			description:
 				"Contract version of the page's Liquid template. Present (>= 1) marks a sanitized template; absent or 0 marks a legacy page served verbatim.",
 		})
+		.coerce("contract-version", finiteNumber("--contract-version"))
 		.option("created-at", {
 			type: "string",
 			description: "The created_at field",
@@ -53,7 +55,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Custom page type.",
 			choices: ["identity_denied", "forbidden", "login", "interstitial"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("uid", { type: "string", description: "UUID." })
 		.option("updated-at", {
 			type: "string",
@@ -112,8 +113,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust access custom-pages update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/custom_pages/${argv["custom-page-id"] == null ? "<custom-page-id>" : encodeURIComponent(String(argv["custom-page-id"]))}`,
 						pathParams: {
@@ -126,32 +129,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										app_count: argv["app-count"],
 										contract_version: argv["contract-version"],
-										created_at: resolveFileToken(
-											argv["created-at"] as string | undefined,
-											"created-at",
-											"text"
-										),
-										custom_html: resolveFileToken(
-											argv["custom-html"] as string | undefined,
-											"custom-html",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										created_at: argv["created-at"],
+										custom_html: argv["custom-html"],
+										name: argv["name"],
 										type: argv["type"],
-										uid: resolveFileToken(
-											argv["uid"] as string | undefined,
-											"uid",
-											"text"
-										),
-										updated_at: resolveFileToken(
-											argv["updated-at"] as string | undefined,
-											"updated-at",
-											"text"
-										),
+										uid: argv["uid"],
+										updated_at: argv["updated-at"],
 									}),
 					});
 					return;
@@ -180,32 +163,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					app_count: argv["app-count"],
 					contract_version: argv["contract-version"],
-					created_at: resolveFileToken(
-						argv["created-at"] as string | undefined,
-						"created-at",
-						"text"
-					),
-					custom_html: resolveFileToken(
-						argv["custom-html"] as string | undefined,
-						"custom-html",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					created_at: argv["created-at"],
+					custom_html: argv["custom-html"],
+					name: argv["name"],
 					type: argv["type"],
-					uid: resolveFileToken(
-						argv["uid"] as string | undefined,
-						"uid",
-						"text"
-					),
-					updated_at: resolveFileToken(
-						argv["updated-at"] as string | undefined,
-						"updated-at",
-						"text"
-					),
+					uid: argv["uid"],
+					updated_at: argv["updated-at"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

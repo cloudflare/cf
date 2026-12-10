@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import {
 	mockConsoleMethods,
 	runInTempDir,
@@ -27,9 +28,7 @@ describe("cf build", () => {
 		expect(std.err).toMatch(/@cloudflare\/vite-plugin/);
 		expect(std.err).toMatch(/wrangler/);
 		// Each install command sits on its own line, outside the error frame.
-		expect(std.err).toContain(
-			"\n   pip install cloudflare-py-dev-server\n   uv add --dev cloudflare-py-dev-server"
-		);
+		expect(std.err).toContain("\n   npm install --save-dev wrangler@latest");
 	});
 
 	it("surfaces the wrangler minimum version when the delegate is missing", async () => {
@@ -54,13 +53,13 @@ describe("cf build", () => {
 		await seed({
 			"package.json": JSON.stringify({
 				devDependencies: {
-					"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+					"@cloudflare/vite-plugin": "^2.0.0",
 					wrangler: "^4.0.0",
 				},
 			}),
 			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 				name: "@cloudflare/vite-plugin",
-				version: "2.0.0-rc.0",
+				version: "2.0.0",
 			}),
 			"cloudflare.config.ts": "export default {};",
 			"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -132,14 +131,13 @@ describe("cf build", () => {
 				makeExecutable(`node_modules/.bin/${binary}`, { npmBin: true });
 
 				await expect(runCf(command)).rejects.toThrow(
-					"cf requires @cloudflare/vite-plugin >=2.0.0-rc.0 <3"
+					"cf requires @cloudflare/vite-plugin ^2.0.0"
 				);
 
 				expect(unframe(std.err)).toContain(
 					"@cloudflare/vite-plugin@2.0.0-beta.v.17 is installed"
 				);
-				expect(unframe(std.err)).toContain("Build Output v1");
-				expect(unframe(std.err)).toContain("@cloudflare/vite-plugin@rc");
+				expect(unframe(std.err)).toContain("@cloudflare/vite-plugin@^2.0.0");
 				expect(existsSync("argv.out")).toBe(false);
 				expect(existsSync(".cloudflare/output/v0")).toBe(false);
 			});
@@ -153,11 +151,11 @@ describe("cf build", () => {
 			vi.stubEnv("CLOUDFLARE_API_TOKEN", undefined);
 			await seed({
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 					name: "@cloudflare/vite-plugin",
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"cloudflare.config.ts": "export default {};",
 				"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -192,13 +190,13 @@ describe("cf build", () => {
 			"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
 			"package.json": JSON.stringify({
 				devDependencies: {
-					"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+					"@cloudflare/vite-plugin": "^2.0.0",
 					"vite-plus": "1.5.0",
 					wrangler: "^4.136.0",
 				},
 			}),
 			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-				version: "2.0.0-rc.0",
+				version: "2.0.0",
 			}),
 			"node_modules/vite-plus/package.json": JSON.stringify({
 				name: "vite-plus",
@@ -228,11 +226,11 @@ describe("cf build", () => {
 		vi.stubEnv("CLOUDFLARE_PREVIEW_BUILD", undefined);
 		await seed({
 			"package.json": JSON.stringify({
-				devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+				devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 			}),
 			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 				name: "@cloudflare/vite-plugin",
-				version: "2.0.0-rc.0",
+				version: "2.0.0",
 			}),
 			"cloudflare.config.ts": "export default {};",
 			"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -384,6 +382,41 @@ describe("cf build", () => {
 		);
 	});
 
+	it("deploys a detected static site's build as assets", async () => {
+		await seed({
+			"cloudflare.config.ts":
+				'export default { worker: { name: "static-site", compatibilityDate: "2026-01-01" } };',
+			"astro.config.mjs":
+				'import { defineConfig } from "astro/config";\nexport default defineConfig({ output: "static" });',
+			"package.json": JSON.stringify({
+				name: "static-site",
+				dependencies: { astro: "^7.0.0" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/astro/package.json": JSON.stringify({
+				name: "astro",
+				version: "7.0.0",
+			}),
+			"node_modules/.bin/astro": nodeScript(
+				'const fs = require("node:fs"); fs.mkdirSync("dist", { recursive: true }); fs.writeFileSync("dist/index.html", "<h1>Static</h1>");'
+			),
+		});
+		chmod("node_modules/.bin/astro", true);
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(readdirSync(".cloudflare/output/v1/workers/default/assets")).toEqual(
+			["index.html"]
+		);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/worker.config.json",
+				"utf-8"
+			)
+		).toContain("static-site");
+	});
+
 	it("builds a workspace application with the hoisted framework executable", async () => {
 		await seed({
 			"package.json": JSON.stringify({
@@ -451,6 +484,178 @@ describe("cf build", () => {
 			"true"
 		);
 	});
+
+	it("builds a configured vinext project that retains OpenNext metadata", async () => {
+		await seed({
+			"cloudflare.config.ts": "export default {};",
+			"wrangler.jsonc":
+				'{"name":"vinext-project","main":".open-next/worker.js"}',
+			"package.json": JSON.stringify({
+				name: "vinext-project",
+				dependencies: {
+					next: "^16.0.0",
+					vinext: "^1.4.6",
+					"@opennextjs/cloudflare": "^1.0.0",
+				},
+				scripts: { build: "opennextjs-cloudflare build" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/vinext/package.json": JSON.stringify({
+				name: "vinext",
+				version: "1.4.6",
+			}),
+			"node_modules/.bin/vite": buildScript("vinext-worker"),
+		});
+		chmod("node_modules/.bin/vite", true);
+
+		await expect(runCf(["build"])).resolves.toEqual({ exitCode: 0 });
+
+		expect(vi.mocked(x).mock.lastCall?.[0]).toBe("vite");
+		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
+	it.each(["standalone", "workspace"])(
+		"rejects the standard OpenNext template before build or migration writes files (%s)",
+		async (layout) => {
+			if (layout === "workspace") {
+				await seed({
+					"package.json": JSON.stringify({
+						name: "workspace-root",
+						private: true,
+						workspaces: ["packages/*"],
+					}),
+					"package-lock.json": "{}",
+					"packages/vinext-app/package.json": JSON.stringify({
+						name: "vinext-app",
+						dependencies: { vinext: "1.4.6" },
+					}),
+					"node_modules/vinext/package.json": JSON.stringify({
+						name: "vinext",
+						version: "1.4.6",
+					}),
+					"packages/opennext-app/.gitkeep": "",
+				});
+				process.chdir(resolve("packages/opennext-app"));
+			}
+			const files = {
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: { next: "16.4.5", "@opennextjs/cloudflare": "^1.20.3" },
+					scripts: { build: "next build" },
+				}),
+				"package-lock.json": "{}",
+				"wrangler.jsonc":
+					'{"name":"opennext-project","main":".open-next/worker.js"}',
+			};
+			await seed(files);
+
+			for (const command of [
+				["build"],
+				["migrate", "--wrangler-config", "wrangler.jsonc"],
+			]) {
+				vi.mocked(x).mockClear();
+				await expect(runCf(command)).rejects.toThrow(
+					/migrate this project to vinext/
+				);
+				expect(x).not.toHaveBeenCalled();
+			}
+			expect(existsSync("cloudflare.config.ts")).toBe(false);
+			expect(existsSync("wrangler.config.ts")).toBe(false);
+			for (const [path, contents] of Object.entries(files)) {
+				expect(readFileSync(path, "utf8")).toBe(contents);
+			}
+		}
+	);
+
+	it.each([
+		{
+			configured: false,
+			wrangler: false,
+			commands: [
+				["init", "."],
+				["dev"],
+				["build"],
+				["deploy"],
+				["deploy", "--dry-run"],
+			],
+		},
+		{
+			configured: false,
+			wrangler: true,
+			commands: [["init", "."], ["dev"], ["build"], ["deploy"]],
+		},
+		{
+			configured: true,
+			wrangler: true,
+			commands: [["init", "."], ["build"], ["deploy"], ["deploy", "--dry-run"]],
+		},
+	])(
+		"rejects OpenNext before setup or build on first and repeat runs (configured=$configured, wrangler=$wrangler)",
+		async ({ configured, wrangler, commands }) => {
+			const files = {
+				"package.json": JSON.stringify({
+					name: "opennext-project",
+					dependencies: {
+						next: "^15.5.0",
+						...(wrangler ? { "@opennextjs/cloudflare": "^1.0.0" } : {}),
+					},
+					scripts: {
+						build: wrangler ? "opennextjs-cloudflare build" : "next build",
+					},
+				}),
+				"package-lock.json": "{}",
+				"node_modules/.bin/opennextjs-cloudflare": nodeScript(
+					'const fs = require("node:fs"); fs.mkdirSync(".open-next", { recursive: true }); fs.writeFileSync(".open-next/worker.js", "export default {};");'
+				),
+				...(wrangler
+					? {
+							"wrangler.jsonc":
+								'{"name":"opennext-project","main":".open-next/worker.js"}',
+						}
+					: {}),
+				...(configured
+					? {
+							"cloudflare.config.ts": "export default {};",
+							"node_modules/.bin/next": nodeScript(
+								'require("node:fs").writeFileSync("dev.out", "started");'
+							),
+						}
+					: {}),
+			};
+			await seed(files);
+			chmod("node_modules/.bin/opennextjs-cloudflare", true);
+			if (configured) {
+				chmod("node_modules/.bin/next", true);
+				await expect(runCf(["dev"])).resolves.toEqual({ exitCode: 0 });
+				expect(readFileSync("dev.out", "utf8")).toBe("started");
+			}
+			const projectPaths = () =>
+				readdirSync(".", { recursive: true, encoding: "utf8" })
+					.filter((path) => path !== "home" && !path.startsWith(`home${sep}`))
+					.sort();
+			const initialPaths = projectPaths();
+			for (const argv of [...commands, ...commands]) {
+				vi.mocked(x).mockClear();
+				await expect(runCf(argv)).rejects.toThrow(
+					/OpenNext builds are not supported by cf/
+				);
+				expect(x).not.toHaveBeenCalled();
+			}
+			expect(projectPaths()).toEqual(initialPaths);
+			for (const [path, contents] of Object.entries(files)) {
+				expect(readFileSync(path, "utf8")).toBe(contents);
+			}
+			if (configured) {
+				execFileSync(process.execPath, [
+					"node_modules/.bin/opennextjs-cloudflare",
+				]);
+				expect(existsSync(".open-next/worker.js")).toBe(true);
+				await expect(runCf(["deploy", "--prebuilt"])).rejects.toThrow(
+					BuildOutputError
+				);
+			}
+		}
+	);
 
 	it("rejects mode when the detected framework does not support it", async () => {
 		await seed({
@@ -559,14 +764,14 @@ describe("cf build", () => {
 			await seed({
 				"package.json": JSON.stringify({
 					devDependencies: {
-						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+						"@cloudflare/vite-plugin": "^2.0.0",
 						...(canonical ? { vite: "8.1.0" } : {}),
 					},
 				}),
 				"cloudflare.config.ts": "export default {};",
 				"vite.config.ts": "export default { plugins: [] };",
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"node_modules/vite/package.json": JSON.stringify({
 					bin: { vite: "cli.js" },

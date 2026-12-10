@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,6 +43,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The interrupt_window_duration_hours field",
 		})
+		.coerce(
+			"interrupt-window-duration-hours",
+			finiteNumber("--interrupt-window-duration-hours")
+		)
 		.option("interrupt-window-embargo-dates", {
 			type: "string",
 			array: true,
@@ -52,6 +56,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The interrupt_window_hour_of_day field",
 		})
+		.coerce(
+			"interrupt-window-hour-of-day",
+			finiteNumber("--interrupt-window-hour-of-day")
+		)
 		.option("notes", { type: "string", description: "The notes field" })
 		.option("timezone", { type: "string", description: "The timezone field" })
 		.option("provision-license", {
@@ -87,8 +95,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf connectors update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/connectors/${argv["connector-id"] == null ? "<connector-id>" : encodeURIComponent(String(argv["connector-id"]))}`,
 						pathParams: { "connector-id": String(argv["connector-id"] ?? "") },
@@ -106,16 +116,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["interrupt-window-embargo-dates"],
 										interrupt_window_hour_of_day:
 											argv["interrupt-window-hour-of-day"],
-										notes: resolveFileToken(
-											argv["notes"] as string | undefined,
-											"notes",
-											"text"
-										),
-										timezone: resolveFileToken(
-											argv["timezone"] as string | undefined,
-											"timezone",
-											"text"
-										),
+										notes: argv["notes"],
+										timezone: argv["timezone"],
 										provision_license: argv["provision-license"],
 									}),
 					});
@@ -149,16 +151,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					interrupt_window_embargo_dates:
 						argv["interrupt-window-embargo-dates"],
 					interrupt_window_hour_of_day: argv["interrupt-window-hour-of-day"],
-					notes: resolveFileToken(
-						argv["notes"] as string | undefined,
-						"notes",
-						"text"
-					),
-					timezone: resolveFileToken(
-						argv["timezone"] as string | undefined,
-						"timezone",
-						"text"
-					),
+					notes: argv["notes"],
+					timezone: argv["timezone"],
 					provision_license: argv["provision-license"],
 				});
 				const result = await withProgress(`Updating`, async () =>

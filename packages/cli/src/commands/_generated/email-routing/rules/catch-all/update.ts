@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -22,13 +21,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("actions", {
 			type: "string",
 			description:
-				'List actions for the catch-all routing rule. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
+				'List actions for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
 		})
 		.option("enabled", { type: "boolean", description: "Routing rule status." })
 		.option("matchers", {
 			type: "string",
 			description:
-				'List of matchers for the catch-all routing rule. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"type": "all"}].',
+				'List of matchers for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "all"}].',
 		})
 		.option("name", { type: "string", description: "Routing rule name." })
 		.option("owner-worker-tag", {
@@ -42,7 +41,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
 			choices: ["api", "wrangler"],
 		})
-		.coerce("source", (value) => resolveFileToken(value, "source", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -86,8 +84,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-routing rules catch-all update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/routing/rules/catch_all`,
 						pathParams: {
@@ -101,16 +101,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										actions: parseObjectArray(argv["actions"], "actions"),
 										enabled: argv["enabled"],
 										matchers: parseObjectArray(argv["matchers"], "matchers"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										owner_worker_tag: resolveFileToken(
-											argv["owner-worker-tag"] as string | undefined,
-											"owner-worker-tag",
-											"text"
-										),
+										name: argv["name"],
+										owner_worker_tag: argv["owner-worker-tag"],
 										source: argv["source"],
 									}),
 					});
@@ -139,16 +131,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					actions: parseObjectArray(argv["actions"], "actions"),
 					enabled: argv["enabled"],
 					matchers: parseObjectArray(argv["matchers"], "matchers"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					owner_worker_tag: resolveFileToken(
-						argv["owner-worker-tag"] as string | undefined,
-						"owner-worker-tag",
-						"text"
-					),
+					name: argv["name"],
+					owner_worker_tag: argv["owner-worker-tag"],
 					source: argv["source"],
 				});
 				const result = await withProgress(`Updating`, async () =>

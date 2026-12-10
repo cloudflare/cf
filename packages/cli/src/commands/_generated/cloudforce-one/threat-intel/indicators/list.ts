@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -29,7 +30,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Dataset UUIDs to query, or one standalone scope value: 'all'/'*' or 'operational' for readable intelligence datasets (isAnalytics=false), or 'analytics' for readable analytics datasets (isAnalytics=true). If not provided, uses the default dataset.",
 		})
 		.option("page", { type: "number", description: "Page" })
+		.coerce("page", finiteNumber("--page"))
 		.option("page-size", { type: "number", description: "PageSize" })
+		.coerce("page-size", finiteNumber("--page-size"))
 		.option("search", {
 			type: "string",
 			array: true,
@@ -74,6 +77,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Limit the number of related events returned per indicator. Default: 2. Set to 0 for none, -1 for all events. For JSON responses, when the limit hides events, the indicator carries `relatedEventsHasMore: true` and the response includes an advisory message — the cap is never applied silently. STIX and TAXII representations do not include related-event data.",
 		})
+		.coerce("related-events-limit", finiteNumber("--related-events-limit"))
 		.option("include-tags", {
 			type: "boolean",
 			description:
@@ -151,8 +155,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-intel indicators list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events/indicators`,
 						pathParams: {},

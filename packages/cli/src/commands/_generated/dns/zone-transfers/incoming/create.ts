@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -26,6 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How often should a secondary zone auto refresh regardless of DNS NOTIFY.\nNot applicable for primary zones.",
 			default: 86400,
 		})
+		.coerce("auto-refresh-seconds", finiteNumber("--auto-refresh-seconds"))
 		.option("name", { type: "string", description: "Zone name." })
 		.option("peers", {
 			type: "string",
@@ -78,8 +79,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dns zone-transfers incoming create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/secondary_dns/incoming`,
 						pathParams: {
@@ -91,11 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										auto_refresh_seconds: argv["auto-refresh-seconds"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										peers: argv["peers"],
 									}),
 					});
@@ -122,11 +121,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					auto_refresh_seconds: argv["auto-refresh-seconds"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					peers: argv["peers"],
 				});
 				const result = await withProgress(`Creating`, async () =>

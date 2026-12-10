@@ -1,86 +1,124 @@
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 const JSON_BODY = "Raw JSON request body (bypasses individual flags)";
+const API_BODY = "Omitted fields keep their current values.";
 const PLAIN = "Send the workflow name as plain text, without JSON quotes.";
 const PLAIN_BODY = "Plain-text request body (without JSON quotes)";
 
-async function bodyDescriptions(contentTypes: string[], description?: string) {
-	const files = generateFiles({
+const plainTextVariants = [
+	{ name: "plain-text", contentTypes: ["text/plain"] },
+	{ name: "with-charset", contentTypes: ["text/plain;charset=UTF-8"] },
+	{
+		name: "both-plain-text-types",
+		contentTypes: ["text/plain", "text/plain; charset=UTF-8"],
+	},
+];
+const descriptions = [
+	{ name: "provided", description: PLAIN, expected: PLAIN },
+	{ name: "missing", description: undefined, expected: PLAIN_BODY },
+	{ name: "empty", description: "", expected: PLAIN_BODY },
+];
+const cases = [
+	...plainTextVariants.flatMap(({ name, contentTypes }) =>
+		descriptions.map(({ name: variant, description, expected }) => ({
+			name: `${name}-${variant}`,
+			contentTypes,
+			description,
+			expected,
+		}))
+	),
+	...[
+		{ name: "json", contentTypes: ["application/json"] },
+		{ name: "binary", contentTypes: ["application/octet-stream"] },
+		{
+			name: "text-then-json",
+			contentTypes: ["text/plain", "application/json"],
+		},
+		{
+			name: "json-then-text",
+			contentTypes: ["application/json", "text/plain"],
+		},
+	].map((variant) => ({
+		...variant,
+		description: API_BODY,
+		expected: JSON_BODY,
+		expectedHelp: variant.contentTypes.includes("application/json")
+			? `${JSON_BODY}. ${API_BODY}`
+			: API_BODY,
+	})),
+	{
+		name: "no-content-types",
+		contentTypes: [],
+		description: PLAIN,
+		expected: undefined,
+	},
+];
+
+let files: Map<string, string>;
+let commands: CommandMeta[];
+beforeAll(() => {
+	files = generateFiles({
 		openapi: "3.0.3",
 		info: { title: "Body descriptions", version: "1" },
-		paths: {
-			"/things": {
-				put: {
-					"x-fern-sdk-group-name": "things",
-					"x-fern-sdk-method-name": "update",
-					summary: "Update a thing",
-					requestBody: {
-						required: true,
-						...(description === undefined ? {} : { description }),
-						content: Object.fromEntries(
-							contentTypes.map((type) => [type, { schema: { type: "string" } }])
-						),
+		paths: Object.fromEntries(
+			cases.map(({ name, contentTypes, description }) => [
+				`/things/${name}`,
+				{
+					put: {
+						"x-fern-sdk-group-name": "things",
+						"x-fern-sdk-method-name": name,
+						summary: "Update a thing",
+						requestBody: {
+							required: true,
+							...(description === undefined ? {} : { description }),
+							content: Object.fromEntries(
+								contentTypes.map((type) => [
+									type,
+									{ schema: { type: "string" } },
+								])
+							),
+						},
+						responses: { "200": { description: "OK" } },
 					},
-					responses: { "200": { description: "OK" } },
 				},
-			},
-		},
+			])
+		),
 	});
-	const metadata = JSON.parse(files.get("_meta/commands.json") ?? "") as {
+	({ commands } = JSON.parse(files.get("_meta/commands.json") ?? "") as {
 		commands: CommandMeta[];
-	};
-	const bodyDescription = metadata.commands
-		.find((c) => c.command === "cf things update")
-		?.options.find((o) => o.name === "body")?.description;
-	const source = stripTypeScriptTypes(files.get("things/update.ts") ?? "")
-		.replace(/^import[\s\S]*?;\n/gm, "")
-		.replace("export default command;", "command;");
-	const command = new Script(source).runInNewContext() as CommandModule;
-	const help = await yargs(["update"]).command(command).wrap(null).getHelp();
-	return { metadata: bodyDescription, help };
-}
-
-describe.each([
-	{ contentTypes: ["text/plain"] },
-	{ contentTypes: ["text/plain;charset=UTF-8"] },
-	{ contentTypes: ["text/plain", "text/plain; charset=UTF-8"] },
-])("plain-text --body descriptions ($contentTypes)", ({ contentTypes }) => {
-	it("uses the provided description in metadata and --help", async () => {
-		const result = await bodyDescriptions(contentTypes, PLAIN);
-		expect(result.metadata).toBe(PLAIN);
-		expect(result.help).toContain(PLAIN);
 	});
+});
 
-	it.each([undefined, ""])(
-		"uses a plain-text fallback when the description is %j",
-		async (description) => {
-			const result = await bodyDescriptions(contentTypes, description);
-			expect(result.metadata).toBe(PLAIN_BODY);
-			expect(result.help).toContain(PLAIN_BODY);
-			expect(result.help).not.toContain(JSON_BODY);
+it.each(cases)(
+	"emits the expected --body description for $name",
+	async (testCase) => {
+		const { name, expected } = testCase;
+		const metadata = commands.find(
+			(command) => command.command === `cf things ${name}`
+		);
+		expect(metadata).toBeDefined();
+		const body = metadata?.options.find((option) => option.name === "body");
+		expect(body?.description).toBe(expected);
+		const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
+			.replace(/^import[\s\S]*?;\n/gm, "")
+			.replace("export default command;", "command;");
+		const command = new Script(source).runInNewContext() as CommandModule;
+		const help = await yargs([name]).command(command).wrap(null).getHelp();
+		if (expected === undefined) {
+			expect(body).toBeUndefined();
+			expect(help).not.toContain("--body");
+		} else {
+			expect(help).toContain(
+				"expectedHelp" in testCase ? testCase.expectedHelp : expected
+			);
+			if (expected === PLAIN_BODY) {
+				expect(help).not.toContain(JSON_BODY);
+			}
 		}
-	);
-});
-
-describe("other --body metadata descriptions", () => {
-	it.each([
-		{ contentTypes: ["application/json"] },
-		{ contentTypes: ["application/octet-stream"] },
-		{ contentTypes: ["text/plain", "application/json"] },
-		{ contentTypes: ["application/json", "text/plain"] },
-	])("keeps the JSON wording for $contentTypes", async ({ contentTypes }) => {
-		const result = await bodyDescriptions(contentTypes, PLAIN);
-		expect(result.metadata).toBe(JSON_BODY);
-	});
-
-	it("omits --body when no content types are declared", async () => {
-		const result = await bodyDescriptions([], PLAIN);
-		expect(result.metadata).toBeUndefined();
-		expect(result.help).not.toContain("--body");
-	});
-});
+	}
+);

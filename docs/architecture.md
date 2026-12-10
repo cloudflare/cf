@@ -45,10 +45,11 @@ cf/
 │   │   │   ├── deploy/         # hand-written: `cf deploy` (Build Output → upload)
 │   │   │   ├── migrate/        # hand-written: Wrangler-to-cf config migration
 │   │   │   ├── previews/       # hand-written: `cf previews deploy`
-│   │   │   ├── init/           # hand-written: `cf init` / `cf init workers`
+│   │   │   ├── init/           # hand-written: `cf init`
 │   │   │   │                   # (hello-world scaffold or autoconfig setup)
 │   │   │   ├── containers/     # hand-written: local image build/push leaves
 │   │   │   ├── observability/tail/ # hand-written: live tail streaming
+│   │   │   ├── durable-objects/export/ # hand-written: SQLite download
 │   │   │   ├── tunnels/        # hand-written cloudflared-backed leaves
 │   │   │   ├── workers/check/          # hand-written local startup profiling leaf
 │   │   │   ├── workers/triggers/       # hand-written `cf workers triggers` subgroup
@@ -67,7 +68,7 @@ cf/
 │   │   ├── cli-audience.ts     # drops operations outside the cf-cli audience
 │   │   ├── cli-compat.overlay.yaml # standard OpenAPI overlay for temporary annotations
 │   │   ├── cli-compat-guards.ts # checks compatibility preconditions against the pinned spec
-│   │   └── openapi-overlay.ts  # validates and applies overlays with Redocly
+│   │   └── openapi-overlay.ts  # validates and applies overlays with forge
 │   ├── bin/cf                  # binary entry — loads lightweight delegation,
 │   │                           # then imports dist/index.mjs when staying local
 │   ├── dist/                   # gitignored, written by Vite+ Pack (chunked ESM)
@@ -79,7 +80,6 @@ cf/
 ├── fixtures/                   # cf dev discovery fixtures (vite-plugin +
 │                               # wrangler-bundler projects)
 ├── usecases/                   # per-command usage-scenario YAML catalogue
-├── patches/                    # pnpm patch for release publishing
 ├── scripts/                    # OpenAPI updater + Renovate changeset writers
 ├── renovate.json5              # dependency updates, incl. the Forge package pin
 ├── .github/workflows/          # CI, changesets publish, prerelease, benchmark,
@@ -194,7 +194,13 @@ that way send a passthrough `requestApi` call instead.
 Shell completions are no longer generated — `cf complete` is backed by
 `@bomb.sh/tab`, which parses the command/option tree at runtime from
 the complete generated and hand-written `_meta/commands.json` catalogue (see
-`src/commands/completions/index.ts`).
+`src/commands/completions/index.ts`). The init script itself is static, so
+`cf complete <shell> --install` writes it to `completions/cf.<ext>` under
+cf's config directory (`getCfConfigPath()`) for the shell to load without
+spawning cf (an rc line that skips a missing file, or a symlink into fish's
+autoloaded completions); TAB callbacks rewrite installed scripts whose content differs
+from the running cf's, and never create missing ones
+(`src/commands/completions/install.ts`).
 
 `pnpm build` runs Vite+ Pack, which:
 
@@ -242,7 +248,7 @@ the complete generated and hand-written `_meta/commands.json` catalogue (see
 | `oauth/`              | Thin façade over `@cloudflare/workers-auth/cf`: supplies cf's logger and prompt adapters while the shared package owns identity, scopes, callback handling, credential storage, refresh, and keyring support.                                                                                                                                                                                          |
 | `context.ts`          | `getAccountId` / `getZoneId` / `getComplianceRegion` runtime resolution                                                                                                                                                                                                                                                                                                                                |
 | `state.ts`            | Persists shell-completion and telemetry preferences in `~/.config/cloudflare/state.json`, using workers-auth's canonical cf path and JSON storage                                                                                                                                                                                                                                                      |
-| `body-parser.ts`      | JSON `--body` ingestion (including `@path`) and compacting; generated file handlers use `input-validation.ts` for `--file`                                                                                                                                                                                                                                                                             |
+| `body-parser.ts`      | Inline JSON `--body` parsing and compacting; generated file handlers use `input-validation.ts` for `--file`                                                                                                                                                                                                                                                                                            |
 | `request-headers.ts`  | User-Agent plus `X-CF-CLI-Mode` / detected-agent headers; authentication is owned by the API client/raw-fetch/auth layers                                                                                                                                                                                                                                                                              |
 | `runtime-headers.ts`  | Import-free names of the headers `request-headers.ts` sends on every request; the generator omits OpenAPI header parameters with these names, so no command asks for them as flags                                                                                                                                                                                                                     |
 | `dry-run.ts`          | `--dry-run` body-preview formatting (`bodyKind: 'json' \| 'multipart' \| 'octet-stream' \| 'none'`)                                                                                                                                                                                                                                                                                                    |
@@ -269,7 +275,7 @@ the complete generated and hand-written `_meta/commands.json` catalogue (see
 | `ui/theme.ts`         | background-neutral semantic colour palette and Chalk wrapper                                                                                                                                                                                                                                                                                                                                           |
 | `ui/format.ts`        | one-line `success`, `warning`, and `hint` helpers                                                                                                                                                                                                                                                                                                                                                      |
 | `ui/log.ts`           | stderr messages: clack notices (hidden by `--quiet`), warnings and flow lines, each notice or warning optionally followed by copyable commands; not re-exported from `ui/index.ts`                                                                                                                                                                                                                     |
-| `input-validation.ts` | yargs-time arg coercion + `resolveFileToken(value, fieldName, format)` for `@<path>` ingestion; runtime body/path validation                                                                                                                                                                                                                                                                           |
+| `input-validation.ts` | Reads files from paths supplied to upload flags; `finiteNumber` rejects non-finite values for number flags                                                                                                                                                                                                                                                                                             |
 | `resolve.ts`          | URL templating (path-param substitution), `isId`, `isValidDomainName`                                                                                                                                                                                                                                                                                                                                  |
 
 ## Critical Invariants
@@ -379,9 +385,11 @@ Shell-completion scripts are no longer generated — `cf complete`
 and `OPENAPI_BUNDLE` inputs before audience filtering and Forge
 normalization. The file follows the
 [OpenAPI Overlay 1.1 specification](https://spec.openapis.org/overlay/v1.1.0.html):
-ordered JSONPath targets with standard `update` and `remove` actions. Redocly's
-`@redocly/openapi-core` validates the overlay and applies it through its public
-bundling API, preserving internal references. It is a development dependency.
+ordered JSONPath targets with standard `update` and `remove` actions. The
+installed `@cloudflare/forge` CLI (`forge openapi overlay`) validates the
+overlay and applies it, keeping the overlay engine aligned with the one
+`forge generate` consumes downstream. Unresolved `$ref`s are caught by
+`forge generate`, not here.
 
 Fix annotation issues upstream in OpenAPI or Forge by default. The local overlay
 is a last resort for exceptional, temporary compatibility fixes. Any new action
@@ -414,9 +422,9 @@ confirmations include the resolved Worker name even under `--quiet`; only
 produces a missing-name error mentioning both `--worker` and `worker.name`.
 
 Project resource config is otherwise the dev-server impl's domain. Other source
-Worker validation is limited to type generation and assets-only directory
-uploads. `cf workers types` loads and validates the Worker definition to
-generate declarations; `cf init`
+Worker validation is limited to type generation, assets-only directory
+uploads, and detected static-site builds. `cf workers types` loads and
+validates the Worker definition to generate declarations; `cf init`
 reuses that generator for a project it has just created and installed.
 
 Supplying `[directory]` to `cf deploy`, `cf previews deploy`, or
@@ -429,12 +437,16 @@ compatibility date. The helper writes assets-only Build Output without a
 delegated build, recording `--mode` and Preview context, before the command
 continues through the normal Build Output upload path. Without `[directory]`,
 these commands consume Build Output from a delegated build or `--prebuilt`.
+`cf build` also calls the helper after building a site that autoconfig detects
+as static, unless the config has a Worker entrypoint or Containers.
+When autoconfig detects legacy Pages Functions alongside root static assets,
+unattended `cf deploy` builds stop before setup and print migration guidance.
 
 Autoconfig owns the dev/build command choice, including Vite versus Vite+.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum
-Vite plugin version for auth-profile support (`>=2.0.0-beta.v.13 <3`).
+Vite plugin version (`^2.0.0`).
 Pages detection and migration checks take precedence over native fallbacks.
 Other unsupported frameworks can use a native fallback after the project has
 been configured for cf; their automatic setup restrictions still apply.
@@ -460,7 +472,7 @@ application's `node_modules/.bin` through its validated workspace root, and reta
 the inherited PATH. This supports hoisted workspace toolchains without adding
 unrelated parent installations. The shared build
 path supplies `CLOUDFLARE_PREVIEW_BUILD` for Preview deployments. Delegate discovery
-is reserved for Wrangler, Python, and Rust implementations. Binding defaults
+is reserved for the Wrangler implementation. Binding defaults
 remain unchanged. To explicitly disable remote bindings, configure
 `cloudflare({ remoteBindings: false })` in the Vite configuration; the internal
 Vite delegate's `--local` flag is no longer available.
@@ -483,10 +495,11 @@ What cf DOES read:
   `cf workers types`, including its compatibility date and flags for runtime
   type generation; when `cf init` generates types for the project it just
   created; or when an assets-only directory workflow produces Build Output for
-  `cf deploy`, `cf previews deploy`, or `cf workers versions create`.
+  `cf deploy`, `cf previews deploy`, or `cf workers versions create`, or
+  `cf build` does so for a detected static site.
 - **The `containers` field from `cloudflare.config.ts`** when the Worker-name
-  fallback validates the config, or when an assets-only directory workflow
-  validates that no Containers are configured.
+  fallback validates the config, or when an assets-only directory workflow or
+  a detected static-site build checks that no Containers are configured.
 - **`~/.config/cloudflare/state.json`** records the shell-completion tip and
   telemetry preferences. Owned by `lib/state.ts`.
 - **`.cloudflare/state/v3/` next to the nearest `cloudflare.config.ts`** stores
@@ -497,17 +510,19 @@ What cf DOES read:
 
 What cf does NOT read:
 
-- The `worker` field outside the Worker-name fallback, type generation, and
-  assets-only directory workflows, or the `containers` field outside the name
-  fallback and assets-only directory workflows.
+- The `worker` field outside the Worker-name fallback, type generation,
+  assets-only directory workflows, and detected static-site builds, or the
+  `containers` field outside the name fallback, assets-only directory
+  workflows, and detected static-site builds.
 - Source resource config for generated API commands outside the Worker-name
   fallback.
 - `package.json` worker config (none exists today; reserved for
   the future).
 - Source binding manifests, durable-object class lists, and trigger lists for
   API requests. The name fallback validates the config but consumes only the
-  Worker name. The assets-only directory workflows can consume the source
-  Worker definition; other project workflows consume Build Output.
+  Worker name. The assets-only directory workflows and detected static-site
+  builds can consume the source Worker definition; other project workflows
+  consume Build Output.
 
 Outside the explicit Worker-name fallback, type-generation, and assets-only
 artifact-production workflows, if a feature seems to require cf to parse the
@@ -516,7 +531,11 @@ local-explorer API or to a forge
 annotation. Local mode is the worked example: `--local`
 derives resource identity from the request URL and sends the request to a
 cf-spawned Miniflare local-explorer instance over shared persisted state. It
-does not read the project's binding declarations.
+does not read the project's binding declarations. With `--dry-run`, it sends
+no request to that state: a throwaway, isolated explorer instance answers only
+whether it routes the method and path, so the preview shows the explorer path
+and state directory, and endpoints without a local equivalent fail as they do
+in a real run.
 
 Miniflare v5 owns development registry resolution. cf supplies no registry path
 to its local runtime and does not inject or translate registry environment
@@ -577,8 +596,7 @@ to know before editing `generator/plugin/`.
   fail with a clear "--body is required" error instead of an opaque
   EOF API error.
 - Per-field-flag `demandOption: true` is suppressed when `--body` is
-  also supported (so `--body @file` isn't rejected by yargs for
-  missing required fields — handler-time enforcement instead).
+  also supported. The handler enforces required fields.
 - Required body positionals remain mandatory when `--body` is supplied, even
   when the JSON contains the same fields. Body positionals merge into JSON
   `--body` input; conflicting values fail before authentication or a dry-run
@@ -615,28 +633,16 @@ and validation messages; supplied values are left to the server without local
 validation. This is intentional: API teams reuse response shapes and expect
 server-provided read-only fields to be ignored in requests.
 
-### `@file` token (universal file ingestion)
+### File inputs
 
-Every string-typed body flag (and multipart string field) accepts
-`--<flag> @path/to/file`. The leading `@` triggers
-`resolveFileToken(value, fieldName, format)` from `lib/input-validation.ts`,
-which reads the file with the requested format (`text`, `binary`,
-`base64`, `json`). Bare values without `@` pass through unchanged.
+Ordinary flag values preserve a leading `@` literally. JSON `--body` and
+structured JSON flags take inline JSON, including quoted JSON strings for
+operations that accept them. Raw `--body` passes the supplied text through.
 
-Format defaults to `text`; overlays opt into a different format via
-`paramOverride.fromFile = { format: 'json' | 'binary' | 'base64' }`,
-or opt out entirely via `fromFile: false`. Multipart string fields
-get the same treatment. Additional binary multipart fields also accept
-literal content or `@path`; file tokens preserve the file's bytes and filename.
-Both forms upload as file parts; inline content uses the original field name
-as its filename and preserves line endings.
-The primary payload retains the explicit `--file <path>` flag.
-Arrays of binary multipart fields also expose their own array flag, including
-the primary payload: `cf ai to-markdown --files @first.html @second.pdf`.
-Each value becomes a separate file part under the original field name; the
-flag can also be repeated. `--file <path>` supplies one primary file as before.
-
-`cf complete` currently completes commands, flags, and enum choices. It does not attach filesystem-completion metadata to `@file` values; users type the path themselves (and `@<TAB>` is not a documented completion contract).
+Binary multipart field flags take plain file paths. Each part preserves the
+file's bytes and uses its basename as the filename. Array flags accept
+multiple paths, as in `cf ai to-markdown --files first.html second.pdf`.
+Use `--file <path>` for the primary payload.
 
 ### Hand-written command directories
 
@@ -703,12 +709,31 @@ merely because a spec happens to be thin.
 
 Generalising the runtime-schema pattern into a forge annotation is deliberately deferred until there are four or more such examples. That threshold does not combine unrelated Build Output or migration workflows.
 
-`cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It currently behaves exactly like `cf init workers [directory]`, the first product initializer, which `cf init --help` lists as `[default]`; other products can later add `cf init <product>` subcommands, and bare `cf init` is expected to become a selection menu of what to create. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 release candidate (`^2.0.0-rc.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory is handed to autoconfig after cf changes into it, because autoconfig's package installs use the process working directory. `cf dev` and `cf build` still run autoconfig implicitly. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
+`cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It creates or sets up a Workers project and has no product subcommands, because a subcommand such as `cf init workers` would take that name away from the `[directory]` positional. Another product's initializer would use a flag, such as `cf init --product <product>`, or its own command, such as `cf <product> init`. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 (`^2.0.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory with a project cf can detect gets the same setup that `cf dev` and `cf build` run implicitly (`prepareProject`): a Wrangler config is migrated first if the user agrees, and other projects are set up with autoconfig. When the migration doesn't run, or no project is detected, `cf init` stops with an error that says what to run instead. `prepareProject` changes into the project while setup runs, because some of autoconfig's framework steps still install packages and run commands in the process working directory. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
+
+When autoconfig generates `cloudflare.config.ts` for an existing project, it also
+creates a missing package manifest or TypeScript config, adds missing `dev` and
+`build` scripts, and installs the required tooling. It preserves existing scripts
+and compiler settings. `--no-install` and `--package-manager` apply only to the
+new-project scaffold; existing projects use autoconfig's package manager detection.
+
+cf does not support OpenNext builds: OpenNext's Worker output is not Build
+Output v1. To use cf with an OpenNext project, follow the
+[migration guide to vinext](https://vinext.dev/docs/getting-started/migrating-from-opennext).
+`cf deploy --prebuilt` validates the supplied artifact without running project
+detection or setup. To deploy a static Next.js export, pass its built directory
+directly, for example `cf deploy out`.
 
 Hand-written commands with no generated parent (`auth/`, `build/`, `cli/`,
 `completions/`, `dev/`, `deploy/`, `init/`, `previews/`, plus top-level
 `schema.ts` and `tools.ts`) are `kind: "root"` entries and must not collide
 with a generated product name.
+
+A command may take positional arguments or have subcommands, but not both.
+yargs runs a subcommand whenever the first positional matches its name, so
+each subcommand would take a value away from the positional. Generation fails
+when any command's metadata, or a root's registry `command` string, declares
+a positional for a command that has subcommands.
 
 Generation merges every hand-written leaf into the complete `_meta/commands.json` consumed by completions and tools. Generation additionally emits `_meta/hand-written-commands.json`, repeating only executable entries with their `root` / `leafOverride` / `leaf` / `subgroup` provenance and source directory. Presentation-only `parentOverride` entries do not represent commands and are not emitted there.
 
@@ -750,8 +775,8 @@ break at sunset; surfacing them encourages users to adopt doomed paths.
   deletes the resource. Continue?" fallback.
 - An OpenAPI body-schema `maxItems: N` on an array-typed JSON request body
   (surfaced as `opInfo.maxItems`) rejects arrays larger than N before sending
-  the request. The same limit applies to inline `--body`, `--body @file`,
-  and `--dry-run`; `maxItems: 0` permits only an empty array. Commands send
+  the request. The limit applies to `--body` during both execution and
+  `--dry-run`. With `maxItems: 0`, the only valid array is empty. Commands send
   each accepted body in one request. No automatic batching is inferred from
   schema limits.
 
@@ -890,7 +915,7 @@ There is no single global resolution order. Zone uses positional value → `--zo
 
 `--mode` is supplied through the CLI and is available as `ctx.mode` when function-form configuration exports are evaluated.
 
-Generated commands additionally get (per-command, not global): `--dry-run` on every command (mutating and read — reads omit the body preview), `--body` on almost every body-accepting operation, explicit `--file` on eligible upload shapes, and `--force` / `-f` on destructive operations. String-shaped body flags accept the general `@path` ingestion convention unless Forge opts out.
+Generated commands additionally get (per-command, not global): `--dry-run` on every command (mutating and read — reads omit the body preview), `--body` on almost every body-accepting operation, explicit `--file` on eligible upload shapes, and `--force` / `-f` on destructive operations.
 
 An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<key>.flagName`, then its Fern name, then its wire name, and the wire name never changes. Generation fails, naming the operation, field, and flag, when that flag is reserved (see below) or is one cf adds to the command: `--dry-run`, `--body`, and `--force`/`-f` on every command, and `--file`, `--text`, and the `--script-name` alias where cf adds them. Fix this with a descriptive `flagName` in the upstream OpenAPI schema or Forge annotations. Local patches in `generator/cli-compat.overlay.yaml` are a last resort requiring the strong justification documented in the root `AGENTS.md`; existing patches are not precedent for new ones. Runtime-schema commands (`cf ai run`, `cf registrar registrations create`) move such a field to `--input-<flag>`, or leave it to `--body` when that name is taken too.
 
@@ -956,8 +981,14 @@ plugin that generates the commands, and `@cloudflare/forge/plugin`, the
 library the plugin is written with — is on npm as [`@cloudflare/forge`](https://www.npmjs.com/package/@cloudflare/forge), with
 the native binary split into six per-platform `optionalDependencies`
 (`@cloudflare/forge-<os>-<cpu>`). `packages/cli/package.json` pins an exact
-version. `build-output-utils`, `config`, `containers-shared`, `workers-auth`,
-`workers-utils`, and `deploy-helpers` are installed from npm at exact versions.
+version. The workers-sdk packages bundled into cf, such as `containers-shared`,
+`workers-auth`, `workers-utils`, and `deploy-helpers`, are installed from npm at
+exact versions. cf's runtime dependencies `build-output-utils`, `config`,
+`runtime-types`, and `miniflare` use caret ranges, so a project that also
+installs `@cloudflare/vite-plugin` can share the plugin's copies. Renovate
+updates only the lockfile and never changes these ranges, so the minimum
+versions stay low. Raise a minimum by hand when cf needs a newer release,
+including a new major.
 Dependency patches are registered in `pnpm-workspace.yaml` under
 `patchedDependencies`; workers-auth is not patched.
 
@@ -977,7 +1008,8 @@ The two Forge inputs are updated separately:
   hourly and on an `api-schemas-updated` `repository_dispatch`. It pins the
   latest `main` commit that changed `openapi.json`, regenerates with the pinned forge
   build, writes a `minor` changeset, and opens or refreshes the
-  `automation/update-forge` PR. The existing branch and concurrency group are
+  `automation/update-forge` PR. A revision that leaves the generated output
+  unchanged is skipped. The existing branch and concurrency group are
   retained so the renamed workflow continues managing existing update PRs.
 
 Both PRs rewrite `_generated/`; whichever merges second is rebased or
@@ -985,12 +1017,6 @@ refreshed onto the new base and regenerated by its own automation.
 
 To move either pin by hand, edit the Forge version or OpenAPI SHA, then run `pnpm install` and
 `pnpm generate`, and commit `pnpm-lock.yaml` and the regenerated output with it.
-
-## Patched deps
-
-The Changesets patch is registered in `pnpm-workspace.yaml#patchedDependencies`
-as `patches/@changesets__cli@2.31.0.patch`. It permits publishing prerelease
-state under `latest` and suppresses the non-latest-tag warning for that tag.
 
 Build Output uploads retain local Container image tags after success so the
 same output remains reusable with `--prebuilt`. The shared image-push helpers
@@ -1012,7 +1038,6 @@ over adding switches in cf src/.
 | `x-forge-require-confirmation: 'This …'`                                           | live   | Require confirmation with the supplied message and expose `--force`; pick action labels from the HTTP method |
 | response MIME `application/octet-stream`                                           | live   | Bypass the client envelope; write response body verbatim to stdout (derived from response content type)      |
 | known text response MIME types (`text/plain`, `text/csv`, `text/html`, `text/vtt`) | live   | Same, but UTF-8 decode the body                                                                              |
-| `paramOverride.fromFile`                                                           | live   | Body string field accepts `--<flag> @path` with `format: text \| binary \| base64 \| json`                   |
 | `paramOverride.hidden`                                                             | live   | Param accepted but not surfaced in `--help`                                                                  |
 | `paramOverride.required`                                                           | live   | Promote optional OpenAPI param to required CLI flag                                                          |
 | `paramOverride.positional: true`                                                   | live   | Promote top-level body field to positional (NOT for path params)                                             |

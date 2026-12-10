@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,7 +33,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The status field",
 			choices: ["active", "resolved", "ignored"],
 		})
-		.coerce("status", (value) => resolveFileToken(value, "status", "text"))
 		.option("title", { type: "string", description: "The title field" })
 		.option("dry-run", {
 			type: "boolean",
@@ -43,7 +41,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Modify an issue status or group title.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Modify an issue status or group title.",
 		});
 }
 
@@ -65,8 +64,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf o11y issues update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/issues/${argv["issue-id"] == null ? "<issue-id>" : encodeURIComponent(String(argv["issue-id"]))}`,
 						pathParams: { "issue-id": String(argv["issue-id"] ?? "") },
@@ -76,11 +77,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										status: argv["status"],
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										title: argv["title"],
 									}),
 					});
 					return;
@@ -107,11 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					status: argv["status"],
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					title: argv["title"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

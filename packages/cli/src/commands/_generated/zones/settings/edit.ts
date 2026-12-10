@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -74,6 +74,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Max age in seconds of the strict transport security.",
 		})
+		.coerce(
+			"value-strict-transport-security-max-age",
+			finiteNumber("--value-strict-transport-security-max-age")
+		)
 		.option("value-strict-transport-security-nosniff", {
 			type: "boolean",
 			description:
@@ -262,8 +266,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zones settings edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/${argv["setting-id"] == null ? "<setting-id>" : encodeURIComponent(String(argv["setting-id"]))}`,
 						pathParams: {
@@ -278,11 +284,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										enabled: argv["enabled"],
 										value: {
 											enabled: argv["value-enabled"],
-											pool_id: resolveFileToken(
-												argv["value-pool-id"] as string | undefined,
-												"value-pool-id",
-												"text"
-											),
+											pool_id: argv["value-pool-id"],
 											cache_by_device_type: argv["value-cache-by-device-type"],
 											cf: argv["value-cf"],
 											hostnames: argv["value-hostnames"],
@@ -333,11 +335,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					enabled: argv["enabled"],
 					value: {
 						enabled: argv["value-enabled"],
-						pool_id: resolveFileToken(
-							argv["value-pool-id"] as string | undefined,
-							"value-pool-id",
-							"text"
-						),
+						pool_id: argv["value-pool-id"],
 						cache_by_device_type: argv["value-cache-by-device-type"],
 						cf: argv["value-cf"],
 						hostnames: argv["value-hostnames"],

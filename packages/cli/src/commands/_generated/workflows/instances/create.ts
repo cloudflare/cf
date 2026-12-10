@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,12 +36,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("instance-retention-error", {
 			type: "string",
 			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
 		})
 		.option("instance-retention-success", {
 			type: "string",
 			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string, or @path/to/file.",
+				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
 		})
 		.option("location-hint", {
 			type: "string",
@@ -61,9 +60,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"me",
 			],
 		})
-		.coerce("location-hint", (value) =>
-			resolveFileToken(value, "location-hint", "text")
-		)
 		.option("params", {
 			type: "string",
 			description: "JSON-encoded event payload passed into the new instance.",
@@ -97,8 +93,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf workflows instances create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workflows/${argv["workflow-name"] == null ? "<workflow-name>" : encodeURIComponent(String(argv["workflow-name"]))}/instances`,
 						pathParams: {
@@ -109,11 +107,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										instance_id: resolveFileToken(
-											argv["instance-id"] as string | undefined,
-											"instance-id",
-											"text"
-										),
+										instance_id: argv["instance-id"],
 										instance_retention: {
 											error_retention: parseScalarValue(
 												argv["instance-retention-error"],
@@ -125,11 +119,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											),
 										},
 										location_hint: argv["location-hint"],
-										params: resolveFileToken(
-											argv["params"] as string | undefined,
-											"params",
-											"json"
-										),
+										params: argv["params"],
 									}),
 					});
 					return;
@@ -155,11 +145,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					instance_id: resolveFileToken(
-						argv["instance-id"] as string | undefined,
-						"instance-id",
-						"text"
-					),
+					instance_id: argv["instance-id"],
 					instance_retention: {
 						error_retention: parseScalarValue(
 							argv["instance-retention-error"],
@@ -171,11 +157,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						),
 					},
 					location_hint: argv["location-hint"],
-					params: resolveFileToken(
-						argv["params"] as string | undefined,
-						"params",
-						"json"
-					),
+					params: argv["params"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

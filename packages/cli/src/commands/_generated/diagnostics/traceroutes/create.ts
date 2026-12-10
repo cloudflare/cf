@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,28 +31,32 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"If no source colo names specified, all colos will be used. China colos are unavailable for traceroutes.",
 		})
 		.option("options-max-ttl", { type: "number", description: "Max TTL." })
+		.coerce("options-max-ttl", finiteNumber("--options-max-ttl"))
 		.option("options-packet-type", {
 			type: "string",
 			description: "Type of packet sent.",
 			choices: ["icmp", "tcp", "udp", "gre", "gre+icmp"],
 		})
-		.coerce("options-packet-type", (value) =>
-			resolveFileToken(value, "options-packet-type", "text")
-		)
 		.option("options-packets-per-ttl", {
 			type: "number",
 			description: "Number of packets sent at each TTL.",
 		})
+		.coerce(
+			"options-packets-per-ttl",
+			finiteNumber("--options-packets-per-ttl")
+		)
 		.option("options-port", {
 			type: "number",
 			description:
 				"For UDP and TCP, specifies the destination port. For ICMP, specifies the initial ICMP sequence value. Default value 0 will choose the best value to use for each protocol.",
 		})
+		.coerce("options-port", finiteNumber("--options-port"))
 		.option("options-wait-time", {
 			type: "number",
 			description:
 				"Set the time (in seconds) to wait for a response to a probe.",
 		})
+		.coerce("options-wait-time", finiteNumber("--options-wait-time"))
 		.option("targets", {
 			type: "string",
 			array: true,
@@ -97,8 +101,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf diagnostics traceroutes create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/diagnostics/traceroute`,
 						pathParams: {},

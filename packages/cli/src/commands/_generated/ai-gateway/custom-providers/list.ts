@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,7 +24,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai-gateway custom-providers list\n\nLists the custom providers configured for the account, ordered by position and then name."
 		)
 		.option("page", { type: "number", description: "Page" })
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", { type: "number", description: "Per page" })
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("beta", { type: "boolean", description: "Beta" })
 		.option("enable", { type: "boolean", description: "Enable" })
 		.option("search", {
@@ -62,8 +65,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-gateway custom-providers list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/custom-providers`,
 						pathParams: {},

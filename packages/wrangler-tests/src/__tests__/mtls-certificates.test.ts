@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "./helpers/mock-account-id";
@@ -193,7 +193,7 @@ describe("wrangler", () => {
 					const mock = mockPostMTlsCertificate();
 
 					await runWrangler(
-						"ssl mtls-certificates create --ca true --certificates @cert.pem --private-key @key.pem"
+						`ssl mtls-certificates create --ca true --certificates '${readFileSync("cert.pem", "utf8")}' --private-key '${readFileSync("key.pem", "utf8")}'`
 					);
 
 					expect(mock.calls).toEqual(1);
@@ -217,7 +217,7 @@ describe("wrangler", () => {
 					const mock = mockPostMTlsCertificate();
 
 					await runWrangler(
-						"ssl mtls-certificates create --ca true --certificates @cert.pem --private-key @key.pem --name my-cert"
+						`ssl mtls-certificates create --ca true --certificates '${readFileSync("cert.pem", "utf8")}' --private-key '${readFileSync("key.pem", "utf8")}' --name my-cert`
 					);
 
 					expect(mock.calls).toEqual(1);

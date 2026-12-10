@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -41,7 +40,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The Organization fields to update or verify.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The Organization fields to update or verify.",
 		});
 }
 
@@ -62,8 +62,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf organizations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}`,
 						pathParams: {
@@ -74,16 +76,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										parent_id: resolveFileToken(
-											argv["parent-id"] as string | undefined,
-											"parent-id",
-											"text"
-										),
+										name: argv["name"],
+										parent_id: argv["parent-id"],
 									}),
 					});
 					return;
@@ -106,16 +100,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					parent_id: resolveFileToken(
-						argv["parent-id"] as string | undefined,
-						"parent-id",
-						"text"
-					),
+					name: argv["name"],
+					parent_id: argv["parent-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

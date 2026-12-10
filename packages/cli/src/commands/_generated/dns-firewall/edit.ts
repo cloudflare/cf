@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -52,11 +52,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"By default, Cloudflare attempts to cache responses for as long as\nindicated by the TTL received from upstream nameservers. This setting\nsets an upper bound on this duration. For caching purposes, higher TTLs\nwill be decreased to the maximum value defined by this setting.\n\nThis setting does not affect the TTL value in the DNS response\nCloudflare returns to clients. Cloudflare will always forward the TTL\nvalue received from upstream nameservers.\n",
 		})
+		.coerce("maximum-cache-ttl", finiteNumber("--maximum-cache-ttl"))
 		.option("minimum-cache-ttl", {
 			type: "number",
 			description:
 				"By default, Cloudflare attempts to cache responses for as long as\nindicated by the TTL received from upstream nameservers. This setting\nsets a lower bound on this duration. For caching purposes, lower TTLs\nwill be increased to the minimum value defined by this setting.\n\nThis setting does not affect the TTL value in the DNS response\nCloudflare returns to clients. Cloudflare will always forward the TTL\nvalue received from upstream nameservers.\n\nNote that, even with this setting, there is no guarantee that a\nresponse will be cached for at least the specified duration. Cached\nresponses may be removed earlier for capacity or other operational\nreasons.\n",
 		})
+		.coerce("minimum-cache-ttl", finiteNumber("--minimum-cache-ttl"))
 		.option("name", {
 			type: "string",
 			description: "DNS Firewall cluster name",
@@ -66,16 +68,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"This setting controls how long DNS Firewall should cache negative\nresponses (e.g., NXDOMAIN) from the upstream servers.\n\nThis setting does not affect the TTL value in the DNS response\nCloudflare returns to clients. Cloudflare will always forward the TTL\nvalue received from upstream nameservers.\n",
 		})
+		.coerce("negative-cache-ttl", finiteNumber("--negative-cache-ttl"))
 		.option("ratelimit", {
 			type: "number",
 			description:
 				"Maximum number of DNS queries per second that will be forwarded to your upstream nameservers. The limit is enforced per server, where each server receives a fraction of the configured value. The actual aggregate rate for a data center may vary depending on how many servers are present. Responses served from cache do not count toward this limit. Set to null to disable rate limiting.",
 		})
+		.coerce("ratelimit", finiteNumber("--ratelimit"))
 		.option("retries", {
 			type: "number",
 			description:
 				"Number of retries for fetching DNS responses from upstream nameservers (not counting the initial attempt)",
 		})
+		.coerce("retries", finiteNumber("--retries"))
 		.option("upstream-ips", {
 			type: "string",
 			array: true,
@@ -116,8 +121,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dns-firewall edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dns_firewall/${argv["dns-firewall-id"] == null ? "<dns-firewall-id>" : encodeURIComponent(String(argv["dns-firewall-id"]))}`,
 						pathParams: {
@@ -137,11 +144,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										ecs_fallback: argv["ecs-fallback"],
 										maximum_cache_ttl: argv["maximum-cache-ttl"],
 										minimum_cache_ttl: argv["minimum-cache-ttl"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										negative_cache_ttl: argv["negative-cache-ttl"],
 										ratelimit: argv["ratelimit"],
 										retries: argv["retries"],
@@ -180,11 +183,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ecs_fallback: argv["ecs-fallback"],
 					maximum_cache_ttl: argv["maximum-cache-ttl"],
 					minimum_cache_ttl: argv["minimum-cache-ttl"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					negative_cache_ttl: argv["negative-cache-ttl"],
 					ratelimit: argv["ratelimit"],
 					retries: argv["retries"],

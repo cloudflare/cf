@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
@@ -26,9 +26,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Certificate Authority selected for the order.  For information on any certificate authority specific details or restrictions [see this page for more details](https://developers.cloudflare.com/ssl/reference/certificate-authorities).",
 			choices: ["google", "lets_encrypt", "ssl_com"],
 		})
-		.coerce("certificate-authority", (value) =>
-			resolveFileToken(value, "certificate-authority", "text")
-		)
 		.option("cloudflare-branding", {
 			type: "boolean",
 			description:
@@ -45,19 +42,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Type of certificate pack.",
 			choices: ["advanced"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("validation-method", {
 			type: "string",
 			description: "Validation Method selected for the order.",
 			choices: ["txt", "http", "email"],
 		})
-		.coerce("validation-method", (value) =>
-			resolveFileToken(value, "validation-method", "text")
-		)
 		.option("validity-days", {
 			type: "number",
 			description: "Validity Days selected for the order.",
 		})
+		.coerce("validity-days", finiteNumber("--validity-days"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -128,8 +122,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl certificate-packs create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/ssl/certificate_packs/order`,
 						pathParams: {

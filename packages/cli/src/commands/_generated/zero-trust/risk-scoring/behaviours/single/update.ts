@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,14 +39,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Risk score points of the behavior. A null value is the same as an omitted value.",
 		})
+		.coerce("points", finiteNumber("--points"))
 		.option("risk-level", {
 			type: "string",
 			description: "Risk level of a behavior or an event.",
 			choices: ["info", "low", "medium", "high"],
 		})
-		.coerce("risk-level", (value) =>
-			resolveFileToken(value, "risk-level", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -55,7 +53,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Settings for one risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. When you supply only one, the server derives the other. ",
+				"Raw JSON request body (bypasses individual flags). Settings for one risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. When you supply only one, the server derives the other. ",
 		});
 }
 
@@ -87,8 +85,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust risk-scoring behaviours single update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zt_risk_scoring/behaviors/${argv["behavior-id"] == null ? "<behavior-id>" : encodeURIComponent(String(argv["behavior-id"]))}`,
 						pathParams: { "behavior-id": String(argv["behavior-id"] ?? "") },

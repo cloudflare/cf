@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "ASN used on the customer end of the BGP session",
 		})
+		.coerce("bgp-customer-asn", finiteNumber("--bgp-customer-asn"))
 		.option("bgp-extra-prefixes", {
 			type: "string",
 			array: true,
@@ -54,6 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The magic.description field",
 		})
 		.option("magic-mtu", { type: "number", description: "The magic.mtu field" })
+		.coerce("magic-mtu", finiteNumber("--magic-mtu"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -135,8 +137,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf network-interconnects cnis create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cni/cnis`,
 						pathParams: {},
@@ -145,36 +149,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										account: resolveFileToken(
-											argv["account"] as string | undefined,
-											"account",
-											"text"
-										),
+										account: argv["account"],
 										bgp: {
 											customer_asn: argv["bgp-customer-asn"],
 											extra_prefixes: argv["bgp-extra-prefixes"],
-											md5_key: resolveFileToken(
-												argv["bgp-md5-key"] as string | undefined,
-												"bgp-md5-key",
-												"text"
-											),
+											md5_key: argv["bgp-md5-key"],
 										},
-										interconnect: resolveFileToken(
-											argv["interconnect"] as string | undefined,
-											"interconnect",
-											"text"
-										),
+										interconnect: argv["interconnect"],
 										magic: {
-											conduit_name: resolveFileToken(
-												argv["magic-conduit-name"] as string | undefined,
-												"magic-conduit-name",
-												"text"
-											),
-											description: resolveFileToken(
-												argv["magic-description"] as string | undefined,
-												"magic-description",
-												"text"
-											),
+											conduit_name: argv["magic-conduit-name"],
+											description: argv["magic-description"],
 											mtu: argv["magic-mtu"],
 										},
 									}),
@@ -199,36 +183,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					account: resolveFileToken(
-						argv["account"] as string | undefined,
-						"account",
-						"text"
-					),
+					account: argv["account"],
 					bgp: {
 						customer_asn: argv["bgp-customer-asn"],
 						extra_prefixes: argv["bgp-extra-prefixes"],
-						md5_key: resolveFileToken(
-							argv["bgp-md5-key"] as string | undefined,
-							"bgp-md5-key",
-							"text"
-						),
+						md5_key: argv["bgp-md5-key"],
 					},
-					interconnect: resolveFileToken(
-						argv["interconnect"] as string | undefined,
-						"interconnect",
-						"text"
-					),
+					interconnect: argv["interconnect"],
 					magic: {
-						conduit_name: resolveFileToken(
-							argv["magic-conduit-name"] as string | undefined,
-							"magic-conduit-name",
-							"text"
-						),
-						description: resolveFileToken(
-							argv["magic-description"] as string | undefined,
-							"magic-description",
-							"text"
-						),
+						conduit_name: argv["magic-conduit-name"],
+						description: argv["magic-description"],
 						mtu: argv["magic-mtu"],
 					},
 				});

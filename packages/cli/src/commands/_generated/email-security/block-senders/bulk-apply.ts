@@ -27,22 +27,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deletes", {
 			type: "string",
 			description:
-				'IDs of the blocked sender patterns to delete. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string}].',
+				'IDs of the blocked sender patterns to delete. Provide as a JSON array of objects. Shape: [{"id": string}].',
 		})
 		.option("patches", {
 			type: "string",
 			description:
-				'Partial updates to apply — each entry carries the pattern\'s ID and only the fields to change. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"comments"?: (string | null), "expires_at"?: (string | null), "is_regex"?: boolean, "pattern"?: string, "pattern_type"?: "EMAIL" | "DOMAIN" | "IP" | ...more} & {"id": string})]. ? marks optional keys.',
+				'Partial updates to apply — each entry carries the pattern\'s ID and only the fields to change. Provide as a JSON array of objects. Shape: [({"comments"?: (string | null), "expires_at"?: (string | null), "is_regex"?: boolean, "pattern"?: string, "pattern_type"?: "EMAIL" | "DOMAIN" | "IP" | ...more} & {"id": string})]. ? marks optional keys.',
 		})
 		.option("posts", {
 			type: "string",
 			description:
-				'Blocked sender patterns to create. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"is_regex": boolean, "pattern": string, "pattern_type": "EMAIL" | "DOMAIN" | "IP" | ...more, "comments"?: (string | null), "expires_at"?: (string | null)}]. ? marks optional keys.',
+				'Blocked sender patterns to create. Provide as a JSON array of objects. Shape: [{"is_regex": boolean, "pattern": string, "pattern_type": "EMAIL" | "DOMAIN" | "IP" | ...more, "comments"?: (string | null), "expires_at"?: (string | null)}]. ? marks optional keys.',
 		})
 		.option("puts", {
 			type: "string",
 			description:
-				'Full replacements to apply — each entry carries the pattern\'s ID and every field of its new value. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"is_regex": boolean, "pattern": string, "pattern_type": "EMAIL" | "DOMAIN" | "IP" | ...more, "comments"?: (string | null), "expires_at"?: (string | null)} & {"id": string})]. ? marks optional keys.',
+				'Full replacements to apply — each entry carries the pattern\'s ID and every field of its new value. Provide as a JSON array of objects. Shape: [({"is_regex": boolean, "pattern": string, "pattern_type": "EMAIL" | "DOMAIN" | "IP" | ...more, "comments"?: (string | null), "expires_at"?: (string | null)} & {"id": string})]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -105,8 +105,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security block-senders bulk-apply",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/block_senders/batch`,
 						pathParams: {},

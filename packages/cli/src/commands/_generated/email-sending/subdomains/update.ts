@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"At least one of \`preview_enabled\` or \`drop_suppressed_recipients\` must be provided. A field omitted from the request body is left unchanged. ",
+				"Raw JSON request body (bypasses individual flags). At least one of \`preview_enabled\` or \`drop_suppressed_recipients\` must be provided. A field omitted from the request body is left unchanged. ",
 		});
 }
 
@@ -66,8 +66,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-sending subdomains update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/sending/subdomains/${argv["subdomain-id"] == null ? "<subdomain-id>" : encodeURIComponent(String(argv["subdomain-id"]))}`,
 						pathParams: {

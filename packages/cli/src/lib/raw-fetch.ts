@@ -78,6 +78,11 @@ export interface FetchRawOptions {
 	local?: boolean;
 	/** `--persist-to` value, forwarded to the local session. */
 	persistTo?: string;
+	/**
+	 * Abort after this many milliseconds, body included. Defaults to the API
+	 * timeout; `null` disables it for downloads that may run long.
+	 */
+	timeoutMs?: number | null;
 }
 
 /**
@@ -98,7 +103,33 @@ export async function fetchRawBytes(
 	path: string,
 	options: FetchRawOptions = {}
 ): Promise<Buffer> {
-	const { method = "GET", local = false } = options;
+	const { response, controller } = await sendRaw(path, options, true);
+	return readBody(response, controller, options.timeoutMs ?? API_TIMEOUT_MS);
+}
+
+/**
+ * Like {@link fetchRawBytes}, but returns the response unread, so callers can
+ * stream bodies too large to buffer.
+ */
+export async function fetchRawResponse(
+	path: string,
+	options: FetchRawOptions = {}
+): Promise<Response> {
+	return (await sendRaw(path, options, false)).response;
+}
+
+/**
+ * Sends the request. With `idle`, the timeout bounds the wait for the
+ * response and then each stretch without body data, enforced by
+ * {@link readBody} through the returned controller. Otherwise it bounds the
+ * whole transfer, body included.
+ */
+async function sendRaw(
+	path: string,
+	options: FetchRawOptions,
+	idle: boolean
+): Promise<{ response: Response; controller?: AbortController }> {
+	const { method = "GET", local = false, timeoutMs = API_TIMEOUT_MS } = options;
 	const baseURL = getCloudflareApiBaseUrl({
 		compliance_region: await getComplianceRegion(),
 	});
@@ -161,25 +192,29 @@ export async function fetchRawBytes(
 		}
 	}
 
-	// The API deadline bounds the wait for the response. Once it arrives,
-	// the body may take far longer to transfer, as for a large download,
-	// so it is bounded only while no data arrives for as long.
-	const controller = isUploadBody(body) ? undefined : new AbortController();
-	const deadline = controller ? AbortSignal.timeout(API_TIMEOUT_MS) : undefined;
+	const timeout = isUploadBody(body) ? null : timeoutMs;
+	const controller =
+		idle && timeout !== null ? new AbortController() : undefined;
+	const deadline = timeout === null ? undefined : AbortSignal.timeout(timeout);
 	const onDeadline = (): void => controller?.abort(deadline?.reason);
-	deadline?.addEventListener("abort", onDeadline, { once: true });
+	if (controller) {
+		deadline?.addEventListener("abort", onDeadline, { once: true });
+	}
 	let response: Response;
 	try {
 		response = await fetchImpl(url, {
 			method,
 			headers,
 			...(body !== undefined ? { body } : {}),
-			...(controller ? { signal: controller.signal } : {}),
+			...(controller
+				? { signal: controller.signal }
+				: deadline
+					? { signal: deadline }
+					: {}),
 		});
 	} finally {
 		deadline?.removeEventListener("abort", onDeadline);
 	}
-	const bytes = await readBody(response, controller);
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent
 		// rendering by handleError. Falls back to a status-only error
@@ -187,10 +222,14 @@ export async function fetchRawBytes(
 		const contentType = response.headers.get("content-type") ?? "";
 		let errorData: unknown;
 		try {
-			const text = bytes.toString("utf-8");
+			const text = controller
+				? (await readBody(response, controller, timeout ?? 0)).toString("utf-8")
+				: undefined;
 			errorData = contentType.includes("application/json")
-				? JSON.parse(text)
-				: text;
+				? text === undefined
+					? await response.json()
+					: JSON.parse(text)
+				: (text ?? (await response.text()));
 		} catch {
 			errorData = null;
 		}
@@ -207,17 +246,17 @@ export async function fetchRawBytes(
 			},
 		});
 	}
-	return bytes;
+	return { response, controller };
 }
 
 /**
- * Read a response body, aborting it through `controller` when no data
- * arrives for {@link API_TIMEOUT_MS}. Without a controller, as for
- * uploads, the body is read with no deadline.
+ * Read a response body. With a `controller`, abort through it when no data
+ * arrives for `idleMs`; without one, as for uploads, read with no deadline.
  */
 async function readBody(
 	response: Response,
-	controller: AbortController | undefined
+	controller: AbortController | undefined,
+	idleMs: number
 ): Promise<Buffer> {
 	if (!controller || !response.body) {
 		return Buffer.from(await response.arrayBuffer());
@@ -234,7 +273,7 @@ async function readBody(
 			);
 			controller.abort(reason);
 			reader.cancel(reason).catch(() => {});
-		}, API_TIMEOUT_MS);
+		}, idleMs);
 	};
 	try {
 		arm();

@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -92,8 +91,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust access mtls-certificates create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/access/certificates`,
 						pathParams: {
@@ -106,16 +107,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										associated_hostnames: argv["associated-hostnames"],
-										certificate: resolveFileToken(
-											argv["certificate"] as string | undefined,
-											"certificate",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										certificate: argv["certificate"],
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -155,16 +148,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					associated_hostnames: argv["associated-hostnames"],
-					certificate: resolveFileToken(
-						argv["certificate"] as string | undefined,
-						"certificate",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					certificate: argv["certificate"],
+					name: argv["name"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

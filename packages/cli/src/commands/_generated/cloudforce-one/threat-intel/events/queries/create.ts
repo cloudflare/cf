@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,6 +35,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Deprecated and ignored: saved-query alerting and rules were removed.",
 			default: false,
+		})
+		.option("display-json", {
+			type: "string",
+			description:
+				'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes).',
 		})
 		.option("name", {
 			type: "string",
@@ -107,8 +111,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-intel events queries create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events/queries/create`,
 						pathParams: {},
@@ -119,22 +125,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										alert_enabled: argv["alert-enabled"],
 										alert_rollup_enabled: argv["alert-rollup-enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										query_json: resolveFileToken(
-											argv["query-json"] as string | undefined,
-											"query-json",
-											"text"
-										),
+										display_json: argv["display-json"],
+										name: argv["name"],
+										query_json: argv["query-json"],
 										rule_enabled: argv["rule-enabled"],
-										rule_scope: resolveFileToken(
-											argv["rule-scope"] as string | undefined,
-											"rule-scope",
-											"text"
-										),
+										rule_scope: argv["rule-scope"],
 									}),
 					});
 					return;
@@ -159,22 +154,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					alert_enabled: argv["alert-enabled"],
 					alert_rollup_enabled: argv["alert-rollup-enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					query_json: resolveFileToken(
-						argv["query-json"] as string | undefined,
-						"query-json",
-						"text"
-					),
+					display_json: argv["display-json"],
+					name: argv["name"],
+					query_json: argv["query-json"],
 					rule_enabled: argv["rule-enabled"],
-					rule_scope: resolveFileToken(
-						argv["rule-scope"] as string | undefined,
-						"rule-scope",
-						"text"
-					),
+					rule_scope: argv["rule-scope"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

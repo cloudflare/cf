@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Updates a URL rewrite ignore pattern; modifies only the provided fields.",
+				"Raw JSON request body (bypasses individual flags). Updates a URL rewrite ignore pattern; modifies only the provided fields.",
 		});
 }
 
@@ -69,8 +68,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security url-ignore-patterns edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/url_ignore_patterns/${argv["pattern-id"] == null ? "<pattern-id>" : encodeURIComponent(String(argv["pattern-id"]))}`,
 						pathParams: { "pattern-id": String(argv["pattern-id"] ?? "") },
@@ -79,16 +80,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
-										pattern: resolveFileToken(
-											argv["pattern"] as string | undefined,
-											"pattern",
-											"text"
-										),
+										comments: argv["comments"],
+										pattern: argv["pattern"],
 									}),
 					});
 					return;
@@ -114,16 +107,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comments: resolveFileToken(
-						argv["comments"] as string | undefined,
-						"comments",
-						"text"
-					),
-					pattern: resolveFileToken(
-						argv["pattern"] as string | undefined,
-						"pattern",
-						"text"
-					),
+					comments: argv["comments"],
+					pattern: argv["pattern"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

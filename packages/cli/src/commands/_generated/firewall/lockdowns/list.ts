@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -21,6 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Page number of paginated results.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("description", {
 			type: "string",
 			description:
@@ -39,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The priority of the rule to control the processing order. A lower number indicates higher priority. If not provided, any rules with a configured priority will be processed before rules without a priority.",
 		})
+		.coerce("priority", finiteNumber("--priority"))
 		.option("uri-search", {
 			type: "string",
 			description:
@@ -53,6 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("created-on", {
 			type: "string",
 			description: "The timestamp of when the rule was created.",
@@ -103,8 +107,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ip_search: argv["ip-search"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf firewall lockdowns list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/firewall/lockdowns`,
 						pathParams: {

@@ -589,20 +589,24 @@ describe("cf registrar registrations create", () => {
 		expect(extensionRequests).toEqual(["co.uk", "travel"]);
 	});
 
-	it("preserves @file ingestion for the legacy --domain-name flag", async () => {
+	it("passes a literal @ through the legacy --domain-name flag", async () => {
 		writeFileSync("domain.txt", DOMAIN);
-		server.use(extensionHandler(), registrationHandler());
+		server.use(extensionHandler());
 
 		const { exitCode } = await create(
 			"--domain-name",
 			"@domain.txt",
+			"--extension",
+			"travel",
 			...REQUIRED,
-			"--force"
+			"--dry-run"
 		);
 
 		expect(exitCode).toBe(0);
-		expect(registrations).toHaveLength(1);
-		expect(registrations[0]).toMatchObject({ domain_name: DOMAIN });
+		expect(JSON.parse(stdout())).toMatchObject({
+			body: { domain_name: "@domain.txt" },
+		});
+		expect(registrations).toEqual([]);
 	});
 
 	it("uses the normal request policy outside help", async () => {
@@ -735,23 +739,26 @@ describe("cf registrar registrations create", () => {
 		expect(registrations).toEqual([]);
 	});
 
-	it("loads reusable registrant contacts from --contacts @file", async () => {
-		writeFileSync(
-			"contacts.json",
-			JSON.stringify({
-				registrant: {
-					email: "@owner",
-					phone: "+1.5555555555",
-					postal_info: { name: "Ada Lovelace" },
-				},
-			})
-		);
+	it("accepts inline contact JSON and rejects a bare @path", async () => {
+		const contacts = JSON.stringify({
+			registrant: {
+				email: "@owner",
+				phone: "+1.5555555555",
+				postal_info: { name: "Ada Lovelace" },
+			},
+		});
+		writeFileSync("contacts.json", contacts);
+		await expect(
+			create(DOMAIN, "--contacts", "@contacts.json", "--dry-run")
+		).rejects.toThrow("--contacts must contain a JSON object");
+		expect(extensionRequests).toEqual([]);
+
 		server.use(extensionHandler());
 
 		const { exitCode } = await create(
 			DOMAIN,
 			"--contacts",
-			"@contacts.json",
+			contacts,
 			"--acknowledgements-travel-industry",
 			"--dry-run"
 		);
@@ -839,10 +846,6 @@ describe("cf registrar registrations create", () => {
 	});
 
 	it("accepts --contacts for an opaque root contact schema", async () => {
-		writeFileSync(
-			"contacts.json",
-			JSON.stringify({ registry_id: "contact-123" })
-		);
 		server.use(
 			extensionHandler(["example"], {
 				type: "object",
@@ -858,7 +861,7 @@ describe("cf registrar registrations create", () => {
 		const { exitCode } = await create(
 			"domain.example",
 			"--contacts",
-			"@contacts.json",
+			JSON.stringify({ registry_id: "contact-123" }),
 			"--dry-run"
 		);
 

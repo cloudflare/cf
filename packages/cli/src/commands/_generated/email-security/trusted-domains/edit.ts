@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +55,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update a trusted domain.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update a trusted domain.",
 		});
 }
 
@@ -78,8 +78,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security trusted-domains edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/trusted_domains/${argv["trusted-domain-id"] == null ? "<trusted-domain-id>" : encodeURIComponent(String(argv["trusted-domain-id"]))}`,
 						pathParams: {
@@ -90,19 +92,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
+										comments: argv["comments"],
 										is_recent: argv["is-recent"],
 										is_regex: argv["is-regex"],
 										is_similarity: argv["is-similarity"],
-										pattern: resolveFileToken(
-											argv["pattern"] as string | undefined,
-											"pattern",
-											"text"
-										),
+										pattern: argv["pattern"],
 									}),
 					});
 					return;
@@ -128,19 +122,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comments: resolveFileToken(
-						argv["comments"] as string | undefined,
-						"comments",
-						"text"
-					),
+					comments: argv["comments"],
 					is_recent: argv["is-recent"],
 					is_regex: argv["is-regex"],
 					is_similarity: argv["is-similarity"],
-					pattern: resolveFileToken(
-						argv["pattern"] as string | undefined,
-						"pattern",
-						"text"
-					),
+					pattern: argv["pattern"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

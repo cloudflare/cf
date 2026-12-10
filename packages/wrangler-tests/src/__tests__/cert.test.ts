@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, it, test } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "./helpers/mock-account-id";
@@ -203,7 +203,7 @@ describe("wrangler", () => {
 					mockPostMTlsCertificate();
 
 					await runWrangler(
-						"ssl mtls-certificates create --ca false --certificates @cert.pem --private-key @key.pem"
+						`ssl mtls-certificates create --ca false --certificates '${readFileSync("cert.pem", "utf8")}' --private-key '${readFileSync("key.pem", "utf8")}'`
 					);
 
 					expect(std.err).toMatchInlineSnapshot(`""`);
@@ -227,7 +227,7 @@ describe("wrangler", () => {
 					mockPostMTlsCertificate();
 
 					await runWrangler(
-						"ssl mtls-certificates create --ca false --certificates @cert.pem --private-key @key.pem --name my-cert"
+						`ssl mtls-certificates create --ca false --certificates '${readFileSync("cert.pem", "utf8")}' --private-key '${readFileSync("key.pem", "utf8")}' --name my-cert`
 					);
 
 					expect(std.err).toMatchInlineSnapshot(`""`);
@@ -249,7 +249,7 @@ describe("wrangler", () => {
 					mockPostCaChainCertificate();
 
 					await runWrangler(
-						"ssl mtls-certificates create --ca true --certificates @caCert.pem"
+						`ssl mtls-certificates create --ca true --certificates '${readFileSync("caCert.pem", "utf8")}'`
 					);
 
 					expect(std.err).toMatchInlineSnapshot(`""`);
@@ -273,7 +273,7 @@ describe("wrangler", () => {
 					mockPostCaChainCertificate();
 
 					await runWrangler(
-						"ssl mtls-certificates create --ca true --certificates @caCert.pem --name my-caCert"
+						`ssl mtls-certificates create --ca true --certificates '${readFileSync("caCert.pem", "utf8")}' --name my-caCert`
 					);
 
 					expect(std.err).toMatchInlineSnapshot(`""`);

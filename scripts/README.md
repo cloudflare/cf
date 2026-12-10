@@ -17,7 +17,9 @@ repository dispatch. It selects the latest commit on the `main` branch of
 [cloudflare/api-schemas](https://github.com/cloudflare/api-schemas) that
 changed `openapi.json`. It regenerates commands with the existing Forge package
 pin and adds a minor changeset. Generation and `pnpm check` must pass before it
-pushes.
+pushes. If a revision leaves the generated output unchanged, it skips the
+update, so the pin stays on the older revision until a schema change affects
+cf.
 
 The OpenAPI workflow retains the former `automation/update-forge` branch and
 `update-forge` concurrency group so it can continue maintaining existing PRs.

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "ASN used on the customer end of the BGP session",
 		})
+		.coerce("bgp-customer-asn", finiteNumber("--bgp-customer-asn"))
 		.option("bgp-extra-prefixes", {
 			type: "string",
 			array: true,
@@ -52,7 +53,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Controls the customer-facing route exchange behavior. Omitting this field during an update preserves the current mode. When enabling BGP on a BGP-disabled CNI, an omitted or null mode defaults to AdvertiseOnly. Otherwise, null clears the explicitly selected mode.",
 			choices: ["dynamic_route_exchange", "advertise_only"],
 		})
-		.coerce("bgp-mode", (value) => resolveFileToken(value, "bgp-mode", "text"))
 		.option("cust-ip", {
 			type: "string",
 			description:
@@ -72,6 +72,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The magic.description field",
 		})
 		.option("magic-mtu", { type: "number", description: "The magic.mtu field" })
+		.coerce("magic-mtu", finiteNumber("--magic-mtu"))
 		.option("p2p-ip", {
 			type: "string",
 			description: "Cloudflare end of the point-to-point link",
@@ -172,8 +173,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf network-interconnects cnis update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cni/cnis/${argv["cni"] == null ? "<cni>" : encodeURIComponent(String(argv["cni"]))}`,
 						pathParams: { cni: String(argv["cni"] ?? "") },
@@ -182,54 +185,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										account: resolveFileToken(
-											argv["account"] as string | undefined,
-											"account",
-											"text"
-										),
+										account: argv["account"],
 										bgp: {
 											customer_asn: argv["bgp-customer-asn"],
 											extra_prefixes: argv["bgp-extra-prefixes"],
-											md5_key: resolveFileToken(
-												argv["bgp-md5-key"] as string | undefined,
-												"bgp-md5-key",
-												"text"
-											),
+											md5_key: argv["bgp-md5-key"],
 										},
 										bgp_mode: argv["bgp-mode"],
-										cust_ip: resolveFileToken(
-											argv["cust-ip"] as string | undefined,
-											"cust-ip",
-											"text"
-										),
-										id: resolveFileToken(
-											argv["id"] as string | undefined,
-											"id",
-											"text"
-										),
-										interconnect: resolveFileToken(
-											argv["interconnect"] as string | undefined,
-											"interconnect",
-											"text"
-										),
+										cust_ip: argv["cust-ip"],
+										id: argv["id"],
+										interconnect: argv["interconnect"],
 										magic: {
-											conduit_name: resolveFileToken(
-												argv["magic-conduit-name"] as string | undefined,
-												"magic-conduit-name",
-												"text"
-											),
-											description: resolveFileToken(
-												argv["magic-description"] as string | undefined,
-												"magic-description",
-												"text"
-											),
+											conduit_name: argv["magic-conduit-name"],
+											description: argv["magic-description"],
 											mtu: argv["magic-mtu"],
 										},
-										p2p_ip: resolveFileToken(
-											argv["p2p-ip"] as string | undefined,
-											"p2p-ip",
-											"text"
-										),
+										p2p_ip: argv["p2p-ip"],
 									}),
 					});
 					return;
@@ -256,50 +227,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					account: resolveFileToken(
-						argv["account"] as string | undefined,
-						"account",
-						"text"
-					),
+					account: argv["account"],
 					bgp: {
 						customer_asn: argv["bgp-customer-asn"],
 						extra_prefixes: argv["bgp-extra-prefixes"],
-						md5_key: resolveFileToken(
-							argv["bgp-md5-key"] as string | undefined,
-							"bgp-md5-key",
-							"text"
-						),
+						md5_key: argv["bgp-md5-key"],
 					},
 					bgp_mode: argv["bgp-mode"],
-					cust_ip: resolveFileToken(
-						argv["cust-ip"] as string | undefined,
-						"cust-ip",
-						"text"
-					),
-					id: resolveFileToken(argv["id"] as string | undefined, "id", "text"),
-					interconnect: resolveFileToken(
-						argv["interconnect"] as string | undefined,
-						"interconnect",
-						"text"
-					),
+					cust_ip: argv["cust-ip"],
+					id: argv["id"],
+					interconnect: argv["interconnect"],
 					magic: {
-						conduit_name: resolveFileToken(
-							argv["magic-conduit-name"] as string | undefined,
-							"magic-conduit-name",
-							"text"
-						),
-						description: resolveFileToken(
-							argv["magic-description"] as string | undefined,
-							"magic-description",
-							"text"
-						),
+						conduit_name: argv["magic-conduit-name"],
+						description: argv["magic-description"],
 						mtu: argv["magic-mtu"],
 					},
-					p2p_ip: resolveFileToken(
-						argv["p2p-ip"] as string | undefined,
-						"p2p-ip",
-						"text"
-					),
+					p2p_ip: argv["p2p-ip"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

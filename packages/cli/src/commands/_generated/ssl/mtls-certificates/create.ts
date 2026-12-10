@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -90,8 +89,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl mtls-certificates create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/mtls_certificates`,
 						pathParams: {},
@@ -101,21 +102,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										ca: argv["ca"],
-										certificates: resolveFileToken(
-											argv["certificates"] as string | undefined,
-											"certificates",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										private_key: resolveFileToken(
-											argv["private-key"] as string | undefined,
-											"private-key",
-											"text"
-										),
+										certificates: argv["certificates"],
+										name: argv["name"],
+										private_key: argv["private-key"],
 									}),
 						sensitiveBodyPaths: [["private_key"]],
 					});
@@ -140,21 +129,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					ca: argv["ca"],
-					certificates: resolveFileToken(
-						argv["certificates"] as string | undefined,
-						"certificates",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					private_key: resolveFileToken(
-						argv["private-key"] as string | undefined,
-						"private-key",
-						"text"
-					),
+					certificates: argv["certificates"],
+					name: argv["name"],
+					private_key: argv["private-key"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

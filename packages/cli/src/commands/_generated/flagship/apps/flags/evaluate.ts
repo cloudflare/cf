@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("context", {
 			type: "string",
 			description:
-				'Evaluation attributes keyed by name. Values may be any JSON value; the context supports up to 100 entries, nesting depth of 10, 10,000 values, and 32 KB. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": (string | number | boolean | ...more)}.',
+				'Evaluation attributes keyed by name. Values may be any JSON value; the context supports up to 100 entries, nesting depth of 10, 10,000 values, and 32 KB. Provide as a JSON object. Shape: {"<key>": (string | number | boolean | ...more)}.',
 		})
 		.option("flag-key", {
 			type: "string",
@@ -79,8 +78,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf flagship apps flags evaluate",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/flagship/apps/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/evaluate`,
 						pathParams: { "app-id": String(argv["app-id"] ?? "") },
@@ -91,11 +92,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											context: parseJsonMap(argv["context"], "context"),
-											flagKey: resolveFileToken(
-												argv["flag-key"] as string | undefined,
-												"flag-key",
-												"text"
-											),
+											flagKey: argv["flag-key"],
 										},
 										[["context"]]
 									),
@@ -126,11 +123,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						context: parseJsonMap(argv["context"], "context"),
-						flagKey: resolveFileToken(
-							argv["flag-key"] as string | undefined,
-							"flag-key",
-							"text"
-						),
+						flagKey: argv["flag-key"],
 					},
 					[["context"]]
 				);

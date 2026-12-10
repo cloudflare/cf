@@ -14,7 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,6 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"An index at which to place the rule, where index 1 is the first rule.",
 		})
+		.coerce("position-index", finiteNumber("--position-index"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -88,8 +89,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf rulesets rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/rulesets/${argv["ruleset-id"] == null ? "<ruleset-id>" : encodeURIComponent(String(argv["ruleset-id"]))}/rules`,
 						pathParams: {
@@ -104,16 +107,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										position: {
-											before: resolveFileToken(
-												argv["position-before"] as string | undefined,
-												"position-before",
-												"text"
-											),
-											after: resolveFileToken(
-												argv["position-after"] as string | undefined,
-												"position-after",
-												"text"
-											),
+											before: argv["position-before"],
+											after: argv["position-after"],
 											index: argv["position-index"],
 										},
 									}),
@@ -161,16 +156,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					position: {
-						before: resolveFileToken(
-							argv["position-before"] as string | undefined,
-							"position-before",
-							"text"
-						),
-						after: resolveFileToken(
-							argv["position-after"] as string | undefined,
-							"position-after",
-							"text"
-						),
+						before: argv["position-before"],
+						after: argv["position-after"],
 						index: argv["position-index"],
 					},
 				});

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The ID of the feed to add/remove permissions on",
 		})
+		.coerce("feed-id", finiteNumber("--feed-id"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -70,8 +71,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf intel indicator-feeds permissions revoke",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/intel/indicator-feeds/permissions/remove`,
 						pathParams: {},
@@ -80,11 +83,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										account_tag: resolveFileToken(
-											argv["account-tag"] as string | undefined,
-											"account-tag",
-											"text"
-										),
+										account_tag: argv["account-tag"],
 										feed_id: argv["feed-id"],
 									}),
 					});
@@ -116,11 +115,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					account_tag: resolveFileToken(
-						argv["account-tag"] as string | undefined,
-						"account-tag",
-						"text"
-					),
+					account_tag: argv["account-tag"],
 					feed_id: argv["feed-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>

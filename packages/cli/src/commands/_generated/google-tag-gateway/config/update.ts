@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -29,10 +28,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specifies the endpoint path for proxying Google Tag Manager requests. Use an absolute path starting with '/', with no nested paths and alphanumeric characters only (e.g. /metrics).",
 		})
+		.option("forward-client-ip-headers", {
+			type: "boolean",
+			description:
+				"Requests forwarding of client IP-related headers when enabled. Forwarding occurs only when the deployed Google Tag Gateway worker supports this setting; otherwise, the headers are stripped. When disabled, client IP-related headers are stripped. If omitted, the previously stored value is kept; new configurations default to true.",
+		})
 		.option("hide-original-ip", {
 			type: "boolean",
 			description:
-				"Deprecated. This value is stored but has no effect on traffic. Optional in requests: if omitted, the previously stored value is kept. Responses always include it.",
+				"Deprecated. This value is stored but has no effect on traffic. Use `forwardClientIpHeaders` to request forwarding of client IP-related headers to Google. Optional in requests: if omitted, the previously stored value is kept. Responses always include it.",
 		})
 		.option("measurement-id", {
 			type: "string",
@@ -51,7 +55,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Google Tag Gateway configuration for a zone.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Google Tag Gateway configuration for a zone.",
 		});
 }
 
@@ -66,7 +71,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "google-tag-gateway config update",
 				classification: {
-					safeFlags: ["enabled", "hide-original-ip", "set-up-tag", "dry-run"],
+					safeFlags: [
+						"enabled",
+						"forward-client-ip-headers",
+						"hide-original-ip",
+						"set-up-tag",
+						"dry-run",
+					],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -94,8 +105,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf google-tag-gateway config update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/google-tag-gateway/config`,
 						pathParams: {
@@ -107,17 +120,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										enabled: argv["enabled"],
-										endpoint: resolveFileToken(
-											argv["endpoint"] as string | undefined,
-											"endpoint",
-											"text"
-										),
+										endpoint: argv["endpoint"],
+										forwardClientIpHeaders: argv["forward-client-ip-headers"],
 										hideOriginalIp: argv["hide-original-ip"],
-										measurementId: resolveFileToken(
-											argv["measurement-id"] as string | undefined,
-											"measurement-id",
-											"text"
-										),
+										measurementId: argv["measurement-id"],
 										setUpTag: argv["set-up-tag"],
 									}),
 					});
@@ -144,17 +150,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					enabled: argv["enabled"],
-					endpoint: resolveFileToken(
-						argv["endpoint"] as string | undefined,
-						"endpoint",
-						"text"
-					),
+					endpoint: argv["endpoint"],
+					forwardClientIpHeaders: argv["forward-client-ip-headers"],
 					hideOriginalIp: argv["hide-original-ip"],
-					measurementId: resolveFileToken(
-						argv["measurement-id"] as string | undefined,
-						"measurement-id",
-						"text"
-					),
+					measurementId: argv["measurement-id"],
 					setUpTag: argv["set-up-tag"],
 				});
 				const result = await withProgress(`Updating`, async () =>

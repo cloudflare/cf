@@ -8,7 +8,6 @@ import {
 	setNestedValue,
 } from "../../../lib/body-parser.js";
 import { validateBodyUnions } from "../../../lib/body-unions.js";
-import { resolveFileToken } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
 type Json = Record<string, unknown>;
@@ -91,7 +90,6 @@ function command(code: string) {
 		parseBody,
 		setNestedValue,
 		validateBodyUnions,
-		resolveFileToken,
 		formatDryRun: preview,
 		operation: {},
 		createCommandClient: async () => ({ send }),

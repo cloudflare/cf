@@ -1,6 +1,4 @@
-import $getcanbeenabled from "./get-can-be-enabled.js";
-import $querycanbeenabled from "./query-can-be-enabled.js";
-import $setcanbeenabled from "./set-can-be-enabled.js";
+import $eligibility from "./eligibility/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * zones command group
@@ -14,9 +12,7 @@ const command: CommandModule<CommonYargsOptions> = {
 
 	builder: (yargs) => {
 		return yargs
-			.command($getcanbeenabled)
-			.command($querycanbeenabled)
-			.command($setcanbeenabled)
+			.command($eligibility)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

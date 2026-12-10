@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,9 +42,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Default traffic mode: ALLOW or BLOCK",
 			choices: ["ALLOW", "BLOCK"],
 		})
-		.coerce("default-mode", (value) =>
-			resolveFileToken(value, "default-mode", "text")
-		)
 		.option("description", {
 			type: "string",
 			description: "Optional free-form description.",
@@ -60,9 +56,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Action for runtime Rego errors. Omit to reset to BLOCK.",
 			choices: ["BLOCK", "SKIP"],
 		})
-		.coerce("on-error-action", (value) =>
-			resolveFileToken(value, "on-error-action", "text")
-		)
 		.option("policy-set-ids", {
 			type: "string",
 			array: true,
@@ -76,7 +69,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tags", {
 			type: "string",
 			description:
-				'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -140,8 +133,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust cws deployments update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cws/deployments/${argv["deployment-id"] == null ? "<deployment-id>" : encodeURIComponent(String(argv["deployment-id"]))}`,
 						pathParams: {
@@ -156,21 +151,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											basic_auth_credential_ids:
 												argv["basic-auth-credential-ids"],
 											default_mode: argv["default-mode"],
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											domain_acl_id: resolveFileToken(
-												argv["domain-acl-id"] as string | undefined,
-												"domain-acl-id",
-												"text"
-											),
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											description: argv["description"],
+											domain_acl_id: argv["domain-acl-id"],
+											name: argv["name"],
 											on_error_action: argv["on-error-action"],
 											policy_set_ids: argv["policy-set-ids"],
 											rego_raise_error: argv["rego-raise-error"],
@@ -206,21 +189,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					{
 						basic_auth_credential_ids: argv["basic-auth-credential-ids"],
 						default_mode: argv["default-mode"],
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						domain_acl_id: resolveFileToken(
-							argv["domain-acl-id"] as string | undefined,
-							"domain-acl-id",
-							"text"
-						),
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						description: argv["description"],
+						domain_acl_id: argv["domain-acl-id"],
+						name: argv["name"],
 						on_error_action: argv["on-error-action"],
 						policy_set_ids: argv["policy-set-ids"],
 						rego_raise_error: argv["rego-raise-error"],

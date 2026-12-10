@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -24,41 +23,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Action to apply to one supported personal AI agent.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-agents-anthropic-agent", (value) =>
-			resolveFileToken(value, "ai-agents-anthropic-agent", "text")
-		)
 		.option("ai-agents-google-agent", {
 			type: "string",
 			description: "Action to apply to one supported personal AI agent.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-agents-google-agent", (value) =>
-			resolveFileToken(value, "ai-agents-google-agent", "text")
-		)
 		.option("ai-agents-instinct", {
 			type: "string",
 			description: "Action to apply to one supported personal AI agent.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-agents-instinct", (value) =>
-			resolveFileToken(value, "ai-agents-instinct", "text")
-		)
 		.option("ai-agents-muse", {
 			type: "string",
 			description: "Action to apply to one supported personal AI agent.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-agents-muse", (value) =>
-			resolveFileToken(value, "ai-agents-muse", "text")
-		)
 		.option("ai-agents-openai-agent", {
 			type: "string",
 			description: "Action to apply to one supported personal AI agent.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-agents-openai-agent", (value) =>
-			resolveFileToken(value, "ai-agents-openai-agent", "text")
-		)
 		.option("ai-bots-migration-opt-out", {
 			type: "boolean",
 			description:
@@ -69,32 +53,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Enable rule to block AI Scrapers and Crawlers.",
 			choices: ["block", "disabled", "only_on_ad_pages"],
 		})
-		.coerce("ai-bots-protection", (value) =>
-			resolveFileToken(value, "ai-bots-protection", "text")
-		)
 		.option("ai-search", {
 			type: "string",
 			description: "Configure robots.txt policy for AI search bots.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-search", (value) =>
-			resolveFileToken(value, "ai-search", "text")
-		)
 		.option("ai-training", {
 			type: "string",
 			description: "Configure robots.txt policy for AI model training bots.",
 			choices: ["disabled", "disallow", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-training", (value) =>
-			resolveFileToken(value, "ai-training", "text")
-		)
 		.option("ai-user", {
 			type: "string",
 			description:
 				"Configure robots.txt policy for AI assistant and agent bots.",
 			choices: ["disabled", "block", "only_on_ad_pages"],
 		})
-		.coerce("ai-user", (value) => resolveFileToken(value, "ai-user", "text"))
 		.option("bot-preference-sync-enabled", {
 			type: "boolean",
 			description:
@@ -106,27 +80,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specifies the Robots Access Control License variant to use.",
 			choices: ["off", "policy_only"],
 		})
-		.coerce("cf-robots-variant", (value) =>
-			resolveFileToken(value, "cf-robots-variant", "text")
-		)
 		.option("content-bots-protection", {
 			type: "string",
 			description:
 				"Enable rule to block content bots. When enabled, blocks automated traffic with low bot scores, excluding safe verified bot categories. Exceptions should be managed via skip rules.",
 			choices: ["block", "disabled"],
 		})
-		.coerce("content-bots-protection", (value) =>
-			resolveFileToken(value, "content-bots-protection", "text")
-		)
 		.option("crawler-protection", {
 			type: "string",
 			description:
 				"Enable rule to punish AI Scrapers and Crawlers via a link maze.",
 			choices: ["enabled", "disabled"],
 		})
-		.coerce("crawler-protection", (value) =>
-			resolveFileToken(value, "crawler-protection", "text")
-		)
 		.option("enable-js", {
 			type: "boolean",
 			description:
@@ -191,9 +156,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Super Bot Fight Mode (SBFM) action to take on definitely automated requests.",
 			choices: ["allow", "block", "managed_challenge"],
 		})
-		.coerce("sbfm-definitely-automated", (value) =>
-			resolveFileToken(value, "sbfm-definitely-automated", "text")
-		)
 		.option("sbfm-static-resource-protection", {
 			type: "boolean",
 			description:
@@ -205,18 +167,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Super Bot Fight Mode (SBFM) action to take on verified bots requests.",
 			choices: ["allow", "block"],
 		})
-		.coerce("sbfm-verified-bots", (value) =>
-			resolveFileToken(value, "sbfm-verified-bots", "text")
-		)
 		.option("sbfm-likely-automated", {
 			type: "string",
 			description:
 				"Super Bot Fight Mode (SBFM) action to take on likely automated requests.",
 			choices: ["allow", "block", "managed_challenge"],
 		})
-		.coerce("sbfm-likely-automated", (value) =>
-			resolveFileToken(value, "sbfm-likely-automated", "text")
-		)
 		.option("auto-update-model", {
 			type: "boolean",
 			description:
@@ -291,8 +247,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf bot-management update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/bot_management`,
 						pathParams: {
@@ -328,34 +286,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										stale_zone_configuration: {
 											optimize_wordpress:
 												argv["stale-zone-configuration-optimize-wordpress"],
-											sbfm_definitely_automated: resolveFileToken(
+											sbfm_definitely_automated:
 												argv[
 													"stale-zone-configuration-sbfm-definitely-automated"
-												] as string | undefined,
-												"stale-zone-configuration-sbfm-definitely-automated",
-												"text"
-											),
-											sbfm_likely_automated: resolveFileToken(
-												argv[
-													"stale-zone-configuration-sbfm-likely-automated"
-												] as string | undefined,
-												"stale-zone-configuration-sbfm-likely-automated",
-												"text"
-											),
-											sbfm_static_resource_protection: resolveFileToken(
+												],
+											sbfm_likely_automated:
+												argv["stale-zone-configuration-sbfm-likely-automated"],
+											sbfm_static_resource_protection:
 												argv[
 													"stale-zone-configuration-sbfm-static-resource-protection"
-												] as string | undefined,
-												"stale-zone-configuration-sbfm-static-resource-protection",
-												"text"
-											),
-											sbfm_verified_bots: resolveFileToken(
-												argv["stale-zone-configuration-sbfm-verified-bots"] as
-													| string
-													| undefined,
-												"stale-zone-configuration-sbfm-verified-bots",
-												"text"
-											),
+												],
+											sbfm_verified_bots:
+												argv["stale-zone-configuration-sbfm-verified-bots"],
 											suppress_session_score:
 												argv["stale-zone-configuration-suppress-session-score"],
 											fight_mode: argv["stale-zone-configuration-fight-mode"],
@@ -416,34 +358,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					stale_zone_configuration: {
 						optimize_wordpress:
 							argv["stale-zone-configuration-optimize-wordpress"],
-						sbfm_definitely_automated: resolveFileToken(
-							argv["stale-zone-configuration-sbfm-definitely-automated"] as
-								| string
-								| undefined,
-							"stale-zone-configuration-sbfm-definitely-automated",
-							"text"
-						),
-						sbfm_likely_automated: resolveFileToken(
-							argv["stale-zone-configuration-sbfm-likely-automated"] as
-								| string
-								| undefined,
-							"stale-zone-configuration-sbfm-likely-automated",
-							"text"
-						),
-						sbfm_static_resource_protection: resolveFileToken(
-							argv[
-								"stale-zone-configuration-sbfm-static-resource-protection"
-							] as string | undefined,
-							"stale-zone-configuration-sbfm-static-resource-protection",
-							"text"
-						),
-						sbfm_verified_bots: resolveFileToken(
-							argv["stale-zone-configuration-sbfm-verified-bots"] as
-								| string
-								| undefined,
-							"stale-zone-configuration-sbfm-verified-bots",
-							"text"
-						),
+						sbfm_definitely_automated:
+							argv["stale-zone-configuration-sbfm-definitely-automated"],
+						sbfm_likely_automated:
+							argv["stale-zone-configuration-sbfm-likely-automated"],
+						sbfm_static_resource_protection:
+							argv["stale-zone-configuration-sbfm-static-resource-protection"],
+						sbfm_verified_bots:
+							argv["stale-zone-configuration-sbfm-verified-bots"],
 						suppress_session_score:
 							argv["stale-zone-configuration-suppress-session-score"],
 						fight_mode: argv["stale-zone-configuration-fight-mode"],

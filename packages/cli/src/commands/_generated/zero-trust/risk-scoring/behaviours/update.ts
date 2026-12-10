@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("behaviors", {
 			type: "string",
 			description:
-				'Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Settings for one or more risk behaviors, keyed by behavior ID.",
+				"Raw JSON request body (bypasses individual flags). Settings for one or more risk behaviors, keyed by behavior ID.",
 		});
 }
 
@@ -68,8 +68,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust risk-scoring behaviours update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zt_risk_scoring/behaviors`,
 						pathParams: {},

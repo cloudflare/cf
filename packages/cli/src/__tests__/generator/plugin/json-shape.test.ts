@@ -126,7 +126,7 @@ describe("JSON parameter shapes", () => {
 
 	it("shows the same first-level wire shape in help, command metadata, and cf schema", async () => {
 		const description =
-			'Choose actions. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"action_type": "webhook" | "email", "url"?: (string | null), "enabled"?: boolean, "config"?: {...}, "tags"?: [string]}]. ? marks optional keys.';
+			'Choose actions. Provide as a JSON array of objects. Shape: [{"action_type": "webhook" | "email", "url"?: (string | null), "enabled"?: boolean, "config"?: {...}, "tags"?: [string]}]. ? marks optional keys.';
 		expect(
 			options?.find((option) => option.name === "actions")?.description
 		).toBe(description);
@@ -174,7 +174,7 @@ describe("JSON parameter shapes", () => {
 		const description = options?.find(
 			(option) => option.name === "quoted"
 		)?.description;
-		expect(description).toContain('Shape: [{"pattern": "\\\"?:"}].');
+		expect(description).toContain('Shape: [{"pattern": "\\"?:"}].');
 		expect(description).not.toContain("marks optional keys");
 	});
 });

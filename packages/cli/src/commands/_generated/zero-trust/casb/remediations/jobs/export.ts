@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("orders", {
 			type: "string",
 			description:
-				'Ordering specifications for the export. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"direction": "asc" | "desc", "name": "asset_name" | "finding_type_name" | "integration_name" | ...more}].',
+				'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset_name" | "finding_type_name" | "integration_name" | ...more}].',
 		})
 		.option("search", { type: "string", description: "A search term." })
 		.option("status", {
@@ -57,7 +56,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Filter specification for remediation jobs export.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Filter specification for remediation jobs export.",
 		});
 }
 
@@ -79,8 +79,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust casb remediations jobs export",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/data-security/posture/remediations/jobs/export`,
 						pathParams: {},
@@ -90,22 +92,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										integration_id: argv["integration-id"],
-										max_updated_at: resolveFileToken(
-											argv["max-updated-at"] as string | undefined,
-											"max-updated-at",
-											"text"
-										),
-										min_updated_at: resolveFileToken(
-											argv["min-updated-at"] as string | undefined,
-											"min-updated-at",
-											"text"
-										),
+										max_updated_at: argv["max-updated-at"],
+										min_updated_at: argv["min-updated-at"],
 										orders: parseObjectArray(argv["orders"], "orders"),
-										search: resolveFileToken(
-											argv["search"] as string | undefined,
-											"search",
-											"text"
-										),
+										search: argv["search"],
 										status: argv["status"],
 									}),
 					});
@@ -129,22 +119,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					integration_id: argv["integration-id"],
-					max_updated_at: resolveFileToken(
-						argv["max-updated-at"] as string | undefined,
-						"max-updated-at",
-						"text"
-					),
-					min_updated_at: resolveFileToken(
-						argv["min-updated-at"] as string | undefined,
-						"min-updated-at",
-						"text"
-					),
+					max_updated_at: argv["max-updated-at"],
+					min_updated_at: argv["min-updated-at"],
 					orders: parseObjectArray(argv["orders"], "orders"),
-					search: resolveFileToken(
-						argv["search"] as string | undefined,
-						"search",
-						"text"
-					),
+					search: argv["search"],
 					status: argv["status"],
 				});
 				const result = await withProgress(`Loading`, async () =>

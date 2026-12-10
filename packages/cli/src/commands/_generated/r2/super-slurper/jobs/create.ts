@@ -14,7 +14,6 @@ import {
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -72,17 +71,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The source.vendor field",
 			choices: ["s3", "gcs", "r2"],
 		})
-		.coerce("source-vendor", (value) =>
-			resolveFileToken(value, "source-vendor", "text")
-		)
 		.option("source-jurisdiction", {
 			type: "string",
 			description: "The source.jurisdiction field",
 			choices: ["default", "eu", "us", "fedramp"],
 		})
-		.coerce("source-jurisdiction", (value) =>
-			resolveFileToken(value, "source-jurisdiction", "text")
-		)
 		.option("target-bucket", {
 			type: "string",
 			description: "The target.bucket field",
@@ -92,9 +85,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The target.jurisdiction field",
 			choices: ["default", "eu", "us", "fedramp"],
 		})
-		.coerce("target-jurisdiction", (value) =>
-			resolveFileToken(value, "target-jurisdiction", "text")
-		)
 		.option("target-secret-access-key-id", {
 			type: "string",
 			description: "The target.secret.accessKeyId field",
@@ -108,9 +98,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The target.vendor field",
 			choices: ["r2"],
 		})
-		.coerce("target-vendor", (value) =>
-			resolveFileToken(value, "target-vendor", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -350,8 +337,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf r2 super-slurper jobs create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/slurper/jobs`,
 						pathParams: {},
@@ -363,82 +352,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										compactBody({
 											overwrite: argv["overwrite"],
 											source: {
-												bucket: resolveFileToken(
-													argv["source-bucket"] as string | undefined,
-													"source-bucket",
-													"text"
-												),
-												endpoint: resolveFileToken(
-													argv["source-endpoint"] as string | undefined,
-													"source-endpoint",
-													"text"
-												),
+												bucket: argv["source-bucket"],
+												endpoint: argv["source-endpoint"],
 												keys: argv["source-keys"],
-												pathPrefix: resolveFileToken(
-													argv["source-path-prefix"] as string | undefined,
-													"source-path-prefix",
-													"text"
-												),
-												region: resolveFileToken(
-													argv["source-region"] as string | undefined,
-													"source-region",
-													"text"
-												),
+												pathPrefix: argv["source-path-prefix"],
+												region: argv["source-region"],
 												secret: {
-													accessKeyId: resolveFileToken(
-														argv["source-secret-access-key-id"] as
-															| string
-															| undefined,
-														"source-secret-access-key-id",
-														"text"
-													),
-													secretAccessKey: resolveFileToken(
-														argv["source-secret-secret-access-key"] as
-															| string
-															| undefined,
-														"source-secret-secret-access-key",
-														"text"
-													),
-													clientEmail: resolveFileToken(
-														argv["source-secret-client-email"] as
-															| string
-															| undefined,
-														"source-secret-client-email",
-														"text"
-													),
-													privateKey: resolveFileToken(
-														argv["source-secret-private-key"] as
-															| string
-															| undefined,
-														"source-secret-private-key",
-														"text"
-													),
+													accessKeyId: argv["source-secret-access-key-id"],
+													secretAccessKey:
+														argv["source-secret-secret-access-key"],
+													clientEmail: argv["source-secret-client-email"],
+													privateKey: argv["source-secret-private-key"],
 												},
 												vendor: argv["source-vendor"],
 												jurisdiction: argv["source-jurisdiction"],
 											},
 											target: {
-												bucket: resolveFileToken(
-													argv["target-bucket"] as string | undefined,
-													"target-bucket",
-													"text"
-												),
+												bucket: argv["target-bucket"],
 												jurisdiction: argv["target-jurisdiction"],
 												secret: {
-													accessKeyId: resolveFileToken(
-														argv["target-secret-access-key-id"] as
-															| string
-															| undefined,
-														"target-secret-access-key-id",
-														"text"
-													),
-													secretAccessKey: resolveFileToken(
-														argv["target-secret-secret-access-key"] as
-															| string
-															| undefined,
-														"target-secret-secret-access-key",
-														"text"
-													),
+													accessKeyId: argv["target-secret-access-key-id"],
+													secretAccessKey:
+														argv["target-secret-secret-access-key"],
 												},
 												vendor: argv["target-vendor"],
 											},
@@ -472,70 +407,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					overwrite: argv["overwrite"],
 					source: {
-						bucket: resolveFileToken(
-							argv["source-bucket"] as string | undefined,
-							"source-bucket",
-							"text"
-						),
-						endpoint: resolveFileToken(
-							argv["source-endpoint"] as string | undefined,
-							"source-endpoint",
-							"text"
-						),
+						bucket: argv["source-bucket"],
+						endpoint: argv["source-endpoint"],
 						keys: argv["source-keys"],
-						pathPrefix: resolveFileToken(
-							argv["source-path-prefix"] as string | undefined,
-							"source-path-prefix",
-							"text"
-						),
-						region: resolveFileToken(
-							argv["source-region"] as string | undefined,
-							"source-region",
-							"text"
-						),
+						pathPrefix: argv["source-path-prefix"],
+						region: argv["source-region"],
 						secret: {
-							accessKeyId: resolveFileToken(
-								argv["source-secret-access-key-id"] as string | undefined,
-								"source-secret-access-key-id",
-								"text"
-							),
-							secretAccessKey: resolveFileToken(
-								argv["source-secret-secret-access-key"] as string | undefined,
-								"source-secret-secret-access-key",
-								"text"
-							),
-							clientEmail: resolveFileToken(
-								argv["source-secret-client-email"] as string | undefined,
-								"source-secret-client-email",
-								"text"
-							),
-							privateKey: resolveFileToken(
-								argv["source-secret-private-key"] as string | undefined,
-								"source-secret-private-key",
-								"text"
-							),
+							accessKeyId: argv["source-secret-access-key-id"],
+							secretAccessKey: argv["source-secret-secret-access-key"],
+							clientEmail: argv["source-secret-client-email"],
+							privateKey: argv["source-secret-private-key"],
 						},
 						vendor: argv["source-vendor"],
 						jurisdiction: argv["source-jurisdiction"],
 					},
 					target: {
-						bucket: resolveFileToken(
-							argv["target-bucket"] as string | undefined,
-							"target-bucket",
-							"text"
-						),
+						bucket: argv["target-bucket"],
 						jurisdiction: argv["target-jurisdiction"],
 						secret: {
-							accessKeyId: resolveFileToken(
-								argv["target-secret-access-key-id"] as string | undefined,
-								"target-secret-access-key-id",
-								"text"
-							),
-							secretAccessKey: resolveFileToken(
-								argv["target-secret-secret-access-key"] as string | undefined,
-								"target-secret-secret-access-key",
-								"text"
-							),
+							accessKeyId: argv["target-secret-access-key-id"],
+							secretAccessKey: argv["target-secret-secret-access-key"],
 						},
 						vendor: argv["target-vendor"],
 					},

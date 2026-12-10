@@ -1,10 +1,8 @@
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
-import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import * as bodyParser from "../../../lib/body-parser.js";
-import { resolveFileToken } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -19,7 +17,6 @@ function setup(code: string) {
 	);
 	const command = new Script(source).runInNewContext({
 		...bodyParser,
-		resolveFileToken,
 		operation: {},
 		createCommandClient,
 		formatDryRun,
@@ -48,7 +45,6 @@ function setup(code: string) {
 }
 
 describe("body positionals with --body", () => {
-	runInTempDir();
 	let files: Map<string, string>;
 	beforeAll(() => {
 		files = generateFiles({
@@ -121,17 +117,12 @@ describe("body positionals with --body", () => {
 	it.each([false, true])(
 		"sends the same body in execution and dry run (dry run: %s)",
 		async (dryRun) => {
-			await seed({ "body ü.json": '{"label":"from file"}' });
 			for (const [args, expected] of [
 				[
 					["tag", "--body", '{"label":"raw"}'],
 					{ script_tag: "tag", label: "raw" },
 				],
 				[["tag", "--body", '{"script_tag":"tag"}'], { script_tag: "tag" }],
-				[
-					["tag", "--body", "@body ü.json"],
-					{ script_tag: "tag", label: "from file" },
-				],
 				[["tag", "--label", "flag"], { script_tag: "tag", label: "flag" }],
 				[
 					["tag", "--label", "ignored", "--body", '{"label":"raw"}'],
@@ -191,12 +182,7 @@ describe("body positionals with --body", () => {
 	it.each([false, true])(
 		"requires a body positional even when --body contains its field (dry run: %s)",
 		async (dryRun) => {
-			await seed({ "body ü.json": '{"script_tag":"tag"}' });
-			for (const args of [
-				[],
-				["--body", '{"script_tag":"tag"}'],
-				["--body", "@body ü.json"],
-			]) {
+			for (const args of [[], ["--body", '{"script_tag":"tag"}']]) {
 				const { run, createCommandClient, send, formatDryRun } = command();
 				await expect(
 					run(["thing", ...args, ...(dryRun ? ["--dry-run"] : [])])

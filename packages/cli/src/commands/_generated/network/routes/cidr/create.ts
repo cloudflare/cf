@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -79,8 +78,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf network routes cidr create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/teamnet/routes`,
 						pathParams: {},
@@ -89,21 +90,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comment: resolveFileToken(
-											argv["comment"] as string | undefined,
-											"comment",
-											"text"
-										),
-										network: resolveFileToken(
-											argv["network"] as string | undefined,
-											"network",
-											"text"
-										),
-										virtual_network_id: resolveFileToken(
-											argv["virtual-network-id"] as string | undefined,
-											"virtual-network-id",
-											"text"
-										),
+										comment: argv["comment"],
+										network: argv["network"],
+										virtual_network_id: argv["virtual-network-id"],
 									}),
 					});
 					return;
@@ -126,21 +115,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comment: resolveFileToken(
-						argv["comment"] as string | undefined,
-						"comment",
-						"text"
-					),
-					network: resolveFileToken(
-						argv["network"] as string | undefined,
-						"network",
-						"text"
-					),
-					virtual_network_id: resolveFileToken(
-						argv["virtual-network-id"] as string | undefined,
-						"virtual-network-id",
-						"text"
-					),
+					comment: argv["comment"],
+					network: argv["network"],
+					virtual_network_id: argv["virtual-network-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

@@ -1,3 +1,9 @@
+import {
+	durableObjectsCodeUpdateMaxDelayDescription,
+	durableObjectsCodeUpdateModeDescription,
+	durableObjectsCodeUpdateModes,
+} from "./durable-objects-code-update.js";
+import { forceDescription } from "./force-description.js";
 import { secretsFileDescription } from "./secrets-file-description.js";
 import type { CommandMeta } from "../../lib/command-meta.js";
 
@@ -88,8 +94,7 @@ export default [
 				alias: "f",
 				type: "boolean",
 				required: false,
-				description:
-					"Allow upload in CI despite conflicting remote Worker changes",
+				description: forceDescription,
 				default: false,
 			},
 			{
@@ -106,6 +111,19 @@ export default [
 				description:
 					"Rollout strategy for Container changes. Immediate rolls out to all instances in one step; none leaves deployed Containers unchanged.",
 				enum: ["immediate", "gradual", "none"],
+			},
+			{
+				name: "durable-objects-code-update-mode",
+				type: "string",
+				required: false,
+				description: durableObjectsCodeUpdateModeDescription,
+				enum: [...durableObjectsCodeUpdateModes],
+			},
+			{
+				name: "durable-objects-code-update-max-delay",
+				type: "number",
+				required: false,
+				description: durableObjectsCodeUpdateMaxDelayDescription,
 			},
 		],
 	},

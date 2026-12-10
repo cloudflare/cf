@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for migrating a Worker's legacy non-production trigger to Previews.",
+				"Raw JSON request body (bypasses individual flags). Request body for migrating a Worker's legacy non-production trigger to Previews.",
 		});
 }
 
@@ -72,8 +71,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf builds workers migrate-to-previews",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}/migrate_to_previews`,
 						pathParams: { worker: String(argv["worker"] ?? "") },
@@ -82,11 +83,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										deploy_command: resolveFileToken(
-											argv["deploy-command"] as string | undefined,
-											"deploy-command",
-											"text"
-										),
+										deploy_command: argv["deploy-command"],
 									}),
 					});
 					return;
@@ -123,15 +120,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["deploy-command"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["deploy_command"],
-						resolveFileToken(
-							argv["deploy-command"] as string | undefined,
-							"deploy-command",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["deploy_command"], argv["deploy-command"]);
 				const result = await withProgress(`Processing`, async () =>
 					requestApi<unknown>(
 						client,

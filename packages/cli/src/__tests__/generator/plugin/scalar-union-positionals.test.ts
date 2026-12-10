@@ -49,21 +49,25 @@ describe.each([true, false])(
 		});
 
 		it.each([false, true])(
-			"preserves scalar types with positionals, files, and --body (dry run: %s)",
+			"preserves scalar types and literal @ values with positionals and --body (dry run: %s)",
 			async (dryRun) => {
 				await seed({ "scalar value.json": "0.25" });
 				for (const [args, expected] of [
 					[["1000"], { threshold: 1000 }],
 					[["veto"], { threshold: "veto" }],
-					[["@scalar value.json"], { threshold: 0.25 }],
+					[["@scalar value.json"], { threshold: "@scalar value.json" }],
 					[["1000", "--body", "{}"], { threshold: 1000 }],
 					[
 						["veto", "--body", '{"label":"raw"}'],
 						{ threshold: "veto", label: "raw" },
 					],
 					[
-						["@scalar value.json", "--body", '{"threshold":0.25}'],
-						{ threshold: 0.25 },
+						[
+							"@scalar value.json",
+							"--body",
+							'{"threshold":"@scalar value.json"}',
+						],
+						{ threshold: "@scalar value.json" },
 					],
 					[["false", "--body", '{"threshold":false}'], { threshold: false }],
 				] as const) {

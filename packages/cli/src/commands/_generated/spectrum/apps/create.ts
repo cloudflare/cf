@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -36,7 +36,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type of DNS record associated with the application.",
 			choices: ["CNAME", "ADDRESS"],
 		})
-		.coerce("dns-type", (value) => resolveFileToken(value, "dns-type", "text"))
 		.option("edge-alpn-protocols", {
 			type: "string",
 			array: true,
@@ -49,18 +48,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The IP versions supported for inbound connections on Spectrum anycast IPs.",
 			choices: ["all", "ipv4", "ipv6"],
 		})
-		.coerce("edge-ips-connectivity", (value) =>
-			resolveFileToken(value, "edge-ips-connectivity", "text")
-		)
 		.option("edge-ips-type", {
 			type: "string",
 			description:
 				"Variant descriptions:\n- `dynamic`: The type of edge IP configuration specified. Dynamically allocated edge IPs use Spectrum anycast IPs in accordance with the connectivity you specify. Only valid with CNAME DNS names.\n- `static`: The type of edge IP configuration specified. Statically allocated edge IPs use customer IPs in accordance with the ips array you specify. Only valid with ADDRESS DNS names.",
 			choices: ["dynamic", "static"],
 		})
-		.coerce("edge-ips-type", (value) =>
-			resolveFileToken(value, "edge-ips-type", "text")
-		)
 		.option("edge-ips-ips", {
 			type: "string",
 			array: true,
@@ -87,19 +80,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The TTL of our resolution of your DNS record in seconds.",
 		})
+		.coerce("origin-dns-ttl", finiteNumber("--origin-dns-ttl"))
 		.option("origin-dns-type", {
 			type: "string",
 			description:
 				'The type of DNS record associated with the origin. "" is used to specify a combination of A/AAAA records.',
 			choices: ["A", "AAAA", "SRV"],
 		})
-		.coerce("origin-dns-type", (value) =>
-			resolveFileToken(value, "origin-dns-type", "text")
-		)
 		.option("origin-port", {
 			type: "string",
 			description:
-				'The destination port at the origin. Only specified in conjunction with origin_dns. May use an integer to specify a single origin port, for example `1000`, or a string to specify a range of origin ports, for example `"1000-2000"`.\nNotes: If specifying a port range, the number of ports in the range must match the number of ports specified in the "protocol" field. Accepts a JSON scalar or plain string, or @path/to/file.',
+				'The destination port at the origin. Only specified in conjunction with origin_dns. May use an integer to specify a single origin port, for example `1000`, or a string to specify a range of origin ports, for example `"1000-2000"`.\nNotes: If specifying a port range, the number of ports in the range must match the number of ports specified in the "protocol" field. Accepts a JSON scalar or plain string.',
 		})
 		.option("origin-worker-id", {
 			type: "string",
@@ -118,9 +109,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["off", "v1", "v2", "simple"],
 			default: "off",
 		})
-		.coerce("proxy-protocol", (value) =>
-			resolveFileToken(value, "proxy-protocol", "text")
-		)
 		.option("tls", {
 			type: "string",
 			description:
@@ -128,17 +116,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["off", "flexible", "full", "strict"],
 			default: "off",
 		})
-		.coerce("tls", (value) => resolveFileToken(value, "tls", "text"))
 		.option("traffic-type", {
 			type: "string",
 			description:
-				'Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to "direct", Spectrum will send traffic directly to your origin, and the application\'s type is derived from the `protocol`. When set to "http" or "https", Spectrum will apply Cloudflare\'s HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to "worker", traffic is sent to the Worker specified by `origin_worker_id`.\n- Determines how traffic is sent to the origin. If absent or empty, defaults to "direct". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.',
+				'Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to "direct", Spectrum will send traffic directly to your origin, and the application\'s type is derived from the `protocol`. When set to "http" or "https", Spectrum will apply Cloudflare\'s HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to "worker", traffic is sent to the Worker specified by `origin_worker_id`.\n- `direct`, `worker`: Determines how traffic is sent to the origin. If absent, defaults to "direct". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.',
 			choices: ["direct", "http", "https", "worker"],
 			default: "direct",
 		})
-		.coerce("traffic-type", (value) =>
-			resolveFileToken(value, "traffic-type", "text")
-		)
 		.option("virtual-network-id", {
 			type: "string",
 			description:
@@ -207,8 +191,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf spectrum apps create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/spectrum/apps`,
 						pathParams: {
@@ -221,11 +207,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										argo_smart_routing: argv["argo-smart-routing"],
 										dns: {
-											name: resolveFileToken(
-												argv["dns-name"] as string | undefined,
-												"dns-name",
-												"text"
-											),
+											name: argv["dns-name"],
 											type: argv["dns-type"],
 										},
 										edge_alpn_protocols: argv["edge-alpn-protocols"],
@@ -237,11 +219,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										ip_firewall: argv["ip-firewall"],
 										origin_direct: argv["origin-direct"],
 										origin_dns: {
-											name: resolveFileToken(
-												argv["origin-dns-name"] as string | undefined,
-												"origin-dns-name",
-												"text"
-											),
+											name: argv["origin-dns-name"],
 											ttl: argv["origin-dns-ttl"],
 											type: argv["origin-dns-type"],
 										},
@@ -249,24 +227,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["origin-port"],
 											"origin-port"
 										),
-										origin_worker_id: resolveFileToken(
-											argv["origin-worker-id"] as string | undefined,
-											"origin-worker-id",
-											"text"
-										),
-										protocol: resolveFileToken(
-											argv["protocol"] as string | undefined,
-											"protocol",
-											"text"
-										),
+										origin_worker_id: argv["origin-worker-id"],
+										protocol: argv["protocol"],
 										proxy_protocol: argv["proxy-protocol"],
 										tls: argv["tls"],
 										traffic_type: argv["traffic-type"],
-										virtual_network_id: resolveFileToken(
-											argv["virtual-network-id"] as string | undefined,
-											"virtual-network-id",
-											"text"
-										),
+										virtual_network_id: argv["virtual-network-id"],
 									}),
 					});
 					return;
@@ -293,11 +259,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					argo_smart_routing: argv["argo-smart-routing"],
 					dns: {
-						name: resolveFileToken(
-							argv["dns-name"] as string | undefined,
-							"dns-name",
-							"text"
-						),
+						name: argv["dns-name"],
 						type: argv["dns-type"],
 					},
 					edge_alpn_protocols: argv["edge-alpn-protocols"],
@@ -309,33 +271,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ip_firewall: argv["ip-firewall"],
 					origin_direct: argv["origin-direct"],
 					origin_dns: {
-						name: resolveFileToken(
-							argv["origin-dns-name"] as string | undefined,
-							"origin-dns-name",
-							"text"
-						),
+						name: argv["origin-dns-name"],
 						ttl: argv["origin-dns-ttl"],
 						type: argv["origin-dns-type"],
 					},
 					origin_port: parseScalarValue(argv["origin-port"], "origin-port"),
-					origin_worker_id: resolveFileToken(
-						argv["origin-worker-id"] as string | undefined,
-						"origin-worker-id",
-						"text"
-					),
-					protocol: resolveFileToken(
-						argv["protocol"] as string | undefined,
-						"protocol",
-						"text"
-					),
+					origin_worker_id: argv["origin-worker-id"],
+					protocol: argv["protocol"],
 					proxy_protocol: argv["proxy-protocol"],
 					tls: argv["tls"],
 					traffic_type: argv["traffic-type"],
-					virtual_network_id: resolveFileToken(
-						argv["virtual-network-id"] as string | undefined,
-						"virtual-network-id",
-						"text"
-					),
+					virtual_network_id: argv["virtual-network-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'The sample parameter is the sample rate of the records set by the client: "sample": 1 is 100% of records "sample": 10 is 10% and so on.',
 		})
+		.coerce("sample", finiteNumber("--sample"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -60,8 +61,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf logpush edge create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/logpush/edge/jobs`,
 						pathParams: {
@@ -72,16 +75,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										fields: resolveFileToken(
-											argv["fields"] as string | undefined,
-											"fields",
-											"text"
-										),
-										filter: resolveFileToken(
-											argv["filter"] as string | undefined,
-											"filter",
-											"text"
-										),
+										fields: argv["fields"],
+										filter: argv["filter"],
 										sample: argv["sample"],
 									}),
 					});
@@ -106,16 +101,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					fields: resolveFileToken(
-						argv["fields"] as string | undefined,
-						"fields",
-						"text"
-					),
-					filter: resolveFileToken(
-						argv["filter"] as string | undefined,
-						"filter",
-						"text"
-					),
+					fields: argv["fields"],
+					filter: argv["filter"],
 					sample: argv["sample"],
 				});
 				const result = await withProgress(`Creating`, async () =>

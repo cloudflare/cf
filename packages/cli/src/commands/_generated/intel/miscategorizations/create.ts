@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The indicator_type field",
 			choices: ["domain", "ipv4", "ipv6", "url"],
 		})
-		.coerce("indicator-type", (value) =>
-			resolveFileToken(value, "indicator-type", "text")
-		)
 		.option("ip", {
 			type: "string",
 			description: "Provide only if indicator_type is `ipv4` or `ipv6`.",
@@ -90,8 +86,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf intel miscategorizations create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/intel/miscategorization`,
 						pathParams: {},
@@ -103,18 +101,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										content_adds: argv["content-adds"],
 										content_removes: argv["content-removes"],
 										indicator_type: argv["indicator-type"],
-										ip: resolveFileToken(
-											argv["ip"] as string | undefined,
-											"ip",
-											"text"
-										),
+										ip: argv["ip"],
 										security_adds: argv["security-adds"],
 										security_removes: argv["security-removes"],
-										url: resolveFileToken(
-											argv["url"] as string | undefined,
-											"url",
-											"text"
-										),
+										url: argv["url"],
 									}),
 					});
 					return;
@@ -139,14 +129,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					content_adds: argv["content-adds"],
 					content_removes: argv["content-removes"],
 					indicator_type: argv["indicator-type"],
-					ip: resolveFileToken(argv["ip"] as string | undefined, "ip", "text"),
+					ip: argv["ip"],
 					security_adds: argv["security-adds"],
 					security_removes: argv["security-removes"],
-					url: resolveFileToken(
-						argv["url"] as string | undefined,
-						"url",
-						"text"
-					),
+					url: argv["url"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

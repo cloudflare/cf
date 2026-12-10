@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -38,7 +37,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Content Scanning custom expression to update.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Content Scanning custom expression to update.",
 		});
 }
 
@@ -70,8 +70,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf content-scan expressions update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/content-upload-scan/payloads/${argv["expression-id"] == null ? "<expression-id>" : encodeURIComponent(String(argv["expression-id"]))}`,
 						pathParams: {
@@ -83,11 +85,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										payload: resolveFileToken(
-											argv["payload"] as string | undefined,
-											"payload",
-											"text"
-										),
+										payload: argv["payload"],
 									}),
 					});
 					return;
@@ -116,11 +114,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					payload: resolveFileToken(
-						argv["payload"] as string | undefined,
-						"payload",
-						"text"
-					),
+					payload: argv["payload"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

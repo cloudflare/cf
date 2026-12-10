@@ -11,8 +11,6 @@
  * authority on what a field may contain.
  */
 
-import { readFileSync } from "node:fs";
-import { resolve as resolvePath } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 /**
@@ -81,51 +79,17 @@ export function compactBody<T>(
 	};
 	return compact(value, []) as T;
 }
-/**
- * Parse a raw JSON string from the --body flag.
- *
- * Accepts any valid JSON: objects, arrays, strings, numbers, booleans, null.
- * Some APIs require non-object bodies (e.g. KV bulk ops need arrays,
- * KV values-update needs a plain string).
- *
- * Following curl's `-d @file` convention, an input starting with `@`
- * is treated as a filesystem path: the file is read as UTF-8 text and
- * the contents are JSON-parsed.  A literal `@`-prefixed JSON value
- * cannot be passed via `--body`; users who need that should construct
- * the body as a string flag from a different command, or `cat` the
- * payload through `xargs`.  This matches `curl -d @foo` behaviour.
- *
- * @param input - Raw JSON string from the CLI, or `@path/to/file.json`.
- * @returns Parsed value
- * @throws Error if JSON is invalid
- */
+
 function parseJson<T>(input: string, flagName: string): T {
 	const flag = flagName.startsWith("--") ? flagName : `--${flagName}`;
-	let jsonText: string = input;
-	if (input.startsWith("@")) {
-		const path = input.slice(1);
-		if (path.length === 0) {
-			throw new Error(
-				`${flag} '@' must be followed by a file path (got empty path)`
-			);
-		}
-		const abs = resolvePath(path);
-		try {
-			jsonText = readFileSync(abs, "utf-8");
-		} catch (err) {
-			const reason = err instanceof Error ? err.message : "unknown read error";
-			throw new Error(`${flag}: cannot read file at '${path}': ${reason}`, {
-				cause: err,
-			});
-		}
-	}
 	try {
-		return JSON.parse(jsonText) as T;
+		return JSON.parse(input) as T;
 	} catch {
 		throw new Error(`Invalid JSON in ${flag}. Expected valid JSON.`);
 	}
 }
 
+/** Parse the inline JSON passed to the whole-body flag. */
 export function parseBody<T = unknown>(
 	input: string,
 	requiredMaps: readonly { path: readonly string[]; flag: string }[] = [],
@@ -201,28 +165,11 @@ export function parseScalarValue(
 	if (typeof input !== "string") {
 		throw new Error(`${flag} must be provided once as a scalar value.`);
 	}
-	let text = input;
-	if (input.startsWith("@")) {
-		const path = input.slice(1);
-		if (path.length === 0) {
-			throw new Error(
-				`${flag} '@' must be followed by a file path (got empty path)`
-			);
-		}
-		try {
-			text = readFileSync(resolvePath(path), "utf-8");
-		} catch (err) {
-			const reason = err instanceof Error ? err.message : "unknown read error";
-			throw new Error(`${flag}: cannot read file at '${path}': ${reason}`, {
-				cause: err,
-			});
-		}
-	}
 	let value: unknown;
 	try {
-		value = JSON.parse(text);
+		value = JSON.parse(input);
 	} catch {
-		return text;
+		return input;
 	}
 	if (
 		typeof value !== "string" &&
@@ -264,7 +211,7 @@ export function parseJsonMap(
  *
  * Forge keeps request-body arrays of objects intact instead of
  * flattening their item properties. The generated command therefore accepts
- * the whole array as one JSON string (or `@file`) and validates only the shape
+ * the whole array as one JSON string and validates only the shape
  * Forge promises: an array whose every item is a non-null JSON object. The API
  * remains responsible for validating each object's schema.
  */

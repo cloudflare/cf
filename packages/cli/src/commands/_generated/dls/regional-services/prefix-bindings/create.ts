@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -89,8 +88,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dls regional-services prefix-bindings create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dls/regional_services/prefix_bindings`,
 						pathParams: {},
@@ -99,21 +100,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										cidr: resolveFileToken(
-											argv["cidr"] as string | undefined,
-											"cidr",
-											"text"
-										),
-										prefix_id: resolveFileToken(
-											argv["prefix-id"] as string | undefined,
-											"prefix-id",
-											"text"
-										),
-										region_key: resolveFileToken(
-											argv["region-key"] as string | undefined,
-											"region-key",
-											"text"
-										),
+										cidr: argv["cidr"],
+										prefix_id: argv["prefix-id"],
+										region_key: argv["region-key"],
 									}),
 					});
 					return;
@@ -136,21 +125,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					cidr: resolveFileToken(
-						argv["cidr"] as string | undefined,
-						"cidr",
-						"text"
-					),
-					prefix_id: resolveFileToken(
-						argv["prefix-id"] as string | undefined,
-						"prefix-id",
-						"text"
-					),
-					region_key: resolveFileToken(
-						argv["region-key"] as string | undefined,
-						"region-key",
-						"text"
-					),
+					cidr: argv["cidr"],
+					prefix_id: argv["prefix-id"],
+					region_key: argv["region-key"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

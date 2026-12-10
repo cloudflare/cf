@@ -17,7 +17,7 @@ import {
 	parseBody,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -81,22 +81,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.period_ms field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-period-ms",
+			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
+		)
 		.option("public-endpoint-params-rate-limit-requests", {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.requests field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-requests",
+			finiteNumber("--public-endpoint-params-rate-limit-requests")
+		)
 		.option("public-endpoint-params-rate-limit-technique", {
 			type: "string",
 			description: "The public_endpoint_params.rate_limit.technique field",
 			choices: ["fixed", "sliding"],
 		})
-		.coerce("public-endpoint-params-rate-limit-technique", (value) =>
-			resolveFileToken(
-				value,
-				"public-endpoint-params-rate-limit-technique",
-				"text"
-			)
-		)
 		.option("public-endpoint-params-search-endpoint-disabled", {
 			type: "boolean",
 			description: "Disable search endpoint for this public endpoint.",
@@ -138,8 +139,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-search namespace create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/namespaces`,
 						pathParams: {},
@@ -154,11 +157,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 									])
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										public_endpoint_params: {
 											authorized_hosts:
 												argv["public-endpoint-params-authorized-hosts"],
@@ -176,13 +175,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											instances_allowed:
 												argv["public-endpoint-params-instances-allowed"],
 											mcp: {
-												description: resolveFileToken(
-													argv["public-endpoint-params-mcp-description"] as
-														| string
-														| undefined,
-													"public-endpoint-params-mcp-description",
-													"text"
-												),
+												description:
+													argv["public-endpoint-params-mcp-description"],
 												disabled: argv["public-endpoint-params-mcp-disabled"],
 											},
 											rate_limit: {
@@ -226,11 +220,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					public_endpoint_params: {
 						authorized_hosts: argv["public-endpoint-params-authorized-hosts"],
 						chat_completions_endpoint: {
@@ -245,13 +235,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						enabled: argv["public-endpoint-params-enabled"],
 						instances_allowed: argv["public-endpoint-params-instances-allowed"],
 						mcp: {
-							description: resolveFileToken(
-								argv["public-endpoint-params-mcp-description"] as
-									| string
-									| undefined,
-								"public-endpoint-params-mcp-description",
-								"text"
-							),
+							description: argv["public-endpoint-params-mcp-description"],
 							disabled: argv["public-endpoint-params-mcp-disabled"],
 						},
 						rate_limit: {

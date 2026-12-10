@@ -7,7 +7,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			'$0 dns records import\n\nYou can upload your [BIND config](https://en.wikipedia.org/wiki/Zone_file "Zone file") through this endpoint. It assumes that cURL is called from a location with bind_config.txt (valid BIND config) present. See [the documentation](https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/ "Import and export records") for more information.'
+			'$0 dns records import\n\nYou can upload your [BIND config](https://en.wikipedia.org/wiki/Zone_file "Zone file") through this endpoint. It assumes that cURL is called from a location with bind_config.txt (valid BIND config) present. Each import accepts zone files up to 32 MiB and parses at most the zone or account record quota plus a small buffer for skipped records, including records expanded by `$GENERATE` directives, which may expand to at most 1,000,000 records in total. Up to 1,000 warning or error messages are returned per import, followed by a warning with the number of messages left out, if any. See [the documentation](https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/ "Import and export records") for more information.'
 		)
 		.option("dry-run", {
 			type: "boolean",
@@ -63,8 +63,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				}
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dns records import",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/dns_records/import`,
 						pathParams: {
@@ -102,16 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("file", argv.body);
 					}
 					if (argv["proxied"] !== undefined)
-						formData.append(
-							"proxied",
-							String(
-								resolveFileToken(
-									argv["proxied"] as string | undefined,
-									"proxied",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("proxied", String(argv["proxied"]));
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -125,9 +118,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

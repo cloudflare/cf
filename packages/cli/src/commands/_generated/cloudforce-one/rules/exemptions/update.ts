@@ -26,17 +26,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("namespace", {
 			type: "string",
 			description:
-				'The namespace field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"new_pattern": string, "old_pattern": string}].',
+				'The namespace field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
 		})
 		.option("tag-match", {
 			type: "string",
 			description:
-				'The tag_match field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"new_pattern": string, "old_pattern": string}].',
+				'The tag_match field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
 		})
 		.option("worker-name", {
 			type: "string",
 			description:
-				'The worker_name field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"new_pattern": string, "old_pattern": string}].',
+				'The worker_name field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -67,8 +67,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one rules exemptions update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/rules/exemptions`,
 						pathParams: {},

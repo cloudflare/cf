@@ -4,7 +4,7 @@ import type { PackageManager } from "./workers.js";
 // to avoid duplicate Vite instances and split test runner state.
 // https://viteplus.dev/guide/local-cli#manual-installation
 export const WORKER_TEMPLATE_DEV_DEPENDENCIES = {
-	"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+	"@cloudflare/vite-plugin": "^2.0.0",
 	"@cloudflare/vitest-plugin": "^1.8.3",
 	typescript: "^7.0.2",
 	vite: "npm:@voidzero-dev/vite-plus-core@1.4.0",
@@ -104,11 +104,11 @@ export default defineConfig({
 }
 
 function renderTest(): string {
-	return `import { SELF } from "cloudflare:test";
+	return `import { exports } from "cloudflare:workers";
 import { expect, it } from "vite-plus/test";
 
 it("responds using the configured Worker binding", async () => {
-	const response = await SELF.fetch("https://example.com/");
+	const response = await exports.default.fetch("https://example.com/");
 	expect(response.status).toBe(200);
 	expect(await response.text()).toBe("Hello World!");
 });
@@ -119,7 +119,7 @@ function renderEntrypoint(): string {
 	return `import { env } from "cloudflare:workers";
 
 export default {
-	fetch() {
+	fetch(): Response {
 		return new Response(\`Hello \${env.WORLD}!\`);
 	},
 } satisfies ExportedHandler;

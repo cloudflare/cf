@@ -12,5 +12,6 @@ export default {
 		409: "ConflictError",
 		429: "TooManyRequestsError",
 		500: "InternalServerError",
+		503: "ServiceUnavailableError",
 	},
 } as const;

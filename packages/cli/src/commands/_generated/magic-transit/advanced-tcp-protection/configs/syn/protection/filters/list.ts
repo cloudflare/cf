@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,11 +32,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The page number for pagination. Defaults to 1.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"The number of items per page. Must be between 10 and 1000. Defaults to 25.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order", {
 			type: "string",
 			description: "The field to order by. Defaults to 'prefix'.",
@@ -78,9 +81,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf magic-transit advanced-tcp-protection configs syn protection filters list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/syn_protection/filters`,
 						pathParams: {},

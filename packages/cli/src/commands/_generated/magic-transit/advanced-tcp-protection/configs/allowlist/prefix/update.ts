@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,7 +44,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The updates to apply to the allowlist prefix.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The updates to apply to the allowlist prefix.",
 		});
 }
 
@@ -68,9 +68,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf magic-transit advanced-tcp-protection configs allowlist prefix update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/allowlist/${argv["prefix-id"] == null ? "<prefix-id>" : encodeURIComponent(String(argv["prefix-id"]))}`,
 						pathParams: { "prefix-id": String(argv["prefix-id"] ?? "") },
@@ -79,11 +81,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comment: resolveFileToken(
-											argv["comment"] as string | undefined,
-											"comment",
-											"text"
-										),
+										comment: argv["comment"],
 										enabled: argv["enabled"],
 									}),
 					});
@@ -110,11 +108,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comment: resolveFileToken(
-						argv["comment"] as string | undefined,
-						"comment",
-						"text"
-					),
+					comment: argv["comment"],
 					enabled: argv["enabled"],
 				});
 				const result = await withProgress(`Updating`, async () =>

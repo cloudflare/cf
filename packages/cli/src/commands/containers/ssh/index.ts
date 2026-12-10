@@ -9,8 +9,10 @@ import {
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils";
 import { USER_AGENT } from "../../../version.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
+import type { ContainerSshArgs } from "@cloudflare/containers-shared";
 import type { Argv, CommandModule } from "yargs";
 import { getAuthToken } from "#lib/auth-token.js";
+import { CliExit } from "#lib/cli-exit.js";
 import { getAccountId, getComplianceRegion } from "#lib/context.js";
 import { createDeployContext } from "#lib/deploy-context.js";
 import { getDefaultHeaders } from "#lib/request-headers.js";
@@ -32,7 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.middleware((argv) => {
 			// Proxy mode must suppress cf's startup decoration as well as the
 			// shared transport's spinner, including automatic stdio detection.
-			if (shouldUseStdio(argv)) {
+			if (shouldUseStdio(toSshArgs(argv))) {
 				argv.quiet = true;
 			}
 		}, true)
@@ -44,6 +46,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 }
 
 type Args = InferArgs<typeof builder>;
+
+function toSshArgs(
+	argv: Omit<ContainerSshArgs, "id" | "command"> & {
+		"ssh-command"?: string[];
+		"--"?: unknown;
+	}
+): Omit<ContainerSshArgs, "id"> {
+	return {
+		...argv,
+		command: [
+			...(argv["ssh-command"] ?? []),
+			...(Array.isArray(argv["--"]) ? argv["--"].map(String) : []),
+		],
+	};
+}
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "ssh <id> [ssh-command..]",
@@ -67,17 +84,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			authToken,
 			getCloudflareApiBaseUrl(complianceConfig)
 		);
-		await sshCommand(
-			{
-				...argv,
-				id: argv.id,
-				command: [
-					...(argv["ssh-command"] ?? []),
-					...(Array.isArray(argv["--"]) ? argv["--"].map(String) : []),
-				],
-			},
+		const exitCode = await sshCommand(
+			{ ...toSshArgs(argv), id: argv.id },
 			USER_AGENT
 		);
+		if (exitCode) {
+			throw new CliExit(exitCode, { cancelled: exitCode === 130 });
+		}
 	},
 };
 
@@ -92,7 +105,7 @@ export default {
 	// Stdio mode is a transparent proxy. Skip telemetry so it cannot touch
 	// persisted state or write DEBUG diagnostics into the proxied stream.
 	handler: async (argv: Parameters<typeof command.handler>[0]) => {
-		if (shouldUseStdio(argv)) {
+		if (shouldUseStdio(toSshArgs(argv))) {
 			const { markCommandReported } = await import("#lib/telemetry/index.js");
 			markCommandReported();
 			return command.handler(argv);

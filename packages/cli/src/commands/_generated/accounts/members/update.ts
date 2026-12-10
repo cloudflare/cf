@@ -31,12 +31,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("roles", {
 			type: "string",
 			description:
-				'Roles assigned to this member. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string}].',
+				'Roles assigned to this member. Provide as a JSON array of objects. Shape: [{"id": string}].',
 		})
 		.option("policies", {
 			type: "string",
 			description:
-				'Array of policies associated with this member. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
+				'Array of policies associated with this member. Provide as a JSON array of objects. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -69,8 +69,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts members update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/members/${argv["member-id"] == null ? "<member-id>" : encodeURIComponent(String(argv["member-id"]))}`,
 						pathParams: { "member-id": String(argv["member-id"] ?? "") },

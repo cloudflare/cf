@@ -1,15 +1,15 @@
 /** Emits a command's yargs builder: a port of cf's `emit/builder.ts`. */
 import {
-	fileFormat,
 	hasChoices,
 	isBody,
 	multipartFileFlagDescription,
 	optionDefaults,
 	options as optionArgs,
+	ownMultipartFlagFields,
 	positionals,
 	WORKER_ALIASES,
 } from "../args.js";
-import { kebab, obj, stringify, type Value } from "../js.js";
+import { kebab, obj, quote, stringify, type Value } from "../js.js";
 import { type Ctx, escapeSingle } from "./index.js";
 
 function option(name: string, fields: [string, Value | undefined][]): string {
@@ -22,26 +22,24 @@ function option(name: string, fields: [string, Value | undefined][]): string {
 	return `.option('${name}', ${stringify(map)})`;
 }
 
+/** Rejects a number input's non-finite value, naming the input `label`. */
+const coerceFiniteNumber = (name: string, label: string) =>
+	`.coerce(${quote(name)}, finiteNumber(${quote(label)}))`;
+
 const quoted = (v: readonly string[]) => v.map((c) => `'${c}'`).join(", ");
 
-export const JSON_BODY_DESCRIPTION =
-	"Raw JSON request body (bypasses individual flags)";
-
 /** Matches the plain-text body classification in `wire()`. */
-export const isPlainTextBody = (op: Ctx["op"]) =>
+const isPlainTextBody = (op: Ctx["op"]) =>
 	op.requestContentTypes.length > 0 &&
 	op.requestContentTypes.every((type) => type.startsWith("text/plain"));
 
 export function bodyOptionDescription(op: Ctx["op"]): string {
-	if (
-		op.requestBodyDescription !== undefined &&
-		op.requestBodyDescription !== ""
-	) {
-		return op.requestBodyDescription;
+	if (!isPlainTextBody(op)) {
+		return "Raw JSON request body (bypasses individual flags)";
 	}
-	return isPlainTextBody(op)
-		? "Plain-text request body (without JSON quotes)"
-		: JSON_BODY_DESCRIPTION;
+	return (
+		op.requestBodyDescription || "Plain-text request body (without JSON quotes)"
+	);
 }
 
 /** `generateBuilderLines`. */
@@ -67,6 +65,10 @@ export function builderLines(ctx: Ctx): string[] {
 			lines.push("        demandOption: true,");
 		}
 		lines.push("      })");
+		if (arg.type === "number") {
+			const name = kebab(arg.name);
+			lines.push(coerceFiniteNumber(name, `<${name}>`));
+		}
 	}
 	for (const arg of options) {
 		const name = kebab(arg.name);
@@ -95,6 +97,9 @@ export function builderLines(ctx: Ctx): string[] {
 				["demandOption", demand ? true : undefined],
 			])
 		);
+		if (type === "number") {
+			lines.push(coerceFiniteNumber(name, `--${name}`));
+		}
 		if (scalarArray && arg.origin.in === "query" && hasChoices(arg)) {
 			const commaChoices =
 				arg.choices?.filter((value) => value.includes(",")) ?? [];
@@ -109,13 +114,6 @@ export function builderLines(ctx: Ctx): string[] {
 		if (arg.isWorkerName && arg.positional) {
 			lines.push(`.group(${stringify(name)}, theme.brand('Options'))`);
 		}
-		// Resolve `@file` before yargs validates `choices` against the value,
-		// so the handler gets the file's contents without reading it twice.
-		if (arg.fromFile !== undefined && hasChoices(arg)) {
-			lines.push(
-				`.coerce(${stringify(name)}, (value) => resolveFileToken(value, ${stringify(name)}, ${fileFormat(arg)}))`
-			);
-		}
 	}
 	lines.push(
 		`.option("dry-run", {"type":"boolean","description":"Validate and show what would happen without executing","default":false})`
@@ -126,7 +124,14 @@ export function builderLines(ctx: Ctx): string[] {
 		);
 	}
 	if (d.hasBody) {
-		const desc = bodyOptionDescription(op);
+		const baseDescription = bodyOptionDescription(op);
+		const apiDescription = op.requestBodyDescription;
+		const desc =
+			!apiDescription || isPlainTextBody(op)
+				? baseDescription
+				: op.requestContentTypes.includes("application/json")
+					? `${baseDescription}. ${apiDescription}`
+					: apiDescription;
 		lines.push("      .option('body', {");
 		lines.push("        type: 'string',");
 		lines.push(`        description: '${escapeSingle(desc)}',`);
@@ -142,10 +147,7 @@ export function builderLines(ctx: Ctx): string[] {
 			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
 		);
 	}
-	for (const { field, flag } of d.multipartFlagFields) {
-		if ([...options, ...positional].some((a) => kebab(a.name) === flag)) {
-			continue;
-		}
+	for (const { field, flag } of ownMultipartFlagFields(d)) {
 		const type =
 			field.type === "number"
 				? "number"
@@ -156,13 +158,16 @@ export function builderLines(ctx: Ctx): string[] {
 		lines.push(`        type: '${type}',`);
 		lines.push(`        description: '${escapeSingle(field.description)}',`);
 		lines.push("      })");
+		if (type === "number") {
+			lines.push(coerceFiniteNumber(flag, `--${flag}`));
+		}
 	}
 	for (const { field, flag } of d.multipartFileFields) {
 		lines.push(
 			option(flag, [
 				["type", "string"],
 				["array", field.type === "array" ? true : undefined],
-				["requiresArg", field.type === "array" ? true : undefined],
+				["requiresArg", true],
 				["description", multipartFileFlagDescription(field)],
 			])
 		);

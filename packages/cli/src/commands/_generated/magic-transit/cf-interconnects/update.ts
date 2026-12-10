@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,6 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Deprecated. Use customer_asn.",
 		})
+		.coerce("bgp-as-no", finiteNumber("--bgp-as-no"))
 		.option("bgp-cloudflare-endpoint", {
 			type: "string",
 			description: "Read-only for v1.5; derived from interface_address.",
@@ -51,6 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "ASN used on the customer end of the BGP session.",
 		})
+		.coerce("bgp-customer-asn", finiteNumber("--bgp-customer-asn"))
 		.option("bgp-customer-endpoint", {
 			type: "string",
 			description: "Read-only for v1.5; derived from interface_address.",
@@ -95,9 +97,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How frequent the health check is run. The default value is `mid`.",
 			choices: ["low", "mid", "high"],
 		})
-		.coerce("health-check-rate", (value) =>
-			resolveFileToken(value, "health-check-rate", "text")
-		)
 		.option("health-check-target-saved", {
 			type: "string",
 			description:
@@ -109,18 +108,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The type of healthcheck to run, reply or request. The default value is `reply`.",
 			choices: ["reply", "request"],
 		})
-		.coerce("health-check-type", (value) =>
-			resolveFileToken(value, "health-check-type", "text")
-		)
 		.option("health-check-direction", {
 			type: "string",
 			description:
 				"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the interconnect and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the interconnect.",
 			choices: ["unidirectional", "bidirectional"],
 		})
-		.coerce("health-check-direction", (value) =>
-			resolveFileToken(value, "health-check-direction", "text")
-		)
 		.option("health-check-source", {
 			type: "string",
 			description:
@@ -141,6 +134,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The Maximum Transmission Unit (MTU) in bytes for the interconnect. The minimum value is 576.",
 		})
+		.coerce("mtu", finiteNumber("--mtu"))
 		.option("name", {
 			type: "string",
 			description:
@@ -187,8 +181,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit cf-interconnects update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/cf_interconnects/${argv["cf-interconnect-id"] == null ? "<cf-interconnect-id>" : encodeURIComponent(String(argv["cf-interconnect-id"]))}`,
 						pathParams: {
@@ -202,82 +198,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										automatic_return_routing: argv["automatic-return-routing"],
 										bgp: {
 											as_no: argv["bgp-as-no"],
-											cloudflare_endpoint: resolveFileToken(
-												argv["bgp-cloudflare-endpoint"] as string | undefined,
-												"bgp-cloudflare-endpoint",
-												"text"
-											),
+											cloudflare_endpoint: argv["bgp-cloudflare-endpoint"],
 											customer_asn: argv["bgp-customer-asn"],
-											customer_endpoint: resolveFileToken(
-												argv["bgp-customer-endpoint"] as string | undefined,
-												"bgp-customer-endpoint",
-												"text"
-											),
-											export_filter_id: resolveFileToken(
-												argv["bgp-export-filter-id"] as string | undefined,
-												"bgp-export-filter-id",
-												"text"
-											),
+											customer_endpoint: argv["bgp-customer-endpoint"],
+											export_filter_id: argv["bgp-export-filter-id"],
 											extra_prefixes: argv["bgp-extra-prefixes"],
-											import_filter_id: resolveFileToken(
-												argv["bgp-import-filter-id"] as string | undefined,
-												"bgp-import-filter-id",
-												"text"
-											),
-											md5_key: resolveFileToken(
-												argv["bgp-md5-key"] as string | undefined,
-												"bgp-md5-key",
-												"text"
-											),
+											import_filter_id: argv["bgp-import-filter-id"],
+											md5_key: argv["bgp-md5-key"],
 										},
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										gre: {
-											cloudflare_endpoint: resolveFileToken(
-												argv["gre-cloudflare-endpoint"] as string | undefined,
-												"gre-cloudflare-endpoint",
-												"text"
-											),
+											cloudflare_endpoint: argv["gre-cloudflare-endpoint"],
 										},
 										health_check: {
 											enabled: argv["health-check-enabled"],
 											rate: argv["health-check-rate"],
 											target: {
-												saved: resolveFileToken(
-													argv["health-check-target-saved"] as
-														| string
-														| undefined,
-													"health-check-target-saved",
-													"text"
-												),
+												saved: argv["health-check-target-saved"],
 											},
 											type: argv["health-check-type"],
 											direction: argv["health-check-direction"],
-											source: resolveFileToken(
-												argv["health-check-source"] as string | undefined,
-												"health-check-source",
-												"text"
-											),
+											source: argv["health-check-source"],
 										},
-										interface_address: resolveFileToken(
-											argv["interface-address"] as string | undefined,
-											"interface-address",
-											"text"
-										),
-										interface_address6: resolveFileToken(
-											argv["interface-address6"] as string | undefined,
-											"interface-address6",
-											"text"
-										),
+										interface_address: argv["interface-address"],
+										interface_address6: argv["interface-address6"],
 										mtu: argv["mtu"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -319,11 +265,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["bgp", "cloudflare_endpoint"],
-						resolveFileToken(
-							argv["bgp-cloudflare-endpoint"] as string | undefined,
-							"bgp-cloudflare-endpoint",
-							"text"
-						)
+						argv["bgp-cloudflare-endpoint"]
 					);
 				if (argv["bgp-customer-asn"] !== undefined)
 					setNestedValue(
@@ -335,21 +277,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["bgp", "customer_endpoint"],
-						resolveFileToken(
-							argv["bgp-customer-endpoint"] as string | undefined,
-							"bgp-customer-endpoint",
-							"text"
-						)
+						argv["bgp-customer-endpoint"]
 					);
 				if (argv["bgp-export-filter-id"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["bgp", "export_filter_id"],
-						resolveFileToken(
-							argv["bgp-export-filter-id"] as string | undefined,
-							"bgp-export-filter-id",
-							"text"
-						)
+						argv["bgp-export-filter-id"]
 					);
 				if (argv["bgp-extra-prefixes"] !== undefined)
 					setNestedValue(
@@ -361,41 +295,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["bgp", "import_filter_id"],
-						resolveFileToken(
-							argv["bgp-import-filter-id"] as string | undefined,
-							"bgp-import-filter-id",
-							"text"
-						)
+						argv["bgp-import-filter-id"]
 					);
 				if (argv["bgp-md5-key"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["bgp", "md5_key"],
-						resolveFileToken(
-							argv["bgp-md5-key"] as string | undefined,
-							"bgp-md5-key",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["bgp", "md5_key"], argv["bgp-md5-key"]);
 				if (argv["description"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["description"],
-						resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["description"], argv["description"]);
 				if (argv["gre-cloudflare-endpoint"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["gre", "cloudflare_endpoint"],
-						resolveFileToken(
-							argv["gre-cloudflare-endpoint"] as string | undefined,
-							"gre-cloudflare-endpoint",
-							"text"
-						)
+						argv["gre-cloudflare-endpoint"]
 					);
 				if (argv["health-check-enabled"] !== undefined)
 					setNestedValue(
@@ -413,11 +323,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["health_check", "target", "saved"],
-						resolveFileToken(
-							argv["health-check-target-saved"] as string | undefined,
-							"health-check-target-saved",
-							"text"
-						)
+						argv["health-check-target-saved"]
 					);
 				if (argv["health-check-type"] !== undefined)
 					setNestedValue(
@@ -435,40 +341,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["health_check", "source"],
-						resolveFileToken(
-							argv["health-check-source"] as string | undefined,
-							"health-check-source",
-							"text"
-						)
+						argv["health-check-source"]
 					);
 				if (argv["interface-address"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["interface_address"],
-						resolveFileToken(
-							argv["interface-address"] as string | undefined,
-							"interface-address",
-							"text"
-						)
+						argv["interface-address"]
 					);
 				if (argv["interface-address6"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["interface_address6"],
-						resolveFileToken(
-							argv["interface-address6"] as string | undefined,
-							"interface-address6",
-							"text"
-						)
+						argv["interface-address6"]
 					);
 				if (argv["mtu"] !== undefined)
 					setNestedValue(bodyData, ["mtu"], argv["mtu"]);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

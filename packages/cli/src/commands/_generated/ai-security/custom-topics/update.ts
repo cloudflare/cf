@@ -22,7 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("topics", {
 			type: "string",
 			description:
-				'Custom topic categories for AI Security for Apps content detection. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"label": string, "topic": string}].',
+				'Custom topic categories for AI Security for Apps content detection. Provide as a JSON array of objects. Shape: [{"label": string, "topic": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -59,8 +59,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-security custom-topics update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/ai-security/custom-topics`,
 						pathParams: {

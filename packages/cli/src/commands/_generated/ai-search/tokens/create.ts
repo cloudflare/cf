@@ -17,7 +17,6 @@ import {
 	parseBody,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -94,8 +93,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-search tokens create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/tokens`,
 						pathParams: {},
@@ -106,16 +107,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										{ name: "name", field: "name", value: argv["name"] },
 									])
 								: compactBody({
-										cf_api_id: resolveFileToken(
-											argv["api-token-id"] as string | undefined,
-											"api-token-id",
-											"text"
-										),
-										cf_api_key: resolveFileToken(
-											argv["api-token"] as string | undefined,
-											"api-token",
-											"text"
-										),
+										cf_api_id: argv["api-token-id"],
+										cf_api_key: argv["api-token"],
 										legacy: argv["legacy"],
 										name: argv["name"],
 									}),
@@ -145,16 +138,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					cf_api_id: resolveFileToken(
-						argv["api-token-id"] as string | undefined,
-						"api-token-id",
-						"text"
-					),
-					cf_api_key: resolveFileToken(
-						argv["api-token"] as string | undefined,
-						"api-token",
-						"text"
-					),
+					cf_api_id: argv["api-token-id"],
+					cf_api_key: argv["api-token"],
 					legacy: argv["legacy"],
 					name: argv["name"],
 				});

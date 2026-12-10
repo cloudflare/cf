@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -40,9 +39,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"HMAC-Signing",
 			],
 		})
-		.coerce("authentication-type", (value) =>
-			resolveFileToken(value, "authentication-type", "text")
-		)
 		.option("destination-url", {
 			type: "string",
 			description: "Target URL to send the test webhook event to.",
@@ -50,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("headers", {
 			type: "string",
 			description:
-				'List of custom headers to include in the test webhook request. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
+				'List of custom headers to include in the test webhook request. Provide as a JSON array of objects. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
 		})
 		.option("signing-secret", {
 			type: "string",
@@ -65,7 +61,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for testing a webhook configuration before creating it.",
+				"Raw JSON request body (bypasses individual flags). Request body for testing a webhook configuration before creating it.",
 		});
 }
 
@@ -111,8 +107,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust casb webhooks evaluate",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/data-security/posture/webhooks/evaluate`,
 						pathParams: {},
@@ -122,17 +120,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										authentication_type: argv["authentication-type"],
-										destination_url: resolveFileToken(
-											argv["destination-url"] as string | undefined,
-											"destination-url",
-											"text"
-										),
+										destination_url: argv["destination-url"],
 										headers: parseObjectArray(argv["headers"], "headers"),
-										signing_secret: resolveFileToken(
-											argv["signing-secret"] as string | undefined,
-											"signing-secret",
-											"text"
-										),
+										signing_secret: argv["signing-secret"],
 									}),
 						sensitiveBodyPaths: [["signing_secret"]],
 					});
@@ -157,17 +147,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					authentication_type: argv["authentication-type"],
-					destination_url: resolveFileToken(
-						argv["destination-url"] as string | undefined,
-						"destination-url",
-						"text"
-					),
+					destination_url: argv["destination-url"],
 					headers: parseObjectArray(argv["headers"], "headers"),
-					signing_secret: resolveFileToken(
-						argv["signing-secret"] as string | undefined,
-						"signing-secret",
-						"text"
-					),
+					signing_secret: argv["signing-secret"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

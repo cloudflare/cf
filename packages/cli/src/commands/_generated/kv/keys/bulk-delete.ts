@@ -65,13 +65,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.body === undefined) {
 					throw new Error(
-						"--body is required for this command. Pass --body '<json>' or --body @path/to/file.json."
+						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf kv keys bulk-delete",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/storage/kv/namespaces/${argv["namespace-id"] == null ? "<namespace-id>" : encodeURIComponent(String(argv["namespace-id"]))}/bulk/delete`,
 						pathParams: { "namespace-id": String(argv["namespace-id"] ?? "") },

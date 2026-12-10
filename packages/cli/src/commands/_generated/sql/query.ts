@@ -13,7 +13,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -95,8 +95,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf sql query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/analytics/sql`,
 						pathParams: {},
@@ -110,28 +112,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										])
 									: compactBody({
 											scope: {
-												accountTag: resolveFileToken(
-													argv["scope-account"] as string | undefined,
-													"scope-account",
-													"text"
-												),
-												zoneTag: resolveFileToken(
-													argv["scope-zone"] as string | undefined,
-													"scope-zone",
-													"text"
-												),
+												accountTag: argv["scope-account"],
+												zoneTag: argv["scope-zone"],
 											},
 											time_range: {
-												end: resolveFileToken(
-													argv["time-until"] as string | undefined,
-													"time-until",
-													"text"
-												),
-												start: resolveFileToken(
-													argv["time-since"] as string | undefined,
-													"time-since",
-													"text"
-												),
+												end: argv["time-until"],
+												start: argv["time-since"],
 											},
 											query: argv["query"],
 										}),
@@ -177,42 +163,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["scope", "accountTag"],
-						resolveFileToken(
-							argv["scope-account"] as string | undefined,
-							"scope-account",
-							"text"
-						)
+						argv["scope-account"]
 					);
 				if (argv["scope-zone"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["scope", "zoneTag"],
-						resolveFileToken(
-							argv["scope-zone"] as string | undefined,
-							"scope-zone",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["scope", "zoneTag"], argv["scope-zone"]);
 				if (argv["time-until"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["time_range", "end"],
-						resolveFileToken(
-							argv["time-until"] as string | undefined,
-							"time-until",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["time_range", "end"], argv["time-until"]);
 				if (argv["time-since"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["time_range", "start"],
-						resolveFileToken(
-							argv["time-since"] as string | undefined,
-							"time-since",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["time_range", "start"], argv["time-since"]);
 				if (argv["query"] !== undefined) bodyData["query"] = argv["query"];
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(client, "POST", `/analytics/sql`, {

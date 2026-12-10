@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -29,9 +28,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specify the location to restrict the D1 database to run and store data. If this option is present, the location hint is ignored.",
 			choices: ["eu", "fedramp", "us"],
 		})
-		.coerce("jurisdiction", (value) =>
-			resolveFileToken(value, "jurisdiction", "text")
-		)
 		.option("name", { type: "string", description: "D1 database name." })
 		.option("primary-location-hint", {
 			type: "string",
@@ -39,18 +35,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specify the region to create the D1 primary, if available. If this option is omitted, the D1 will be created as close as possible to the current user.",
 			choices: ["wnam", "enam", "weur", "eeur", "apac", "oc"],
 		})
-		.coerce("primary-location-hint", (value) =>
-			resolveFileToken(value, "primary-location-hint", "text")
-		)
 		.option("read-replication-mode", {
 			type: "string",
 			description:
 				"The read replication mode for the database. Use 'auto' to create replicas and allow D1 automatically place them around the world, or 'disabled' to not use any database replicas (it can take a few hours for all replicas to be deleted).",
 			choices: ["auto", "disabled"],
 		})
-		.coerce("read-replication-mode", (value) =>
-			resolveFileToken(value, "read-replication-mode", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -96,8 +86,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf d1 create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/d1/database`,
 						pathParams: {},
@@ -107,11 +99,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										jurisdiction: argv["jurisdiction"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										primary_location_hint: argv["primary-location-hint"],
 										read_replication: {
 											mode: argv["read-replication-mode"],
@@ -139,11 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					jurisdiction: argv["jurisdiction"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					primary_location_hint: argv["primary-location-hint"],
 					read_replication: {
 						mode: argv["read-replication-mode"],

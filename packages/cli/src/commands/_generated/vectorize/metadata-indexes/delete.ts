@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -82,8 +81,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf vectorize metadata-indexes delete",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/vectorize/v2/indexes/${argv["index-name"] == null ? "<index-name>" : encodeURIComponent(String(argv["index-name"]))}/metadata_index/delete`,
 						pathParams: { "index-name": String(argv["index-name"] ?? "") },
@@ -92,11 +93,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										propertyName: resolveFileToken(
-											argv["property-name"] as string | undefined,
-											"property-name",
-											"text"
-										),
+										propertyName: argv["property-name"],
 									}),
 					});
 					return;
@@ -132,11 +129,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					propertyName: resolveFileToken(
-						argv["property-name"] as string | undefined,
-						"property-name",
-						"text"
-					),
+					propertyName: argv["property-name"],
 				});
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, {

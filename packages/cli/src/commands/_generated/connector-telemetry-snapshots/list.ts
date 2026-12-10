@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,8 +29,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("from", { type: "number", description: "From", demandOption: true })
+		.coerce("from", finiteNumber("--from"))
 		.option("to", { type: "number", description: "To", demandOption: true })
+		.coerce("to", finiteNumber("--to"))
 		.option("limit", { type: "number", description: "Limit" })
+		.coerce("limit", finiteNumber("--limit"))
 		.option("cursor", { type: "string", description: "Cursor" })
 		.option("dry-run", {
 			type: "boolean",
@@ -62,8 +66,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf connector-telemetry-snapshots list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/connectors/${argv["connector-id"] == null ? "<connector-id>" : encodeURIComponent(String(argv["connector-id"]))}/telemetry/snapshots`,
 						pathParams: { "connector-id": String(argv["connector-id"] ?? "") },

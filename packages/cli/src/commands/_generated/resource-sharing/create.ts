@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,23 +32,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("excluded-recipients", {
 			type: "string",
 			description:
-				'Accounts to exclude from an organization-targeted share. Only allowed when `recipients` contains no account entries. The share owner cannot be excluded. Duplicate entries are ignored. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"account_id": string}].',
+				'Accounts to exclude from an organization-targeted share. Only allowed when `recipients` contains no account entries. The share owner cannot be excluded. Duplicate entries are ignored. Provide as a JSON array of objects. Shape: [{"account_id": string}].',
 		})
 		.option("name", { type: "string", description: "The name of the share." })
 		.option("recipients", {
 			type: "string",
 			description:
-				'The recipients field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"account_id"?: string, "organization_id"?: string, "recipient_account_id"?: string}]. ? marks optional keys.',
+				'The recipients field. Provide as a JSON array of objects. Shape: [{"account_id"?: string, "organization_id"?: string, "recipient_account_id"?: string}]. ? marks optional keys.',
 		})
 		.option("resources", {
 			type: "string",
 			description:
-				'The resources field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"meta": {...}, "resource_account_id": string, "resource_id": string, "resource_type": "custom-ruleset" | "gateway-policy" | "gateway-destination-ip" | ...more}].',
+				'The resources field. Provide as a JSON array of objects. Shape: [{"meta": {...}, "resource_account_id": string, "resource_id": string, "resource_type": "custom-ruleset" | "gateway-policy" | "gateway-destination-ip" | ...more}].',
 		})
 		.option("tags", {
 			type: "string",
 			description:
-				'Tags associated with the share. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -91,8 +90,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf resource-sharing create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/shares`,
 						pathParams: {},
@@ -106,11 +107,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["excluded-recipients"],
 												"excluded-recipients"
 											),
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											recipients: parseObjectArray(
 												argv["recipients"],
 												"recipients"
@@ -149,11 +146,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["excluded-recipients"],
 							"excluded-recipients"
 						),
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						name: argv["name"],
 						recipients: parseObjectArray(argv["recipients"], "recipients"),
 						resources: parseObjectArray(argv["resources"], "resources"),
 						tags: parseJsonMap(argv["tags"], "tags"),

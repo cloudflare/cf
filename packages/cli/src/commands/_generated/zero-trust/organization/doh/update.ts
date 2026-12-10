@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -63,8 +62,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust organization doh update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/organizations/doh`,
 						pathParams: {},
@@ -73,16 +74,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										doh_jwt_duration: resolveFileToken(
-											argv["doh-jwt-duration"] as string | undefined,
-											"doh-jwt-duration",
-											"text"
-										),
-										service_token_id: resolveFileToken(
-											argv["service-token-id"] as string | undefined,
-											"service-token-id",
-											"text"
-										),
+										doh_jwt_duration: argv["doh-jwt-duration"],
+										service_token_id: argv["service-token-id"],
 									}),
 					});
 					return;
@@ -104,16 +97,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					doh_jwt_duration: resolveFileToken(
-						argv["doh-jwt-duration"] as string | undefined,
-						"doh-jwt-duration",
-						"text"
-					),
-					service_token_id: resolveFileToken(
-						argv["service-token-id"] as string | undefined,
-						"service-token-id",
-						"text"
-					),
+					doh_jwt_duration: argv["doh-jwt-duration"],
+					service_token_id: argv["service-token-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

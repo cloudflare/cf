@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -15,10 +16,12 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 pay-per-use pricing list-operators\n\nLists a paginated set of enabled pay-per-use operators with verified names, matching billing classification, and their prices for a zone."
+			"$0 pay-per-use pricing list-operators\n\nLists a paginated set of enabled pay-per-use operators with verified names and their prices for a zone."
 		)
 		.option("page", { type: "number", description: "Page number." })
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", { type: "number", description: "Results per page." })
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -47,8 +50,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					per_page: argv["per-page"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pay-per-use pricing list-operators",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/pay-per-use/operators`,
 						pathParams: {

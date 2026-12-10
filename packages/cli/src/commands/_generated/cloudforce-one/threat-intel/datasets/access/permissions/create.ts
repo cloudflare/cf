@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,7 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The role field",
 			choices: ["read", "write"],
 		})
-		.coerce("role", (value) => resolveFileToken(value, "role", "text"))
 		.option("subject-id", {
 			type: "string",
 			description: "The subjectId field",
@@ -48,9 +46,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The subjectType field",
 			choices: ["account", "group"],
 		})
-		.coerce("subject-type", (value) =>
-			resolveFileToken(value, "subject-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -106,9 +101,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf cloudforce-one threat-intel datasets access permissions create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events/dataset/${argv["dataset-id"] == null ? "<dataset-id>" : encodeURIComponent(String(argv["dataset-id"]))}/permissions`,
 						pathParams: { "dataset-id": String(argv["dataset-id"] ?? "") },
@@ -118,11 +115,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										role: argv["role"],
-										subjectId: resolveFileToken(
-											argv["subject-id"] as string | undefined,
-											"subject-id",
-											"text"
-										),
+										subjectId: argv["subject-id"],
 										subjectType: argv["subject-type"],
 									}),
 					});
@@ -151,11 +144,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					role: argv["role"],
-					subjectId: resolveFileToken(
-						argv["subject-id"] as string | undefined,
-						"subject-id",
-						"text"
-					),
+					subjectId: argv["subject-id"],
 					subjectType: argv["subject-type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -83,8 +82,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one rules validate",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/rules/validate`,
 						pathParams: {},
@@ -93,27 +94,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										content: resolveFileToken(
-											argv["content"] as string | undefined,
-											"content",
-											"text"
-										),
-										excludeRuleId: resolveFileToken(
-											argv["exclude-rule-id"] as string | undefined,
-											"exclude-rule-id",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										content: argv["content"],
+										excludeRuleId: argv["exclude-rule-id"],
+										name: argv["name"],
 										namespaces: argv["namespaces"],
-										path: resolveFileToken(
-											argv["path"] as string | undefined,
-											"path",
-											"text"
-										),
+										path: argv["path"],
 									}),
 					});
 					return;
@@ -136,27 +121,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					content: resolveFileToken(
-						argv["content"] as string | undefined,
-						"content",
-						"text"
-					),
-					excludeRuleId: resolveFileToken(
-						argv["exclude-rule-id"] as string | undefined,
-						"exclude-rule-id",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					content: argv["content"],
+					excludeRuleId: argv["exclude-rule-id"],
+					name: argv["name"],
 					namespaces: argv["namespaces"],
-					path: resolveFileToken(
-						argv["path"] as string | undefined,
-						"path",
-						"text"
-					),
+					path: argv["path"],
 				});
 				const result = await withProgress(`Validating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

@@ -55,12 +55,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.body === undefined) {
 					throw new Error(
-						"--body is required for this command. Pass --body '<json>' or --body @path/to/file.json."
+						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf web-assets operations bulk-delete",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "DELETE",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/operations`,
 						pathParams: {

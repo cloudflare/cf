@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
@@ -30,11 +29,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Behavior of the content list.",
 			choices: ["block"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("entries", {
 			type: "string",
 			description:
-				'Provides content list entries. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "description"?: string, "type"?: "cid" | "content_path"}]. ? marks optional keys.',
+				'Provides content list entries. Provide as a JSON array of objects. Shape: [{"content"?: string, "description"?: string, "type"?: "cid" | "content_path"}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -81,9 +79,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf web3 hostnames ipfs-universal-paths content-lists update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/web3/hostnames/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}/ipfs_universal_path/content_list`,
 						pathParams: {

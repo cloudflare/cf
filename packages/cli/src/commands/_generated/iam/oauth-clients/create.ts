@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -89,9 +88,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The authentication method the client uses at the token endpoint.",
 			choices: ["none", "client_secret_basic", "client_secret_post"],
 		})
-		.coerce("token-endpoint-auth-method", (value) =>
-			resolveFileToken(value, "token-endpoint-auth-method", "text")
-		)
 		.option("tos-uri", {
 			type: "string",
 			description: "URL that points to a terms of service document.",
@@ -164,8 +160,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf iam oauth-clients create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/oauth_clients`,
 						pathParams: {},
@@ -175,28 +173,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										allowed_cors_origins: argv["allowed-cors-origins"],
-										client_name: resolveFileToken(
-											argv["client-name"] as string | undefined,
-											"client-name",
-											"text"
-										),
-										client_uri: resolveFileToken(
-											argv["client-uri"] as string | undefined,
-											"client-uri",
-											"text"
-										),
+										client_name: argv["client-name"],
+										client_uri: argv["client-uri"],
 										grant_types: argv["grant-types"],
-										logo_uri: resolveFileToken(
-											argv["logo-uri"] as string | undefined,
-											"logo-uri",
-											"text"
-										),
+										logo_uri: argv["logo-uri"],
 										optional_scopes: argv["optional-scopes"],
-										policy_uri: resolveFileToken(
-											argv["policy-uri"] as string | undefined,
-											"policy-uri",
-											"text"
-										),
+										policy_uri: argv["policy-uri"],
 										post_logout_redirect_uris:
 											argv["post-logout-redirect-uris"],
 										redirect_uris: argv["redirect-uris"],
@@ -204,11 +186,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										scopes: argv["scopes"],
 										token_endpoint_auth_method:
 											argv["token-endpoint-auth-method"],
-										tos_uri: resolveFileToken(
-											argv["tos-uri"] as string | undefined,
-											"tos-uri",
-											"text"
-										),
+										tos_uri: argv["tos-uri"],
 									}),
 					});
 					return;
@@ -232,38 +210,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					allowed_cors_origins: argv["allowed-cors-origins"],
-					client_name: resolveFileToken(
-						argv["client-name"] as string | undefined,
-						"client-name",
-						"text"
-					),
-					client_uri: resolveFileToken(
-						argv["client-uri"] as string | undefined,
-						"client-uri",
-						"text"
-					),
+					client_name: argv["client-name"],
+					client_uri: argv["client-uri"],
 					grant_types: argv["grant-types"],
-					logo_uri: resolveFileToken(
-						argv["logo-uri"] as string | undefined,
-						"logo-uri",
-						"text"
-					),
+					logo_uri: argv["logo-uri"],
 					optional_scopes: argv["optional-scopes"],
-					policy_uri: resolveFileToken(
-						argv["policy-uri"] as string | undefined,
-						"policy-uri",
-						"text"
-					),
+					policy_uri: argv["policy-uri"],
 					post_logout_redirect_uris: argv["post-logout-redirect-uris"],
 					redirect_uris: argv["redirect-uris"],
 					response_types: argv["response-types"],
 					scopes: argv["scopes"],
 					token_endpoint_auth_method: argv["token-endpoint-auth-method"],
-					tos_uri: resolveFileToken(
-						argv["tos-uri"] as string | undefined,
-						"tos-uri",
-						"text"
-					),
+					tos_uri: argv["tos-uri"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

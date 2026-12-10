@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 managed-transforms list\n\nFetches a list of all Managed Transforms."
+			"$0 managed-transforms list\n\nLists the available Managed Transforms for a zone, including their enabled state, grouped by request and response headers."
 		)
 		.option("dry-run", {
 			type: "boolean",
@@ -41,8 +41,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf managed-transforms list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/managed_headers`,
 						pathParams: {

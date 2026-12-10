@@ -2,9 +2,6 @@ packages:
   - packages/*
   - fixtures/*
 
-patchedDependencies:
-  "@changesets/cli@2.31.0": patches/@changesets__cli@2.31.0.patch
-
 # Prevent transitive deps from pulling from git / tarball URLs.
 # Direct deps are allowed.
 blockExoticSubdeps: true
@@ -20,20 +17,18 @@ minimumReleaseAgeExclude:
 
 # pnpm blocks install scripts by default; allowlist what needs them.
 allowBuilds:
-  "@scarf/scarf": false
   esbuild: true
-  msw: false
   # workerd's postinstall places the platform binary miniflare (`--local`)
   # execs. Nothing else in miniflare's tree has an install script.
   workerd: true
 
 gitChecks: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.3.8000
-  vite-plus: 1.7.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite-plus: 1.9.0
 overrides:
   vite@*: "catalog:"
-  vitest@*: 5.1.0
+  vitest@*: 5.1.2
 peerDependencyRules:
   allowAny:
     - vite

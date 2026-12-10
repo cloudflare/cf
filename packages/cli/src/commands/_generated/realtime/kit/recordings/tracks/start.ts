@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("layers", {
 			type: "string",
 			description:
-				'Optional audio layer configuration. If omitted, RealtimeKit records all participant audio using the default file name prefix. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Optional audio layer configuration. If omitted, RealtimeKit records all participant audio using the default file name prefix. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("meeting-id", {
 			type: "string",
@@ -53,7 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Starts audio track recording for an active meeting. Use \`layers\` only when you need to set a file name prefix. Selective track recording (\`user_ids\`) is in early beta contact support to use this feature.",
+				"Raw JSON request body (bypasses individual flags). Starts audio track recording for an active meeting. Use \`layers\` only when you need to set a file name prefix. Selective track recording (\`user_ids\`) is in early beta contact support to use this feature.",
 		});
 }
 
@@ -86,8 +85,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf realtime kit recordings tracks start",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/recordings/track`,
 						pathParams: { "app-id": String(argv["app-id"] ?? "") },
@@ -98,11 +99,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											layers: parseJsonMap(argv["layers"], "layers"),
-											meeting_id: resolveFileToken(
-												argv["meeting-id"] as string | undefined,
-												"meeting-id",
-												"text"
-											),
+											meeting_id: argv["meeting-id"],
 											user_ids: argv["user-ids"],
 										},
 										[["layers"]]
@@ -134,11 +131,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						layers: parseJsonMap(argv["layers"], "layers"),
-						meeting_id: resolveFileToken(
-							argv["meeting-id"] as string | undefined,
-							"meeting-id",
-							"text"
-						),
+						meeting_id: argv["meeting-id"],
 						user_ids: argv["user-ids"],
 					},
 					[["layers"]]

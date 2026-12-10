@@ -54,9 +54,9 @@ describe("cf ai to-markdown file uploads", () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it.each([
-		["space-separated values", ["--files", `@${path}`, "@sample.pdf"]],
-		["repeated flags", ["--files", `@${path}`, "--files", "@sample.pdf"]],
-		["the primary file flag", ["--file", path, "--files", "@sample.pdf"]],
+		["space-separated values", ["--files", path, "sample.pdf"]],
+		["repeated flags", ["--files", path, "--files", "sample.pdf"]],
+		["the primary file flag", ["--file", path, "--files", "sample.pdf"]],
 	] as const)("uploads multiple files with %s", async (_name, flags) => {
 		const { exitCode } = await runCf(["ai", "to-markdown", ...flags], env);
 		expect(exitCode).toBe(0);
@@ -83,7 +83,7 @@ describe("cf ai to-markdown file uploads", () => {
 
 	it.each([
 		["--file", path],
-		["--files", `@${path}`],
+		["--files", path],
 	])("uploads one file with %j", async (...flags) => {
 		await runCf(["ai", "to-markdown", ...flags], env);
 		const form = forms[0] as FormData;
@@ -94,47 +94,36 @@ describe("cf ai to-markdown file uploads", () => {
 		expect(await file.text()).toBe(html);
 	});
 
-	it("accepts literal and empty file contents consistently with binary field flags", async () => {
-		await runCf(["ai", "to-markdown", "--files", html, ""], env);
-		const files = forms[0]?.getAll("files") as File[];
-		expect(files).toHaveLength(2);
-		for (const [index, content] of [html, ""].entries()) {
-			const file = files[index] as File;
-			expect(file).toBeInstanceOf(File);
-			expect(file.name).toBe("files");
-			expect(await file.text()).toBe(content);
-		}
+	it("uses the entire path when the filename starts with @", async () => {
+		writeFileSync("@sample.pdf", html);
+		await runCf(["ai", "to-markdown", "--files", "@sample.pdf"], env);
+		const file = forms[0]?.get("files") as File;
+		expect(file.name).toBe("@sample.pdf");
+		expect(await file.text()).toBe(html);
 	});
 
 	it.each([
-		["@", "must be followed by a file path"],
-		["@missing.pdf", "--files: cannot read file"],
-		["@upload dir", "--files: cannot read file"],
+		["", "--files: cannot read file"],
+		["missing.pdf", "--files: cannot read file"],
+		["upload dir", "--files: cannot read file"],
 	])(
-		"rejects invalid token %s without sending a request",
+		"rejects invalid path %j without sending a request",
 		async (token, error) => {
 			await expect(
-				runCf(["ai", "to-markdown", "--files", `@${path}`, token], env)
+				runCf(["ai", "to-markdown", "--files", path, token], env)
 			).rejects.toThrow(error);
 			expect(forms).toHaveLength(0);
 		}
 	);
 
-	it("previews all file tokens without uploading", async () => {
+	it("previews all file paths without uploading", async () => {
 		await runCf(
-			[
-				"ai",
-				"to-markdown",
-				"--files",
-				"@first.html",
-				"@second.pdf",
-				"--dry-run",
-			],
+			["ai", "to-markdown", "--files", "first.html", "second.pdf", "--dry-run"],
 			env
 		);
 		expect(JSON.parse(output.stdout())).toMatchObject({
 			bodyKind: "multipart",
-			body: { files: ["@first.html", "@second.pdf"] },
+			body: { files: ["first.html", "second.pdf"] },
 		});
 		expect(forms).toHaveLength(0);
 	});

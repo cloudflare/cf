@@ -1,4 +1,4 @@
-import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
 	afterEach,
@@ -171,7 +171,7 @@ describe("cf r2 buckets (network)", () => {
 		expect(stdout()).toContain("my-bucket");
 	});
 
-	it("cors update — sends object-array flags through the generic request path", async () => {
+	it("cors replace — sends object-array flags through the generic request path", async () => {
 		const rules = [
 			{
 				allowed: {
@@ -180,7 +180,6 @@ describe("cf r2 buckets (network)", () => {
 				},
 			},
 		];
-		await seed({ "cors-rules.json": JSON.stringify(rules) });
 		let body: unknown;
 		server.use(
 			http.put(`${ACCT}/r2/buckets/my-bucket/cors`, async ({ request }) => {
@@ -194,10 +193,10 @@ describe("cf r2 buckets (network)", () => {
 				"r2",
 				"buckets",
 				"cors",
-				"update",
+				"replace",
 				"my-bucket",
 				"--rules",
-				"@cors-rules.json",
+				JSON.stringify(rules),
 				"--force",
 			],
 			ENV
@@ -207,7 +206,7 @@ describe("cf r2 buckets (network)", () => {
 		expect(body).toEqual({ rules });
 	});
 
-	it("cors update — previews the parsed object-array body", async () => {
+	it("cors replace — previews the parsed object-array body", async () => {
 		const rules = [
 			{
 				allowed: {
@@ -222,7 +221,7 @@ describe("cf r2 buckets (network)", () => {
 				"r2",
 				"buckets",
 				"cors",
-				"update",
+				"replace",
 				"my-bucket",
 				"--rules",
 				JSON.stringify(rules),
@@ -236,7 +235,7 @@ describe("cf r2 buckets (network)", () => {
 		expect(preview.body).toEqual({ rules });
 	});
 
-	it("cors update — --body takes precedence over object-array flags", async () => {
+	it("cors replace — --body takes precedence over object-array flags", async () => {
 		const rawBody = {
 			rules: [
 				{
@@ -260,7 +259,7 @@ describe("cf r2 buckets (network)", () => {
 				"r2",
 				"buckets",
 				"cors",
-				"update",
+				"replace",
 				"my-bucket",
 				"--body",
 				JSON.stringify(rawBody),

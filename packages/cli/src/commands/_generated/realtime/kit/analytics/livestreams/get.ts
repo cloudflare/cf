@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,11 +33,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specify the start time as a Unix timestamp in seconds to access the livestream analytics.",
 		})
+		.coerce("start-time", finiteNumber("--start-time"))
 		.option("end-time", {
 			type: "number",
 			description:
 				"Specify the end time as a Unix timestamp in seconds to access the livestream analytics.",
 		})
+		.coerce("end-time", finiteNumber("--end-time"))
 		.option("filters", {
 			type: "string",
 			description: "Optional filters for livestream analytics.",
@@ -71,8 +74,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf realtime kit analytics livestreams get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/analytics/livestreams/overall`,
 						pathParams: { "app-id": String(argv["app-id"] ?? "") },

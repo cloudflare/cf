@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -50,7 +49,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'X402 payment scheme. "exact" requires the specified payment amount; "upto" permits a payment up to the specified amount; "origin_controlled" lets the origin server set pricing dynamically, in which case the rule carries no price and the price field must be omitted.',
 			choices: ["exact", "upto", "origin_controlled"],
 		})
-		.coerce("scheme", (value) => resolveFileToken(value, "scheme", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -59,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Partial update to a single payment rule. Only the fields present are modified; omitted fields keep their existing values.",
+				"Raw JSON request body (bypasses individual flags). Partial update to a single payment rule. Only the fields present are modified; omitted fields keep their existing values.",
 		});
 }
 
@@ -80,8 +78,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf monetization rules edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/monetization/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
 						pathParams: {
@@ -93,27 +93,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										address: resolveFileToken(
-											argv["address"] as string | undefined,
-											"address",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										address: argv["address"],
+										description: argv["description"],
 										enabled: argv["enabled"],
-										expression: resolveFileToken(
-											argv["expression"] as string | undefined,
-											"expression",
-											"text"
-										),
-										price: resolveFileToken(
-											argv["price"] as string | undefined,
-											"price",
-											"text"
-										),
+										expression: argv["expression"],
+										price: argv["price"],
 										scheme: argv["scheme"],
 									}),
 					});
@@ -142,27 +126,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					address: resolveFileToken(
-						argv["address"] as string | undefined,
-						"address",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					address: argv["address"],
+					description: argv["description"],
 					enabled: argv["enabled"],
-					expression: resolveFileToken(
-						argv["expression"] as string | undefined,
-						"expression",
-						"text"
-					),
-					price: resolveFileToken(
-						argv["price"] as string | undefined,
-						"price",
-						"text"
-					),
+					expression: argv["expression"],
+					price: argv["price"],
 					scheme: argv["scheme"],
 				});
 				const result = await withProgress(`Updating`, async () =>

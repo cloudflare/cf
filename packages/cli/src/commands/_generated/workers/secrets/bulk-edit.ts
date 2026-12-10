@@ -38,12 +38,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("secrets", {
 			type: "string",
 			description:
-				'Map of secret names to secret values:\n- Set to a secret object to create or update.\n- Set to `null` to delete.\n- Omit to leave unchanged. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Map of secret names to secret values:\n- Set to a secret object to create or update.\n- Set to `null` to delete.\n- Omit to leave unchanged. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("version-tags", {
 			type: "string",
 			description:
-				'Optional version tags to apply to the new script version. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Optional version tags to apply to the new script version. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -53,7 +53,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
+				"Raw JSON request body (bypasses individual flags). JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
 		})
 		.option("file", {
 			type: "string",
@@ -94,8 +94,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf workers secrets bulk-edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/scripts/${encodeURIComponent(scriptName)}/secrets-bulk`,
 						pathParams: { worker: String(argv["worker"] ?? "") },

@@ -6,6 +6,7 @@ import $attacks from "./attacks/index.js";
 import $bgp from "./bgp/index.js";
 import $bots from "./bots/index.js";
 import $ct from "./ct/index.js";
+import $cves from "./cves/index.js";
 import $datasets from "./datasets/index.js";
 import $dns from "./dns/index.js";
 import $email from "./email/index.js";
@@ -23,6 +24,7 @@ import $search from "./search/index.js";
 import $tcpresetstimeouts from "./tcp-resets-timeouts/index.js";
 import $tlds from "./tlds/index.js";
 import $trafficanomalies from "./traffic-anomalies/index.js";
+import $zerowire from "./zero-wire/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * radar command
@@ -45,6 +47,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($bgp)
 			.command($bots)
 			.command($ct)
+			.command($cves)
 			.command($datasets)
 			.command($dns)
 			.command($email)
@@ -62,6 +65,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($tcpresetstimeouts)
 			.command($tlds)
 			.command($trafficanomalies)
+			.command($zerowire)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

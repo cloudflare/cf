@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -67,7 +66,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The new DNS Protection rule to add.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The new DNS Protection rule to add.",
 		});
 }
 
@@ -131,9 +131,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf magic-transit advanced-dns-protection configs dns protection rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_dns_protection/configs/dns_protection/rules`,
 						pathParams: {},
@@ -143,36 +145,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										block_any_queries: argv["block-any-queries"],
-										burst_sensitivity: resolveFileToken(
-											argv["burst-sensitivity"] as string | undefined,
-											"burst-sensitivity",
-											"text"
-										),
-										mode: resolveFileToken(
-											argv["protection-mode"] as string | undefined,
-											"protection-mode",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										profile_sensitivity: resolveFileToken(
-											argv["profile-sensitivity"] as string | undefined,
-											"profile-sensitivity",
-											"text"
-										),
-										rate_sensitivity: resolveFileToken(
-											argv["rate-sensitivity"] as string | undefined,
-											"rate-sensitivity",
-											"text"
-										),
-										scope: resolveFileToken(
-											argv["scope"] as string | undefined,
-											"scope",
-											"text"
-										),
+										burst_sensitivity: argv["burst-sensitivity"],
+										mode: argv["protection-mode"],
+										name: argv["name"],
+										profile_sensitivity: argv["profile-sensitivity"],
+										rate_sensitivity: argv["rate-sensitivity"],
+										scope: argv["scope"],
 									}),
 					});
 					return;
@@ -196,36 +174,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					block_any_queries: argv["block-any-queries"],
-					burst_sensitivity: resolveFileToken(
-						argv["burst-sensitivity"] as string | undefined,
-						"burst-sensitivity",
-						"text"
-					),
-					mode: resolveFileToken(
-						argv["protection-mode"] as string | undefined,
-						"protection-mode",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					profile_sensitivity: resolveFileToken(
-						argv["profile-sensitivity"] as string | undefined,
-						"profile-sensitivity",
-						"text"
-					),
-					rate_sensitivity: resolveFileToken(
-						argv["rate-sensitivity"] as string | undefined,
-						"rate-sensitivity",
-						"text"
-					),
-					scope: resolveFileToken(
-						argv["scope"] as string | undefined,
-						"scope",
-						"text"
-					),
+					burst_sensitivity: argv["burst-sensitivity"],
+					mode: argv["protection-mode"],
+					name: argv["name"],
+					profile_sensitivity: argv["profile-sensitivity"],
+					rate_sensitivity: argv["rate-sensitivity"],
+					scope: argv["scope"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

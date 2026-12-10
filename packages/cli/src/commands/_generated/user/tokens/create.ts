@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -42,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("policies", {
 			type: "string",
 			description:
-				'List of access policies assigned to the token. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"effect": "allow" | "deny", "permission_groups": [{...}], "resources": {...}}].',
+				'List of access policies assigned to the token. Provide as a JSON array of objects. Shape: [{"effect": "allow" | "deny", "permission_groups": [{...}], "resources": {...}}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -85,8 +84,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf user tokens create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/user/tokens`,
 						pathParams: {},
@@ -101,21 +102,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												not_in: argv["condition-request-ip-not-in"],
 											},
 										},
-										expires_on: resolveFileToken(
-											argv["expires-on"] as string | undefined,
-											"expires-on",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										not_before: resolveFileToken(
-											argv["not-before"] as string | undefined,
-											"not-before",
-											"text"
-										),
+										expires_on: argv["expires-on"],
+										name: argv["name"],
+										not_before: argv["not-before"],
 										policies: parseObjectArray(argv["policies"], "policies"),
 									}),
 					});
@@ -143,21 +132,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							not_in: argv["condition-request-ip-not-in"],
 						},
 					},
-					expires_on: resolveFileToken(
-						argv["expires-on"] as string | undefined,
-						"expires-on",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					not_before: resolveFileToken(
-						argv["not-before"] as string | undefined,
-						"not-before",
-						"text"
-					),
+					expires_on: argv["expires-on"],
+					name: argv["name"],
+					not_before: argv["not-before"],
 					policies: parseObjectArray(argv["policies"], "policies"),
 				});
 				const result = await withProgress(`Creating`, async () =>

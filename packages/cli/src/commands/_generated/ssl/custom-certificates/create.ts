@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -27,9 +26,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["ubiquitous", "optimal", "force"],
 			default: "ubiquitous",
 		})
-		.coerce("bundle-method", (value) =>
-			resolveFileToken(value, "bundle-method", "text")
-		)
 		.option("certificate", {
 			type: "string",
 			description:
@@ -46,15 +42,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["staging", "production"],
 			default: "production",
 		})
-		.coerce("deploy", (value) => resolveFileToken(value, "deploy", "text"))
 		.option("geo-restrictions-label", {
 			type: "string",
 			description: "The geo_restrictions.label field",
 			choices: ["us", "eu", "highest_security"],
 		})
-		.coerce("geo-restrictions-label", (value) =>
-			resolveFileToken(value, "geo-restrictions-label", "text")
-		)
 		.option("policy", {
 			type: "string",
 			description:
@@ -72,7 +64,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["legacy_custom", "sni_custom"],
 			default: "legacy_custom",
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -118,8 +109,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl custom-certificates create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/custom_certificates`,
 						pathParams: {
@@ -131,30 +124,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										bundle_method: argv["bundle-method"],
-										certificate: resolveFileToken(
-											argv["certificate"] as string | undefined,
-											"certificate",
-											"text"
-										),
-										custom_csr_id: resolveFileToken(
-											argv["custom-csr-id"] as string | undefined,
-											"custom-csr-id",
-											"text"
-										),
+										certificate: argv["certificate"],
+										custom_csr_id: argv["custom-csr-id"],
 										deploy: argv["deploy"],
 										geo_restrictions: {
 											label: argv["geo-restrictions-label"],
 										},
-										policy: resolveFileToken(
-											argv["policy"] as string | undefined,
-											"policy",
-											"text"
-										),
-										private_key: resolveFileToken(
-											argv["private-key"] as string | undefined,
-											"private-key",
-											"text"
-										),
+										policy: argv["policy"],
+										private_key: argv["private-key"],
 										type: argv["type"],
 									}),
 						sensitiveBodyPaths: [["private_key"]],
@@ -182,30 +159,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					bundle_method: argv["bundle-method"],
-					certificate: resolveFileToken(
-						argv["certificate"] as string | undefined,
-						"certificate",
-						"text"
-					),
-					custom_csr_id: resolveFileToken(
-						argv["custom-csr-id"] as string | undefined,
-						"custom-csr-id",
-						"text"
-					),
+					certificate: argv["certificate"],
+					custom_csr_id: argv["custom-csr-id"],
 					deploy: argv["deploy"],
 					geo_restrictions: {
 						label: argv["geo-restrictions-label"],
 					},
-					policy: resolveFileToken(
-						argv["policy"] as string | undefined,
-						"policy",
-						"text"
-					),
-					private_key: resolveFileToken(
-						argv["private-key"] as string | undefined,
-						"private-key",
-						"text"
-					),
+					policy: argv["policy"],
+					private_key: argv["private-key"],
 					type: argv["type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

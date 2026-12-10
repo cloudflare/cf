@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,18 +30,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specify the jurisdiction to restrict the KV namespace to durably store data within. Can only be set at namespace creation time.",
 			choices: ["eu", "fedramp", "us"],
 		})
-		.coerce("jurisdiction", (value) =>
-			resolveFileToken(value, "jurisdiction", "text")
-		)
 		.option("namespace-mode", {
 			type: "string",
 			description:
 				"The mode of the Workers KV namespace. Specify `instant` when creating a namespace to create a KV Instant namespace. Omit this field when creating a namespace to create a classic namespace. Currently, `instant` is the only supported explicit value.",
 			choices: ["instant"],
 		})
-		.coerce("namespace-mode", (value) =>
-			resolveFileToken(value, "namespace-mode", "text")
-		)
 		.option("title", {
 			type: "string",
 			description: "Human-readable string name for a Workers KV namespace.",
@@ -87,8 +80,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf kv namespaces create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/storage/kv/namespaces`,
 						pathParams: {},
@@ -99,11 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										jurisdiction: argv["jurisdiction"],
 										mode: argv["namespace-mode"],
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										title: argv["title"],
 									}),
 					});
 					return;
@@ -128,11 +119,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					jurisdiction: argv["jurisdiction"],
 					mode: argv["namespace-mode"],
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					title: argv["title"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

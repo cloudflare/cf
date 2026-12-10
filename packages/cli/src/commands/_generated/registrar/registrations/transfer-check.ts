@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("domains", {
 			type: "string",
 			description:
-				'List of domain objects to evaluate for transfer eligibility. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"domain_name": string, "auth_code"?: string}]. ? marks optional keys.',
+				'List of domain objects to evaluate for transfer eligibility. Provide as a JSON array of objects. Shape: [{"domain_name": string, "auth_code"?: string}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -35,7 +35,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "List of transferable domain objects to check.",
+			description:
+				"Raw JSON request body (bypasses individual flags). List of transferable domain objects to check.",
 		});
 }
 
@@ -67,8 +68,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf registrar registrations transfer-check",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/registrar/domain-transfer-check`,
 						pathParams: {},

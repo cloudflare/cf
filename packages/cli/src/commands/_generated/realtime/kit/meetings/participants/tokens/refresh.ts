@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,7 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Validity window of the participant authentication token. The window is [not_before, expires_on) and cannot be longer than 100 days. Defaults to a token valid from now for 100 days.",
+				"Raw JSON request body (bypasses individual flags). Validity window of the participant authentication token. The window is [not_before, expires_on) and cannot be longer than 100 days. Defaults to a token valid from now for 100 days.",
 		});
 }
 
@@ -81,8 +80,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf realtime kit meetings participants tokens refresh",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/meetings/${argv["meeting-id"] == null ? "<meeting-id>" : encodeURIComponent(String(argv["meeting-id"]))}/participants/${argv["participant-id"] == null ? "<participant-id>" : encodeURIComponent(String(argv["participant-id"]))}/token`,
 						pathParams: {
@@ -95,16 +96,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										expires_on: resolveFileToken(
-											argv["expires-on"] as string | undefined,
-											"expires-on",
-											"text"
-										),
-										not_before: resolveFileToken(
-											argv["not-before"] as string | undefined,
-											"not-before",
-											"text"
-										),
+										expires_on: argv["expires-on"],
+										not_before: argv["not-before"],
 									}),
 					});
 					return;
@@ -132,16 +125,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					expires_on: resolveFileToken(
-						argv["expires-on"] as string | undefined,
-						"expires-on",
-						"text"
-					),
-					not_before: resolveFileToken(
-						argv["not-before"] as string | undefined,
-						"not-before",
-						"text"
-					),
+					expires_on: argv["expires-on"],
+					not_before: argv["not-before"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("fields", {
 			type: "string",
 			description:
-				'Controls which fields the API ingests. Defaults to all available\nfields when absent. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"enabled": boolean, "name": string}].',
+				'Controls which fields the API ingests. Defaults to all available\nfields when absent. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "name": string}].',
 		})
 		.option("filter", {
 			type: "string",
@@ -91,8 +90,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf logs datasets create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/logs/explorer/datasets`,
 						pathParams: {
@@ -104,17 +105,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										dataset: resolveFileToken(
-											argv["dataset"] as string | undefined,
-											"dataset",
-											"text"
-										),
+										dataset: argv["dataset"],
 										fields: parseObjectArray(argv["fields"], "fields"),
-										filter: resolveFileToken(
-											argv["filter"] as string | undefined,
-											"filter",
-											"text"
-										),
+										filter: argv["filter"],
 										filter_attack_traffic: argv["filter-attack-traffic"],
 									}),
 					});
@@ -154,17 +147,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					dataset: resolveFileToken(
-						argv["dataset"] as string | undefined,
-						"dataset",
-						"text"
-					),
+					dataset: argv["dataset"],
 					fields: parseObjectArray(argv["fields"], "fields"),
-					filter: resolveFileToken(
-						argv["filter"] as string | undefined,
-						"filter",
-						"text"
-					),
+					filter: argv["filter"],
 					filter_attack_traffic: argv["filter-attack-traffic"],
 				});
 				const result = await withProgress(`Creating`, async () =>

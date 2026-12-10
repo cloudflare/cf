@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("credentials", {
 			type: "string",
 			description:
-				'Partial credential fields to merge with existing. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Partial credential fields to merge with existing. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("dlp-profiles", {
 			type: "string",
@@ -75,7 +75,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Serializer for v2 integration PATCH requests.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Serializer for v2 integration PATCH requests.",
 		})
 		.option("file", {
 			type: "string",
@@ -101,8 +102,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust casb integrations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/one/integrations/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
 						pathParams: { id: String(argv["id"] ?? "") },
@@ -127,11 +130,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													"credentials"
 												),
 												dlp_profiles: argv["dlp-profiles"],
-												name: resolveFileToken(
-													argv["name"] as string | undefined,
-													"name",
-													"text"
-												),
+												name: argv["name"],
 												permissions: argv["permissions"],
 												use_cases: argv["use-cases"],
 											},
@@ -204,11 +203,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["dlp-profiles"] !== undefined)
 					setNestedValue(bodyData, ["dlp_profiles"], argv["dlp-profiles"]);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["permissions"] !== undefined)
 					setNestedValue(bodyData, ["permissions"], argv["permissions"]);
 				if (argv["use-cases"] !== undefined)

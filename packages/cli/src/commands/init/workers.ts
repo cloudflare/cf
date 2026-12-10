@@ -12,11 +12,7 @@ import {
 	toValidWorkerName,
 } from "@cloudflare/workers-utils";
 import { CliExit } from "../../index.js";
-import {
-	analyzeProject,
-	configureProject,
-	runProjectCommand,
-} from "../../lib/autoconfig.js";
+import { prepareProject, runProjectCommand } from "../../lib/autoconfig.js";
 import { isEphemeralExecRun } from "../../lib/delegate.js";
 import { prompt, select } from "../../lib/dialog.js";
 import { withProgress } from "../../lib/progress.js";
@@ -26,13 +22,11 @@ import { GUIDE_WIDTH, log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
 import { renderWorkerTemplate } from "./template.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
-import type { Argv, CommandModule } from "yargs";
+import type { Argv } from "yargs";
 
 export const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-
-export const INIT_TELEMETRY_SAFE_FLAGS = ["install", "package-manager"];
 
 const IGNORED_DIRECTORY_ENTRIES = new Set([".git"]);
 
@@ -246,28 +240,17 @@ async function setUpExistingProject(
 		);
 	}
 
-	const previousCwd = process.cwd();
-	process.chdir(target);
-	let alreadyConfigured = false;
-	try {
-		const details = await analyzeProject(target);
-		if (!details) {
-			throw new Error(
-				`cf could not detect a project to set up in ${description}, and the directory is not empty.\n` +
-					`Run ${theme.code("cf init")} in an empty directory, or pass a new directory name (for example, ${theme.code("cf init my-worker")}).`
-			);
-		}
-		alreadyConfigured = details.configured;
-		if (!alreadyConfigured) {
-			await configureProject(details);
-		}
-	} finally {
-		process.chdir(previousCwd);
-	}
+	// The same setup cf dev and cf build run, which offers to migrate a Wrangler config first
+	const setUp = await prepareProject(target);
 
-	if (alreadyConfigured) {
-		log.info(`Found an existing Cloudflare configuration in ${description}.`);
-	} else {
+	if (!setUp.details) {
+		throw new Error(
+			`cf could not detect a project to set up in ${description}, and the directory is not empty.\n` +
+				`Run ${theme.code("cf init")} in an empty directory, or pass a new directory name (for example, ${theme.code("cf init my-worker")}).`
+		);
+	}
+	// A migration reports its own result, and an already configured project is left as it is
+	if (setUp.configuration) {
 		log.success(`Set up ${description} for Cloudflare.`);
 	}
 	logNextSteps(target, projectSteps());
@@ -333,16 +316,3 @@ function isOutside(relativePath: string): boolean {
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
 	return error instanceof Error && "code" in error;
 }
-
-const workersCommand: CommandModule<CommonYargsOptions, InitArgs> & {
-	describe: string;
-} = {
-	command: "workers [directory]",
-	describe: "Create a new Workers project or set up an existing one",
-	builder: initBuilder,
-	handler: async (argv) => {
-		await initWorkers(toInitWorkersOptions(argv));
-	},
-};
-
-export default workersCommand;

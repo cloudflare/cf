@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -26,11 +27,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cloudflare-asn", {
 			type: "number",
 			description:
-				"Route advertisements from Cloudflare to ramps in this account will use this ASN.",
+				"The ASN Cloudflare uses for BGP sessions with all of the account's BGP-enabled GRE tunnels, IPsec tunnels, and interconnects. Route advertisements from Cloudflare to these on-ramps use this ASN. Defaults to 13335 if never set. It must not equal the customer ASN of any BGP-enabled tunnel or interconnect in the account, and cannot be 23456 (AS_TRANS), 65535, or 4294967295.",
 		})
+		.coerce("cloudflare-asn", finiteNumber("--cloudflare-asn"))
 		.option("redistribute-static:wan", {
 			type: "boolean",
-			description: "Redistribute static WAN routes into BGP",
+			description:
+				"Whether the account's static WAN routes are redistributed into BGP and advertised to BGP peers. Defaults to true if never set.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -39,7 +42,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
+			description:
+				"Raw JSON request body (bypasses individual flags). Fields that are omitted or null keep their current values.",
 		});
 }
 
@@ -61,8 +65,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit bgp-settings update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/bgp/settings`,
 						pathParams: {},

@@ -12,7 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `files` form field. Repeat for multiple files. Files to convert, supplied as multipart file uploads.",
+				"File path for the `files` form field. Repeat for multiple files. Files to convert, supplied as multipart file uploads.",
 		});
 }
 
@@ -72,8 +72,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai to-markdown",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai/tomarkdown`,
 						pathParams: {},
@@ -107,22 +109,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("files", argv.body);
 					}
 					if (argv["files"] !== undefined) {
-						for (const value of argv["files"]) {
-							if (value.startsWith("@")) {
-								const filePath = value.slice(1);
-								const fileContent = resolveFileToken(
-									value,
-									"files",
-									"binary"
-								) as Buffer<ArrayBuffer>;
-								formData.append(
-									"files",
-									new Blob([fileContent]),
-									filePath.split(/[\\/]/).filter(Boolean).pop()
-								);
-							} else {
-								formData.append("files", new Blob([value]), "files");
-							}
+						for (const filePath of argv["files"]) {
+							formData.append("files", readMultipartFile(filePath, "files"));
 						}
 					}
 					const result = await withProgress(`Creating`, async () =>
@@ -138,9 +126,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

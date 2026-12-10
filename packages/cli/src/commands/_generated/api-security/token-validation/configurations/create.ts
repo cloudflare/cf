@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -26,7 +25,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("credentials-keys", {
 			type: "string",
 			description:
-				'The credentials.keys field. Provide as a JSON array of objects or @path/to/file.json. Shape: [(({"kid": string} & {"alg": "RS256" | "RS384" | "RS512" | ...more, "e": string, "kty": "RSA", "n": string}) | ({"kid": string} & {"kty": "EC", "x": string, "y": string} & {"alg": "ES256", "crv": "P-256"}) | ...more)].',
+				'The credentials.keys field. Provide as a JSON array of objects. Shape: [(({"kid": string} & {"alg": "RS256" | "RS384" | "RS512" | ...more, "e": string, "kty": "RSA", "n": string}) | ({"kid": string} & {"kty": "EC", "x": string, "y": string} & {"alg": "ES256", "crv": "P-256"}) | ...more)].',
 		})
 		.option("description", {
 			type: "string",
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The token_type field",
 			choices: ["JWT"],
 		})
-		.coerce("token-type", (value) =>
-			resolveFileToken(value, "token-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -98,8 +94,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf api-security token-validation configurations create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/token_validation/config`,
 						pathParams: {
@@ -116,16 +114,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"credentials-keys"
 											),
 										},
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										description: argv["description"],
+										title: argv["title"],
 										token_type: argv["token-type"],
 									}),
 					});
@@ -157,16 +147,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"credentials-keys"
 						),
 					},
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					description: argv["description"],
+					title: argv["title"],
 					token_type: argv["token-type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

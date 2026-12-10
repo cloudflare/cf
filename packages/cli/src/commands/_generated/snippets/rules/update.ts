@@ -21,7 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rules", {
 			type: "string",
 			description:
-				'Lists snippet rules. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"expression": string, "snippet_name": string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
+				'Lists snippet rules. Provide as a JSON array of objects. Shape: [{"expression": string, "snippet_name": string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Define a snippet rules object.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Define a snippet rules object.",
 		});
 }
 
@@ -61,8 +62,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf snippets rules update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/snippets/snippet_rules`,
 						pathParams: {

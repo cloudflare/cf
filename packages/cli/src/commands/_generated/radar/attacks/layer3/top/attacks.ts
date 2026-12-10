@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -21,6 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Limits the number of objects returned in the response.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("name", {
 			type: "string",
 			array: true,
@@ -85,6 +87,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Limits the number of attacks per origin/target (refer to `limitDirection` parameter) location.",
 		})
+		.coerce("limit-per-location", finiteNumber("--limit-per-location"))
 		.option("magnitude", {
 			type: "string",
 			description:
@@ -148,8 +151,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar attacks layer3 top attacks",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/attacks/layer3/top/attacks`,
 						pathParams: {},

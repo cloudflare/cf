@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -28,7 +27,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The kind of the schema",
 			choices: ["openapi_v3"],
 		})
-		.coerce("kind", (value) => resolveFileToken(value, "kind", "text"))
 		.option("name", {
 			type: "string",
 			description: "A human-readable name for the schema",
@@ -99,8 +97,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf api-security schema-validation schemas create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/schema_validation/schemas`,
 						pathParams: {
@@ -112,16 +112,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										kind: argv["kind"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										source: resolveFileToken(
-											argv["source"] as string | undefined,
-											"source",
-											"text"
-										),
+										name: argv["name"],
+										source: argv["source"],
 										validation_enabled: argv["validation-enabled"],
 									}),
 					});
@@ -148,16 +140,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					kind: argv["kind"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					source: resolveFileToken(
-						argv["source"] as string | undefined,
-						"source",
-						"text"
-					),
+					name: argv["name"],
+					source: argv["source"],
 					validation_enabled: argv["validation-enabled"],
 				});
 				const result = await withProgress(`Creating`, async () =>

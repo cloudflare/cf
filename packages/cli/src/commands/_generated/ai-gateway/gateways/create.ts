@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -40,6 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The cache_invalidate_on_update field",
 		})
 		.option("cache-ttl", { type: "number", description: "The cache_ttl field" })
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("collect-logs", {
 			type: "boolean",
 			description: "The collect_logs field",
@@ -49,241 +50,151 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The guardrails.prompt.P1 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-p1", (value) =>
-			resolveFileToken(value, "guardrails-prompt-p1", "text")
-		)
 		.option("guardrails-prompt-s1", {
 			type: "string",
 			description: "The guardrails.prompt.S1 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s1", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s1", "text")
-		)
 		.option("guardrails-prompt-s10", {
 			type: "string",
 			description: "The guardrails.prompt.S10 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s10", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s10", "text")
-		)
 		.option("guardrails-prompt-s11", {
 			type: "string",
 			description: "The guardrails.prompt.S11 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s11", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s11", "text")
-		)
 		.option("guardrails-prompt-s12", {
 			type: "string",
 			description: "The guardrails.prompt.S12 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s12", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s12", "text")
-		)
 		.option("guardrails-prompt-s13", {
 			type: "string",
 			description: "The guardrails.prompt.S13 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s13", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s13", "text")
-		)
 		.option("guardrails-prompt-s14", {
 			type: "string",
 			description: "The guardrails.prompt.S14 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s14", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s14", "text")
-		)
 		.option("guardrails-prompt-s2", {
 			type: "string",
 			description: "The guardrails.prompt.S2 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s2", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s2", "text")
-		)
 		.option("guardrails-prompt-s3", {
 			type: "string",
 			description: "The guardrails.prompt.S3 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s3", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s3", "text")
-		)
 		.option("guardrails-prompt-s4", {
 			type: "string",
 			description: "The guardrails.prompt.S4 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s4", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s4", "text")
-		)
 		.option("guardrails-prompt-s5", {
 			type: "string",
 			description: "The guardrails.prompt.S5 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s5", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s5", "text")
-		)
 		.option("guardrails-prompt-s6", {
 			type: "string",
 			description: "The guardrails.prompt.S6 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s6", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s6", "text")
-		)
 		.option("guardrails-prompt-s7", {
 			type: "string",
 			description: "The guardrails.prompt.S7 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s7", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s7", "text")
-		)
 		.option("guardrails-prompt-s8", {
 			type: "string",
 			description: "The guardrails.prompt.S8 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s8", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s8", "text")
-		)
 		.option("guardrails-prompt-s9", {
 			type: "string",
 			description: "The guardrails.prompt.S9 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-prompt-s9", (value) =>
-			resolveFileToken(value, "guardrails-prompt-s9", "text")
-		)
 		.option("guardrails-response-p1", {
 			type: "string",
 			description: "The guardrails.response.P1 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-p1", (value) =>
-			resolveFileToken(value, "guardrails-response-p1", "text")
-		)
 		.option("guardrails-response-s1", {
 			type: "string",
 			description: "The guardrails.response.S1 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s1", (value) =>
-			resolveFileToken(value, "guardrails-response-s1", "text")
-		)
 		.option("guardrails-response-s10", {
 			type: "string",
 			description: "The guardrails.response.S10 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s10", (value) =>
-			resolveFileToken(value, "guardrails-response-s10", "text")
-		)
 		.option("guardrails-response-s11", {
 			type: "string",
 			description: "The guardrails.response.S11 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s11", (value) =>
-			resolveFileToken(value, "guardrails-response-s11", "text")
-		)
 		.option("guardrails-response-s12", {
 			type: "string",
 			description: "The guardrails.response.S12 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s12", (value) =>
-			resolveFileToken(value, "guardrails-response-s12", "text")
-		)
 		.option("guardrails-response-s13", {
 			type: "string",
 			description: "The guardrails.response.S13 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s13", (value) =>
-			resolveFileToken(value, "guardrails-response-s13", "text")
-		)
 		.option("guardrails-response-s14", {
 			type: "string",
 			description: "The guardrails.response.S14 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s14", (value) =>
-			resolveFileToken(value, "guardrails-response-s14", "text")
-		)
 		.option("guardrails-response-s2", {
 			type: "string",
 			description: "The guardrails.response.S2 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s2", (value) =>
-			resolveFileToken(value, "guardrails-response-s2", "text")
-		)
 		.option("guardrails-response-s3", {
 			type: "string",
 			description: "The guardrails.response.S3 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s3", (value) =>
-			resolveFileToken(value, "guardrails-response-s3", "text")
-		)
 		.option("guardrails-response-s4", {
 			type: "string",
 			description: "The guardrails.response.S4 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s4", (value) =>
-			resolveFileToken(value, "guardrails-response-s4", "text")
-		)
 		.option("guardrails-response-s5", {
 			type: "string",
 			description: "The guardrails.response.S5 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s5", (value) =>
-			resolveFileToken(value, "guardrails-response-s5", "text")
-		)
 		.option("guardrails-response-s6", {
 			type: "string",
 			description: "The guardrails.response.S6 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s6", (value) =>
-			resolveFileToken(value, "guardrails-response-s6", "text")
-		)
 		.option("guardrails-response-s7", {
 			type: "string",
 			description: "The guardrails.response.S7 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s7", (value) =>
-			resolveFileToken(value, "guardrails-response-s7", "text")
-		)
 		.option("guardrails-response-s8", {
 			type: "string",
 			description: "The guardrails.response.S8 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s8", (value) =>
-			resolveFileToken(value, "guardrails-response-s8", "text")
-		)
 		.option("guardrails-response-s9", {
 			type: "string",
 			description: "The guardrails.response.S9 field",
 			choices: ["FLAG", "BLOCK"],
 		})
-		.coerce("guardrails-response-s9", (value) =>
-			resolveFileToken(value, "guardrails-response-s9", "text")
-		)
 		.option("id", {
 			type: "string",
 			description: "Unique identifier of the AI Gateway within the account.",
@@ -296,14 +207,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The log_management field",
 		})
+		.coerce("log-management", finiteNumber("--log-management"))
 		.option("log-management-strategy", {
 			type: "string",
 			description: "The log_management_strategy field",
 			choices: ["STOP_INSERTING", "DELETE_OLDEST"],
 		})
-		.coerce("log-management-strategy", (value) =>
-			resolveFileToken(value, "log-management-strategy", "text")
-		)
 		.option("logpush", { type: "boolean", description: "The logpush field" })
 		.option("logpush-public-key", {
 			type: "string",
@@ -317,40 +226,38 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("otel", {
 			type: "string",
 			description:
-				'The otel field. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"headers": {...}, "url": string, "authorization"?: string, "content_type"?: "json" | "protobuf"}]. ? marks optional keys.',
+				'The otel field. Provide as a JSON array of objects or null. Shape: [{"headers": {...}, "url": string, "authorization"?: string, "content_type"?: "json" | "protobuf"}]. ? marks optional keys.',
 		})
 		.option("rate-limiting-interval", {
 			type: "number",
 			description: "The rate_limiting_interval field",
 		})
+		.coerce("rate-limiting-interval", finiteNumber("--rate-limiting-interval"))
 		.option("rate-limiting-limit", {
 			type: "number",
 			description: "The rate_limiting_limit field",
 		})
+		.coerce("rate-limiting-limit", finiteNumber("--rate-limiting-limit"))
 		.option("rate-limiting-technique", {
 			type: "string",
 			description: "The rate_limiting_technique field",
 			choices: ["fixed", "sliding"],
 		})
-		.coerce("rate-limiting-technique", (value) =>
-			resolveFileToken(value, "rate-limiting-technique", "text")
-		)
 		.option("retry-backoff", {
 			type: "string",
 			description: "Backoff strategy for retry delays",
 			choices: ["constant", "linear", "exponential"],
 		})
-		.coerce("retry-backoff", (value) =>
-			resolveFileToken(value, "retry-backoff", "text")
-		)
 		.option("retry-delay", {
 			type: "number",
 			description: "Delay between retry attempts in milliseconds (0-60000)",
 		})
+		.coerce("retry-delay", finiteNumber("--retry-delay"))
 		.option("retry-max-attempts", {
 			type: "number",
 			description: "Maximum number of retry attempts for failed requests (1-5)",
 		})
+		.coerce("retry-max-attempts", finiteNumber("--retry-max-attempts"))
 		.option("spend-limits-enabled", {
 			type: "boolean",
 			description: "The spend_limits.enabled field",
@@ -358,7 +265,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("spend-limits-rules", {
 			type: "string",
 			description:
-				'The spend_limits.rules field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"limit": number, "limitType": "cost", "window": number, "enabled"?: boolean, "id"?: string, ...more}]. ? marks optional keys.',
+				'The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{"limit": number, "limitType": "cost", "window": number, "enabled"?: boolean, "id"?: string, ...more}]. ? marks optional keys.',
 		})
 		.option("store-id", {
 			type: "string",
@@ -372,7 +279,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("stripe-usage-events", {
 			type: "string",
 			description:
-				'The stripe.usage_events field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"payload": string}].',
+				'The stripe.usage_events field. Provide as a JSON array of objects. Shape: [{"payload": string}].',
 		})
 		.option("workers-ai-billing-mode", {
 			type: "string",
@@ -381,9 +288,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["postpaid", "unified"],
 			default: "postpaid",
 		})
-		.coerce("workers-ai-billing-mode", (value) =>
-			resolveFileToken(value, "workers-ai-billing-mode", "text")
-		)
 		.option("zdr", { type: "boolean", description: "The zdr field" })
 		.option("dry-run", {
 			type: "boolean",
@@ -511,8 +415,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-gateway gateways create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/gateways`,
 						pathParams: {},
@@ -563,20 +469,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												S9: argv["guardrails-response-s9"],
 											},
 										},
-										id: resolveFileToken(
-											argv["id"] as string | undefined,
-											"id",
-											"text"
-										),
+										id: argv["id"],
 										log_classification: argv["log-classification"],
 										log_management: argv["log-management"],
 										log_management_strategy: argv["log-management-strategy"],
 										logpush: argv["logpush"],
-										logpush_public_key: resolveFileToken(
-											argv["logpush-public-key"] as string | undefined,
-											"logpush-public-key",
-											"text"
-										),
+										logpush_public_key: argv["logpush-public-key"],
 										multiprovider_enabled: argv["multiprovider-enabled"],
 										otel: parseObjectArray(argv["otel"], "otel", true),
 										rate_limiting_interval: argv["rate-limiting-interval"],
@@ -592,17 +490,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"spend-limits-rules"
 											),
 										},
-										store_id: resolveFileToken(
-											argv["store-id"] as string | undefined,
-											"store-id",
-											"text"
-										),
+										store_id: argv["store-id"],
 										stripe: {
-											authorization: resolveFileToken(
-												argv["stripe-authorization"] as string | undefined,
-												"stripe-authorization",
-												"text"
-											),
+											authorization: argv["stripe-authorization"],
 											usage_events: parseObjectArray(
 												argv["stripe-usage-events"],
 												"stripe-usage-events"
@@ -673,16 +563,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							S9: argv["guardrails-response-s9"],
 						},
 					},
-					id: resolveFileToken(argv["id"] as string | undefined, "id", "text"),
+					id: argv["id"],
 					log_classification: argv["log-classification"],
 					log_management: argv["log-management"],
 					log_management_strategy: argv["log-management-strategy"],
 					logpush: argv["logpush"],
-					logpush_public_key: resolveFileToken(
-						argv["logpush-public-key"] as string | undefined,
-						"logpush-public-key",
-						"text"
-					),
+					logpush_public_key: argv["logpush-public-key"],
 					multiprovider_enabled: argv["multiprovider-enabled"],
 					otel: parseObjectArray(argv["otel"], "otel", true),
 					rate_limiting_interval: argv["rate-limiting-interval"],
@@ -698,17 +584,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"spend-limits-rules"
 						),
 					},
-					store_id: resolveFileToken(
-						argv["store-id"] as string | undefined,
-						"store-id",
-						"text"
-					),
+					store_id: argv["store-id"],
 					stripe: {
-						authorization: resolveFileToken(
-							argv["stripe-authorization"] as string | undefined,
-							"stripe-authorization",
-							"text"
-						),
+						authorization: argv["stripe-authorization"],
 						usage_events: parseObjectArray(
 							argv["stripe-usage-events"],
 							"stripe-usage-events"

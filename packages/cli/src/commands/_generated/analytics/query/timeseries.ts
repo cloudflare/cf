@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("filters", {
 			type: "string",
 			description:
-				'Filters to apply before aggregating results. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
+				'Filters to apply before aggregating results. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
 		})
 		.option("from", {
 			type: "string",
@@ -130,8 +129,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf analytics query timeseries",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics/query/${argv["dataset"] == null ? "<dataset>" : encodeURIComponent(String(argv["dataset"]))}/timeseries`,
 						pathParams: { dataset: String(argv["dataset"] ?? "") },
@@ -141,23 +142,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										filters: parseObjectArray(argv["filters"], "filters"),
-										from: resolveFileToken(
-											argv["from"] as string | undefined,
-											"from",
-											"text"
-										),
+										from: argv["from"],
 										groupBy: argv["group-by"],
 										stats: argv["stats"],
-										to: resolveFileToken(
-											argv["to"] as string | undefined,
-											"to",
-											"text"
-										),
-										resolution: resolveFileToken(
-											argv["resolution"] as string | undefined,
-											"resolution",
-											"text"
-										),
+										to: argv["to"],
+										resolution: argv["resolution"],
 									}),
 					});
 					return;
@@ -185,19 +174,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					filters: parseObjectArray(argv["filters"], "filters"),
-					from: resolveFileToken(
-						argv["from"] as string | undefined,
-						"from",
-						"text"
-					),
+					from: argv["from"],
 					groupBy: argv["group-by"],
 					stats: argv["stats"],
-					to: resolveFileToken(argv["to"] as string | undefined, "to", "text"),
-					resolution: resolveFileToken(
-						argv["resolution"] as string | undefined,
-						"resolution",
-						"text"
-					),
+					to: argv["to"],
+					resolution: argv["resolution"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

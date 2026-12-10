@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -56,10 +57,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Page number of paginated results.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Maximum number of results per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("operation-status", {
 			type: "string",
 			description:
@@ -99,9 +102,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					operation_status: argv["operation-status"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf api-security schema-validation schemas operations list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/schema_validation/schemas/${argv["schema-id"] == null ? "<schema-id>" : encodeURIComponent(String(argv["schema-id"]))}/operations`,
 						pathParams: {

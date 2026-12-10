@@ -3,8 +3,7 @@ import $create from "./create.js";
 import $delete from "./delete.js";
 import $get from "./get.js";
 import $list from "./list.js";
-import $pskgenerate from "./psk-generate.js";
-import $pskset from "./psk-set.js";
+import $psk from "./psk/index.js";
 import $update from "./update.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
@@ -25,9 +24,8 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($delete)
 			.command($get)
 			.command($list)
-			.command($pskgenerate)
-			.command($pskset)
 			.command($update)
+			.command($psk)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

@@ -1,11 +1,11 @@
 name: CI
 
-# Three jobs on every PR, merge-queue candidate, and push to main:
+# Checks on every PR, merge-queue candidate, and push to main:
 #
 #   check — `pnpm check` (generation, dependency builds, lint/format + tsrs) over
 #           the whole repo, then verify generated commands are up to date.
-#   cli   — the cf CLI's in-package vitest suite (packages/cli) on
-#           Linux, macOS, and Windows.
+#   cli   — required checks for the cf CLI's in-package Vitest suite
+#           (packages/cli), sharded on Linux, macOS, and Windows.
 #   wrangler-tests — the canonical Wrangler compatibility corpus retargeted
 #                    at cf (packages/wrangler-tests).
 
@@ -54,15 +54,16 @@ jobs:
             exit 1
           fi
 
-  cli:
+  cli-shard-linux:
+    name: CLI shard ${{ matrix.shard }}/4 (ubuntu-latest)
     if: ${{ github.repository_owner == 'cloudflare' }}
-    strategy:
+    strategy: &cli-shard-strategy
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
+    steps: &cli-shard-steps
       - name: Enable long paths on Windows
         if: runner.os == 'Windows'
         run: git config --system core.longpaths true
@@ -77,10 +78,59 @@ jobs:
         uses: $/.github/actions/install-dependencies
 
       - name: Test automation scripts
+        if: matrix.shard == 1
         run: node --test scripts/update-openapi.test.ts scripts/prepare-prerelease.test.ts scripts/sync-vite-plus.test.mjs
 
       - name: Run cli tests
-        run: pnpm --filter cf test
+        run: pnpm --filter cf test --shard=${{ matrix.shard }}/4
+
+  cli-shard-macos:
+    name: CLI shard ${{ matrix.shard }}/4 (macos-latest)
+    if: ${{ github.repository_owner == 'cloudflare' }}
+    strategy: *cli-shard-strategy
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps: *cli-shard-steps
+
+  cli-shard-windows:
+    name: CLI shard ${{ matrix.shard }}/4 (windows-latest)
+    if: ${{ github.repository_owner == 'cloudflare' }}
+    strategy: *cli-shard-strategy
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps: *cli-shard-steps
+
+  cli-linux:
+    name: cli (ubuntu-latest)
+    needs: cli-shard-linux
+    if: ${{ always() && github.repository_owner == 'cloudflare' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      SHARD_RESULT: ${{ needs.cli-shard-linux.result }}
+    steps: &cli-aggregate-steps
+      - name: Require all CLI shards to pass
+        run: test "$SHARD_RESULT" = success
+
+  cli-macos:
+    name: cli (macos-latest)
+    needs: cli-shard-macos
+    if: ${{ always() && github.repository_owner == 'cloudflare' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      SHARD_RESULT: ${{ needs.cli-shard-macos.result }}
+    steps: *cli-aggregate-steps
+
+  cli-windows:
+    name: cli (windows-latest)
+    needs: cli-shard-windows
+    if: ${{ always() && github.repository_owner == 'cloudflare' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      SHARD_RESULT: ${{ needs.cli-shard-windows.result }}
+    steps: *cli-aggregate-steps
 
   wrangler-tests:
     if: ${{ github.repository_owner == 'cloudflare' }}

@@ -21,7 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("certificates", {
 			type: "string",
 			description:
-				'Array of ordered certificates. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"priority"?: number}]. ? marks optional keys.',
+				'Array of ordered certificates. Provide as a JSON array of objects. Shape: [{"priority"?: number}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -61,8 +61,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl custom-certificates prioritize update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/custom_certificates/prioritize`,
 						pathParams: {

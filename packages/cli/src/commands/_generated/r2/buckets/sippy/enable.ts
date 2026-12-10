@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,9 +43,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The destination.provider field",
 			choices: ["r2"],
 		})
-		.coerce("destination-provider", (value) =>
-			resolveFileToken(value, "destination-provider", "text")
-		)
 		.option("destination-secret-access-key", {
 			type: "string",
 			description:
@@ -60,19 +56,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("source-bucket", {
 			type: "string",
 			description:
-				"Variant descriptions:\n- Name of the AWS S3 bucket.\n- Name of the GCS bucket.",
+				"Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters.",
 		})
 		.option("source-provider", {
 			type: "string",
 			description: "The source.provider field",
 			choices: ["aws", "gcs", "s3", "azure"],
 		})
-		.coerce("source-provider", (value) =>
-			resolveFileToken(value, "source-provider", "text")
-		)
 		.option("source-region", {
 			type: "string",
-			description: "AWS region containing the source S3 bucket.",
+			description:
+				"AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`).",
 		})
 		.option("source-secret-access-key", {
 			type: "string",
@@ -91,7 +85,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("source-bucket-url", {
 			type: "string",
-			description: "URL to the S3-compatible API of the bucket.",
+			description:
+				"URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n",
 		})
 		.option("source-account-key", {
 			type: "string",
@@ -100,11 +95,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("source-account-name", {
 			type: "string",
-			description: "Name of the Azure Storage account.",
+			description:
+				"Name of the Azure Storage account. 3-24 lowercase letters and digits.",
 		})
 		.option("source-container", {
 			type: "string",
-			description: "Name of the Azure Blob Storage container.",
+			description:
+				"Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`.",
 		})
 		.option("source-sas-token", {
 			type: "string",
@@ -143,8 +140,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["cf-r2-jurisdiction"] = String(argv["cf-r2-jurisdiction"]);
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf r2 buckets sippy enable",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/sippy`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
@@ -154,77 +153,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										destination: {
-											accessKeyId: resolveFileToken(
-												argv["destination-access-key-id"] as string | undefined,
-												"destination-access-key-id",
-												"text"
-											),
+											accessKeyId: argv["destination-access-key-id"],
 											provider: argv["destination-provider"],
-											secretAccessKey: resolveFileToken(
-												argv["destination-secret-access-key"] as
-													| string
-													| undefined,
-												"destination-secret-access-key",
-												"text"
-											),
+											secretAccessKey: argv["destination-secret-access-key"],
 										},
 										source: {
-											accessKeyId: resolveFileToken(
-												argv["source-access-key-id"] as string | undefined,
-												"source-access-key-id",
-												"text"
-											),
-											bucket: resolveFileToken(
-												argv["source-bucket"] as string | undefined,
-												"source-bucket",
-												"text"
-											),
+											accessKeyId: argv["source-access-key-id"],
+											bucket: argv["source-bucket"],
 											provider: argv["source-provider"],
-											region: resolveFileToken(
-												argv["source-region"] as string | undefined,
-												"source-region",
-												"text"
-											),
-											secretAccessKey: resolveFileToken(
-												argv["source-secret-access-key"] as string | undefined,
-												"source-secret-access-key",
-												"text"
-											),
-											clientEmail: resolveFileToken(
-												argv["source-client-email"] as string | undefined,
-												"source-client-email",
-												"text"
-											),
-											privateKey: resolveFileToken(
-												argv["source-private-key"] as string | undefined,
-												"source-private-key",
-												"text"
-											),
-											bucketUrl: resolveFileToken(
-												argv["source-bucket-url"] as string | undefined,
-												"source-bucket-url",
-												"text"
-											),
-											accountKey: resolveFileToken(
-												argv["source-account-key"] as string | undefined,
-												"source-account-key",
-												"text"
-											),
-											accountName: resolveFileToken(
-												argv["source-account-name"] as string | undefined,
-												"source-account-name",
-												"text"
-											),
-											container: resolveFileToken(
-												argv["source-container"] as string | undefined,
-												"source-container",
-												"text"
-											),
-											sasToken: resolveFileToken(
-												argv["source-sas-token"] as string | undefined,
-												"source-sas-token",
-												"text"
-											),
+											region: argv["source-region"],
+											secretAccessKey: argv["source-secret-access-key"],
+											clientEmail: argv["source-client-email"],
+											privateKey: argv["source-private-key"],
+											bucketUrl: argv["source-bucket-url"],
+											accountKey: argv["source-account-key"],
+											accountName: argv["source-account-name"],
+											container: argv["source-container"],
+											sasToken: argv["source-sas-token"],
 										},
 									}),
 						sensitiveBodyPaths: [
@@ -266,11 +211,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["destination", "accessKeyId"],
-						resolveFileToken(
-							argv["destination-access-key-id"] as string | undefined,
-							"destination-access-key-id",
-							"text"
-						)
+						argv["destination-access-key-id"]
 					);
 				if (argv["destination-provider"] !== undefined)
 					setNestedValue(
@@ -282,32 +223,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["destination", "secretAccessKey"],
-						resolveFileToken(
-							argv["destination-secret-access-key"] as string | undefined,
-							"destination-secret-access-key",
-							"text"
-						)
+						argv["destination-secret-access-key"]
 					);
 				if (argv["source-access-key-id"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "accessKeyId"],
-						resolveFileToken(
-							argv["source-access-key-id"] as string | undefined,
-							"source-access-key-id",
-							"text"
-						)
+						argv["source-access-key-id"]
 					);
 				if (argv["source-bucket"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["source", "bucket"],
-						resolveFileToken(
-							argv["source-bucket"] as string | undefined,
-							"source-bucket",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["source", "bucket"], argv["source-bucket"]);
 				if (argv["source-provider"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -315,94 +240,54 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["source-provider"]
 					);
 				if (argv["source-region"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["source", "region"],
-						resolveFileToken(
-							argv["source-region"] as string | undefined,
-							"source-region",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["source", "region"], argv["source-region"]);
 				if (argv["source-secret-access-key"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "secretAccessKey"],
-						resolveFileToken(
-							argv["source-secret-access-key"] as string | undefined,
-							"source-secret-access-key",
-							"text"
-						)
+						argv["source-secret-access-key"]
 					);
 				if (argv["source-client-email"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "clientEmail"],
-						resolveFileToken(
-							argv["source-client-email"] as string | undefined,
-							"source-client-email",
-							"text"
-						)
+						argv["source-client-email"]
 					);
 				if (argv["source-private-key"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "privateKey"],
-						resolveFileToken(
-							argv["source-private-key"] as string | undefined,
-							"source-private-key",
-							"text"
-						)
+						argv["source-private-key"]
 					);
 				if (argv["source-bucket-url"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "bucketUrl"],
-						resolveFileToken(
-							argv["source-bucket-url"] as string | undefined,
-							"source-bucket-url",
-							"text"
-						)
+						argv["source-bucket-url"]
 					);
 				if (argv["source-account-key"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "accountKey"],
-						resolveFileToken(
-							argv["source-account-key"] as string | undefined,
-							"source-account-key",
-							"text"
-						)
+						argv["source-account-key"]
 					);
 				if (argv["source-account-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "accountName"],
-						resolveFileToken(
-							argv["source-account-name"] as string | undefined,
-							"source-account-name",
-							"text"
-						)
+						argv["source-account-name"]
 					);
 				if (argv["source-container"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "container"],
-						resolveFileToken(
-							argv["source-container"] as string | undefined,
-							"source-container",
-							"text"
-						)
+						argv["source-container"]
 					);
 				if (argv["source-sas-token"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source", "sasToken"],
-						resolveFileToken(
-							argv["source-sas-token"] as string | undefined,
-							"source-sas-token",
-							"text"
-						)
+						argv["source-sas-token"]
 					);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(

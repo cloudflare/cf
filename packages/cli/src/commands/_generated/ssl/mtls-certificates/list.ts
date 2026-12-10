@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -27,21 +28,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Page number, starting at 1. Defaults to 1. Ignored when offset is provided.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of results per page. Defaults to 50 when neither per_page nor limit is provided. Ignored when limit is provided. Values above 1000 are capped at 1000.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("limit", {
 			type: "number",
 			description:
 				"Alias for per_page. Defaults to 50 when neither per_page nor limit is provided. Takes precedence over per_page. Values above 1000 are capped at 1000.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", {
 			type: "number",
 			description:
 				"Number of results to skip. Defaults to 0. Takes precedence over page, including when offset is 0.",
 		})
+		.coerce("offset", finiteNumber("--offset"))
 		.option("type", {
 			type: "string",
 			array: true,
@@ -84,8 +89,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl mtls-certificates list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/mtls_certificates`,
 						pathParams: {},

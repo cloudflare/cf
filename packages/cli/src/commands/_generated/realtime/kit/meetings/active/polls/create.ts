@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +55,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating a new poll",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating a new poll",
 		});
 }
 
@@ -94,8 +94,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf realtime kit meetings active polls create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/meetings/${argv["meeting-id"] == null ? "<meeting-id>" : encodeURIComponent(String(argv["meeting-id"]))}/active-session/poll`,
 						pathParams: {
@@ -110,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										anonymous: argv["anonymous"],
 										hide_votes: argv["hide-votes"],
 										options: argv["options"],
-										question: resolveFileToken(
-											argv["question"] as string | undefined,
-											"question",
-											"text"
-										),
+										question: argv["question"],
 									}),
 					});
 					return;
@@ -145,11 +143,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					anonymous: argv["anonymous"],
 					hide_votes: argv["hide-votes"],
 					options: argv["options"],
-					question: resolveFileToken(
-						argv["question"] as string | undefined,
-						"question",
-						"text"
-					),
+					question: argv["question"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

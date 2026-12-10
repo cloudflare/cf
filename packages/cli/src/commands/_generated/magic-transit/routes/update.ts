@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,6 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Priority of the static route.",
 		})
+		.coerce("priority", finiteNumber("--priority"))
 		.option("scope-colo-names", {
 			type: "string",
 			array: true,
@@ -61,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Optional weight of the ECMP scope - if provided.",
 		})
+		.coerce("weight", finiteNumber("--weight"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -112,8 +114,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit routes update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/routes/${argv["route-id"] == null ? "<route-id>" : encodeURIComponent(String(argv["route-id"]))}`,
 						pathParams: { "route-id": String(argv["route-id"] ?? "") },
@@ -122,21 +126,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										nexthop: resolveFileToken(
-											argv["nexthop"] as string | undefined,
-											"nexthop",
-											"text"
-										),
-										prefix: resolveFileToken(
-											argv["prefix"] as string | undefined,
-											"prefix",
-											"text"
-										),
+										description: argv["description"],
+										nexthop: argv["nexthop"],
+										prefix: argv["prefix"],
 										priority: argv["priority"],
 										scope: {
 											colo_names: argv["scope-colo-names"],
@@ -169,21 +161,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					nexthop: resolveFileToken(
-						argv["nexthop"] as string | undefined,
-						"nexthop",
-						"text"
-					),
-					prefix: resolveFileToken(
-						argv["prefix"] as string | undefined,
-						"prefix",
-						"text"
-					),
+					description: argv["description"],
+					nexthop: argv["nexthop"],
+					prefix: argv["prefix"],
 					priority: argv["priority"],
 					scope: {
 						colo_names: argv["scope-colo-names"],

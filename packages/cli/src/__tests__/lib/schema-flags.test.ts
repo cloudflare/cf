@@ -1003,17 +1003,23 @@ describe("schema flags", () => {
 		});
 	});
 
-	it("parses @file values for unconstrained JSON fields", () => {
+	it("preserves leading @ in fields that accept strings", () => {
 		const descriptors = flags({
 			type: "object",
-			properties: { schema: {} },
+			properties: {
+				schema: {},
+				prompt: { type: "string" },
+				images: { type: ["string", "array"], items: { type: "string" } },
+			},
 		});
 		const dir = mkdtempSync(join(tmpdir(), "cf-schema-flags-"));
 		const path = join(dir, "schema.json");
 		writeFileSync(path, JSON.stringify({ type: "object" }));
 
-		expect(assembleBody(descriptors, { schema: `@${path}` })).toEqual({
-			body: { schema: { type: "object" } },
+		const token = `@${path}`;
+		const input = { schema: token, prompt: token, images: token };
+		expect(assembleBody(descriptors, input)).toEqual({
+			body: input,
 			errors: [],
 		});
 	});
@@ -1061,7 +1067,7 @@ describe("schema flags", () => {
 		});
 	});
 
-	it("validates enum constraints after resolving @file values", () => {
+	it("checks the literal flag value against enum choices", () => {
 		const descriptors = flags({
 			type: "object",
 			properties: {
@@ -1073,8 +1079,8 @@ describe("schema flags", () => {
 		writeFileSync(path, "off");
 
 		expect(assembleBody(descriptors, { "privacy-mode": `@${path}` })).toEqual({
-			body: { privacy_mode: "off" },
-			errors: [],
+			body: { privacy_mode: `@${path}` },
+			errors: ["--privacy-mode must be one of: off"],
 		});
 	});
 

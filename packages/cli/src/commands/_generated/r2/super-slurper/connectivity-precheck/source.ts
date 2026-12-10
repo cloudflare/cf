@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -64,15 +63,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The vendor field",
 			choices: ["s3", "gcs", "r2"],
 		})
-		.coerce("vendor", (value) => resolveFileToken(value, "vendor", "text"))
 		.option("jurisdiction", {
 			type: "string",
 			description: "The jurisdiction field",
 			choices: ["default", "eu", "us", "fedramp"],
 		})
-		.coerce("jurisdiction", (value) =>
-			resolveFileToken(value, "jurisdiction", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -168,8 +163,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf r2 super-slurper connectivity-precheck source",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/slurper/source/connectivity-precheck`,
 						pathParams: {},
@@ -178,48 +175,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										bucket: resolveFileToken(
-											argv["bucket"] as string | undefined,
-											"bucket",
-											"text"
-										),
-										endpoint: resolveFileToken(
-											argv["endpoint"] as string | undefined,
-											"endpoint",
-											"text"
-										),
+										bucket: argv["bucket"],
+										endpoint: argv["endpoint"],
 										keys: argv["keys"],
-										pathPrefix: resolveFileToken(
-											argv["path-prefix"] as string | undefined,
-											"path-prefix",
-											"text"
-										),
-										region: resolveFileToken(
-											argv["region"] as string | undefined,
-											"region",
-											"text"
-										),
+										pathPrefix: argv["path-prefix"],
+										region: argv["region"],
 										secret: {
-											accessKeyId: resolveFileToken(
-												argv["secret-access-key-id"] as string | undefined,
-												"secret-access-key-id",
-												"text"
-											),
-											secretAccessKey: resolveFileToken(
-												argv["secret-secret-access-key"] as string | undefined,
-												"secret-secret-access-key",
-												"text"
-											),
-											clientEmail: resolveFileToken(
-												argv["secret-client-email"] as string | undefined,
-												"secret-client-email",
-												"text"
-											),
-											privateKey: resolveFileToken(
-												argv["secret-private-key"] as string | undefined,
-												"secret-private-key",
-												"text"
-											),
+											accessKeyId: argv["secret-access-key-id"],
+											secretAccessKey: argv["secret-secret-access-key"],
+											clientEmail: argv["secret-client-email"],
+											privateKey: argv["secret-private-key"],
 										},
 										vendor: argv["vendor"],
 										jurisdiction: argv["jurisdiction"],
@@ -249,48 +214,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					bucket: resolveFileToken(
-						argv["bucket"] as string | undefined,
-						"bucket",
-						"text"
-					),
-					endpoint: resolveFileToken(
-						argv["endpoint"] as string | undefined,
-						"endpoint",
-						"text"
-					),
+					bucket: argv["bucket"],
+					endpoint: argv["endpoint"],
 					keys: argv["keys"],
-					pathPrefix: resolveFileToken(
-						argv["path-prefix"] as string | undefined,
-						"path-prefix",
-						"text"
-					),
-					region: resolveFileToken(
-						argv["region"] as string | undefined,
-						"region",
-						"text"
-					),
+					pathPrefix: argv["path-prefix"],
+					region: argv["region"],
 					secret: {
-						accessKeyId: resolveFileToken(
-							argv["secret-access-key-id"] as string | undefined,
-							"secret-access-key-id",
-							"text"
-						),
-						secretAccessKey: resolveFileToken(
-							argv["secret-secret-access-key"] as string | undefined,
-							"secret-secret-access-key",
-							"text"
-						),
-						clientEmail: resolveFileToken(
-							argv["secret-client-email"] as string | undefined,
-							"secret-client-email",
-							"text"
-						),
-						privateKey: resolveFileToken(
-							argv["secret-private-key"] as string | undefined,
-							"secret-private-key",
-							"text"
-						),
+						accessKeyId: argv["secret-access-key-id"],
+						secretAccessKey: argv["secret-secret-access-key"],
+						clientEmail: argv["secret-client-email"],
+						privateKey: argv["secret-private-key"],
 					},
 					vendor: argv["vendor"],
 					jurisdiction: argv["jurisdiction"],

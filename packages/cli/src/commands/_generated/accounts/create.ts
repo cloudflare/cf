@@ -8,7 +8,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, requestApi } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -40,7 +39,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["standard", "enterprise"],
 			default: "standard",
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("unit-id", { type: "string", description: "Tenant unit ID" })
 		.option("dry-run", {
 			type: "boolean",
@@ -49,7 +47,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Parameters for account creation",
+			description:
+				"Raw JSON request body (bypasses individual flags). Parameters for account creation",
 		});
 }
 
@@ -84,8 +83,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts`,
 						pathParams: {},
@@ -94,19 +95,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										standalone: argv["standalone"],
 										type: argv["type"],
 										unit: {
-											id: resolveFileToken(
-												argv["unit-id"] as string | undefined,
-												"unit-id",
-												"text"
-											),
+											id: argv["unit-id"],
 										},
 									}),
 					});
@@ -132,25 +125,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["standalone"] !== undefined)
 					setNestedValue(bodyData, ["standalone"], argv["standalone"]);
 				if (argv["type"] !== undefined)
 					setNestedValue(bodyData, ["type"], argv["type"]);
 				if (argv["unit-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["unit", "id"],
-						resolveFileToken(
-							argv["unit-id"] as string | undefined,
-							"unit-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["unit", "id"], argv["unit-id"]);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(client, "POST", `/accounts`, {
 						body: bodyData,

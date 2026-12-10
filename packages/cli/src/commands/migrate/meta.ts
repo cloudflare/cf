@@ -7,24 +7,15 @@ export default [
 		fullPath: ["migrate"],
 		category: "action",
 		description: "Migrate a Wrangler project to cf",
-		usage: "cf migrate [path] [options]",
-		arguments: [
-			{
-				name: "path",
-				position: 0,
-				type: "string",
-				required: false,
-				description: "Path to a Wrangler configuration file",
-			},
-		],
+		usage: "cf migrate [options]",
+		arguments: [],
 		options: [
 			{
-				name: "bundler",
+				name: "wrangler-config",
 				type: "string",
 				required: false,
 				description:
-					"Bundler to use in the migrated project (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)",
-				enum: ["vite", "wrangler"],
+					"Path to the Wrangler configuration file to migrate (defaults to the wrangler.json, wrangler.jsonc or wrangler.toml in the current directory)",
 			},
 			{
 				name: "dry-run",
@@ -39,14 +30,6 @@ export default [
 				required: false,
 				description: "Run even if the Git worktree is not clean",
 				default: false,
-			},
-			{
-				name: "install",
-				type: "boolean",
-				required: false,
-				description:
-					"Install cf as a project dependency (use --no-install to skip)",
-				default: true,
 			},
 		],
 	},

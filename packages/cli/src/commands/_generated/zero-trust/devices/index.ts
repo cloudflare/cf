@@ -3,6 +3,7 @@ import $delete from "./delete.js";
 import $deploymentgroups from "./deployment-groups/index.js";
 import $emergencydisconnect from "./emergency-disconnect/index.js";
 import $get from "./get.js";
+import $hostnames from "./hostnames/index.js";
 import $ipprofiles from "./ip-profiles/index.js";
 import $list from "./list.js";
 import $networks from "./networks/index.js";
@@ -31,6 +32,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($clientversions)
 			.command($deploymentgroups)
 			.command($emergencydisconnect)
+			.command($hostnames)
 			.command($ipprofiles)
 			.command($networks)
 			.command($overridecodes)

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -87,8 +86,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-sending send-raw",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email/sending/send_raw`,
 						pathParams: {},
@@ -97,16 +98,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										from: resolveFileToken(
-											argv["from"] as string | undefined,
-											"from",
-											"text"
-										),
-										mime_message: resolveFileToken(
-											argv["mime-message"] as string | undefined,
-											"mime-message",
-											"text"
-										),
+										from: argv["from"],
+										mime_message: argv["mime-message"],
 										recipients: argv["recipients"],
 									}),
 					});
@@ -130,16 +123,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					from: resolveFileToken(
-						argv["from"] as string | undefined,
-						"from",
-						"text"
-					),
-					mime_message: resolveFileToken(
-						argv["mime-message"] as string | undefined,
-						"mime-message",
-						"text"
-					),
+					from: argv["from"],
+					mime_message: argv["mime-message"],
 					recipients: argv["recipients"],
 				});
 				const result = await withProgress(`Creating`, async () =>

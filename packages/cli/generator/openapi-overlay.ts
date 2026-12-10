@@ -1,32 +1,45 @@
-import { bundleFromString, createConfig, lint } from "@redocly/openapi-core";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import type { ForgeOpenApiDocument } from "./openapi.js";
-import type { NormalizedProblem } from "@redocly/openapi-core";
 
+const require = createRequire(import.meta.url);
+const forgeDir = dirname(require.resolve("@cloudflare/forge/package.json"));
+const forgeBin = join(forgeDir, "bin", "forge.cjs");
+
+/** Applies `overlayPath` to `openapi` with `forge openapi overlay`. */
 export async function applyOpenApiOverlay(
 	openapi: ForgeOpenApiDocument,
 	overlayPath: string
 ): Promise<ForgeOpenApiDocument> {
-	const config = await createConfig({ rules: { struct: "error" } });
-	assertNoErrors(await lint({ ref: overlayPath, config }));
-	const result = await bundleFromString({
-		source: JSON.stringify(openapi),
-		config,
-		overlays: [overlayPath],
-	});
-	assertNoErrors(result.problems);
-	return result.bundle.parsed as ForgeOpenApiDocument;
-}
-
-function assertNoErrors(problems: NormalizedProblem[]): void {
-	const errors = problems.filter((problem) => problem.severity === "error");
-	if (errors.length > 0) {
+	let stdout: string;
+	try {
+		stdout = execFileSync(
+			process.execPath,
+			[forgeBin, "openapi", "overlay", "-", overlayPath],
+			{
+				encoding: "utf8",
+				input: JSON.stringify(openapi),
+				stdio: ["pipe", "pipe", "pipe"],
+				// Pretty-printed Cloudflare OpenAPI output is ~30 MiB, well
+				// over Node's 1 MiB default.
+				maxBuffer: 256 * 1024 * 1024,
+			}
+		);
+	} catch (error) {
+		const stderr = (
+			(error as { stderr?: Buffer | string }).stderr?.toString() ?? ""
+		)
+			.replace(/^forge: /, "")
+			.trim();
+		// forge omits the overlay path from apply-time errors; always add it.
+		const message =
+			stderr ||
+			(error instanceof Error ? error.message : "forge openapi overlay failed");
 		throw new Error(
-			errors
-				.map(({ message, location }) => {
-					const at = location[0];
-					return `${at?.source.absoluteRef ?? "OpenAPI overlay"}${at?.pointer ?? ""}: ${message}`;
-				})
-				.join("\n")
+			message.includes(overlayPath) ? message : `${overlayPath}: ${message}`,
+			{ cause: error }
 		);
 	}
+	return JSON.parse(stdout) as ForgeOpenApiDocument;
 }

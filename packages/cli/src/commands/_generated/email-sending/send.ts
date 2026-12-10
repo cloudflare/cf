@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("attachments", {
 			type: "string",
 			description:
-				'File attachments and inline images. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"content": string, "content_id": string, "disposition": "inline", "filename": string, "type": string} | {"content": string, "disposition": "attachment", "filename": string, "type": string})].',
+				'File attachments and inline images. Provide as a JSON array of objects. Shape: [({"content": string, "content_id": string, "disposition": "inline", "filename": string, "type": string} | {"content": string, "disposition": "attachment", "filename": string, "type": string})].',
 		})
 		.option("bcc-address", {
 			type: "string",
@@ -65,7 +64,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("headers", {
 			type: "string",
 			description:
-				'Custom email headers as key-value pairs. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Custom email headers as key-value pairs. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("html", {
 			type: "string",
@@ -141,8 +140,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-sending send",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email/sending/send`,
 						pathParams: {},
@@ -157,80 +158,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"attachments"
 											),
 											bcc: {
-												address: resolveFileToken(
-													argv["bcc-address"] as string | undefined,
-													"bcc-address",
-													"text"
-												),
-												name: resolveFileToken(
-													argv["bcc-name"] as string | undefined,
-													"bcc-name",
-													"text"
-												),
+												address: argv["bcc-address"],
+												name: argv["bcc-name"],
 											},
 											cc: {
-												address: resolveFileToken(
-													argv["cc-address"] as string | undefined,
-													"cc-address",
-													"text"
-												),
-												name: resolveFileToken(
-													argv["cc-name"] as string | undefined,
-													"cc-name",
-													"text"
-												),
+												address: argv["cc-address"],
+												name: argv["cc-name"],
 											},
 											from: {
-												address: resolveFileToken(
-													argv["from-address"] as string | undefined,
-													"from-address",
-													"text"
-												),
-												name: resolveFileToken(
-													argv["from-name"] as string | undefined,
-													"from-name",
-													"text"
-												),
+												address: argv["from-address"],
+												name: argv["from-name"],
 											},
 											headers: parseJsonMap(argv["headers"], "headers"),
-											html: resolveFileToken(
-												argv["html"] as string | undefined,
-												"html",
-												"text"
-											),
+											html: argv["html"],
 											reply_to: {
-												address: resolveFileToken(
-													argv["reply-to-address"] as string | undefined,
-													"reply-to-address",
-													"text"
-												),
-												name: resolveFileToken(
-													argv["reply-to-name"] as string | undefined,
-													"reply-to-name",
-													"text"
-												),
+												address: argv["reply-to-address"],
+												name: argv["reply-to-name"],
 											},
-											subject: resolveFileToken(
-												argv["subject"] as string | undefined,
-												"subject",
-												"text"
-											),
-											text: resolveFileToken(
-												argv["text"] as string | undefined,
-												"text",
-												"text"
-											),
+											subject: argv["subject"],
+											text: argv["text"],
 											to: {
-												address: resolveFileToken(
-													argv["to-address"] as string | undefined,
-													"to-address",
-													"text"
-												),
-												name: resolveFileToken(
-													argv["to-name"] as string | undefined,
-													"to-name",
-													"text"
-												),
+												address: argv["to-address"],
+												name: argv["to-name"],
 											},
 										},
 										[["headers"]]
@@ -259,80 +208,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					{
 						attachments: parseObjectArray(argv["attachments"], "attachments"),
 						bcc: {
-							address: resolveFileToken(
-								argv["bcc-address"] as string | undefined,
-								"bcc-address",
-								"text"
-							),
-							name: resolveFileToken(
-								argv["bcc-name"] as string | undefined,
-								"bcc-name",
-								"text"
-							),
+							address: argv["bcc-address"],
+							name: argv["bcc-name"],
 						},
 						cc: {
-							address: resolveFileToken(
-								argv["cc-address"] as string | undefined,
-								"cc-address",
-								"text"
-							),
-							name: resolveFileToken(
-								argv["cc-name"] as string | undefined,
-								"cc-name",
-								"text"
-							),
+							address: argv["cc-address"],
+							name: argv["cc-name"],
 						},
 						from: {
-							address: resolveFileToken(
-								argv["from-address"] as string | undefined,
-								"from-address",
-								"text"
-							),
-							name: resolveFileToken(
-								argv["from-name"] as string | undefined,
-								"from-name",
-								"text"
-							),
+							address: argv["from-address"],
+							name: argv["from-name"],
 						},
 						headers: parseJsonMap(argv["headers"], "headers"),
-						html: resolveFileToken(
-							argv["html"] as string | undefined,
-							"html",
-							"text"
-						),
+						html: argv["html"],
 						reply_to: {
-							address: resolveFileToken(
-								argv["reply-to-address"] as string | undefined,
-								"reply-to-address",
-								"text"
-							),
-							name: resolveFileToken(
-								argv["reply-to-name"] as string | undefined,
-								"reply-to-name",
-								"text"
-							),
+							address: argv["reply-to-address"],
+							name: argv["reply-to-name"],
 						},
-						subject: resolveFileToken(
-							argv["subject"] as string | undefined,
-							"subject",
-							"text"
-						),
-						text: resolveFileToken(
-							argv["text"] as string | undefined,
-							"text",
-							"text"
-						),
+						subject: argv["subject"],
+						text: argv["text"],
 						to: {
-							address: resolveFileToken(
-								argv["to-address"] as string | undefined,
-								"to-address",
-								"text"
-							),
-							name: resolveFileToken(
-								argv["to-name"] as string | undefined,
-								"to-name",
-								"text"
-							),
+							address: argv["to-address"],
+							name: argv["to-name"],
 						},
 					},
 					[["headers"]]

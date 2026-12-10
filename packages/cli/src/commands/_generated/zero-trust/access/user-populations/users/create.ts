@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("emails", {
 			type: "string",
 			description:
-				'The emails field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"primary"?: boolean, "type"?: string, "value"?: string}]. ? marks optional keys.',
+				'The emails field. Provide as a JSON array of objects. Shape: [{"primary"?: boolean, "type"?: string, "value"?: string}]. ? marks optional keys.',
 		})
 		.option("external-id", {
 			type: "string",
@@ -106,7 +106,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A SCIM User resource. Additional SCIM extension attributes are supported.",
+				"Raw JSON request body (bypasses individual flags). A SCIM User resource. Additional SCIM extension attributes are supported.",
 		})
 		.option("file", {
 			type: "string",
@@ -132,8 +132,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust access user-populations users create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/user_populations/${argv["user-population-id"] == null ? "<user-population-id>" : encodeURIComponent(String(argv["user-population-id"]))}/users`,
 						pathParams: {
@@ -147,82 +149,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									? parseBody(argv.body)
 									: compactBody({
 											active: argv["active"],
-											displayName: resolveFileToken(
-												argv["display-name"] as string | undefined,
-												"display-name",
-												"text"
-											),
+											displayName: argv["display-name"],
 											emails: parseObjectArray(argv["emails"], "emails"),
-											externalId: resolveFileToken(
-												argv["external-id"] as string | undefined,
-												"external-id",
-												"text"
-											),
+											externalId: argv["external-id"],
 											meta: {
-												created: resolveFileToken(
-													argv["meta-created"] as string | undefined,
-													"meta-created",
-													"text"
-												),
-												lastModified: resolveFileToken(
-													argv["meta-last-modified"] as string | undefined,
-													"meta-last-modified",
-													"text"
-												),
-												location: resolveFileToken(
-													argv["meta-location"] as string | undefined,
-													"meta-location",
-													"text"
-												),
-												resourceType: resolveFileToken(
-													argv["meta-resource-type"] as string | undefined,
-													"meta-resource-type",
-													"text"
-												),
-												version: resolveFileToken(
-													argv["meta-version"] as string | undefined,
-													"meta-version",
-													"text"
-												),
+												created: argv["meta-created"],
+												lastModified: argv["meta-last-modified"],
+												location: argv["meta-location"],
+												resourceType: argv["meta-resource-type"],
+												version: argv["meta-version"],
 											},
 											name: {
-												familyName: resolveFileToken(
-													argv["name-family-name"] as string | undefined,
-													"name-family-name",
-													"text"
-												),
-												formatted: resolveFileToken(
-													argv["name-formatted"] as string | undefined,
-													"name-formatted",
-													"text"
-												),
-												givenName: resolveFileToken(
-													argv["name-given-name"] as string | undefined,
-													"name-given-name",
-													"text"
-												),
-												honorificPrefix: resolveFileToken(
-													argv["name-honorific-prefix"] as string | undefined,
-													"name-honorific-prefix",
-													"text"
-												),
-												honorificSuffix: resolveFileToken(
-													argv["name-honorific-suffix"] as string | undefined,
-													"name-honorific-suffix",
-													"text"
-												),
-												middleName: resolveFileToken(
-													argv["name-middle-name"] as string | undefined,
-													"name-middle-name",
-													"text"
-												),
+												familyName: argv["name-family-name"],
+												formatted: argv["name-formatted"],
+												givenName: argv["name-given-name"],
+												honorificPrefix: argv["name-honorific-prefix"],
+												honorificSuffix: argv["name-honorific-suffix"],
+												middleName: argv["name-middle-name"],
 											},
 											schemas: argv["schemas"],
-											userName: resolveFileToken(
-												argv["user-name"] as string | undefined,
-												"user-name",
-												"text"
-											),
+											userName: argv["user-name"],
 										}),
 					});
 					return;
@@ -273,15 +219,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["active"] !== undefined)
 					setNestedValue(bodyData, ["active"], argv["active"]);
 				if (argv["display-name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["displayName"],
-						resolveFileToken(
-							argv["display-name"] as string | undefined,
-							"display-name",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["displayName"], argv["display-name"]);
 				if (argv["emails"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -289,137 +227,65 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						parseObjectArray(argv["emails"], "emails")
 					);
 				if (argv["external-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["externalId"],
-						resolveFileToken(
-							argv["external-id"] as string | undefined,
-							"external-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["externalId"], argv["external-id"]);
 				if (argv["meta-created"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["meta", "created"],
-						resolveFileToken(
-							argv["meta-created"] as string | undefined,
-							"meta-created",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["meta", "created"], argv["meta-created"]);
 				if (argv["meta-last-modified"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["meta", "lastModified"],
-						resolveFileToken(
-							argv["meta-last-modified"] as string | undefined,
-							"meta-last-modified",
-							"text"
-						)
+						argv["meta-last-modified"]
 					);
 				if (argv["meta-location"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["meta", "location"],
-						resolveFileToken(
-							argv["meta-location"] as string | undefined,
-							"meta-location",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["meta", "location"], argv["meta-location"]);
 				if (argv["meta-resource-type"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["meta", "resourceType"],
-						resolveFileToken(
-							argv["meta-resource-type"] as string | undefined,
-							"meta-resource-type",
-							"text"
-						)
+						argv["meta-resource-type"]
 					);
 				if (argv["meta-version"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["meta", "version"],
-						resolveFileToken(
-							argv["meta-version"] as string | undefined,
-							"meta-version",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["meta", "version"], argv["meta-version"]);
 				if (argv["name-family-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["name", "familyName"],
-						resolveFileToken(
-							argv["name-family-name"] as string | undefined,
-							"name-family-name",
-							"text"
-						)
+						argv["name-family-name"]
 					);
 				if (argv["name-formatted"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["name", "formatted"],
-						resolveFileToken(
-							argv["name-formatted"] as string | undefined,
-							"name-formatted",
-							"text"
-						)
+						argv["name-formatted"]
 					);
 				if (argv["name-given-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["name", "givenName"],
-						resolveFileToken(
-							argv["name-given-name"] as string | undefined,
-							"name-given-name",
-							"text"
-						)
+						argv["name-given-name"]
 					);
 				if (argv["name-honorific-prefix"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["name", "honorificPrefix"],
-						resolveFileToken(
-							argv["name-honorific-prefix"] as string | undefined,
-							"name-honorific-prefix",
-							"text"
-						)
+						argv["name-honorific-prefix"]
 					);
 				if (argv["name-honorific-suffix"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["name", "honorificSuffix"],
-						resolveFileToken(
-							argv["name-honorific-suffix"] as string | undefined,
-							"name-honorific-suffix",
-							"text"
-						)
+						argv["name-honorific-suffix"]
 					);
 				if (argv["name-middle-name"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["name", "middleName"],
-						resolveFileToken(
-							argv["name-middle-name"] as string | undefined,
-							"name-middle-name",
-							"text"
-						)
+						argv["name-middle-name"]
 					);
 				if (argv["schemas"] !== undefined)
 					setNestedValue(bodyData, ["schemas"], argv["schemas"]);
 				if (argv["user-name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["userName"],
-						resolveFileToken(
-							argv["user-name"] as string | undefined,
-							"user-name",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["userName"], argv["user-name"]);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

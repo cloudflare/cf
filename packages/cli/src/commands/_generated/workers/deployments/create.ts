@@ -15,7 +15,7 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,25 +43,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How to apply Durable Object code updates. `immediate` resets active objects and applies the new code right away. `deferred` lets active objects keep running their current code until they hibernate or the maximum delay passes.",
 			choices: ["immediate", "deferred"],
 		})
-		.coerce("durable-objects-code-update-mode", (value) =>
-			resolveFileToken(value, "durable-objects-code-update-mode", "text")
-		)
 		.option("durable-objects-code-update-max-delay", {
 			type: "number",
 			description:
 				"Maximum number of seconds, up to 86400, that an active Durable Object can keep running its current code before it resets and adopts the new code. Only valid with `deferred`. When omitted, the default maximum delay applies.",
 		})
+		.coerce(
+			"durable-objects-code-update-max-delay",
+			finiteNumber("--durable-objects-code-update-max-delay")
+		)
 		.option("strategy", {
 			type: "string",
 			description:
 				"Strategy for routing traffic across the listed versions. `percentage` splits traffic according to each version's `percentage`.",
 			choices: ["percentage"],
 		})
-		.coerce("strategy", (value) => resolveFileToken(value, "strategy", "text"))
 		.option("versions", {
 			type: "string",
 			description:
-				'Worker versions included in this deployment. Each object must contain a `version_id` UUID and a `percentage`; percentages across all objects must total 100. In the `cf` CLI, pass the entire array as one JSON value to `--versions`, either inline, for example `--versions \'[{"version_id":"023e105f-2a42-4f8b-a1c1-73f6a2a30c0f","percentage":100}]\'`, or from a JSON file with `--versions @versions.json`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"percentage": number, "version_id": string}].',
+				'Worker versions included in this deployment. Each object must contain a `version_id` UUID and a `percentage`; percentages across all objects must total 100. In the `cf` CLI, pass the entire array as one JSON value to `--versions`, either inline, for example `--versions \'[{"version_id":"023e105f-2a42-4f8b-a1c1-73f6a2a30c0f","percentage":100}]\'`, or from a JSON file with `--versions @versions.json`. Provide as a JSON array of objects. Shape: [{"percentage": number, "version_id": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -169,8 +169,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf workers deployments create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/scripts/${encodeURIComponent(scriptName)}/deployments`,
 						pathParams: { worker: String(argv["worker"] ?? "") },

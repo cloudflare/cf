@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,13 +36,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The requester.requesterType field",
 			choices: ["workers"],
 		})
-		.coerce("requester-requester-type", (value) =>
-			resolveFileToken(value, "requester-requester-type", "text")
-		)
 		.option("resources", {
 			type: "string",
 			description:
-				'The resources field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"destinations": [string], "resourceId": string, "resourceType": "workers" | "d1" | "r2" | ...more}].',
+				'The resources field. Provide as a JSON array of objects. Shape: [{"destinations": [string], "resourceId": string, "resourceType": "workers" | "d1" | "r2" | ...more}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -97,8 +93,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf o11y metrics-export upsert",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/metricsexport`,
 						pathParams: {},
@@ -108,11 +106,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										requester: {
-											requesterId: resolveFileToken(
-												argv["requester-requester-id"] as string | undefined,
-												"requester-requester-id",
-												"text"
-											),
+											requesterId: argv["requester-requester-id"],
 											requesterType: argv["requester-requester-type"],
 										},
 										resources: parseObjectArray(argv["resources"], "resources"),
@@ -139,11 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					requester: {
-						requesterId: resolveFileToken(
-							argv["requester-requester-id"] as string | undefined,
-							"requester-requester-id",
-							"text"
-						),
+						requesterId: argv["requester-requester-id"],
 						requesterType: argv["requester-requester-type"],
 					},
 					resources: parseObjectArray(argv["resources"], "resources"),

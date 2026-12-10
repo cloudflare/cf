@@ -44,7 +44,13 @@ const runtime = {
 		telemetry: {
 			command: "deploy",
 			classification: {
-				safeFlags: ["dry-run", "prebuilt", "containers-rollout", "provision"],
+				safeFlags: [
+					"dry-run",
+					"prebuilt",
+					"containers-rollout",
+					"durable-objects-code-update-mode",
+					"provision",
+				],
 			},
 		},
 	},
@@ -62,6 +68,14 @@ const runtime = {
 	migrate: {
 		load: () => import("./migrate/index.js"),
 		telemetry: { command: "migrate", recordArgs: false },
+	},
+	"self-update": {
+		load: () => import("./self-update/index.js"),
+		telemetry: { command: "self-update", recordArgs: false },
+	},
+	"self-upgrade": {
+		load: () => import("./self-upgrade/index.js"),
+		telemetry: { command: "self-upgrade", recordArgs: false },
 	},
 	update: {
 		load: () => import("./update/index.js"),

@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,9 +36,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `ip`: The configuration target. You must set the target to `ip` when specifying an IP address in the rule.\n- `ip6`: The configuration target. You must set the target to `ip6` when specifying an IPv6 address in the rule.\n- `ip_range`: The configuration target. You must set the target to `ip_range` when specifying an IP address range in the rule.\n- `asn`: The configuration target. You must set the target to `asn` when specifying an Autonomous System Number (ASN) in the rule.\n- `country`: The configuration target. You must set the target to `country` when specifying a country code in the rule.",
 			choices: ["ip", "ip6", "ip_range", "asn", "country"],
 		})
-		.coerce("configuration-target", (value) =>
-			resolveFileToken(value, "configuration-target", "text")
-		)
 		.option("configuration-value", {
 			type: "string",
 			description:
@@ -56,9 +52,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"managed_challenge",
 			],
 		})
-		.coerce("access-rule-mode", (value) =>
-			resolveFileToken(value, "access-rule-mode", "text")
-		)
 		.option("notes", {
 			type: "string",
 			description:
@@ -117,8 +110,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf firewall access-rules edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/firewall/access_rules/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
 						pathParams: {
@@ -133,18 +128,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										configuration: {
 											target: argv["configuration-target"],
-											value: resolveFileToken(
-												argv["configuration-value"] as string | undefined,
-												"configuration-value",
-												"text"
-											),
+											value: argv["configuration-value"],
 										},
 										mode: argv["access-rule-mode"],
-										notes: resolveFileToken(
-											argv["notes"] as string | undefined,
-											"notes",
-											"text"
-										),
+										notes: argv["notes"],
 									}),
 					});
 					return;
@@ -186,18 +173,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					configuration: {
 						target: argv["configuration-target"],
-						value: resolveFileToken(
-							argv["configuration-value"] as string | undefined,
-							"configuration-value",
-							"text"
-						),
+						value: argv["configuration-value"],
 					},
 					mode: argv["access-rule-mode"],
-					notes: resolveFileToken(
-						argv["notes"] as string | undefined,
-						"notes",
-						"text"
-					),
+					notes: argv["notes"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

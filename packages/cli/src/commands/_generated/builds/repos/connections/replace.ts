@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -43,9 +42,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Source control provider.",
 			choices: ["github", "gitlab", "gitlab_internal", "origin"],
 		})
-		.coerce("provider-type", (value) =>
-			resolveFileToken(value, "provider-type", "text")
-		)
 		.option("repo-id", {
 			type: "string",
 			description: "Provider-specific repository identifier.",
@@ -119,8 +115,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf builds repos connections replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/repos/connections`,
 						pathParams: {},
@@ -129,27 +127,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										provider_account_id: resolveFileToken(
-											argv["provider-account-id"] as string | undefined,
-											"provider-account-id",
-											"text"
-										),
-										provider_account_name: resolveFileToken(
-											argv["provider-account-name"] as string | undefined,
-											"provider-account-name",
-											"text"
-										),
+										provider_account_id: argv["provider-account-id"],
+										provider_account_name: argv["provider-account-name"],
 										provider_type: argv["provider-type"],
-										repo_id: resolveFileToken(
-											argv["repo-id"] as string | undefined,
-											"repo-id",
-											"text"
-										),
-										repo_name: resolveFileToken(
-											argv["repo-name"] as string | undefined,
-											"repo-name",
-											"text"
-										),
+										repo_id: argv["repo-id"],
+										repo_name: argv["repo-name"],
 									}),
 					});
 					return;
@@ -172,27 +154,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					provider_account_id: resolveFileToken(
-						argv["provider-account-id"] as string | undefined,
-						"provider-account-id",
-						"text"
-					),
-					provider_account_name: resolveFileToken(
-						argv["provider-account-name"] as string | undefined,
-						"provider-account-name",
-						"text"
-					),
+					provider_account_id: argv["provider-account-id"],
+					provider_account_name: argv["provider-account-name"],
 					provider_type: argv["provider-type"],
-					repo_id: resolveFileToken(
-						argv["repo-id"] as string | undefined,
-						"repo-id",
-						"text"
-					),
-					repo_name: resolveFileToken(
-						argv["repo-name"] as string | undefined,
-						"repo-name",
-						"text"
-					),
+					repo_id: argv["repo-id"],
+					repo_name: argv["repo-name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

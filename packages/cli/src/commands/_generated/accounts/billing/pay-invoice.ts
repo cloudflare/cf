@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -66,8 +65,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts billing pay-invoice",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pay-invoice`,
 						pathParams: {},
@@ -76,16 +77,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										invoice_id: resolveFileToken(
-											argv["invoice-id"] as string | undefined,
-											"invoice-id",
-											"text"
-										),
-										payment_method_id: resolveFileToken(
-											argv["payment-method-id"] as string | undefined,
-											"payment-method-id",
-											"text"
-										),
+										invoice_id: argv["invoice-id"],
+										payment_method_id: argv["payment-method-id"],
 										validate_payment_method: argv["validate-payment-method"],
 									}),
 					});
@@ -108,16 +101,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					invoice_id: resolveFileToken(
-						argv["invoice-id"] as string | undefined,
-						"invoice-id",
-						"text"
-					),
-					payment_method_id: resolveFileToken(
-						argv["payment-method-id"] as string | undefined,
-						"payment-method-id",
-						"text"
-					),
+					invoice_id: argv["invoice-id"],
+					payment_method_id: argv["payment-method-id"],
 					validate_payment_method: argv["validate-payment-method"],
 				});
 				const result = await withProgress(`Creating`, async () =>

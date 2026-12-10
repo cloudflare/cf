@@ -18,7 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("browser", {
 			type: "string",
 			description:
@@ -44,15 +45,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error.",
 		})
+		.coerce("action-timeout", finiteNumber("--action-timeout"))
 		.option("add-script-tag", {
 			type: "string",
 			description:
-				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
+				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
 		})
 		.option("add-style-tag", {
 			type: "string",
 			description:
-				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
+				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
 		})
 		.option("allow-request-pattern", {
 			type: "string",
@@ -81,12 +83,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cookies", {
 			type: "string",
 			description:
-				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
+				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
 		})
 		.option("elements", {
 			type: "string",
 			description:
-				'The elements field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"selector": string}].',
+				'The elements field. Provide as a JSON array of objects. Shape: [{"selector": string}].',
 		})
 		.option("emulate-media-type", {
 			type: "string",
@@ -104,10 +106,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The gotoOptions.timeout field",
 		})
+		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
 		.option("html", {
 			type: "string",
 			description:
-				"Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set.",
+				"Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB.",
 		})
 		.option("reject-request-pattern", {
 			type: "string",
@@ -124,7 +127,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("set-extra-httpheaders", {
 			type: "string",
 			description:
-				'The setExtraHTTPHeaders field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'The setExtraHTTPHeaders field. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("set-java-script-enabled", {
 			type: "boolean",
@@ -144,6 +147,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.deviceScaleFactor field",
 		})
+		.coerce(
+			"viewport-device-scale-factor",
+			finiteNumber("--viewport-device-scale-factor")
+		)
 		.option("viewport-has-touch", {
 			type: "boolean",
 			description: "The viewport.hasTouch field",
@@ -152,6 +159,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.height field",
 		})
+		.coerce("viewport-height", finiteNumber("--viewport-height"))
 		.option("viewport-is-landscape", {
 			type: "boolean",
 			description: "The viewport.isLandscape field",
@@ -164,6 +172,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The viewport.width field",
 		})
+		.coerce("viewport-width", finiteNumber("--viewport-width"))
 		.option("wait-for-selector-hidden", {
 			type: "boolean",
 			description: "The waitForSelector.hidden field",
@@ -176,14 +185,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The waitForSelector.timeout field",
 		})
+		.coerce(
+			"wait-for-selector-timeout",
+			finiteNumber("--wait-for-selector-timeout")
+		)
 		.option("wait-for-selector-visible", {
 			type: "boolean",
 			description: "The waitForSelector.visible field",
 		})
 		.option("wait-for-timeout", {
 			type: "number",
-			description: "Waits for a specified timeout before continuing.",
+			description:
+				"Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset.",
 		})
+		.coerce("wait-for-timeout", finiteNumber("--wait-for-timeout"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -294,8 +309,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf browser-run quick-action scrape",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/scrape`,
 						pathParams: {},
@@ -318,45 +335,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											allowRequestPattern: argv["allow-request-pattern"],
 											allowResourceTypes: argv["allow-resource-types"],
 											authenticate: {
-												password: resolveFileToken(
-													argv["authenticate-password"] as string | undefined,
-													"authenticate-password",
-													"text"
-												),
-												username: resolveFileToken(
-													argv["authenticate-username"] as string | undefined,
-													"authenticate-username",
-													"text"
-												),
+												password: argv["authenticate-password"],
+												username: argv["authenticate-username"],
 											},
 											bestAttempt: argv["best-attempt"],
 											cookies: parseObjectArray(argv["cookies"], "cookies"),
 											elements: parseObjectArray(argv["elements"], "elements"),
-											emulateMediaType: resolveFileToken(
-												argv["emulate-media-type"] as string | undefined,
-												"emulate-media-type",
-												"text"
-											),
+											emulateMediaType: argv["emulate-media-type"],
 											gotoOptions: {
-												referer: resolveFileToken(
-													argv["goto-options-referer"] as string | undefined,
-													"goto-options-referer",
-													"text"
-												),
-												referrerPolicy: resolveFileToken(
-													argv["goto-options-referrer-policy"] as
-														| string
-														| undefined,
-													"goto-options-referrer-policy",
-													"text"
-												),
+												referer: argv["goto-options-referer"],
+												referrerPolicy: argv["goto-options-referrer-policy"],
 												timeout: argv["goto-options-timeout"],
 											},
-											html: resolveFileToken(
-												argv["html"] as string | undefined,
-												"html",
-												"text"
-											),
+											html: argv["html"],
 											rejectRequestPattern: argv["reject-request-pattern"],
 											rejectResourceTypes: argv["reject-resource-types"],
 											setExtraHTTPHeaders: parseJsonMap(
@@ -364,16 +355,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"set-extra-httpheaders"
 											),
 											setJavaScriptEnabled: argv["set-java-script-enabled"],
-											url: resolveFileToken(
-												argv["url"] as string | undefined,
-												"url",
-												"text"
-											),
-											userAgent: resolveFileToken(
-												argv["user-agent"] as string | undefined,
-												"user-agent",
-												"text"
-											),
+											url: argv["url"],
+											userAgent: argv["user-agent"],
 											viewport: {
 												deviceScaleFactor: argv["viewport-device-scale-factor"],
 												hasTouch: argv["viewport-has-touch"],
@@ -384,13 +367,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											waitForSelector: {
 												hidden: argv["wait-for-selector-hidden"],
-												selector: resolveFileToken(
-													argv["wait-for-selector-selector"] as
-														| string
-														| undefined,
-													"wait-for-selector-selector",
-													"text"
-												),
+												selector: argv["wait-for-selector-selector"],
 												timeout: argv["wait-for-selector-timeout"],
 												visible: argv["wait-for-selector-visible"],
 											},
@@ -442,43 +419,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						allowRequestPattern: argv["allow-request-pattern"],
 						allowResourceTypes: argv["allow-resource-types"],
 						authenticate: {
-							password: resolveFileToken(
-								argv["authenticate-password"] as string | undefined,
-								"authenticate-password",
-								"text"
-							),
-							username: resolveFileToken(
-								argv["authenticate-username"] as string | undefined,
-								"authenticate-username",
-								"text"
-							),
+							password: argv["authenticate-password"],
+							username: argv["authenticate-username"],
 						},
 						bestAttempt: argv["best-attempt"],
 						cookies: parseObjectArray(argv["cookies"], "cookies"),
 						elements: parseObjectArray(argv["elements"], "elements"),
-						emulateMediaType: resolveFileToken(
-							argv["emulate-media-type"] as string | undefined,
-							"emulate-media-type",
-							"text"
-						),
+						emulateMediaType: argv["emulate-media-type"],
 						gotoOptions: {
-							referer: resolveFileToken(
-								argv["goto-options-referer"] as string | undefined,
-								"goto-options-referer",
-								"text"
-							),
-							referrerPolicy: resolveFileToken(
-								argv["goto-options-referrer-policy"] as string | undefined,
-								"goto-options-referrer-policy",
-								"text"
-							),
+							referer: argv["goto-options-referer"],
+							referrerPolicy: argv["goto-options-referrer-policy"],
 							timeout: argv["goto-options-timeout"],
 						},
-						html: resolveFileToken(
-							argv["html"] as string | undefined,
-							"html",
-							"text"
-						),
+						html: argv["html"],
 						rejectRequestPattern: argv["reject-request-pattern"],
 						rejectResourceTypes: argv["reject-resource-types"],
 						setExtraHTTPHeaders: parseJsonMap(
@@ -486,16 +439,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"set-extra-httpheaders"
 						),
 						setJavaScriptEnabled: argv["set-java-script-enabled"],
-						url: resolveFileToken(
-							argv["url"] as string | undefined,
-							"url",
-							"text"
-						),
-						userAgent: resolveFileToken(
-							argv["user-agent"] as string | undefined,
-							"user-agent",
-							"text"
-						),
+						url: argv["url"],
+						userAgent: argv["user-agent"],
 						viewport: {
 							deviceScaleFactor: argv["viewport-device-scale-factor"],
 							hasTouch: argv["viewport-has-touch"],
@@ -506,11 +451,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						waitForSelector: {
 							hidden: argv["wait-for-selector-hidden"],
-							selector: resolveFileToken(
-								argv["wait-for-selector-selector"] as string | undefined,
-								"wait-for-selector-selector",
-								"text"
-							),
+							selector: argv["wait-for-selector-selector"],
 							timeout: argv["wait-for-selector-timeout"],
 							visible: argv["wait-for-selector-visible"],
 						},

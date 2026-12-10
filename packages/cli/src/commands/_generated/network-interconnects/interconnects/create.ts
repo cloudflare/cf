@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -48,9 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"50G",
 			],
 		})
-		.coerce("bandwidth", (value) =>
-			resolveFileToken(value, "bandwidth", "text")
-		)
 		.option("pairing-key", {
 			type: "string",
 			description: "Pairing key provided by GCP",
@@ -108,8 +104,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf network-interconnects interconnects create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cni/interconnects`,
 						pathParams: {},
@@ -118,32 +116,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										account: resolveFileToken(
-											argv["account"] as string | undefined,
-											"account",
-											"text"
-										),
-										type: resolveFileToken(
-											argv["type"] as string | undefined,
-											"type",
-											"text"
-										),
-										slot_id: resolveFileToken(
-											argv["slot-id"] as string | undefined,
-											"slot-id",
-											"text"
-										),
-										speed: resolveFileToken(
-											argv["speed"] as string | undefined,
-											"speed",
-											"text"
-										),
+										account: argv["account"],
+										type: argv["type"],
+										slot_id: argv["slot-id"],
+										speed: argv["speed"],
 										bandwidth: argv["bandwidth"],
-										pairing_key: resolveFileToken(
-											argv["pairing-key"] as string | undefined,
-											"pairing-key",
-											"text"
-										),
+										pairing_key: argv["pairing-key"],
 									}),
 					});
 					return;
@@ -166,32 +144,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					account: resolveFileToken(
-						argv["account"] as string | undefined,
-						"account",
-						"text"
-					),
-					type: resolveFileToken(
-						argv["type"] as string | undefined,
-						"type",
-						"text"
-					),
-					slot_id: resolveFileToken(
-						argv["slot-id"] as string | undefined,
-						"slot-id",
-						"text"
-					),
-					speed: resolveFileToken(
-						argv["speed"] as string | undefined,
-						"speed",
-						"text"
-					),
+					account: argv["account"],
+					type: argv["type"],
+					slot_id: argv["slot-id"],
+					speed: argv["speed"],
 					bandwidth: argv["bandwidth"],
-					pairing_key: resolveFileToken(
-						argv["pairing-key"] as string | undefined,
-						"pairing-key",
-						"text"
-					),
+					pairing_key: argv["pairing-key"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

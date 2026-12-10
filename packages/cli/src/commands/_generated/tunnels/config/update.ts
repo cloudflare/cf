@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tunnel-config-ingress", {
 			type: "string",
 			description:
-				'List of public hostname definitions. At least one ingress rule needs to be defined for the tunnel. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"hostname": string, "service": string, "originRequest"?: {...}, "path"?: string}]. ? marks optional keys.',
+				'List of public hostname definitions. At least one ingress rule needs to be defined for the tunnel. Provide as a JSON array of objects. Shape: [{"hostname": string, "service": string, "originRequest"?: {...}, "path"?: string}]. ? marks optional keys.',
 		})
 		.option("tunnel-config-origin-request-access-aud-tag", {
 			type: "string",
@@ -58,6 +58,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Timeout for establishing a new TCP connection to your origin server. This excludes the time taken to establish TLS, which is controlled by tlsTimeout.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-connect-timeout",
+			finiteNumber("--tunnel-config-origin-request-connect-timeout")
+		)
 		.option("tunnel-config-origin-request-disable-chunked-encoding", {
 			type: "boolean",
 			description:
@@ -78,11 +82,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of idle keepalive connections between Tunnel and your origin. This does not restrict the total number of concurrent connections.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-keep-alive-connections",
+			finiteNumber("--tunnel-config-origin-request-keep-alive-connections")
+		)
 		.option("tunnel-config-origin-request-keep-alive-timeout", {
 			type: "number",
 			description:
 				"Timeout after which an idle keepalive connection can be discarded.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-keep-alive-timeout",
+			finiteNumber("--tunnel-config-origin-request-keep-alive-timeout")
+		)
 		.option("tunnel-config-origin-request-match-snito-host", {
 			type: "boolean",
 			description:
@@ -113,11 +125,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The timeout after which a TCP keepalive packet is sent on a connection between Tunnel and the origin server.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-tcp-keep-alive",
+			finiteNumber("--tunnel-config-origin-request-tcp-keep-alive")
+		)
 		.option("tunnel-config-origin-request-tls-timeout", {
 			type: "number",
 			description:
 				"Timeout for completing a TLS handshake to your origin server, if you have chosen to connect Tunnel to an HTTPS server.",
 		})
+		.coerce(
+			"tunnel-config-origin-request-tls-timeout",
+			finiteNumber("--tunnel-config-origin-request-tls-timeout")
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -174,8 +194,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf tunnels config update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cfd_tunnel/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/configurations`,
 						pathParams: { "tunnel-id": String(argv["tunnel-id"] ?? "") },
@@ -197,21 +219,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv[
 															"tunnel-config-origin-request-access-required"
 														],
-													teamName: resolveFileToken(
+													teamName:
 														argv[
 															"tunnel-config-origin-request-access-team-name"
-														] as string | undefined,
-														"tunnel-config-origin-request-access-team-name",
-														"text"
-													),
+														],
 												},
-												caPool: resolveFileToken(
-													argv["tunnel-config-origin-request-ca-pool"] as
-														| string
-														| undefined,
-													"tunnel-config-origin-request-ca-pool",
-													"text"
-												),
+												caPool: argv["tunnel-config-origin-request-ca-pool"],
 												connectTimeout:
 													argv["tunnel-config-origin-request-connect-timeout"],
 												disableChunkedEncoding:
@@ -220,13 +233,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													],
 												http2Origin:
 													argv["tunnel-config-origin-request-http2origin"],
-												httpHostHeader: resolveFileToken(
-													argv[
-														"tunnel-config-origin-request-http-host-header"
-													] as string | undefined,
-													"tunnel-config-origin-request-http-host-header",
-													"text"
-												),
+												httpHostHeader:
+													argv["tunnel-config-origin-request-http-host-header"],
 												keepAliveConnections:
 													argv[
 														"tunnel-config-origin-request-keep-alive-connections"
@@ -243,20 +251,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													],
 												noTLSVerify:
 													argv["tunnel-config-origin-request-no-tlsverify"],
-												originServerName: resolveFileToken(
+												originServerName:
 													argv[
 														"tunnel-config-origin-request-origin-server-name"
-													] as string | undefined,
-													"tunnel-config-origin-request-origin-server-name",
-													"text"
-												),
-												proxyType: resolveFileToken(
-													argv["tunnel-config-origin-request-proxy-type"] as
-														| string
-														| undefined,
-													"tunnel-config-origin-request-proxy-type",
-													"text"
-												),
+													],
+												proxyType:
+													argv["tunnel-config-origin-request-proxy-type"],
 												tcpKeepAlive:
 													argv["tunnel-config-origin-request-tcp-keep-alive"],
 												tlsTimeout:
@@ -297,33 +297,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							access: {
 								audTag: argv["tunnel-config-origin-request-access-aud-tag"],
 								required: argv["tunnel-config-origin-request-access-required"],
-								teamName: resolveFileToken(
-									argv["tunnel-config-origin-request-access-team-name"] as
-										| string
-										| undefined,
-									"tunnel-config-origin-request-access-team-name",
-									"text"
-								),
+								teamName: argv["tunnel-config-origin-request-access-team-name"],
 							},
-							caPool: resolveFileToken(
-								argv["tunnel-config-origin-request-ca-pool"] as
-									| string
-									| undefined,
-								"tunnel-config-origin-request-ca-pool",
-								"text"
-							),
+							caPool: argv["tunnel-config-origin-request-ca-pool"],
 							connectTimeout:
 								argv["tunnel-config-origin-request-connect-timeout"],
 							disableChunkedEncoding:
 								argv["tunnel-config-origin-request-disable-chunked-encoding"],
 							http2Origin: argv["tunnel-config-origin-request-http2origin"],
-							httpHostHeader: resolveFileToken(
-								argv["tunnel-config-origin-request-http-host-header"] as
-									| string
-									| undefined,
-								"tunnel-config-origin-request-http-host-header",
-								"text"
-							),
+							httpHostHeader:
+								argv["tunnel-config-origin-request-http-host-header"],
 							keepAliveConnections:
 								argv["tunnel-config-origin-request-keep-alive-connections"],
 							keepAliveTimeout:
@@ -333,20 +316,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							noHappyEyeballs:
 								argv["tunnel-config-origin-request-no-happy-eyeballs"],
 							noTLSVerify: argv["tunnel-config-origin-request-no-tlsverify"],
-							originServerName: resolveFileToken(
-								argv["tunnel-config-origin-request-origin-server-name"] as
-									| string
-									| undefined,
-								"tunnel-config-origin-request-origin-server-name",
-								"text"
-							),
-							proxyType: resolveFileToken(
-								argv["tunnel-config-origin-request-proxy-type"] as
-									| string
-									| undefined,
-								"tunnel-config-origin-request-proxy-type",
-								"text"
-							),
+							originServerName:
+								argv["tunnel-config-origin-request-origin-server-name"],
+							proxyType: argv["tunnel-config-origin-request-proxy-type"],
 							tcpKeepAlive: argv["tunnel-config-origin-request-tcp-keep-alive"],
 							tlsTimeout: argv["tunnel-config-origin-request-tls-timeout"],
 						},

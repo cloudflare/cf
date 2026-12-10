@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("batch", {
 			type: "string",
 			description:
-				'The batch field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"sql": string, "params"?: [string]}]. ? marks optional keys.',
+				'The batch field. Provide as a JSON array of objects. Shape: [{"sql": string, "params"?: [string]}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -51,7 +50,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A single query object or a batch query object",
+			description:
+				"Raw JSON request body (bypasses individual flags). A single query object or a batch query object",
 		})
 		.conflicts("params", ["batch"])
 		.implies("params", ["sql"])
@@ -77,8 +77,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf d1 query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/d1/database/${argv["database-id"] == null ? "<database-id>" : encodeURIComponent(String(argv["database-id"]))}/query`,
 						pathParams: { "database-id": String(argv["database-id"] ?? "") },
@@ -88,11 +90,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										params: argv["params"],
-										sql: resolveFileToken(
-											argv["sql"] as string | undefined,
-											"sql",
-											"text"
-										),
+										sql: argv["sql"],
 										batch: parseObjectArray(argv["batch"], "batch"),
 									}),
 					});
@@ -120,11 +118,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					params: argv["params"],
-					sql: resolveFileToken(
-						argv["sql"] as string | undefined,
-						"sql",
-						"text"
-					),
+					sql: argv["sql"],
 					batch: parseObjectArray(argv["batch"], "batch"),
 				});
 				const result = await withProgress(`Loading`, async () =>

@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -22,7 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("actions", {
 			type: "string",
 			description:
-				'List actions patterns. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
+				'List actions patterns. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
 		})
 		.option("enabled", {
 			type: "boolean",
@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("matchers", {
 			type: "string",
 			description:
-				'Matching patterns to forward to your actions. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"type": "all" | "literal", "field"?: "to", "value"?: string}]. ? marks optional keys.',
+				'Matching patterns to forward to your actions. Creating or updating a rule requires exactly one matcher. Provide as a JSON array of objects. Shape: [{"type": "all" | "literal", "field"?: "to", "value"?: string}]. ? marks optional keys.',
 		})
 		.option("name", { type: "string", description: "Routing rule name." })
 		.option("owner-worker-tag", {
@@ -45,6 +45,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Priority of the routing rule.",
 			default: 0,
 		})
+		.coerce("priority", finiteNumber("--priority"))
 		.option("source", {
 			type: "string",
 			description:
@@ -52,7 +53,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["api", "wrangler"],
 			default: "api",
 		})
-		.coerce("source", (value) => resolveFileToken(value, "source", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -96,8 +96,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-routing rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/routing/rules`,
 						pathParams: {
@@ -111,16 +113,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										actions: parseObjectArray(argv["actions"], "actions"),
 										enabled: argv["enabled"],
 										matchers: parseObjectArray(argv["matchers"], "matchers"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										owner_worker_tag: resolveFileToken(
-											argv["owner-worker-tag"] as string | undefined,
-											"owner-worker-tag",
-											"text"
-										),
+										name: argv["name"],
+										owner_worker_tag: argv["owner-worker-tag"],
 										priority: argv["priority"],
 										source: argv["source"],
 									}),
@@ -150,16 +144,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					actions: parseObjectArray(argv["actions"], "actions"),
 					enabled: argv["enabled"],
 					matchers: parseObjectArray(argv["matchers"], "matchers"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					owner_worker_tag: resolveFileToken(
-						argv["owner-worker-tag"] as string | undefined,
-						"owner-worker-tag",
-						"text"
-					),
+					name: argv["name"],
+					owner_worker_tag: argv["owner-worker-tag"],
 					priority: argv["priority"],
 					source: argv["source"],
 				});

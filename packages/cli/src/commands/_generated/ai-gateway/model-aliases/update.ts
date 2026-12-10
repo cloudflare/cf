@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("models", {
 			type: "string",
 			description:
-				'The models field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"model": string, "providers"?: [string]}]. ? marks optional keys.',
+				'The models field. Provide as a JSON array of objects. Shape: [{"model": string, "providers"?: [string]}]. ? marks optional keys.',
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("routing-algorithm", {
@@ -46,17 +45,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The routing.algorithm field",
 			choices: ["preferred", "smart"],
 		})
-		.coerce("routing-algorithm", (value) =>
-			resolveFileToken(value, "routing-algorithm", "text")
-		)
 		.option("routing-mode", {
 			type: "string",
 			description: "The routing.mode field",
 			choices: ["cost", "best"],
 		})
-		.coerce("routing-mode", (value) =>
-			resolveFileToken(value, "routing-mode", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -102,8 +95,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-gateway model-aliases update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/gateways/${argv["gateway-id"] == null ? "<gateway-id>" : encodeURIComponent(String(argv["gateway-id"]))}/model_aliases/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
 						pathParams: {
@@ -116,11 +111,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										models: parseObjectArray(argv["models"], "models"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										routing: {
 											algorithm: argv["routing-algorithm"],
 											mode: argv["routing-mode"],
@@ -153,11 +144,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					models: parseObjectArray(argv["models"], "models"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					routing: {
 						algorithm: argv["routing-algorithm"],
 						mode: argv["routing-mode"],

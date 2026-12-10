@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -67,8 +66,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf network routes hostname edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zerotrust/routes/hostname/${argv["hostname-route-id"] == null ? "<hostname-route-id>" : encodeURIComponent(String(argv["hostname-route-id"]))}`,
 						pathParams: {
@@ -79,21 +80,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comment: resolveFileToken(
-											argv["comment"] as string | undefined,
-											"comment",
-											"text"
-										),
-										hostname: resolveFileToken(
-											argv["hostname"] as string | undefined,
-											"hostname",
-											"text"
-										),
-										tunnel_id: resolveFileToken(
-											argv["tunnel-id"] as string | undefined,
-											"tunnel-id",
-											"text"
-										),
+										comment: argv["comment"],
+										hostname: argv["hostname"],
+										tunnel_id: argv["tunnel-id"],
 									}),
 					});
 					return;
@@ -119,21 +108,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comment: resolveFileToken(
-						argv["comment"] as string | undefined,
-						"comment",
-						"text"
-					),
-					hostname: resolveFileToken(
-						argv["hostname"] as string | undefined,
-						"hostname",
-						"text"
-					),
-					tunnel_id: resolveFileToken(
-						argv["tunnel-id"] as string | undefined,
-						"tunnel-id",
-						"text"
-					),
+					comment: argv["comment"],
+					hostname: argv["hostname"],
+					tunnel_id: argv["tunnel-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -75,8 +74,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-signals articles tags add",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/threat-signals/articles/${argv["article-id"] == null ? "<article-id>" : encodeURIComponent(String(argv["article-id"]))}/tags`,
 						pathParams: { "article-id": String(argv["article-id"] ?? "") },
@@ -85,11 +86,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										tag_id: resolveFileToken(
-											argv["tag-id"] as string | undefined,
-											"tag-id",
-											"text"
-										),
+										tag_id: argv["tag-id"],
 									}),
 					});
 					return;
@@ -116,11 +113,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					tag_id: resolveFileToken(
-						argv["tag-id"] as string | undefined,
-						"tag-id",
-						"text"
-					),
+					tag_id: argv["tag-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

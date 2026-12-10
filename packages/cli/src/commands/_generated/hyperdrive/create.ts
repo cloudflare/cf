@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,9 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"VERIFY_IDENTITY",
 			],
 		})
-		.coerce("mtls-sslmode", (value) =>
-			resolveFileToken(value, "mtls-sslmode", "text")
-		)
 		.option("name", {
 			type: "string",
 			description:
@@ -60,6 +57,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The (soft) maximum number of connections the Hyperdrive is allowed to make to the origin database.\n\nMaximum allowed: 20 for free tier accounts, 100 for paid tier accounts.\nIf not specified, defaults to 20 for free tier and 60 for paid tier.\nCertain Cloudflare-managed origins may be permitted a higher limit.\nContact Cloudflare if you need a higher limit.",
 		})
+		.coerce(
+			"origin-connection-limit",
+			finiteNumber("--origin-connection-limit")
+		)
 		.option("integration-custom-database-name", {
 			type: "string",
 			description:
@@ -82,18 +83,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The database integration provider used by this operation.",
 			choices: ["planetscale"],
 		})
-		.coerce("integration-provider", (value) =>
-			resolveFileToken(value, "integration-provider", "text")
-		)
 		.option("integration-scheme", {
 			type: "string",
 			description:
 				"Specifies the URL scheme used to connect to your origin database.",
 			choices: ["postgres", "postgresql", "mysql"],
 		})
-		.coerce("integration-scheme", (value) =>
-			resolveFileToken(value, "integration-scheme", "text")
-		)
 		.option("origin-database", {
 			type: "string",
 			description: "Set the name of your origin database.",
@@ -109,9 +104,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specifies the URL scheme used to connect to your origin database.",
 			choices: ["postgres", "postgresql", "mysql"],
 		})
-		.coerce("origin-scheme", (value) =>
-			resolveFileToken(value, "origin-scheme", "text")
-		)
 		.option("origin-user", {
 			type: "string",
 			description: "Set the user of your origin database.",
@@ -126,6 +118,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Defines the port of your origin database. Defaults to 5432 for PostgreSQL or 3306 for MySQL if not specified.",
 		})
+		.coerce("origin-port", finiteNumber("--origin-port"))
 		.option("origin-access-client-id", {
 			type: "string",
 			description:
@@ -149,7 +142,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A request to create a Hyperdrive configuration using exactly one of caller-supplied origin credentials or a managed integration.",
+				"Raw JSON request body (bypasses individual flags). A request to create a Hyperdrive configuration using exactly one of caller-supplied origin credentials or a managed integration.",
 		})
 		.conflicts("integration-custom-database-name", [
 			"origin-database",
@@ -430,8 +423,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf hyperdrive create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/hyperdrive/configs`,
 						pathParams: {},
@@ -441,94 +436,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										mtls: {
-											ca_certificate_id: resolveFileToken(
-												argv["mtls-ca-certificate-id"] as string | undefined,
-												"mtls-ca-certificate-id",
-												"text"
-											),
-											mtls_certificate_id: resolveFileToken(
-												argv["mtls-certificate-id"] as string | undefined,
-												"mtls-certificate-id",
-												"text"
-											),
+											ca_certificate_id: argv["mtls-ca-certificate-id"],
+											mtls_certificate_id: argv["mtls-certificate-id"],
 											sslmode: argv["mtls-sslmode"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										origin_connection_limit: argv["origin-connection-limit"],
 										integration: {
-											custom_database_name: resolveFileToken(
-												argv["integration-custom-database-name"] as
-													| string
-													| undefined,
-												"integration-custom-database-name",
-												"text"
-											),
-											database_branch_name: resolveFileToken(
-												argv["integration-database-branch-name"] as
-													| string
-													| undefined,
-												"integration-database-branch-name",
-												"text"
-											),
-											database_name: resolveFileToken(
-												argv["integration-database-name"] as string | undefined,
-												"integration-database-name",
-												"text"
-											),
-											organization_name: resolveFileToken(
-												argv["integration-organization-name"] as
-													| string
-													| undefined,
-												"integration-organization-name",
-												"text"
-											),
+											custom_database_name:
+												argv["integration-custom-database-name"],
+											database_branch_name:
+												argv["integration-database-branch-name"],
+											database_name: argv["integration-database-name"],
+											organization_name: argv["integration-organization-name"],
 											provider: argv["integration-provider"],
 											scheme: argv["integration-scheme"],
 										},
 										origin: {
-											database: resolveFileToken(
-												argv["origin-database"] as string | undefined,
-												"origin-database",
-												"text"
-											),
-											password: resolveFileToken(
-												argv["origin-password"] as string | undefined,
-												"origin-password",
-												"text"
-											),
+											database: argv["origin-database"],
+											password: argv["origin-password"],
 											scheme: argv["origin-scheme"],
-											user: resolveFileToken(
-												argv["origin-user"] as string | undefined,
-												"origin-user",
-												"text"
-											),
-											host: resolveFileToken(
-												argv["origin-host"] as string | undefined,
-												"origin-host",
-												"text"
-											),
+											user: argv["origin-user"],
+											host: argv["origin-host"],
 											port: argv["origin-port"],
-											access_client_id: resolveFileToken(
-												argv["origin-access-client-id"] as string | undefined,
-												"origin-access-client-id",
-												"text"
-											),
-											access_client_secret: resolveFileToken(
-												argv["origin-access-client-secret"] as
-													| string
-													| undefined,
-												"origin-access-client-secret",
-												"text"
-											),
-											service_id: resolveFileToken(
-												argv["origin-service-id"] as string | undefined,
-												"origin-service-id",
-												"text"
-											),
+											access_client_id: argv["origin-access-client-id"],
+											access_client_secret: argv["origin-access-client-secret"],
+											service_id: argv["origin-service-id"],
 										},
 									}),
 						sensitiveBodyPaths: [
@@ -557,86 +490,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					mtls: {
-						ca_certificate_id: resolveFileToken(
-							argv["mtls-ca-certificate-id"] as string | undefined,
-							"mtls-ca-certificate-id",
-							"text"
-						),
-						mtls_certificate_id: resolveFileToken(
-							argv["mtls-certificate-id"] as string | undefined,
-							"mtls-certificate-id",
-							"text"
-						),
+						ca_certificate_id: argv["mtls-ca-certificate-id"],
+						mtls_certificate_id: argv["mtls-certificate-id"],
 						sslmode: argv["mtls-sslmode"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					origin_connection_limit: argv["origin-connection-limit"],
 					integration: {
-						custom_database_name: resolveFileToken(
-							argv["integration-custom-database-name"] as string | undefined,
-							"integration-custom-database-name",
-							"text"
-						),
-						database_branch_name: resolveFileToken(
-							argv["integration-database-branch-name"] as string | undefined,
-							"integration-database-branch-name",
-							"text"
-						),
-						database_name: resolveFileToken(
-							argv["integration-database-name"] as string | undefined,
-							"integration-database-name",
-							"text"
-						),
-						organization_name: resolveFileToken(
-							argv["integration-organization-name"] as string | undefined,
-							"integration-organization-name",
-							"text"
-						),
+						custom_database_name: argv["integration-custom-database-name"],
+						database_branch_name: argv["integration-database-branch-name"],
+						database_name: argv["integration-database-name"],
+						organization_name: argv["integration-organization-name"],
 						provider: argv["integration-provider"],
 						scheme: argv["integration-scheme"],
 					},
 					origin: {
-						database: resolveFileToken(
-							argv["origin-database"] as string | undefined,
-							"origin-database",
-							"text"
-						),
-						password: resolveFileToken(
-							argv["origin-password"] as string | undefined,
-							"origin-password",
-							"text"
-						),
+						database: argv["origin-database"],
+						password: argv["origin-password"],
 						scheme: argv["origin-scheme"],
-						user: resolveFileToken(
-							argv["origin-user"] as string | undefined,
-							"origin-user",
-							"text"
-						),
-						host: resolveFileToken(
-							argv["origin-host"] as string | undefined,
-							"origin-host",
-							"text"
-						),
+						user: argv["origin-user"],
+						host: argv["origin-host"],
 						port: argv["origin-port"],
-						access_client_id: resolveFileToken(
-							argv["origin-access-client-id"] as string | undefined,
-							"origin-access-client-id",
-							"text"
-						),
-						access_client_secret: resolveFileToken(
-							argv["origin-access-client-secret"] as string | undefined,
-							"origin-access-client-secret",
-							"text"
-						),
-						service_id: resolveFileToken(
-							argv["origin-service-id"] as string | undefined,
-							"origin-service-id",
-							"text"
-						),
+						access_client_id: argv["origin-access-client-id"],
+						access_client_secret: argv["origin-access-client-secret"],
+						service_id: argv["origin-service-id"],
 					},
 				});
 				const result = await withProgress(`Creating`, async () =>

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -74,8 +73,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one rules email test",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/rules/structured/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}/test`,
 						pathParams: { id: String(argv["id"] ?? "") },
@@ -84,11 +85,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										sample_json: resolveFileToken(
-											argv["sample-json"] as string | undefined,
-											"sample-json",
-											"text"
-										),
+										sample_json: argv["sample-json"],
 									}),
 					});
 					return;
@@ -115,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					sample_json: resolveFileToken(
-						argv["sample-json"] as string | undefined,
-						"sample-json",
-						"text"
-					),
+					sample_json: argv["sample-json"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of matches to return. Defaults to 25; values are clamped to 1–250.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("fields", {
 			type: "string",
 			description:
@@ -90,8 +91,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts applications lookup",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/resource-library/applications/lookup`,
 						pathParams: {},
@@ -101,11 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										lookup: resolveFileToken(
-											argv["lookup"] as string | undefined,
-											"lookup",
-											"text"
-										),
+										lookup: argv["lookup"],
 									}),
 					});
 					return;
@@ -137,11 +136,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					lookup: resolveFileToken(
-						argv["lookup"] as string | undefined,
-						"lookup",
-						"text"
-					),
+					lookup: argv["lookup"],
 				});
 				const qs = new URLSearchParams(
 					Object.entries(queryParams)

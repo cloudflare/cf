@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -80,9 +79,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Type of pattern matching.\n- EMAIL: matches a full email address (e.g. `user@example.com`)\n- DOMAIN: matches a domain name (e.g. `example.com`)\n- IP: matches a plain IPv4 or IPv6 address (e.g. `1.2.3.4` or `2606:4700:4700::1111`) or CIDR block (e.g. `1.2.3.0/24` or `2606:4700:4700::/48`). The API rejects private or unique-local, loopback, link-local, unspecified, and IPv4 broadcast addresses, including their IPv4-mapped IPv6 equivalents.\n- UNKNOWN: deprecated; you cannot use this when creating or updating policies, but it may appear on existing entries.\n",
 			choices: ["EMAIL", "DOMAIN", "IP", "UNKNOWN"],
 		})
-		.coerce("pattern-type", (value) =>
-			resolveFileToken(value, "pattern-type", "text")
-		)
 		.option("verify-sender", {
 			type: "boolean",
 			description:
@@ -95,7 +91,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Create an allow policy.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Create an allow policy.",
 		});
 }
 
@@ -171,8 +168,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security allow-policies update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/allow_policies/${argv["policy-id"] == null ? "<policy-id>" : encodeURIComponent(String(argv["policy-id"]))}`,
 						pathParams: { "policy-id": String(argv["policy-id"] ?? "") },
@@ -181,16 +180,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
-										expires_at: resolveFileToken(
-											argv["expires-at"] as string | undefined,
-											"expires-at",
-											"text"
-										),
+										comments: argv["comments"],
+										expires_at: argv["expires-at"],
 										is_acceptable_sender: argv["is-acceptable-sender"],
 										is_exempt_recipient: argv["is-exempt-recipient"],
 										is_recipient: argv["is-recipient"],
@@ -198,11 +189,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										is_sender: argv["is-sender"],
 										is_spoof: argv["is-spoof"],
 										is_trusted_sender: argv["is-trusted-sender"],
-										pattern: resolveFileToken(
-											argv["pattern"] as string | undefined,
-											"pattern",
-											"text"
-										),
+										pattern: argv["pattern"],
 										pattern_type: argv["pattern-type"],
 										verify_sender: argv["verify-sender"],
 									}),
@@ -231,16 +218,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comments: resolveFileToken(
-						argv["comments"] as string | undefined,
-						"comments",
-						"text"
-					),
-					expires_at: resolveFileToken(
-						argv["expires-at"] as string | undefined,
-						"expires-at",
-						"text"
-					),
+					comments: argv["comments"],
+					expires_at: argv["expires-at"],
 					is_acceptable_sender: argv["is-acceptable-sender"],
 					is_exempt_recipient: argv["is-exempt-recipient"],
 					is_recipient: argv["is-recipient"],
@@ -248,11 +227,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					is_sender: argv["is-sender"],
 					is_spoof: argv["is-spoof"],
 					is_trusted_sender: argv["is-trusted-sender"],
-					pattern: resolveFileToken(
-						argv["pattern"] as string | undefined,
-						"pattern",
-						"text"
-					),
+					pattern: argv["pattern"],
 					pattern_type: argv["pattern-type"],
 					verify_sender: argv["verify-sender"],
 				});

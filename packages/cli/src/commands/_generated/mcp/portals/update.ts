@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Code Mode policy for this portal. `off`: Code Mode is unavailable; query parameters are ignored. `opt_in`: Code Mode is off by default; clients turn it on with `?codemode=search_and_execute`. `default_on`: Code Mode is on by default; clients can opt out with `?codemode=off`. `enforced`: Code Mode is always on; query parameters are ignored. Defaults to `opt_in` when omitted on create. If both `code_mode` and `allow_code_mode` are sent, they must be consistent or the request returns a 400.",
 			choices: ["off", "opt_in", "default_on", "enforced"],
 		})
-		.coerce("code-mode", (value) =>
-			resolveFileToken(value, "code-mode", "text")
-		)
 		.option("description", {
 			type: "string",
 			description: "Optional description of the MCP portal.",
@@ -61,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("servers", {
 			type: "string",
 			description:
-				'MCP servers attached to the portal and their portal-specific settings. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"server_id": string, "default_disabled"?: boolean, "on_behalf"?: boolean, "updated_prompts"?: [{...}], "updated_tools"?: [{...}]}]. ? marks optional keys.',
+				'MCP servers attached to the portal and their portal-specific settings. Provide as a JSON array of objects. Shape: [{"server_id": string, "default_disabled"?: boolean, "on_behalf"?: boolean, "updated_prompts"?: [{...}], "updated_tools"?: [{...}]}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -97,8 +93,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf mcp portals update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/ai-controls/mcp/portals/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
 						pathParams: { id: String(argv["id"] ?? "") },
@@ -109,21 +107,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										allow_code_mode: argv["allow-code-mode"],
 										code_mode: argv["code-mode"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										hostname: resolveFileToken(
-											argv["hostname"] as string | undefined,
-											"hostname",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										description: argv["description"],
+										hostname: argv["hostname"],
+										name: argv["name"],
 										secure_web_gateway: argv["secure-web-gateway"],
 										servers: parseObjectArray(argv["servers"], "servers"),
 									}),
@@ -153,21 +139,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					allow_code_mode: argv["allow-code-mode"],
 					code_mode: argv["code-mode"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					hostname: resolveFileToken(
-						argv["hostname"] as string | undefined,
-						"hostname",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					description: argv["description"],
+					hostname: argv["hostname"],
+					name: argv["name"],
 					secure_web_gateway: argv["secure-web-gateway"],
 					servers: parseObjectArray(argv["servers"], "servers"),
 				});

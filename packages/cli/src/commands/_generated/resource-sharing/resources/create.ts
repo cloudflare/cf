@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,7 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				'Resource Metadata. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Resource Metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("resource-account-id", {
 			type: "string",
@@ -61,9 +60,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"trust-grant",
 			],
 		})
-		.coerce("resource-type", (value) =>
-			resolveFileToken(value, "resource-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -130,8 +126,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf resource-sharing resources create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/shares/${argv["share-id"] == null ? "<share-id>" : encodeURIComponent(String(argv["share-id"]))}/resources`,
 						pathParams: { "share-id": String(argv["share-id"] ?? "") },
@@ -142,16 +140,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											meta: parseJsonMap(argv["meta"], "meta", true),
-											resource_account_id: resolveFileToken(
-												argv["resource-account-id"] as string | undefined,
-												"resource-account-id",
-												"text"
-											),
-											resource_id: resolveFileToken(
-												argv["resource-id"] as string | undefined,
-												"resource-id",
-												"text"
-											),
+											resource_account_id: argv["resource-account-id"],
+											resource_id: argv["resource-id"],
 											resource_type: argv["resource-type"],
 										},
 										[["meta"]]
@@ -185,16 +175,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						meta: parseJsonMap(argv["meta"], "meta", true),
-						resource_account_id: resolveFileToken(
-							argv["resource-account-id"] as string | undefined,
-							"resource-account-id",
-							"text"
-						),
-						resource_id: resolveFileToken(
-							argv["resource-id"] as string | undefined,
-							"resource-id",
-							"text"
-						),
+						resource_account_id: argv["resource-account-id"],
+						resource_id: argv["resource-id"],
 						resource_type: argv["resource-type"],
 					},
 					[["meta"]]

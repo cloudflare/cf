@@ -69,13 +69,13 @@ function noImplError(cwd: string): void {
 	console.error(
 		errorBlock(
 			`No Cloudflare dev server is installed in ${cwd}.`,
-			"Checked package.json, pyproject.toml and Cargo.toml."
+			"Checked package.json."
 		)
 	);
 	console.error("\nInstall one of these:");
 	console.error(
 		`\n${theme.bold("@cloudflare/vite-plugin")}  ${theme.muted("Vite-based dev server (recommended for JavaScript/TypeScript)")}\n` +
-			`${" ".repeat(GUIDE_WIDTH)}${theme.code("npm install --save-dev @cloudflare/vite-plugin@rc vite")}`
+			`${" ".repeat(GUIDE_WIDTH)}${theme.code("npm install --save-dev @cloudflare/vite-plugin@^2.0.0 vite")}`
 	);
 	for (const impl of KNOWN_IMPLS) {
 		console.error(

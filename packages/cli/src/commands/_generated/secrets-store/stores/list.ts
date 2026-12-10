@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,14 +29,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["asc", "desc"],
 		})
 		.option("page", { type: "number", description: "Page number." })
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of objects to return per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order", {
 			type: "string",
 			description: "Order stores by values in the given field.",
 			choices: ["name", "created", "modified"],
+		})
+		.option("search", {
+			type: "string",
+			description:
+				"Search stores using a filter string, filtering across name.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -65,11 +73,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page: argv["page"],
 					per_page: argv["per-page"],
 					order: argv["order"],
+					search: argv["search"],
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf secrets-store stores list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/secrets_store/stores`,
 						pathParams: {},

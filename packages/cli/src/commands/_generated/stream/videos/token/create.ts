@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("access-rules", {
 			type: "string",
 			description:
-				'The optional list of access rule constraints on the token. Access can be blocked or allowed based on an IP, IP range, or by country. Access rules are evaluated from first to last. If a rule matches, the associated action is applied and no further rules are evaluated. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"action"?: "allow" | "block", "country"?: [string], "ip"?: [string], "type"?: "any" | "ip.src" | "ip.geoip.country"}]. ? marks optional keys.',
+				'The optional list of access rule constraints on the token. Access can be blocked or allowed based on an IP, IP range, or by country. Access rules are evaluated from first to last. If a rule matches, the associated action is applied and no further rules are evaluated. Provide as a JSON array of objects. Shape: [{"action"?: "allow" | "block", "country"?: [string], "ip"?: [string], "type"?: "any" | "ip.src" | "ip.geoip.country"}]. ? marks optional keys.',
 		})
 		.option("downloadable", {
 			type: "boolean",
@@ -46,6 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The optional unix epoch timestamp that specficies the time after a token is not accepted. The maximum time specification is 24 hours from issuing time. If this field is not set, the default is one hour after issuing.",
 		})
+		.coerce("exp", finiteNumber("--exp"))
 		.option("flags-original", {
 			type: "boolean",
 			description:
@@ -61,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The optional unix epoch timestamp that specifies the time before a the token is not accepted. If this field is not set, the default is one hour before issuing.",
 		})
+		.coerce("nbf", finiteNumber("--nbf"))
 		.option("pem", {
 			type: "string",
 			description:
@@ -102,8 +104,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf stream videos token create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}/token`,
 						pathParams: { identifier: String(argv["identifier"] ?? "") },
@@ -121,17 +125,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										flags: {
 											original: argv["flags-original"],
 										},
-										id: resolveFileToken(
-											argv["id"] as string | undefined,
-											"id",
-											"text"
-										),
+										id: argv["id"],
 										nbf: argv["nbf"],
-										pem: resolveFileToken(
-											argv["pem"] as string | undefined,
-											"pem",
-											"text"
-										),
+										pem: argv["pem"],
 									}),
 						sensitiveBodyPaths: [["pem"]],
 					});
@@ -173,13 +169,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					flags: {
 						original: argv["flags-original"],
 					},
-					id: resolveFileToken(argv["id"] as string | undefined, "id", "text"),
+					id: argv["id"],
 					nbf: argv["nbf"],
-					pem: resolveFileToken(
-						argv["pem"] as string | undefined,
-						"pem",
-						"text"
-					),
+					pem: argv["pem"],
 				});
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, {

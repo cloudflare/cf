@@ -31,12 +31,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("acks", {
 			type: "string",
 			description:
-				'The acks field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"lease_id"?: string}]. ? marks optional keys.',
+				'The acks field. Provide as a JSON array of objects. Shape: [{"lease_id"?: string}]. ? marks optional keys.',
 		})
 		.option("retries", {
 			type: "string",
 			description:
-				'The retries field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"delay_seconds"?: number, "lease_id"?: string}]. ? marks optional keys.',
+				'The retries field. Provide as a JSON array of objects. Shape: [{"delay_seconds"?: number, "lease_id"?: string}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -67,8 +67,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf queues messages ack",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/queues/${argv["queue-id"] == null ? "<queue-id>" : encodeURIComponent(String(argv["queue-id"]))}/messages/ack`,
 						pathParams: { "queue-id": String(argv["queue-id"] ?? "") },

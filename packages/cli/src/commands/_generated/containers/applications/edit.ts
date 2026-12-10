@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-authorized-keys", {
 			type: "string",
 			description:
-				'The configuration.authorized_keys field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
+				'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
 		})
 		.option("configuration-wrangler-ssh-enabled", {
 			type: "boolean",
@@ -43,6 +43,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The configuration.wrangler_ssh.port field",
 		})
+		.coerce(
+			"configuration-wrangler-ssh-port",
+			finiteNumber("--configuration-wrangler-ssh-port")
+		)
 		.option("constraints-jurisdiction", {
 			type: "string",
 			description:
@@ -58,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of instances that an autoscaling application can run.",
 		})
+		.coerce("max-instances", finiteNumber("--max-instances"))
 		.option("observability-logs-enabled", {
 			type: "boolean",
 			description: "The observability.logs.enabled field",
@@ -67,6 +72,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
 		})
+		.coerce(
+			"rollout-active-grace-period",
+			finiteNumber("--rollout-active-grace-period")
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -75,7 +84,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for modifying a Containers application without replacing its instances. Durable Object-managed applications support only top-level observability.logs.enabled. The other fields apply to scheduler-backed applications, where deployment configuration changes such as image, resource allocation, command, and environment variables require an application rollout. ",
+				"Raw JSON request body (bypasses individual flags). Request body for modifying a Containers application without replacing its instances. Durable Object-managed applications support only top-level observability.logs.enabled. The other fields apply to scheduler-backed applications, where deployment configuration changes such as image, resource allocation, command, and environment variables require an application rollout. ",
 		});
 }
 
@@ -101,8 +110,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf containers applications edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/containers/applications/${argv["application-id"] == null ? "<application-id>" : encodeURIComponent(String(argv["application-id"]))}`,
 						pathParams: {
@@ -124,11 +135,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 										},
 										constraints: {
-											jurisdiction: resolveFileToken(
-												argv["constraints-jurisdiction"] as string | undefined,
-												"constraints-jurisdiction",
-												"text"
-											),
+											jurisdiction: argv["constraints-jurisdiction"],
 											regions: argv["constraints-regions"],
 										},
 										max_instances: argv["max-instances"],
@@ -175,11 +182,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 					constraints: {
-						jurisdiction: resolveFileToken(
-							argv["constraints-jurisdiction"] as string | undefined,
-							"constraints-jurisdiction",
-							"text"
-						),
+						jurisdiction: argv["constraints-jurisdiction"],
 						regions: argv["constraints-regions"],
 					},
 					max_instances: argv["max-instances"],

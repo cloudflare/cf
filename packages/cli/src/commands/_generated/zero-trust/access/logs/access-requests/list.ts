@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -26,6 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The maximum number of log entries to retrieve.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("direction", {
 			type: "string",
 			description: "The chronological sorting order for the logs.",
@@ -40,10 +42,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The latest event timestamp to query.",
 		})
 		.option("page", { type: "number", description: "Page number of results." })
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("email", {
 			type: "string",
 			description:
@@ -170,8 +174,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust access logs access-requests list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/logs/access_requests`,
 						pathParams: {},

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Maximum number of bytes that the regular expression can match.\n\nIf this is `null` then there is no limit on the length. Patterns can use\n`*` and `+`. Otherwise repeats should use a range `{m,n}` to restrict\npatterns to the length. If this field is missing, then a default length\nlimit is used.\n\nNote that the length is specified in bytes. Since regular expressions\nuse UTF-8 the pattern `.` can match up to 4 bytes. Hence `.{1,256}`\nhas a maximum length of 1024 bytes.",
 		})
+		.coerce("max-match-bytes", finiteNumber("--max-match-bytes"))
 		.option("regex", { type: "string", description: "The regex field" })
 		.option("dry-run", {
 			type: "boolean",
@@ -38,7 +39,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Validation query.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Validation query.",
 		});
 }
 
@@ -71,8 +73,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust dlp patterns validate",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dlp/patterns/validate`,
 						pathParams: {},
@@ -82,11 +86,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										max_match_bytes: argv["max-match-bytes"],
-										regex: resolveFileToken(
-											argv["regex"] as string | undefined,
-											"regex",
-											"text"
-										),
+										regex: argv["regex"],
 									}),
 					});
 					return;
@@ -110,11 +110,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					max_match_bytes: argv["max-match-bytes"],
-					regex: resolveFileToken(
-						argv["regex"] as string | undefined,
-						"regex",
-						"text"
-					),
+					regex: argv["regex"],
 				});
 				const result = await withProgress(`Validating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,7 +30,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The action the job performs on every message matching the search parameters.",
 			choices: ["MOVE", "RELEASE"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("comment", {
 			type: "string",
 			description: "Optional note describing the job.",
@@ -47,9 +45,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"RecoverableItemsPurges",
 			],
 		})
-		.coerce("destination", (value) =>
-			resolveFileToken(value, "destination", "text")
-		)
 		.option("expected-disposition", {
 			type: "string",
 			description: "Nonfunctional field. End of life: December 1, 2026.",
@@ -66,9 +61,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"NONE",
 			],
 		})
-		.coerce("expected-disposition", (value) =>
-			resolveFileToken(value, "expected-disposition", "text")
-		)
 		.option("search-params-action-log", {
 			type: "boolean",
 			description:
@@ -93,9 +85,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"move_failed",
 			],
 		})
-		.coerce("search-params-delivery-status", (value) =>
-			resolveFileToken(value, "search-params-delivery-status", "text")
-		)
 		.option("search-params-detections-only", {
 			type: "boolean",
 			description: "Whether to include only detections in search results.",
@@ -131,17 +120,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"NONE",
 			],
 		})
-		.coerce("search-params-final-disposition", (value) =>
-			resolveFileToken(value, "search-params-final-disposition", "text")
-		)
 		.option("search-params-message-action", {
 			type: "string",
 			description: "Message actions to filter by.",
 			choices: ["PREVIEW", "QUARANTINE_RELEASED", "MOVED"],
 		})
-		.coerce("search-params-message-action", (value) =>
-			resolveFileToken(value, "search-params-message-action", "text")
-		)
 		.option("search-params-message-id", {
 			type: "string",
 			description: "Message-ID header value to filter by.",
@@ -236,8 +219,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security bulk-actions create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/investigate/bulk`,
 						pathParams: {},
@@ -247,84 +232,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										action: argv["action"],
-										comment: resolveFileToken(
-											argv["comment"] as string | undefined,
-											"comment",
-											"text"
-										),
+										comment: argv["comment"],
 										destination: argv["destination"],
 										expected_disposition: argv["expected-disposition"],
 										search_params: {
 											action_log: argv["search-params-action-log"],
-											alert_id: resolveFileToken(
-												argv["search-params-alert-id"] as string | undefined,
-												"search-params-alert-id",
-												"text"
-											),
+											alert_id: argv["search-params-alert-id"],
 											delivery_status: argv["search-params-delivery-status"],
 											detections_only: argv["search-params-detections-only"],
-											domain: resolveFileToken(
-												argv["search-params-domain"] as string | undefined,
-												"search-params-domain",
-												"text"
-											),
-											end: resolveFileToken(
-												argv["search-params-end"] as string | undefined,
-												"search-params-end",
-												"text"
-											),
-											exact_subject: resolveFileToken(
-												argv["search-params-exact-subject"] as
-													| string
-													| undefined,
-												"search-params-exact-subject",
-												"text"
-											),
+											domain: argv["search-params-domain"],
+											end: argv["search-params-end"],
+											exact_subject: argv["search-params-exact-subject"],
 											final_disposition:
 												argv["search-params-final-disposition"],
 											message_action: argv["search-params-message-action"],
-											message_id: resolveFileToken(
-												argv["search-params-message-id"] as string | undefined,
-												"search-params-message-id",
-												"text"
-											),
-											metric: resolveFileToken(
-												argv["search-params-metric"] as string | undefined,
-												"search-params-metric",
-												"text"
-											),
-											query: resolveFileToken(
-												argv["search-params-query"] as string | undefined,
-												"search-params-query",
-												"text"
-											),
-											recipient: resolveFileToken(
-												argv["search-params-recipient"] as string | undefined,
-												"search-params-recipient",
-												"text"
-											),
-											sender: resolveFileToken(
-												argv["search-params-sender"] as string | undefined,
-												"search-params-sender",
-												"text"
-											),
-											smtp_helo_ip: resolveFileToken(
-												argv["search-params-smtp-helo-ip"] as
-													| string
-													| undefined,
-												"search-params-smtp-helo-ip",
-												"text"
-											),
-											start: resolveFileToken(
-												argv["search-params-start"] as string | undefined,
-												"search-params-start",
-												"text"
-											),
-											subject: resolveFileToken(
-												argv["search-params-subject"] as string | undefined,
-												"search-params-subject",
-												"text"
-											),
+											message_id: argv["search-params-message-id"],
+											metric: argv["search-params-metric"],
+											query: argv["search-params-query"],
+											recipient: argv["search-params-recipient"],
+											sender: argv["search-params-sender"],
+											smtp_helo_ip: argv["search-params-smtp-helo-ip"],
+											start: argv["search-params-start"],
+											subject: argv["search-params-subject"],
 											submissions: argv["search-params-submissions"],
 										},
 									}),
@@ -350,79 +279,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					action: argv["action"],
-					comment: resolveFileToken(
-						argv["comment"] as string | undefined,
-						"comment",
-						"text"
-					),
+					comment: argv["comment"],
 					destination: argv["destination"],
 					expected_disposition: argv["expected-disposition"],
 					search_params: {
 						action_log: argv["search-params-action-log"],
-						alert_id: resolveFileToken(
-							argv["search-params-alert-id"] as string | undefined,
-							"search-params-alert-id",
-							"text"
-						),
+						alert_id: argv["search-params-alert-id"],
 						delivery_status: argv["search-params-delivery-status"],
 						detections_only: argv["search-params-detections-only"],
-						domain: resolveFileToken(
-							argv["search-params-domain"] as string | undefined,
-							"search-params-domain",
-							"text"
-						),
-						end: resolveFileToken(
-							argv["search-params-end"] as string | undefined,
-							"search-params-end",
-							"text"
-						),
-						exact_subject: resolveFileToken(
-							argv["search-params-exact-subject"] as string | undefined,
-							"search-params-exact-subject",
-							"text"
-						),
+						domain: argv["search-params-domain"],
+						end: argv["search-params-end"],
+						exact_subject: argv["search-params-exact-subject"],
 						final_disposition: argv["search-params-final-disposition"],
 						message_action: argv["search-params-message-action"],
-						message_id: resolveFileToken(
-							argv["search-params-message-id"] as string | undefined,
-							"search-params-message-id",
-							"text"
-						),
-						metric: resolveFileToken(
-							argv["search-params-metric"] as string | undefined,
-							"search-params-metric",
-							"text"
-						),
-						query: resolveFileToken(
-							argv["search-params-query"] as string | undefined,
-							"search-params-query",
-							"text"
-						),
-						recipient: resolveFileToken(
-							argv["search-params-recipient"] as string | undefined,
-							"search-params-recipient",
-							"text"
-						),
-						sender: resolveFileToken(
-							argv["search-params-sender"] as string | undefined,
-							"search-params-sender",
-							"text"
-						),
-						smtp_helo_ip: resolveFileToken(
-							argv["search-params-smtp-helo-ip"] as string | undefined,
-							"search-params-smtp-helo-ip",
-							"text"
-						),
-						start: resolveFileToken(
-							argv["search-params-start"] as string | undefined,
-							"search-params-start",
-							"text"
-						),
-						subject: resolveFileToken(
-							argv["search-params-subject"] as string | undefined,
-							"search-params-subject",
-							"text"
-						),
+						message_id: argv["search-params-message-id"],
+						metric: argv["search-params-metric"],
+						query: argv["search-params-query"],
+						recipient: argv["search-params-recipient"],
+						sender: argv["search-params-sender"],
+						smtp_helo_ip: argv["search-params-smtp-helo-ip"],
+						start: argv["search-params-start"],
+						subject: argv["search-params-subject"],
 						submissions: argv["search-params-submissions"],
 					},
 				});

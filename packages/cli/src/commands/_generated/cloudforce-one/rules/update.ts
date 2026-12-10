@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				"Adds YARA meta entries to the rule's meta block and stores them in rule_meta alongside content metadata. Use valid YARA identifiers for keys; exclude 'name', 'enabled', and 'description'. You may repeat keys. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"key\": string, \"value\": (string | number | boolean)}].",
+				"Adds YARA meta entries to the rule's meta block and stores them in rule_meta alongside content metadata. Use valid YARA identifiers for keys; exclude 'name', 'enabled', and 'description'. You may repeat keys. Provide as a JSON array of objects. Shape: [{\"key\": string, \"value\": (string | number | boolean)}].",
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("namespaces", {
@@ -90,8 +89,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one rules update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/rules/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
 						pathParams: { id: String(argv["id"] ?? "") },
@@ -100,35 +101,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										commit_message: resolveFileToken(
-											argv["commit-message"] as string | undefined,
-											"commit-message",
-											"text"
-										),
-										content: resolveFileToken(
-											argv["content"] as string | undefined,
-											"content",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										commit_message: argv["commit-message"],
+										content: argv["content"],
+										description: argv["description"],
 										enabled: argv["enabled"],
 										is_public: argv["is-public"],
 										meta: parseObjectArray(argv["meta"], "meta"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										namespaces: argv["namespaces"],
-										path: resolveFileToken(
-											argv["path"] as string | undefined,
-											"path",
-											"text"
-										),
+										path: argv["path"],
 									}),
 					});
 					return;
@@ -154,35 +135,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					commit_message: resolveFileToken(
-						argv["commit-message"] as string | undefined,
-						"commit-message",
-						"text"
-					),
-					content: resolveFileToken(
-						argv["content"] as string | undefined,
-						"content",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					commit_message: argv["commit-message"],
+					content: argv["content"],
+					description: argv["description"],
 					enabled: argv["enabled"],
 					is_public: argv["is-public"],
 					meta: parseObjectArray(argv["meta"], "meta"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					namespaces: argv["namespaces"],
-					path: resolveFileToken(
-						argv["path"] as string | undefined,
-						"path",
-						"text"
-					),
+					path: argv["path"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

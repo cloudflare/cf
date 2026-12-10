@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -62,7 +61,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update a content policy.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update a content policy.",
 		});
 }
 
@@ -84,8 +84,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security content-policies edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/content_policies/${argv["policy-id"] == null ? "<policy-id>" : encodeURIComponent(String(argv["policy-id"]))}`,
 						pathParams: { "policy-id": String(argv["policy-id"] ?? "") },
@@ -95,26 +97,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										enabled: argv["enabled"],
-										expires_at: resolveFileToken(
-											argv["expires-at"] as string | undefined,
-											"expires-at",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										notes: resolveFileToken(
-											argv["notes"] as string | undefined,
-											"notes",
-											"text"
-										),
-										pattern: resolveFileToken(
-											argv["pattern"] as string | undefined,
-											"pattern",
-											"text"
-										),
+										expires_at: argv["expires-at"],
+										name: argv["name"],
+										notes: argv["notes"],
+										pattern: argv["pattern"],
 										targets: argv["targets"],
 									}),
 					});
@@ -142,26 +128,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					enabled: argv["enabled"],
-					expires_at: resolveFileToken(
-						argv["expires-at"] as string | undefined,
-						"expires-at",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					notes: resolveFileToken(
-						argv["notes"] as string | undefined,
-						"notes",
-						"text"
-					),
-					pattern: resolveFileToken(
-						argv["pattern"] as string | undefined,
-						"pattern",
-						"text"
-					),
+					expires_at: argv["expires-at"],
+					name: argv["name"],
+					notes: argv["notes"],
+					pattern: argv["pattern"],
 					targets: argv["targets"],
 				});
 				const result = await withProgress(`Updating`, async () =>

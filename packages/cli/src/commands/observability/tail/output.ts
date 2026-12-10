@@ -42,14 +42,12 @@ export function tailOutput(output: Writable, shutdownTimeoutMs: number) {
 
 	const onClose = () => controller.abort();
 	const onError = (error: unknown) => {
-		if (
-			!(
-				error &&
-				typeof error === "object" &&
-				"code" in error &&
-				error.code === "EPIPE"
-			)
-		) {
+		if (!(
+			error &&
+			typeof error === "object" &&
+			"code" in error &&
+			error.code === "EPIPE"
+		)) {
 			failure ??= new Error("Could not write live tail events to stdout.");
 		}
 		controller.abort();

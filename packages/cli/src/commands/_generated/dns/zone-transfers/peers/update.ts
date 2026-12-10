@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -44,6 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"DNS port of primary or secondary nameserver, depending on what zone this peer is linked to.",
 		})
+		.coerce("port", finiteNumber("--port"))
 		.option("tsig-id", {
 			type: "string",
 			description:
@@ -89,8 +90,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf dns zone-transfers peers update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/secondary_dns/peers/${argv["peer-id"] == null ? "<peer-id>" : encodeURIComponent(String(argv["peer-id"]))}`,
 						pathParams: { "peer-id": String(argv["peer-id"] ?? "") },
@@ -99,23 +102,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										ip: resolveFileToken(
-											argv["ip"] as string | undefined,
-											"ip",
-											"text"
-										),
+										ip: argv["ip"],
 										ixfr_enable: argv["ixfr-enable"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										port: argv["port"],
-										tsig_id: resolveFileToken(
-											argv["tsig-id"] as string | undefined,
-											"tsig-id",
-											"text"
-										),
+										tsig_id: argv["tsig-id"],
 									}),
 					});
 					return;
@@ -142,19 +133,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					ip: resolveFileToken(argv["ip"] as string | undefined, "ip", "text"),
+					ip: argv["ip"],
 					ixfr_enable: argv["ixfr-enable"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					port: argv["port"],
-					tsig_id: resolveFileToken(
-						argv["tsig-id"] as string | undefined,
-						"tsig-id",
-						"text"
-					),
+					tsig_id: argv["tsig-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

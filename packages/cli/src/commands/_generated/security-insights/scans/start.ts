@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,9 +36,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"configuration_suggestion",
 			],
 		})
-		.coerce("issue-type", (value) =>
-			resolveFileToken(value, "issue-type", "text")
-		)
 		.option("issue-class", {
 			type: "string",
 			description: "The issue_class field",
@@ -52,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for starting an on-demand scan. Specify issue_type or issue_class to scope the scan, or provide an empty object to scan all issue types.",
+				"Raw JSON request body (bypasses individual flags). Request body for starting an on-demand scan. Specify issue_type or issue_class to scope the scan, or provide an empty object to scan all issue types.",
 		})
 		.conflicts("issue-type", ["issue-class"])
 		.conflicts("issue-class", ["issue-type"]);
@@ -82,8 +78,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf security-insights scans start",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/security-center/insights/scans`,
 						pathParams: {
@@ -96,11 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										issue_type: argv["issue-type"],
-										issue_class: resolveFileToken(
-											argv["issue-class"] as string | undefined,
-											"issue-class",
-											"text"
-										),
+										issue_class: argv["issue-class"],
 									}),
 					});
 					return;
@@ -139,11 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					issue_type: argv["issue-type"],
-					issue_class: resolveFileToken(
-						argv["issue-class"] as string | undefined,
-						"issue-class",
-						"text"
-					),
+					issue_class: argv["issue-class"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

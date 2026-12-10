@@ -13,7 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -77,28 +77,33 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("redirects", {
 			type: "string",
+			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `_redirects` form field. Redirects configuration file for the deployment.",
+				"File path for the `_redirects` form field. Redirects configuration file for the deployment.",
 		})
 		.option("routes-json", {
 			type: "string",
+			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `_routes.json` form field. Routes configuration file defining routing rules.",
+				"File path for the `_routes.json` form field. Routes configuration file defining routing rules.",
 		})
 		.option("worker-bundle", {
 			type: "string",
+			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `_worker.bundle` form field. Worker bundle file in multipart/form-data format. Mutually exclusive with `_worker.js`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\nMaximum size: 25 MiB.\n",
+				"File path for the `_worker.bundle` form field. Worker bundle file in multipart/form-data format. Mutually exclusive with `_worker.js`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\nMaximum size: 25 MiB.\n",
 		})
 		.option("worker-js", {
 			type: "string",
+			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `_worker.js` form field. Worker JavaScript file. Mutually exclusive with `_worker.bundle`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\n",
+				"File path for the `_worker.js` form field. Worker JavaScript file. Mutually exclusive with `_worker.bundle`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\n",
 		})
 		.option("functions-filepath-routing-config-json", {
 			type: "string",
+			requiresArg: true,
 			description:
-				"Literal content or @path/to/file for the `functions-filepath-routing-config.json` form field. Functions routing configuration file.",
+				"File path for the `functions-filepath-routing-config.json` form field. Functions routing configuration file.",
 		});
 }
 
@@ -120,8 +125,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pages deployments create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects/${argv["project-name"] == null ? "<project-name>" : encodeURIComponent(String(argv["project-name"]))}/deployments`,
 						pathParams: { "project-name": String(argv["project-name"] ?? "") },
@@ -178,185 +185,57 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("_headers", argv.body);
 					}
 					if (argv["branch"] !== undefined)
-						formData.append(
-							"branch",
-							String(
-								resolveFileToken(
-									argv["branch"] as string | undefined,
-									"branch",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("branch", String(argv["branch"]));
 					if (argv["commit-dirty"] !== undefined)
-						formData.append(
-							"commit_dirty",
-							String(
-								resolveFileToken(
-									argv["commit-dirty"] as string | undefined,
-									"commit-dirty",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("commit_dirty", String(argv["commit-dirty"]));
 					if (argv["commit-hash"] !== undefined)
-						formData.append(
-							"commit_hash",
-							String(
-								resolveFileToken(
-									argv["commit-hash"] as string | undefined,
-									"commit-hash",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("commit_hash", String(argv["commit-hash"]));
 					if (argv["commit-message"] !== undefined)
-						formData.append(
-							"commit_message",
-							String(
-								resolveFileToken(
-									argv["commit-message"] as string | undefined,
-									"commit-message",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("commit_message", String(argv["commit-message"]));
 					if (argv["manifest"] !== undefined)
-						formData.append(
-							"manifest",
-							String(
-								resolveFileToken(
-									argv["manifest"] as string | undefined,
-									"manifest",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("manifest", String(argv["manifest"]));
 					if (argv["pages-build-output-dir"] !== undefined)
 						formData.append(
 							"pages_build_output_dir",
-							String(
-								resolveFileToken(
-									argv["pages-build-output-dir"] as string | undefined,
-									"pages-build-output-dir",
-									"text"
-								) ?? ""
-							)
+							String(argv["pages-build-output-dir"])
 						);
 					if (argv["wrangler-config-hash"] !== undefined)
 						formData.append(
 							"wrangler_config_hash",
-							String(
-								resolveFileToken(
-									argv["wrangler-config-hash"] as string | undefined,
-									"wrangler-config-hash",
-									"text"
-								) ?? ""
-							)
+							String(argv["wrangler-config-hash"])
 						);
 					if (argv["redirects"] !== undefined) {
-						const value = String(argv["redirects"]);
-						if (value.startsWith("@")) {
-							const filePath = value.slice(1);
-							const fileContent = resolveFileToken(
-								value,
-								"redirects",
-								"binary"
-							) as Buffer<ArrayBuffer>;
-							formData.append(
-								"_redirects",
-								new Blob([fileContent]),
-								filePath.split(/[\\/]/).filter(Boolean).pop()
-							);
-						} else {
-							formData.append("_redirects", new Blob([value]), "_redirects");
-						}
+						formData.append(
+							"_redirects",
+							readMultipartFile(argv["redirects"], "redirects")
+						);
 					}
 					if (argv["routes-json"] !== undefined) {
-						const value = String(argv["routes-json"]);
-						if (value.startsWith("@")) {
-							const filePath = value.slice(1);
-							const fileContent = resolveFileToken(
-								value,
-								"routes-json",
-								"binary"
-							) as Buffer<ArrayBuffer>;
-							formData.append(
-								"_routes.json",
-								new Blob([fileContent]),
-								filePath.split(/[\\/]/).filter(Boolean).pop()
-							);
-						} else {
-							formData.append(
-								"_routes.json",
-								new Blob([value]),
-								"_routes.json"
-							);
-						}
+						formData.append(
+							"_routes.json",
+							readMultipartFile(argv["routes-json"], "routes-json")
+						);
 					}
 					if (argv["worker-bundle"] !== undefined) {
-						const value = String(argv["worker-bundle"]);
-						if (value.startsWith("@")) {
-							const filePath = value.slice(1);
-							const fileContent = resolveFileToken(
-								value,
-								"worker-bundle",
-								"binary"
-							) as Buffer<ArrayBuffer>;
-							formData.append(
-								"_worker.bundle",
-								new Blob([fileContent]),
-								filePath.split(/[\\/]/).filter(Boolean).pop()
-							);
-						} else {
-							formData.append(
-								"_worker.bundle",
-								new Blob([value]),
-								"_worker.bundle"
-							);
-						}
+						formData.append(
+							"_worker.bundle",
+							readMultipartFile(argv["worker-bundle"], "worker-bundle")
+						);
 					}
 					if (argv["worker-js"] !== undefined) {
-						const value = String(argv["worker-js"]);
-						if (value.startsWith("@")) {
-							const filePath = value.slice(1);
-							const fileContent = resolveFileToken(
-								value,
-								"worker-js",
-								"binary"
-							) as Buffer<ArrayBuffer>;
-							formData.append(
-								"_worker.js",
-								new Blob([fileContent]),
-								filePath.split(/[\\/]/).filter(Boolean).pop()
-							);
-						} else {
-							formData.append("_worker.js", new Blob([value]), "_worker.js");
-						}
+						formData.append(
+							"_worker.js",
+							readMultipartFile(argv["worker-js"], "worker-js")
+						);
 					}
 					if (argv["functions-filepath-routing-config-json"] !== undefined) {
-						const value = String(
-							argv["functions-filepath-routing-config-json"]
+						formData.append(
+							"functions-filepath-routing-config.json",
+							readMultipartFile(
+								argv["functions-filepath-routing-config-json"],
+								"functions-filepath-routing-config-json"
+							)
 						);
-						if (value.startsWith("@")) {
-							const filePath = value.slice(1);
-							const fileContent = resolveFileToken(
-								value,
-								"functions-filepath-routing-config-json",
-								"binary"
-							) as Buffer<ArrayBuffer>;
-							formData.append(
-								"functions-filepath-routing-config.json",
-								new Blob([fileContent]),
-								filePath.split(/[\\/]/).filter(Boolean).pop()
-							);
-						} else {
-							formData.append(
-								"functions-filepath-routing-config.json",
-								new Blob([value]),
-								"functions-filepath-routing-config.json"
-							);
-						}
 					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
@@ -371,9 +250,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

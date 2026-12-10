@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,7 +24,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 cloudforce-one rules email list\n\nReturns structured email rules."
 		)
 		.option("limit", { type: "number", description: "Limit" })
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", { type: "number", description: "Offset" })
+		.coerce("offset", finiteNumber("--offset"))
 		.option("search", { type: "string", description: "Search" })
 		.option("dry-run", {
 			type: "boolean",
@@ -55,8 +58,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one rules email list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/rules/structured`,
 						pathParams: {},

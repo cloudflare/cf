@@ -1,12 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
 import { constants } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import {
 	AutoConfigDetectionError,
+	assertCfBuildSupported,
 	getDetailsForAutoConfig,
 	runAutoConfig,
 } from "@cloudflare/autoconfig";
-import satisfies from "semver/functions/satisfies.js";
 import { parse as parseShell } from "shell-quote";
 import { x } from "tinyexec";
 import { CliExit } from "./cli-exit.js";
@@ -33,8 +32,9 @@ export interface CommandOutputOptions {
 	output?: CommandOutput;
 }
 
-interface ProjectPreparationOptions extends CommandOutputOptions {
+export interface ProjectPreparationOptions extends CommandOutputOptions {
 	dryRun?: boolean;
+	onDetectionError?: (error: AutoConfigDetectionError) => void;
 }
 
 export interface RunProjectCommandOptions extends CommandOutputOptions {
@@ -73,7 +73,7 @@ export function normalizeProjectCommandExit(
 
 export async function analyzeProject(
 	cwd: string,
-	options: CommandOutputOptions = {}
+	options: ProjectPreparationOptions & { wranglerConfigPath?: string } = {}
 ): Promise<AutoConfigDetails | undefined> {
 	const context = createAutoConfigContext(options);
 	try {
@@ -81,54 +81,17 @@ export async function analyzeProject(
 			projectPath: cwd,
 			target: "cf",
 			context,
+			wranglerConfigPath: options.wranglerConfigPath,
 		});
-		return withBuildOutputV1Compatibility(
-			maybeApplyVinextCommandOverrides(details)
-		);
+		return maybeApplyVinextCommandOverrides(details);
 	} catch (error) {
 		if (error instanceof AutoConfigDetectionError) {
+			options.onDetectionError?.(error);
 			context.logger.debug("Autoconfig could not detect this project:", error);
 			return;
 		}
 		throw error;
 	}
-}
-
-// Autoconfig 0.13.0 accepts Vite plugin betas that emit Build Output v0.
-// cf's v1 reader needs the RC, including for canonical framework commands.
-function withBuildOutputV1Compatibility(
-	details: AutoConfigDetails
-): AutoConfigDetails {
-	if (
-		details.commandError ||
-		details.env?.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT !== "true"
-	) {
-		return details;
-	}
-	const manifest = (
-		details.nodeModulesPaths ?? [join(details.projectPath, "node_modules")]
-	)
-		.map((directory) => join(directory, "@cloudflare/vite-plugin/package.json"))
-		.find((path) => existsSync(path));
-	if (!manifest) {
-		return details;
-	}
-	const { version } = JSON.parse(readFileSync(manifest, "utf8")) as {
-		version?: unknown;
-	};
-	if (
-		typeof version !== "string" ||
-		satisfies(version, ">=2.0.0-rc.0 <3", { includePrerelease: true })
-	) {
-		return details;
-	}
-	return {
-		...details,
-		commandError: {
-			code: "vite-plugin-incompatible",
-			message: `@cloudflare/vite-plugin@${version} is installed, but cf requires @cloudflare/vite-plugin >=2.0.0-rc.0 <3 to produce Build Output v1. Update to @cloudflare/vite-plugin@rc.`,
-		},
-	};
 }
 
 /**
@@ -157,50 +120,79 @@ export async function configureProject(
  * returned details describe the configured project. In a dry run,
  * `setupNeeded` means a setup route was selected but not applied, so callers
  * must skip the build. Callers validate command availability after setup has
- * had a chance to install missing tools.
+ * had a chance to install missing tools. Setup runs in `projectPath`, which may be
+ * another directory than the current one; its messages name paths from the
+ * current one, so the commands they suggest work there.
  */
 export async function prepareProject(
-	cwd: string,
-	options: ProjectPreparationOptions = {}
+	projectPath: string,
+	{
+		forDev = false,
+		...options
+	}: ProjectPreparationOptions & {
+		forDev?: boolean;
+	} = {}
 ): Promise<{
 	details: AutoConfigDetails | undefined;
 	configuration?: AutoConfigSummary;
 	setupNeeded?: true;
 }> {
-	let details = await analyzeProject(cwd, options);
-	if (details?.configured) {
-		return { details };
+	const cwd = process.cwd();
+	// Some of autoconfig's framework steps still install packages and run commands in the
+	// process's directory instead of the project's, so setup changes into the project for now
+	const changesDirectory = resolve(projectPath) !== cwd;
+	if (changesDirectory) {
+		process.chdir(projectPath);
 	}
-	const context = createAutoConfigContext(options);
-	const migrationRan = await maybeMigrateWranglerProject(
-		cwd,
-		(text, confirmOptions) => context.dialogs.confirm(text, confirmOptions),
-		options.output === "silent" ? "silent" : "stderr",
-		options.dryRun
-	);
-	if (migrationRan) {
-		if (options.dryRun) {
-			return { details, setupNeeded: true };
+	try {
+		let details = await analyzeProject(projectPath, options);
+		if (details && (!forDev || !details.configured)) {
+			assertCfBuildSupported(details);
 		}
-		details = await analyzeProject(cwd, options);
-		return { details };
-	}
+		if (details?.configured) {
+			return { details };
+		}
+		const context = createAutoConfigContext(options);
+		const migrationRan = await maybeMigrateWranglerProject(
+			projectPath,
+			(text, confirmOptions) => context.dialogs.confirm(text, confirmOptions),
+			options.output === "silent" ? "silent" : "stderr",
+			options.dryRun,
+			cwd
+		);
+		if (migrationRan) {
+			if (options.dryRun) {
+				return { details, setupNeeded: true };
+			}
+			details = await analyzeProject(projectPath, options);
+			if (details && (!forDev || !details.configured)) {
+				assertCfBuildSupported(details);
+			}
+			return { details };
+		}
 
-	if (!details) {
-		return { details };
-	}
+		if (!details) {
+			return { details };
+		}
 
-	const configuration = await configureProject(details, options);
-	if (options.dryRun) {
-		return { details, configuration, setupNeeded: true };
-	}
+		const configuration = await configureProject(details, options);
+		if (options.dryRun) {
+			return { details, configuration, setupNeeded: true };
+		}
 
-	// Setup can change which tools the project uses, so callers need the
-	// details of the configured project rather than the pre-setup analysis.
-	return {
-		details: (await analyzeProject(cwd, options)) ?? details,
-		configuration,
-	};
+		// Setup can change which tools the project uses, so callers need the
+		// details of the configured project rather than the pre-setup analysis.
+		const configuredDetails =
+			(await analyzeProject(projectPath, options)) ?? details;
+		if (!forDev || !configuredDetails.configured) {
+			assertCfBuildSupported(configuredDetails);
+		}
+		return { details: configuredDetails, configuration };
+	} finally {
+		if (changesDirectory) {
+			process.chdir(cwd);
+		}
+	}
 }
 
 function projectCommandEnvironment(

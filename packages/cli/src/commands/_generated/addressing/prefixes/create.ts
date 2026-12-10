@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Autonomous System Number (ASN) the prefix will be advertised under. Use 13335 for Cloudflare's ASN, or your own ASN as an integer without the AS prefix. The IRR route and RPKI ROA must authorize this ASN.",
 		})
+		.coerce("asn", finiteNumber("--asn"))
 		.option("cidr", {
 			type: "string",
 			description: "IP Prefix in Classless Inter-Domain Routing format.",
@@ -93,8 +94,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf addressing prefixes create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/addressing/prefixes`,
 						pathParams: {},
@@ -104,22 +107,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										asn: argv["asn"],
-										cidr: resolveFileToken(
-											argv["cidr"] as string | undefined,
-											"cidr",
-											"text"
-										),
+										cidr: argv["cidr"],
 										delegate_loa_creation: argv["delegate-loa-creation"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										loa_document_id: resolveFileToken(
-											argv["loa-document-id"] as string | undefined,
-											"loa-document-id",
-											"text"
-										),
+										description: argv["description"],
+										loa_document_id: argv["loa-document-id"],
 									}),
 					});
 					return;
@@ -143,22 +134,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					asn: argv["asn"],
-					cidr: resolveFileToken(
-						argv["cidr"] as string | undefined,
-						"cidr",
-						"text"
-					),
+					cidr: argv["cidr"],
 					delegate_loa_creation: argv["delegate-loa-creation"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					loa_document_id: resolveFileToken(
-						argv["loa-document-id"] as string | undefined,
-						"loa-document-id",
-						"text"
-					),
+					description: argv["description"],
+					loa_document_id: argv["loa-document-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

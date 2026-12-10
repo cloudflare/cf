@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -21,22 +22,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Current page number, starting from 1.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of entries per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("event-id", {
 			type: "number",
 			description: "The unique identifier of a event.",
 		})
+		.coerce("event-id", finiteNumber("--event-id"))
 		.option("leak-asn", {
 			type: "number",
 			description: "The leaking AS of a route leak event.",
 		})
+		.coerce("leak-asn", finiteNumber("--leak-asn"))
 		.option("involved-asn", {
 			type: "number",
 			description: "ASN that is causing or affected by a route leak event.",
 		})
+		.coerce("involved-asn", finiteNumber("--involved-asn"))
 		.option("involved-country", {
 			type: "string",
 			description: "Country code of a involved ASN in a route leak event.",
@@ -109,8 +115,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 				};
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf radar bgp leaks events list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/radar/bgp/leaks/events`,
 						pathParams: {},

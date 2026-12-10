@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-headers", {
 			type: "string",
 			description:
-				'The configuration.headers field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": (string | null)}.',
+				'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": (string | null)}.',
 		})
 		.option("configuration-replace-headers", {
 			type: "boolean",
@@ -43,9 +42,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The configuration.type field",
 			choices: ["logpush"],
 		})
-		.coerce("configuration-type", (value) =>
-			resolveFileToken(value, "configuration-type", "text")
-		)
 		.option("configuration-url", {
 			type: "string",
 			description: "The configuration.url field",
@@ -116,8 +112,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf o11y destinations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/destinations/${argv["slug"] == null ? "<slug>" : encodeURIComponent(String(argv["slug"]))}`,
 						pathParams: { slug: String(argv["slug"] ?? "") },
@@ -134,11 +132,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												),
 												replaceHeaders: argv["configuration-replace-headers"],
 												type: argv["configuration-type"],
-												url: resolveFileToken(
-													argv["configuration-url"] as string | undefined,
-													"configuration-url",
-													"text"
-												),
+												url: argv["configuration-url"],
 											},
 											enabled: argv["enabled"],
 										},
@@ -177,11 +171,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							),
 							replaceHeaders: argv["configuration-replace-headers"],
 							type: argv["configuration-type"],
-							url: resolveFileToken(
-								argv["configuration-url"] as string | undefined,
-								"configuration-url",
-								"text"
-							),
+							url: argv["configuration-url"],
 						},
 						enabled: argv["enabled"],
 					},

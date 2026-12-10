@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("filter", {
 			type: "string",
 			description:
-				'A metadata filter expression used to limit nearest neighbor results. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A metadata filter expression used to limit nearest neighbor results. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("return-metadata", {
 			type: "string",
@@ -41,9 +41,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["none", "indexed", "all"],
 			default: "none",
 		})
-		.coerce("return-metadata", (value) =>
-			resolveFileToken(value, "return-metadata", "text")
-		)
 		.option("return-values", {
 			type: "boolean",
 			description:
@@ -55,6 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The number of nearest neighbors to find.",
 			default: 5,
 		})
+		.coerce("top-k", finiteNumber("--top-k"))
 		.option("vector", {
 			type: "string",
 			array: true,
@@ -100,8 +98,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf vectorize vectors query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/vectorize/v2/indexes/${argv["index-name"] == null ? "<index-name>" : encodeURIComponent(String(argv["index-name"]))}/query`,
 						pathParams: { "index-name": String(argv["index-name"] ?? "") },

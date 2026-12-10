@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -100,7 +99,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Bidirectional ACL policy for local network traffic within a site.",
+				"Raw JSON request body (bypasses individual flags). Bidirectional ACL policy for local network traffic within a site.",
 		});
 }
 
@@ -145,8 +144,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit sites acls create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/sites/${argv["site-id"] == null ? "<site-id>" : encodeURIComponent(String(argv["site-id"]))}/acls`,
 						pathParams: { "site-id": String(argv["site-id"] ?? "") },
@@ -155,45 +156,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										forward_locally: argv["forward-locally"],
 										lan_1: {
-											lan_id: resolveFileToken(
-												argv["lan-1-lan-id"] as string | undefined,
-												"lan-1-lan-id",
-												"text"
-											),
-											lan_name: resolveFileToken(
-												argv["lan-1-lan-name"] as string | undefined,
-												"lan-1-lan-name",
-												"text"
-											),
+											lan_id: argv["lan-1-lan-id"],
+											lan_name: argv["lan-1-lan-name"],
 											port_ranges: argv["lan-1-port-ranges"],
 											ports: argv["lan-1-ports"],
 										},
 										lan_2: {
-											lan_id: resolveFileToken(
-												argv["lan-2-lan-id"] as string | undefined,
-												"lan-2-lan-id",
-												"text"
-											),
-											lan_name: resolveFileToken(
-												argv["lan-2-lan-name"] as string | undefined,
-												"lan-2-lan-name",
-												"text"
-											),
+											lan_id: argv["lan-2-lan-id"],
+											lan_name: argv["lan-2-lan-name"],
 											port_ranges: argv["lan-2-port-ranges"],
 											ports: argv["lan-2-ports"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										protocols: argv["protocols"],
 										unidirectional: argv["unidirectional"],
 									}),
@@ -222,45 +199,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					forward_locally: argv["forward-locally"],
 					lan_1: {
-						lan_id: resolveFileToken(
-							argv["lan-1-lan-id"] as string | undefined,
-							"lan-1-lan-id",
-							"text"
-						),
-						lan_name: resolveFileToken(
-							argv["lan-1-lan-name"] as string | undefined,
-							"lan-1-lan-name",
-							"text"
-						),
+						lan_id: argv["lan-1-lan-id"],
+						lan_name: argv["lan-1-lan-name"],
 						port_ranges: argv["lan-1-port-ranges"],
 						ports: argv["lan-1-ports"],
 					},
 					lan_2: {
-						lan_id: resolveFileToken(
-							argv["lan-2-lan-id"] as string | undefined,
-							"lan-2-lan-id",
-							"text"
-						),
-						lan_name: resolveFileToken(
-							argv["lan-2-lan-name"] as string | undefined,
-							"lan-2-lan-name",
-							"text"
-						),
+						lan_id: argv["lan-2-lan-id"],
+						lan_name: argv["lan-2-lan-name"],
 						port_ranges: argv["lan-2-port-ranges"],
 						ports: argv["lan-2-ports"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					protocols: argv["protocols"],
 					unidirectional: argv["unidirectional"],
 				});

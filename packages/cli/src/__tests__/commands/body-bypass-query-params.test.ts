@@ -1,4 +1,4 @@
-import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
 	afterEach,
@@ -78,6 +78,7 @@ describe("--body workaround forwards query params (network)", () => {
 	});
 
 	it("previews the same query and raw body sent by --body", async () => {
+		await seed({ "value.txt": "file contents" });
 		await runCf(
 			[
 				"kv",
@@ -87,7 +88,7 @@ describe("--body workaround forwards query params (network)", () => {
 				"--namespace-id",
 				"ns-1",
 				"--body",
-				"value",
+				"@value.txt",
 				"--expiration-ttl",
 				"60",
 				"--dry-run",
@@ -120,7 +121,7 @@ describe("--body workaround forwards query params (network)", () => {
 				"--namespace-id",
 				"ns-1",
 				"--body",
-				"value",
+				"@value.txt",
 				"--expiration-ttl",
 				"60",
 				"--quiet",
@@ -132,7 +133,8 @@ describe("--body workaround forwards query params (network)", () => {
 			Number(requestUrl?.searchParams.get("expiration_ttl"))
 		);
 		expect(preview.bodyKind).toBe("octet-stream");
-		expect(preview.body).toBe(requestBody);
+		expect(preview.body).toBe("@value.txt");
+		expect(requestBody).toBe(preview.body);
 	});
 
 	it("forwards the same query param via the non-body typed path (parity)", async () => {

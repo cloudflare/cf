@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -78,8 +77,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf rum site-info update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/rum/site_info/${argv["site-id"] == null ? "<site-id>" : encodeURIComponent(String(argv["site-id"]))}`,
 						pathParams: { "site-id": String(argv["site-id"] ?? "") },
@@ -90,17 +91,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										auto_install: argv["auto-install"],
 										enabled: argv["enabled"],
-										host: resolveFileToken(
-											argv["host"] as string | undefined,
-											"host",
-											"text"
-										),
+										host: argv["host"],
 										lite: argv["lite"],
-										zone_tag: resolveFileToken(
-											argv["zone-tag"] as string | undefined,
-											"zone-tag",
-											"text"
-										),
+										zone_tag: argv["zone-tag"],
 									}),
 					});
 					return;
@@ -128,17 +121,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					auto_install: argv["auto-install"],
 					enabled: argv["enabled"],
-					host: resolveFileToken(
-						argv["host"] as string | undefined,
-						"host",
-						"text"
-					),
+					host: argv["host"],
 					lite: argv["lite"],
-					zone_tag: resolveFileToken(
-						argv["zone-tag"] as string | undefined,
-						"zone-tag",
-						"text"
-					),
+					zone_tag: argv["zone-tag"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

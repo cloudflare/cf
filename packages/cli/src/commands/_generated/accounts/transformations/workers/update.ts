@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description:
-				'Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker\'s own hostname if it serves the images. Omit to allow only images from the\nzone of the request. Use `["*"]` to allow any origin. Ignored when `enabled` is `false`.\n',
+				"Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. To allow any origin, set a single `*` entry. Ignored when `enabled` is\n`false`.\n",
 		})
 		.option("enabled", {
 			type: "boolean",
@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Controls \`/cdn-cgi/image/\` URL transformations for requests served by a Worker.",
+				"Raw JSON request body (bypasses individual flags). Controls \`/cdn-cgi/image/\` URL transformations for requests served by a Worker.",
 		});
 }
 
@@ -79,8 +79,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts transformations workers update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/settings/transformations/workers/${argv["script-name"] == null ? "<script-name>" : encodeURIComponent(String(argv["script-name"]))}`,
 						pathParams: { "script-name": String(argv["script-name"] ?? "") },

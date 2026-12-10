@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -20,7 +20,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configurations", {
 			type: "string",
 			description:
-				'A list of IP addresses or CIDR ranges that will be allowed to access the URLs specified in the Zone Lockdown rule. You can include any number of `ip` or `ip_range` configurations. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"target"?: "ip", "value"?: string} | {"target"?: "ip_range", "value"?: string})]. ? marks optional keys.',
+				'A list of IP addresses or CIDR ranges that will be allowed to access the URLs specified in the Zone Lockdown rule. You can include any number of `ip` or `ip_range` configurations. Provide as a JSON array of objects. Shape: [({"target"?: "ip", "value"?: string} | {"target"?: "ip_range", "value"?: string})]. ? marks optional keys.',
 		})
 		.option("description", {
 			type: "string",
@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The priority of the rule to control the processing order. A lower number indicates higher priority. If not provided, any rules with a configured priority will be processed before rules without a priority.",
 		})
+		.coerce("priority", finiteNumber("--priority"))
 		.option("urls", {
 			type: "string",
 			array: true,
@@ -85,8 +86,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf firewall lockdowns create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/firewall/lockdowns`,
 						pathParams: {
@@ -101,11 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["configurations"],
 											"configurations"
 										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										paused: argv["paused"],
 										priority: argv["priority"],
 										urls: argv["urls"],
@@ -137,11 +136,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["configurations"],
 						"configurations"
 					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					paused: argv["paused"],
 					priority: argv["priority"],
 					urls: argv["urls"],

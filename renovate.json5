@@ -5,8 +5,6 @@
 	ignoreDeps: [
 		// This dependency is patched locally, so updates require a manual patch review.
 		"@changesets/cli",
-		// Keep this pinned to the known-compatible version.
-		"blake3-wasm",
 		// Keep the supported Node range broad instead of raising its minimum version.
 		"node",
 		// tsx 4.23.1+ exhausts file handles during SDK generation on macOS and Windows.
@@ -57,6 +55,17 @@
 			schedule: ["at any time"],
 		},
 		{
+			description: "Keep cf's runtime dependency ranges low to share the Vite plugin's copies",
+			matchPackageNames: [
+				"@cloudflare/build-output-utils",
+				"@cloudflare/config",
+				"@cloudflare/runtime-types",
+				"miniflare",
+			],
+			matchDepTypes: ["dependencies"],
+			rangeStrategy: "in-range-only",
+		},
+		{
 			description: "Update workers-sdk dependencies used only by tests and fixtures together",
 			matchPackageNames: [
 				"@cloudflare/vite-plugin",
@@ -67,16 +76,6 @@
 			groupSlug: "workers-sdk-test-fixtures",
 			minimumReleaseAge: "0 minutes",
 			schedule: ["at any time"],
-		},
-		{
-			description: "Follow Miniflare's beta release",
-			matchPackageNames: ["miniflare"],
-			followTag: "beta",
-		},
-		{
-			description: "Follow the Vite plugin's release candidate",
-			matchPackageNames: ["@cloudflare/vite-plugin"],
-			followTag: "rc",
 		},
 		{
 			description: "Update pnpm",

@@ -270,7 +270,7 @@
 					"name": "body",
 					"type": "string",
 					"required": false,
-					"description": "Raw JSON request body, or @path to a JSON file. Use instead of the model's input flags."
+					"description": "Inline JSON request body. Use instead of the model's input flags."
 				},
 				{
 					"name": "dry-run",
@@ -767,6 +767,13 @@
 			],
 			"options": [
 				{
+					"name": "install",
+					"type": "boolean",
+					"required": false,
+					"description": "Write the script to cf's config directory for your shell rc to source, instead of printing it",
+					"default": false
+				},
+				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
@@ -961,6 +968,13 @@
 				}
 			],
 			"options": [
+				{
+					"name": "tty",
+					"alias": "t",
+					"type": "boolean",
+					"required": false,
+					"description": "Allocate a pseudo-terminal. By default, one is allocated when stdin and stdout are terminals"
+				},
 				{
 					"name": "stdio",
 					"type": "boolean",
@@ -1206,7 +1220,7 @@
 					"alias": "f",
 					"type": "boolean",
 					"required": false,
-					"description": "Allow upload in CI despite conflicting remote Worker changes",
+					"description": "Replace an active Worker traffic split without prompting and allow upload in CI despite conflicting remote Worker changes",
 					"default": false
 				},
 				{
@@ -1221,6 +1235,19 @@
 					"required": false,
 					"description": "Rollout strategy for Container changes. Immediate rolls out to all instances in one step; none leaves deployed Containers unchanged.",
 					"enum": ["immediate", "gradual", "none"]
+				},
+				{
+					"name": "durable-objects-code-update-mode",
+					"type": "string",
+					"required": false,
+					"description": "How to apply Durable Object code updates. `immediate` resets active objects and applies the new code right away. `deferred` lets active objects keep running their current code until they hibernate or the maximum delay passes.",
+					"enum": ["immediate", "deferred"]
+				},
+				{
+					"name": "durable-objects-code-update-max-delay",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of seconds, up to 86400, that an active Durable Object can keep running its current code before it resets and adopts the new code. Only valid with `deferred`. When omitted, the default maximum delay applies."
 				}
 			],
 			"handWritten": {
@@ -1293,6 +1320,72 @@
 			}
 		},
 		{
+			"command": "cf durable-objects export",
+			"name": "export",
+			"fullPath": ["durable-objects", "export"],
+			"category": "read",
+			"description": "Download a SQLite-backed Durable Object's database as a single SQLite file. The object is not woken; the file reflects its last write to durable storage. Name the object as your code does: the Worker, the class, and the name passed to getByName(). Use --id for objects created with newUniqueId().",
+			"usage": "cf durable-objects export --worker <worker> --class <class> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]\ncf durable-objects export --namespace-id <namespace-id> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "worker",
+					"type": "string",
+					"required": false,
+					"description": "The Worker that defines the Durable Object class. Required without --namespace-id."
+				},
+				{
+					"name": "class",
+					"type": "string",
+					"required": false,
+					"description": "The Durable Object class. Required without --namespace-id."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "The name the object was created with. Required without --id."
+				},
+				{
+					"name": "id",
+					"type": "string",
+					"required": false,
+					"description": "The object's 64-character hex ID, instead of its name."
+				},
+				{
+					"name": "jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "The jurisdiction of an object selected by name: eu, fedramp, us or none (default)."
+				},
+				{
+					"name": "namespace-id",
+					"type": "string",
+					"required": false,
+					"description": "The namespace ID, instead of the Worker and class, when they are ambiguous."
+				},
+				{
+					"name": "output",
+					"type": "string",
+					"required": false,
+					"description": "File to write. Defaults to <name or id>.sqlite in the current directory."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"handWritten": {
+				"kind": "leaf",
+				"overrides": false,
+				"dir": "durable-objects/export",
+				"parent": "durable-objects"
+			}
+		},
+		{
 			"command": "cf init",
 			"name": "init",
 			"fullPath": ["init"],
@@ -1338,73 +1431,19 @@
 			}
 		},
 		{
-			"command": "cf init workers",
-			"name": "workers",
-			"fullPath": ["init", "workers"],
-			"category": "create",
-			"description": "Create a new Workers project or set up an existing one",
-			"usage": "cf init workers [directory] [options]",
-			"arguments": [
-				{
-					"name": "directory",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Directory to initialize; created when missing (prompts when omitted; use . for the current directory)"
-				}
-			],
-			"options": [
-				{
-					"name": "install",
-					"type": "boolean",
-					"required": false,
-					"description": "Install dependencies after creating a new project (use --no-install to skip)",
-					"default": true
-				},
-				{
-					"name": "package-manager",
-					"type": "string",
-					"required": false,
-					"description": "Package manager for a new project (prompts when interactive)",
-					"enum": ["npm", "pnpm", "yarn", "bun"]
-				},
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Parse arguments and show the command without executing it",
-					"default": false
-				}
-			],
-			"handWritten": {
-				"kind": "root",
-				"overrides": false,
-				"dir": "init"
-			}
-		},
-		{
 			"command": "cf migrate",
 			"name": "migrate",
 			"fullPath": ["migrate"],
 			"category": "action",
 			"description": "Migrate a Wrangler project to cf",
-			"usage": "cf migrate [path] [options]",
-			"arguments": [
-				{
-					"name": "path",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Path to a Wrangler configuration file"
-				}
-			],
+			"usage": "cf migrate [options]",
+			"arguments": [],
 			"options": [
 				{
-					"name": "bundler",
+					"name": "wrangler-config",
 					"type": "string",
 					"required": false,
-					"description": "Bundler to use in the migrated project (defaults to vite when @cloudflare/vite-plugin is declared, otherwise wrangler)",
-					"enum": ["vite", "wrangler"]
+					"description": "Path to the Wrangler configuration file to migrate (defaults to the wrangler.json, wrangler.jsonc or wrangler.toml in the current directory)"
 				},
 				{
 					"name": "dry-run",
@@ -1419,13 +1458,6 @@
 					"required": false,
 					"description": "Run even if the Git worktree is not clean",
 					"default": false
-				},
-				{
-					"name": "install",
-					"type": "boolean",
-					"required": false,
-					"description": "Install cf as a project dependency (use --no-install to skip)",
-					"default": true
 				}
 			],
 			"handWritten": {
@@ -1439,7 +1471,7 @@
 			"name": "tail",
 			"fullPath": ["observability", "tail"],
 			"category": "read",
-			"description": "Stream live observability events as newline-delimited JSON. Select --all for all events, --worker for a deployed Worker, --zone for a zone and its subdomains, or --filters for matching observability events. Use --filters alone or with --worker or --zone. Filters accept a JSON object or @file with filterCombination and filters; conditions can be nested in groups. Run cf observability tail --help for filter shapes and examples. Worker events require Workers logs. Each user can run one live tail per Worker and one account live tail. Streaming connections use HTTPS_PROXY and NO_PROXY. --worker requires Worker metadata access. --zone requires Zone read access. Use cf o11y telemetry keys and cf o11y telemetry values to discover fields and values.",
+			"description": "Stream live observability events as newline-delimited JSON. Select --all for all events, --worker for a deployed Worker, --zone for a zone and its subdomains, or --filters for matching observability events. Use --filters alone or with --worker or --zone. Filters accept an inline JSON object with filterCombination and filters. Conditions can be nested in groups. Run cf observability tail --help for filter shapes and examples. Worker events require Workers logs. Each user can run one live tail per Worker and one account live tail. Streaming connections use HTTPS_PROXY and NO_PROXY. --worker requires Worker metadata access. --zone requires Zone read access. Use cf o11y telemetry keys and cf o11y telemetry values to discover fields and values.",
 			"summary": "Stream observability events",
 			"search": {
 				"keywords": [
@@ -1473,7 +1505,7 @@
 					"name": "filters",
 					"type": "string",
 					"required": false,
-					"description": "Filters to narrow live tail events. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as a JSON object or @path/to/file.json. Shape: {\"filterCombination\": \"and\" | \"or\", \"filters\": [{...}]}."
+					"description": "Filters to narrow live tail events. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as an inline JSON object. Shape: {\"filterCombination\": \"and\" | \"or\", \"filters\": [{...}]}."
 				},
 				{
 					"name": "dry-run",
@@ -1586,7 +1618,7 @@
 			"command": "cf registrar registrations create",
 			"name": "create",
 			"fullPath": ["registrar", "registrations", "create"],
-			"description": "Register a domain. Billable and non-refundable — a successful registration charges the account's default payment method. Input fields are extension-specific: they come from `GET /registrar/extensions/{name}` at run time. Humans can run `create <domain> --help` and use prompts; reusable contacts can be passed as `--contacts @contacts.json`. Agents should call with `--dry-run --body '<json>'`: incomplete input returns structured `missingFields` with paths, choices, labels, and acknowledgement text without submitting. Retain the other input, collect the missing values, and repeat the dry run before checking availability and creating with explicit confirmation. Inspect unfinished workflows with `cf registrar registrations get-registration-status <domain>`.",
+			"description": "Register a domain. Billable and non-refundable — a successful registration charges the account's default payment method. Input fields are extension-specific: they come from `GET /registrar/extensions/{name}` at run time. Humans can run `create <domain> --help` and use prompts. Pass contacts as an inline JSON object with `--contacts`. Agents should call with `--dry-run --body '<json>'`: incomplete input returns structured `missingFields` with paths, choices, labels, and acknowledgement text without submitting. Retain the other input, collect the missing values, and repeat the dry run before checking availability and creating with explicit confirmation. Inspect unfinished workflows with `cf registrar registrations get-registration-status <domain>`.",
 			"summary": "Create Registration",
 			"usage": "cf registrar registrations create [domain-name] [--<field> ...] [options]",
 			"arguments": [
@@ -1621,13 +1653,13 @@
 					"name": "contacts",
 					"type": "string",
 					"required": false,
-					"description": "Registrant contacts as inline JSON or @path to a reusable JSON file. The JSON value is inserted as the request's `contacts` field, so the file has no outer `contacts` wrapper."
+					"description": "Registrant contacts as an inline JSON object. The object becomes the request's `contacts` field."
 				},
 				{
 					"name": "body",
 					"type": "string",
 					"required": false,
-					"description": "Raw JSON request body, or @path to a JSON file. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body."
+					"description": "Inline JSON request body. Use instead of the per-extension fields. With `dry-run`, incomplete input returns structured `missingFields`; rerun with the completed body."
 				},
 				{
 					"name": "dry-run",
@@ -1691,6 +1723,40 @@
 				"kind": "root",
 				"overrides": false,
 				"dir": "schema"
+			}
+		},
+		{
+			"command": "cf self-update",
+			"name": "self-update",
+			"fullPath": ["self-update"],
+			"category": "action",
+			"description": "Update the current installation of cf",
+			"usage": "cf self-update [target] [options]",
+			"search": {
+				"keywords": ["update", "upgrade", "self-upgrade"]
+			},
+			"arguments": [
+				{
+					"name": "target",
+					"position": 0,
+					"type": "string",
+					"required": false,
+					"description": "Release tag or exact version to install"
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Show the package manager command without running it",
+					"default": false
+				}
+			],
+			"handWritten": {
+				"kind": "root",
+				"overrides": false,
+				"dir": "self-update"
 			}
 		},
 		{
@@ -2013,40 +2079,6 @@
 			}
 		},
 		{
-			"command": "cf update",
-			"name": "update",
-			"fullPath": ["update"],
-			"category": "action",
-			"description": "Update the current installation of cf",
-			"usage": "cf update [target] [options]",
-			"search": {
-				"keywords": ["upgrade", "self-update"]
-			},
-			"arguments": [
-				{
-					"name": "target",
-					"position": 0,
-					"type": "string",
-					"required": false,
-					"description": "Release tag or exact version to install"
-				}
-			],
-			"options": [
-				{
-					"name": "dry-run",
-					"type": "boolean",
-					"required": false,
-					"description": "Show the package manager command without running it",
-					"default": false
-				}
-			],
-			"handWritten": {
-				"kind": "root",
-				"overrides": false,
-				"dir": "update"
-			}
-		},
-		{
 			"command": "cf workers check",
 			"name": "check",
 			"fullPath": ["workers", "check"],
@@ -2304,6 +2336,7 @@
 		"containers images": "Operations for images",
 		"d1": "D1 is Cloudflare's managed, serverless database with SQLite's SQL semantics, built-in disaster recovery, and Worker and HTTP API access.",
 		"d1 migrations": "Create, list, and apply D1 database migrations",
+		"durable-objects": "Stateful serverless objects with transactional storage, ideal for coordination, sessions, and real-time collaboration",
 		"observability": "observability",
 		"pages": "Full-stack application hosting with Git-integrated builds, preview deployments, and custom domains",
 		"previews": "Manage Worker Previews",
@@ -2315,7 +2348,6 @@
 		"workers triggers": "Manage triggers (Routes, Workflows, Cron triggers etc.)",
 		"auth": "Manage authentication and profiles",
 		"docs": "Search live Cloudflare documentation",
-		"init": "Create a new Cloudflare project or set up an existing one",
 		"cli": "Discover commands and configure the cf CLI"
 	}
 }

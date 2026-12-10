@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,10 +33,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The page number from which you want your page search results to be displayed.",
 		})
+		.coerce("page-no", finiteNumber("--page-no"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("sort-by", {
 			type: "string",
 			description: "Sort by",
@@ -108,8 +111,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf realtime kit sessions list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/sessions`,
 						pathParams: { "app-id": String(argv["app-id"] ?? "") },

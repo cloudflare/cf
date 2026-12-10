@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,9 +35,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"User-defined classification for the insight. Can be 'false_positive', 'accept_risk', 'other', or null.",
 			choices: ["false_positive", "accept_risk", "other"],
 		})
-		.coerce("classification", (value) =>
-			resolveFileToken(value, "classification", "text")
-		)
 		.option("rationale", {
 			type: "string",
 			description:
@@ -79,8 +75,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf security-insights classify",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/security-center/insights/${argv["issue-id"] == null ? "<issue-id>" : encodeURIComponent(String(argv["issue-id"]))}/classification`,
 						pathParams: {
@@ -94,11 +92,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										classification: argv["classification"],
-										rationale: resolveFileToken(
-											argv["rationale"] as string | undefined,
-											"rationale",
-											"text"
-										),
+										rationale: argv["rationale"],
 									}),
 					});
 					return;
@@ -138,11 +132,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					classification: argv["classification"],
-					rationale: resolveFileToken(
-						argv["rationale"] as string | undefined,
-						"rationale",
-						"text"
-					),
+					rationale: argv["rationale"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

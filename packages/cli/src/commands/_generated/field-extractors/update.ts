@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rules", {
 			type: "string",
 			description:
-				'The rules field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"fields": [{...}], "ref": string, "description"?: string}]. ? marks optional keys.',
+				'The rules field. Provide as a JSON array of objects. Shape: [{"fields": [{...}], "ref": string, "description"?: string}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Desired-state replacement of all rules for this extractor type.",
+				"Raw JSON request body (bypasses individual flags). Desired-state replacement of all rules for this extractor type.",
 		});
 }
 
@@ -73,8 +73,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf field-extractors update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/field_extractors/${argv["extractor"] == null ? "<extractor>" : encodeURIComponent(String(argv["extractor"]))}`,
 						pathParams: { extractor: String(argv["extractor"] ?? "") },

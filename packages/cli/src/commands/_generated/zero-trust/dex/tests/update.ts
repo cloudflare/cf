@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -40,17 +39,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type of test.",
 			choices: ["http", "traceroute"],
 		})
-		.coerce("data-kind", (value) =>
-			resolveFileToken(value, "data-kind", "text")
-		)
 		.option("data-method", {
 			type: "string",
 			description: "The HTTP request method type.",
 			choices: ["GET"],
 		})
-		.coerce("data-method", (value) =>
-			resolveFileToken(value, "data-method", "text")
-		)
 		.option("description", {
 			type: "string",
 			description: "Additional details about the test.",
@@ -70,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("target-policies", {
 			type: "string",
 			description:
-				'DEX rules targeted by this test. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string, "default"?: boolean, "name"?: string}]. ? marks optional keys.',
+				'DEX rules targeted by this test. Provide as a JSON array of objects. Shape: [{"id": string, "default"?: boolean, "name"?: string}]. ? marks optional keys.',
 		})
 		.option("targeted", { type: "boolean", description: "The targeted field" })
 		.option("dry-run", {
@@ -143,8 +136,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust dex tests update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/devices/dex_tests/${argv["dex-test-id"] == null ? "<dex-test-id>" : encodeURIComponent(String(argv["dex-test-id"]))}`,
 						pathParams: { "dex-test-id": String(argv["dex-test-id"] ?? "") },
@@ -154,30 +149,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										data: {
-											host: resolveFileToken(
-												argv["data-host"] as string | undefined,
-												"data-host",
-												"text"
-											),
+											host: argv["data-host"],
 											kind: argv["data-kind"],
 											method: argv["data-method"],
 										},
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										interval: resolveFileToken(
-											argv["interval"] as string | undefined,
-											"interval",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										interval: argv["interval"],
+										name: argv["name"],
 										target_policies: parseObjectArray(
 											argv["target-policies"],
 											"target-policies"
@@ -210,30 +189,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					data: {
-						host: resolveFileToken(
-							argv["data-host"] as string | undefined,
-							"data-host",
-							"text"
-						),
+						host: argv["data-host"],
 						kind: argv["data-kind"],
 						method: argv["data-method"],
 					},
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					interval: resolveFileToken(
-						argv["interval"] as string | undefined,
-						"interval",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					interval: argv["interval"],
+					name: argv["name"],
 					target_policies: parseObjectArray(
 						argv["target-policies"],
 						"target-policies"

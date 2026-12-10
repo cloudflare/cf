@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,10 +42,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Confidence score 0–100.",
 		})
+		.coerce("confidence", finiteNumber("--confidence"))
 		.option("metadata", {
 			type: "string",
 			description:
-				'Arbitrary JSON metadata. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Arbitrary JSON metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("target-id", {
 			type: "string",
@@ -57,9 +58,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Target type. "indicator" is not allowed (indicator↔indicator relationships are not supported).',
 			choices: ["event", "tag"],
 		})
-		.coerce("target-type", (value) =>
-			resolveFileToken(value, "target-type", "text")
-		)
 		.option("type", { type: "string", description: "Relationship type." })
 		.option("dry-run", {
 			type: "boolean",
@@ -114,9 +112,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf cloudforce-one threat-intel indicators relationships create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events/dataset/${argv["dataset-id"] == null ? "<dataset-id>" : encodeURIComponent(String(argv["dataset-id"]))}/indicators/${argv["indicator-id"] == null ? "<indicator-id>" : encodeURIComponent(String(argv["indicator-id"]))}/relationships`,
 						pathParams: {
@@ -131,17 +131,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										{
 											confidence: argv["confidence"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
-											targetId: resolveFileToken(
-												argv["target-id"] as string | undefined,
-												"target-id",
-												"text"
-											),
+											targetId: argv["target-id"],
 											targetType: argv["target-type"],
-											type: resolveFileToken(
-												argv["type"] as string | undefined,
-												"type",
-												"text"
-											),
+											type: argv["type"],
 										},
 										[["metadata"]]
 									),
@@ -174,17 +166,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					{
 						confidence: argv["confidence"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
-						targetId: resolveFileToken(
-							argv["target-id"] as string | undefined,
-							"target-id",
-							"text"
-						),
+						targetId: argv["target-id"],
 						targetType: argv["target-type"],
-						type: resolveFileToken(
-							argv["type"] as string | undefined,
-							"type",
-							"text"
-						),
+						type: argv["type"],
 					},
 					[["metadata"]]
 				);

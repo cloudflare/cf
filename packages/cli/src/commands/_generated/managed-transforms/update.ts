@@ -16,17 +16,17 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 managed-transforms update\n\nUpdates the status of one or more Managed Transforms."
+			"$0 managed-transforms update\n\nUpdates the enabled state of one or more Managed Transforms for a zone. Returns the available Managed Transforms and their updated state, grouped by request and response headers."
 		)
 		.option("managed-request-headers", {
 			type: "string",
 			description:
-				'The list of Managed Request Transforms. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
+				'The list of Managed Request Transforms. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
 		})
 		.option("managed-response-headers", {
 			type: "string",
 			description:
-				'The list of Managed Response Transforms. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
+				'The list of Managed Response Transforms. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"A Managed Transforms patch object. Both fields are optional; only the sections provided will be updated.",
+				"Raw JSON request body (bypasses individual flags). A Managed Transforms patch object. Both fields are optional; only the sections provided will be updated.",
 		});
 }
 
@@ -57,8 +57,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf managed-transforms update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/managed_headers`,
 						pathParams: {

@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -63,12 +62,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("metadata", {
 			type: "string",
 			description:
-				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object or @path/to/file.json. Shape: {"<key>": (boolean | string | number)}.',
+				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
 		})
 		.option("rules", {
 			type: "string",
 			description:
-				'Targeting rules evaluated in ascending `priority`; the first matching rule wins. An empty array means the flag always serves `default_variation`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"conditions": [{...}], "priority": number, "serve_variation": string, "rollout"?: {...}}]. ? marks optional keys.',
+				'Targeting rules evaluated in ascending `priority`; the first matching rule wins. An empty array means the flag always serves `default_variation`. Provide as a JSON array of objects. Shape: [{"conditions": [{...}], "priority": number, "serve_variation": string, "rollout"?: {...}}]. ? marks optional keys.',
 		})
 		.option("type", {
 			type: "string",
@@ -76,11 +75,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.",
 			choices: ["boolean", "string", "number", "json"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("variations", {
 			type: "string",
 			description:
-				'Map of variation name to value. All values share the same type (boolean, string, number, or JSON object/array), and each serialized value stays within 10KB. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": (string | number | boolean | ...more)}.',
+				'Map of variation name to value. All values share the same type (boolean, string, number, or JSON object/array), and each serialized value stays within 10KB. Provide as a JSON object. Shape: {"<key>": (string | number | boolean | ...more)}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -143,8 +141,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf flagship apps flags update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/flagship/apps/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/flags/${argv["flag-key"] == null ? "<flag-key>" : encodeURIComponent(String(argv["flag-key"]))}`,
 						pathParams: {
@@ -159,22 +159,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									])
 								: compactBody(
 										{
-											default_variation: resolveFileToken(
-												argv["default-variation"] as string | undefined,
-												"default-variation",
-												"text"
-											),
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
+											default_variation: argv["default-variation"],
+											description: argv["description"],
 											enabled: argv["enabled"],
-											key: resolveFileToken(
-												argv["key"] as string | undefined,
-												"key",
-												"text"
-											),
+											key: argv["key"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
 											rules: parseObjectArray(argv["rules"], "rules"),
 											type: argv["type"],
@@ -217,22 +205,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						default_variation: resolveFileToken(
-							argv["default-variation"] as string | undefined,
-							"default-variation",
-							"text"
-						),
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
+						default_variation: argv["default-variation"],
+						description: argv["description"],
 						enabled: argv["enabled"],
-						key: resolveFileToken(
-							argv["key"] as string | undefined,
-							"key",
-							"text"
-						),
+						key: argv["key"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
 						rules: parseObjectArray(argv["rules"], "rules"),
 						type: argv["type"],

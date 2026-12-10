@@ -30,7 +30,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update enablement of Auto-Origin TLS KEX selection.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update enablement of Auto-Origin TLS KEX selection.",
 		});
 }
 
@@ -61,8 +62,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl auto-origin-tls-kex edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/auto_origin_tls_kex`,
 						pathParams: {

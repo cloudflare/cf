@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -58,6 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Priority of traffic. 0 is default, anything greater is prioritized. (Currently only 0 and 1 are supported)",
 		})
+		.coerce("priority", finiteNumber("--priority"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -87,8 +88,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit sites app-configuration update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/sites/${argv["site-id"] == null ? "<site-id>" : encodeURIComponent(String(argv["site-id"]))}/app_configs/${argv["app-config-id"] == null ? "<app-config-id>" : encodeURIComponent(String(argv["app-config-id"]))}`,
 						pathParams: {
@@ -100,17 +103,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										account_app_id: resolveFileToken(
-											argv["account-app-id"] as string | undefined,
-											"account-app-id",
-											"text"
-										),
+										account_app_id: argv["account-app-id"],
 										breakout: argv["breakout"],
-										managed_app_id: resolveFileToken(
-											argv["managed-app-id"] as string | undefined,
-											"managed-app-id",
-											"text"
-										),
+										managed_app_id: argv["managed-app-id"],
 										preferred_wans: argv["preferred-wans"],
 										priority: argv["priority"],
 									}),
@@ -139,17 +134,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					account_app_id: resolveFileToken(
-						argv["account-app-id"] as string | undefined,
-						"account-app-id",
-						"text"
-					),
+					account_app_id: argv["account-app-id"],
 					breakout: argv["breakout"],
-					managed_app_id: resolveFileToken(
-						argv["managed-app-id"] as string | undefined,
-						"managed-app-id",
-						"text"
-					),
+					managed_app_id: argv["managed-app-id"],
 					preferred_wans: argv["preferred-wans"],
 					priority: argv["priority"],
 				});

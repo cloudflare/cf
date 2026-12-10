@@ -95,10 +95,10 @@ describe("x-forge-params flagName through forge", () => {
 		expect(code).toContain(`'q': argv["search-query"]`);
 		expect(code).toContain(`headers['cf-mode'] = String(argv["routing-mode"])`);
 		expect(code).toContain(
-			'setNestedValue(bodyData, ["mode"], resolveFileToken(argv["filter-mode"]'
+			'setNestedValue(bodyData, ["mode"], argv["filter-mode"])'
 		);
 		expect(code).toContain(
-			'setNestedValue(bodyData, ["settings", "mode"], resolveFileToken(argv["settings-filter-mode"]'
+			'setNestedValue(bodyData, ["settings", "mode"], argv["settings-filter-mode"])'
 		);
 	});
 

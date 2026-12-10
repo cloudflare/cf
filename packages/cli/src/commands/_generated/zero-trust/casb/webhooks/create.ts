@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"HMAC-Signing",
 			],
 		})
-		.coerce("authentication-type", (value) =>
-			resolveFileToken(value, "authentication-type", "text")
-		)
 		.option("destination-url", {
 			type: "string",
 			description:
@@ -50,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("headers", {
 			type: "string",
 			description:
-				'List of custom headers to include in webhook requests. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
+				'List of custom headers to include in webhook requests. Provide as a JSON array of objects. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
 		})
 		.option("label", {
 			type: "string",
@@ -69,7 +65,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["enabled", "disabled"],
 			default: "enabled",
 		})
-		.coerce("status", (value) => resolveFileToken(value, "status", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -77,7 +72,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating a new webhook configuration.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating a new webhook configuration.",
 		});
 }
 
@@ -129,8 +125,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust casb webhooks create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/data-security/posture/webhooks`,
 						pathParams: {},
@@ -140,22 +138,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										authentication_type: argv["authentication-type"],
-										destination_url: resolveFileToken(
-											argv["destination-url"] as string | undefined,
-											"destination-url",
-											"text"
-										),
+										destination_url: argv["destination-url"],
 										headers: parseObjectArray(argv["headers"], "headers"),
-										label: resolveFileToken(
-											argv["label"] as string | undefined,
-											"label",
-											"text"
-										),
-										signing_secret: resolveFileToken(
-											argv["signing-secret"] as string | undefined,
-											"signing-secret",
-											"text"
-										),
+										label: argv["label"],
+										signing_secret: argv["signing-secret"],
 										status: argv["status"],
 									}),
 						sensitiveBodyPaths: [["signing_secret"]],
@@ -181,22 +167,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					authentication_type: argv["authentication-type"],
-					destination_url: resolveFileToken(
-						argv["destination-url"] as string | undefined,
-						"destination-url",
-						"text"
-					),
+					destination_url: argv["destination-url"],
 					headers: parseObjectArray(argv["headers"], "headers"),
-					label: resolveFileToken(
-						argv["label"] as string | undefined,
-						"label",
-						"text"
-					),
-					signing_secret: resolveFileToken(
-						argv["signing-secret"] as string | undefined,
-						"signing-secret",
-						"text"
-					),
+					label: argv["label"],
+					signing_secret: argv["signing-secret"],
 					status: argv["status"],
 				});
 				const result = await withProgress(`Creating`, async () =>

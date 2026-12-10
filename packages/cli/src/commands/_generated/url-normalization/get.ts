@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 url-normalization get\n\nFetches the current URL Normalization settings."
+			"$0 url-normalization get\n\nReturns the URL normalization type and scope configured for the zone."
 		)
 		.option("dry-run", {
 			type: "boolean",
@@ -28,7 +28,7 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "get",
-	describe: "Get URL Normalization settings",
+	describe: "Get URL normalization settings for a zone",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
@@ -41,8 +41,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf url-normalization get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/url_normalization`,
 						pathParams: {

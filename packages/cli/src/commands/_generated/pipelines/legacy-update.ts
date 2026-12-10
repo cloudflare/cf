@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,22 +37,31 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Specifies rough maximum size of files.",
 		})
+		.coerce(
+			"destination-batch-max-bytes",
+			finiteNumber("--destination-batch-max-bytes")
+		)
 		.option("destination-batch-max-duration-s", {
 			type: "number",
 			description: "Specifies duration to wait to aggregate batches files.",
 		})
+		.coerce(
+			"destination-batch-max-duration-s",
+			finiteNumber("--destination-batch-max-duration-s")
+		)
 		.option("destination-batch-max-rows", {
 			type: "number",
 			description: "Specifies rough maximum number of rows per file.",
 		})
+		.coerce(
+			"destination-batch-max-rows",
+			finiteNumber("--destination-batch-max-rows")
+		)
 		.option("destination-compression-type", {
 			type: "string",
 			description: "Specifies the desired compression algorithm and format.",
 			choices: ["none", "gzip", "deflate"],
 		})
-		.coerce("destination-compression-type", (value) =>
-			resolveFileToken(value, "destination-compression-type", "text")
-		)
 		.option("destination-credentials-access-key-id", {
 			type: "string",
 			description: "Specifies the R2 Bucket Access Key Id.",
@@ -70,9 +79,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the format of data to deliver.",
 			choices: ["json"],
 		})
-		.coerce("destination-format", (value) =>
-			resolveFileToken(value, "destination-format", "text")
-		)
 		.option("destination-path-bucket", {
 			type: "string",
 			description: "Specifies the R2 Bucket to store files.",
@@ -94,9 +100,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the type of destination.",
 			choices: ["r2"],
 		})
-		.coerce("destination-type", (value) =>
-			resolveFileToken(value, "destination-type", "text")
-		)
 		.option("name", {
 			type: "string",
 			description: "Defines the name of the pipeline.",
@@ -104,7 +107,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("source", {
 			type: "string",
 			description:
-				'The source field. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"format": "json", "type": string, "authentication"?: boolean, "cors"?: {...}} | {"format": "json", "type": string})]. ? marks optional keys.',
+				'The source field. Provide as a JSON array of objects. Shape: [({"format": "json", "type": string, "authentication"?: boolean, "cors"?: {...}} | {"format": "json", "type": string})]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -196,8 +199,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pipelines legacy-update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines/${argv["pipeline-name"] == null ? "<pipeline-name>" : encodeURIComponent(String(argv["pipeline-name"]))}`,
 						pathParams: {
@@ -219,62 +224,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												type: argv["destination-compression-type"],
 											},
 											credentials: {
-												access_key_id: resolveFileToken(
-													argv["destination-credentials-access-key-id"] as
-														| string
-														| undefined,
-													"destination-credentials-access-key-id",
-													"text"
-												),
-												endpoint: resolveFileToken(
-													argv["destination-credentials-endpoint"] as
-														| string
-														| undefined,
-													"destination-credentials-endpoint",
-													"text"
-												),
-												secret_access_key: resolveFileToken(
-													argv["destination-credentials-secret-access-key"] as
-														| string
-														| undefined,
-													"destination-credentials-secret-access-key",
-													"text"
-												),
+												access_key_id:
+													argv["destination-credentials-access-key-id"],
+												endpoint: argv["destination-credentials-endpoint"],
+												secret_access_key:
+													argv["destination-credentials-secret-access-key"],
 											},
 											format: argv["destination-format"],
 											path: {
-												bucket: resolveFileToken(
-													argv["destination-path-bucket"] as string | undefined,
-													"destination-path-bucket",
-													"text"
-												),
-												filename: resolveFileToken(
-													argv["destination-path-filename"] as
-														| string
-														| undefined,
-													"destination-path-filename",
-													"text"
-												),
-												filepath: resolveFileToken(
-													argv["destination-path-filepath"] as
-														| string
-														| undefined,
-													"destination-path-filepath",
-													"text"
-												),
-												prefix: resolveFileToken(
-													argv["destination-path-prefix"] as string | undefined,
-													"destination-path-prefix",
-													"text"
-												),
+												bucket: argv["destination-path-bucket"],
+												filename: argv["destination-path-filename"],
+												filepath: argv["destination-path-filepath"],
+												prefix: argv["destination-path-prefix"],
 											},
 											type: argv["destination-type"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										source: parseObjectArray(argv["source"], "source"),
 									}),
 					});
@@ -312,56 +277,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							type: argv["destination-compression-type"],
 						},
 						credentials: {
-							access_key_id: resolveFileToken(
-								argv["destination-credentials-access-key-id"] as
-									| string
-									| undefined,
-								"destination-credentials-access-key-id",
-								"text"
-							),
-							endpoint: resolveFileToken(
-								argv["destination-credentials-endpoint"] as string | undefined,
-								"destination-credentials-endpoint",
-								"text"
-							),
-							secret_access_key: resolveFileToken(
-								argv["destination-credentials-secret-access-key"] as
-									| string
-									| undefined,
-								"destination-credentials-secret-access-key",
-								"text"
-							),
+							access_key_id: argv["destination-credentials-access-key-id"],
+							endpoint: argv["destination-credentials-endpoint"],
+							secret_access_key:
+								argv["destination-credentials-secret-access-key"],
 						},
 						format: argv["destination-format"],
 						path: {
-							bucket: resolveFileToken(
-								argv["destination-path-bucket"] as string | undefined,
-								"destination-path-bucket",
-								"text"
-							),
-							filename: resolveFileToken(
-								argv["destination-path-filename"] as string | undefined,
-								"destination-path-filename",
-								"text"
-							),
-							filepath: resolveFileToken(
-								argv["destination-path-filepath"] as string | undefined,
-								"destination-path-filepath",
-								"text"
-							),
-							prefix: resolveFileToken(
-								argv["destination-path-prefix"] as string | undefined,
-								"destination-path-prefix",
-								"text"
-							),
+							bucket: argv["destination-path-bucket"],
+							filename: argv["destination-path-filename"],
+							filepath: argv["destination-path-filepath"],
+							prefix: argv["destination-path-prefix"],
 						},
 						type: argv["destination-type"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					source: parseObjectArray(argv["source"], "source"),
 				});
 				const result = await withProgress(`Updating`, async () =>

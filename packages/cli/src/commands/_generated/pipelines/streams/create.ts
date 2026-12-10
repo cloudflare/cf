@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,17 +28,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The format.decimal_encoding field",
 			choices: ["number", "string", "bytes"],
 		})
-		.coerce("format-decimal-encoding", (value) =>
-			resolveFileToken(value, "format-decimal-encoding", "text")
-		)
 		.option("format-timestamp-format", {
 			type: "string",
 			description: "The format.timestamp_format field",
 			choices: ["rfc3339", "unix_millis"],
 		})
-		.coerce("format-timestamp-format", (value) =>
-			resolveFileToken(value, "format-timestamp-format", "text")
-		)
 		.option("format-unstructured", {
 			type: "boolean",
 			description: "The format.unstructured field",
@@ -48,21 +42,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The format.type field",
 			choices: ["json", "parquet"],
 		})
-		.coerce("format-type", (value) =>
-			resolveFileToken(value, "format-type", "text")
-		)
 		.option("format-compression", {
 			type: "string",
 			description: "The format.compression field",
 			choices: ["uncompressed", "snappy", "gzip", "zstd", "lz4"],
 		})
-		.coerce("format-compression", (value) =>
-			resolveFileToken(value, "format-compression", "text")
-		)
 		.option("format-row-group-bytes", {
 			type: "number",
 			description: "The format.row_group_bytes field",
 		})
+		.coerce("format-row-group-bytes", finiteNumber("--format-row-group-bytes"))
 		.option("http-authentication", {
 			type: "boolean",
 			description:
@@ -84,7 +73,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("schema-fields", {
 			type: "string",
 			description:
-				'The schema.fields field. Provide as a JSON array of objects or @path/to/file.json. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
+				'The schema.fields field. Provide as a JSON array of objects. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
 		})
 		.option("schema-inferred", {
 			type: "boolean",
@@ -204,8 +193,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pipelines streams create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines/v1/streams`,
 						pathParams: {},
@@ -229,11 +220,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											enabled: argv["http-enabled"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										schema: {
 											fields: parseObjectArray(
 												argv["schema-fields"],
@@ -281,11 +268,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						enabled: argv["http-enabled"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					schema: {
 						fields: parseObjectArray(argv["schema-fields"], "schema-fields"),
 						inferred: argv["schema-inferred"],

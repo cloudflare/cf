@@ -19,7 +19,6 @@ import {
 } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -58,9 +57,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The git_repository.provider_type field",
 			choices: ["github", "gitlab", "gitlab_internal", "origin"],
 		})
-		.coerce("git-repository-provider-type", (value) =>
-			resolveFileToken(value, "git-repository-provider-type", "text")
-		)
 		.option("git-repository-repo-id", {
 			type: "string",
 			description: "Provider-specific repository identifier.",
@@ -94,7 +90,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("previews-base-config-environment-variables", {
 			type: "string",
 			description:
-				'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("previews-base-config-path-excludes", {
 			type: "string",
@@ -137,7 +133,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("production-settings-environment-variables", {
 			type: "string",
 			description:
-				'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("production-settings-path-excludes", {
 			type: "string",
@@ -162,7 +158,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating a Worker build configuration.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating a Worker build configuration.",
 		});
 }
 
@@ -338,8 +335,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf builds workers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers`,
 						pathParams: {},
@@ -357,72 +356,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										compactBody(
 											{
 												git_repository: {
-													branch: resolveFileToken(
-														argv["git-repository-branch"] as string | undefined,
-														"git-repository-branch",
-														"text"
-													),
-													provider_account_id: resolveFileToken(
-														argv["git-repository-provider-account-id"] as
-															| string
-															| undefined,
-														"git-repository-provider-account-id",
-														"text"
-													),
-													provider_account_name: resolveFileToken(
-														argv["git-repository-provider-account-name"] as
-															| string
-															| undefined,
-														"git-repository-provider-account-name",
-														"text"
-													),
+													branch: argv["git-repository-branch"],
+													provider_account_id:
+														argv["git-repository-provider-account-id"],
+													provider_account_name:
+														argv["git-repository-provider-account-name"],
 													provider_type: argv["git-repository-provider-type"],
-													repo_id: resolveFileToken(
-														argv["git-repository-repo-id"] as
-															| string
-															| undefined,
-														"git-repository-repo-id",
-														"text"
-													),
-													repo_name: resolveFileToken(
-														argv["git-repository-repo-name"] as
-															| string
-															| undefined,
-														"git-repository-repo-name",
-														"text"
-													),
-													grant_id: resolveFileToken(
-														argv["git-repository-grant-id"] as
-															| string
-															| undefined,
-														"git-repository-grant-id",
-														"text"
-													),
+													repo_id: argv["git-repository-repo-id"],
+													repo_name: argv["git-repository-repo-name"],
+													grant_id: argv["git-repository-grant-id"],
 												},
 												previews_base_config: {
 													build_caching_enabled:
 														argv["previews-base-config-build-caching-enabled"],
-													build_command: resolveFileToken(
-														argv["previews-base-config-build-command"] as
-															| string
-															| undefined,
-														"previews-base-config-build-command",
-														"text"
-													),
-													build_token_uuid: resolveFileToken(
-														argv["previews-base-config-build-token-uuid"] as
-															| string
-															| undefined,
-														"previews-base-config-build-token-uuid",
-														"text"
-													),
-													deploy_command: resolveFileToken(
-														argv["previews-base-config-deploy-command"] as
-															| string
-															| undefined,
-														"previews-base-config-deploy-command",
-														"text"
-													),
+													build_command:
+														argv["previews-base-config-build-command"],
+													build_token_uuid:
+														argv["previews-base-config-build-token-uuid"],
+													deploy_command:
+														argv["previews-base-config-deploy-command"],
 													environment_variables: parseJsonMap(
 														argv["previews-base-config-environment-variables"],
 														"previews-base-config-environment-variables"
@@ -431,39 +383,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv["previews-base-config-path-excludes"],
 													path_includes:
 														argv["previews-base-config-path-includes"],
-													root_directory: resolveFileToken(
-														argv["previews-base-config-root-directory"] as
-															| string
-															| undefined,
-														"previews-base-config-root-directory",
-														"text"
-													),
+													root_directory:
+														argv["previews-base-config-root-directory"],
 												},
 												previews_enabled: argv["previews-enabled"],
 												production_settings: {
 													build_caching_enabled:
 														argv["production-settings-build-caching-enabled"],
-													build_command: resolveFileToken(
-														argv["production-settings-build-command"] as
-															| string
-															| undefined,
-														"production-settings-build-command",
-														"text"
-													),
-													build_token_uuid: resolveFileToken(
-														argv["production-settings-build-token-uuid"] as
-															| string
-															| undefined,
-														"production-settings-build-token-uuid",
-														"text"
-													),
-													deploy_command: resolveFileToken(
-														argv["production-settings-deploy-command"] as
-															| string
-															| undefined,
-														"production-settings-deploy-command",
-														"text"
-													),
+													build_command:
+														argv["production-settings-build-command"],
+													build_token_uuid:
+														argv["production-settings-build-token-uuid"],
+													deploy_command:
+														argv["production-settings-deploy-command"],
 													environment_variables: parseJsonMap(
 														argv["production-settings-environment-variables"],
 														"production-settings-environment-variables"
@@ -472,13 +404,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														argv["production-settings-path-excludes"],
 													path_includes:
 														argv["production-settings-path-includes"],
-													root_directory: resolveFileToken(
-														argv["production-settings-root-directory"] as
-															| string
-															| undefined,
-														"production-settings-root-directory",
-														"text"
-													),
+													root_directory:
+														argv["production-settings-root-directory"],
 												},
 												script_tag: argv["script-tag"],
 											},
@@ -520,116 +447,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						git_repository: {
-							branch: resolveFileToken(
-								argv["git-repository-branch"] as string | undefined,
-								"git-repository-branch",
-								"text"
-							),
-							provider_account_id: resolveFileToken(
-								argv["git-repository-provider-account-id"] as
-									| string
-									| undefined,
-								"git-repository-provider-account-id",
-								"text"
-							),
-							provider_account_name: resolveFileToken(
-								argv["git-repository-provider-account-name"] as
-									| string
-									| undefined,
-								"git-repository-provider-account-name",
-								"text"
-							),
+							branch: argv["git-repository-branch"],
+							provider_account_id: argv["git-repository-provider-account-id"],
+							provider_account_name:
+								argv["git-repository-provider-account-name"],
 							provider_type: argv["git-repository-provider-type"],
-							repo_id: resolveFileToken(
-								argv["git-repository-repo-id"] as string | undefined,
-								"git-repository-repo-id",
-								"text"
-							),
-							repo_name: resolveFileToken(
-								argv["git-repository-repo-name"] as string | undefined,
-								"git-repository-repo-name",
-								"text"
-							),
-							grant_id: resolveFileToken(
-								argv["git-repository-grant-id"] as string | undefined,
-								"git-repository-grant-id",
-								"text"
-							),
+							repo_id: argv["git-repository-repo-id"],
+							repo_name: argv["git-repository-repo-name"],
+							grant_id: argv["git-repository-grant-id"],
 						},
 						previews_base_config: {
 							build_caching_enabled:
 								argv["previews-base-config-build-caching-enabled"],
-							build_command: resolveFileToken(
-								argv["previews-base-config-build-command"] as
-									| string
-									| undefined,
-								"previews-base-config-build-command",
-								"text"
-							),
-							build_token_uuid: resolveFileToken(
-								argv["previews-base-config-build-token-uuid"] as
-									| string
-									| undefined,
-								"previews-base-config-build-token-uuid",
-								"text"
-							),
-							deploy_command: resolveFileToken(
-								argv["previews-base-config-deploy-command"] as
-									| string
-									| undefined,
-								"previews-base-config-deploy-command",
-								"text"
-							),
+							build_command: argv["previews-base-config-build-command"],
+							build_token_uuid: argv["previews-base-config-build-token-uuid"],
+							deploy_command: argv["previews-base-config-deploy-command"],
 							environment_variables: parseJsonMap(
 								argv["previews-base-config-environment-variables"],
 								"previews-base-config-environment-variables"
 							),
 							path_excludes: argv["previews-base-config-path-excludes"],
 							path_includes: argv["previews-base-config-path-includes"],
-							root_directory: resolveFileToken(
-								argv["previews-base-config-root-directory"] as
-									| string
-									| undefined,
-								"previews-base-config-root-directory",
-								"text"
-							),
+							root_directory: argv["previews-base-config-root-directory"],
 						},
 						previews_enabled: argv["previews-enabled"],
 						production_settings: {
 							build_caching_enabled:
 								argv["production-settings-build-caching-enabled"],
-							build_command: resolveFileToken(
-								argv["production-settings-build-command"] as string | undefined,
-								"production-settings-build-command",
-								"text"
-							),
-							build_token_uuid: resolveFileToken(
-								argv["production-settings-build-token-uuid"] as
-									| string
-									| undefined,
-								"production-settings-build-token-uuid",
-								"text"
-							),
-							deploy_command: resolveFileToken(
-								argv["production-settings-deploy-command"] as
-									| string
-									| undefined,
-								"production-settings-deploy-command",
-								"text"
-							),
+							build_command: argv["production-settings-build-command"],
+							build_token_uuid: argv["production-settings-build-token-uuid"],
+							deploy_command: argv["production-settings-deploy-command"],
 							environment_variables: parseJsonMap(
 								argv["production-settings-environment-variables"],
 								"production-settings-environment-variables"
 							),
 							path_excludes: argv["production-settings-path-excludes"],
 							path_includes: argv["production-settings-path-includes"],
-							root_directory: resolveFileToken(
-								argv["production-settings-root-directory"] as
-									| string
-									| undefined,
-								"production-settings-root-directory",
-								"text"
-							),
+							root_directory: argv["production-settings-root-directory"],
 						},
 						script_tag: argv["script-tag"],
 					},

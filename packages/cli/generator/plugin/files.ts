@@ -14,17 +14,13 @@ import {
 	multipartFileFlagDescription,
 	optionDefaults,
 	options as optionArgs,
+	ownMultipartFlagFields,
 	positionals,
 	scalar,
 	WORKER_ALIASES,
 } from "./args.js";
 import { requiresConfirmation } from "./confirmation.js";
-import {
-	bodyOptionDescription,
-	builderLines,
-	isPlainTextBody,
-	JSON_BODY_DESCRIPTION,
-} from "./emit/builder.js";
+import { bodyOptionDescription, builderLines } from "./emit/builder.js";
 import { ACCOUNT_OR_ZONE_HELP, handler, imports } from "./emit/handler.js";
 import { context, escapeSingle } from "./emit/index.js";
 import { operationLiteral, operationPath, usesPathTag } from "./emit/sdk.js";
@@ -32,6 +28,7 @@ import {
 	type DryRun,
 	type HandWritten,
 	type Leaf,
+	type Root,
 	rootName,
 	type SubGroup,
 } from "./hand-written.js";
@@ -328,13 +325,7 @@ class Walk {
 					["name", "body"],
 					["type", "string"],
 					["required", false],
-					[
-						"description",
-						// `cf tools` schemas must not tell callers to send JSON here.
-						isPlainTextBody(op)
-							? bodyOptionDescription(op)
-							: JSON_BODY_DESCRIPTION,
-					],
+					["description", bodyOptionDescription(op)],
 				])
 			);
 		}
@@ -362,11 +353,8 @@ class Walk {
 				])
 			);
 		}
-		for (const { field, flag } of derived.multipartFlagFields) {
-			// A form field that shares a body field's flag is already listed.
-			if ([...options, ...positional].some((a) => kebab(a.name) === flag)) {
-				continue;
-			}
+		// A form field that shares a body field's flag is already listed.
+		for (const { field, flag } of ownMultipartFlagFields(derived)) {
 			optionMetas.push(
 				obj([
 					["name", flag],
@@ -1026,6 +1014,7 @@ export function metadataFiles(
 			}
 		}
 	}
+	w.errors.push(...positionalParentErrors(w.metas, hand.roots));
 	all.sort((a, b) => localeCompare(a.name, b.name));
 	w.metas.sort((a, b) => localeCompare(commandOf(a), commandOf(b)));
 
@@ -1218,6 +1207,48 @@ ${entries.join(",\n")}
 
 	check(w);
 	return w.files;
+}
+
+/**
+ * An error for each command, of `metas` and the hand-written `roots`, that
+ * takes positional arguments and has subcommands too. yargs runs a
+ * subcommand whenever the first positional matches its name, so each
+ * subcommand would take a value away from the positional.
+ */
+function positionalParentErrors(
+	metas: readonly Value[],
+	roots: readonly Root[]
+): string[] {
+	const parents = new Set<string>();
+	for (const meta of metas) {
+		const p = fullPathOf(meta);
+		for (let i = 1; i < p.length; i++) {
+			parents.add(p.slice(0, i).join(" "));
+		}
+	}
+	const commands = new Set<string>();
+	for (const meta of metas) {
+		const args = get(meta, "arguments");
+		if (
+			Array.isArray(args) &&
+			args.length > 0 &&
+			parents.has(fullPathOf(meta).join(" "))
+		) {
+			commands.add(commandOf(meta));
+		}
+	}
+	// A root declares its positionals in its registry command, after its
+	// name, whether or not its own metadata lists them.
+	for (const root of roots) {
+		const name = rootName(root);
+		if (root.command.trim() !== name && parents.has(name)) {
+			commands.add(`cf ${name}`);
+		}
+	}
+	return [...commands].map(
+		(command) =>
+			`${command} takes positional arguments and has subcommands, so a positional value that matches a subcommand name runs the subcommand instead. Remove the subcommands or the positional arguments, for example by moving the choice to a flag.`
+	);
 }
 
 function metadataFile(commands: readonly Value[], descriptions: Obj): string {

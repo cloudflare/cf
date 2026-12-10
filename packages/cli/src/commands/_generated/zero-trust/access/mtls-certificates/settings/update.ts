@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("settings", {
 			type: "string",
 			description:
-				'The settings field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"china_network": boolean, "client_certificate_forwarding": boolean, "hostname": string}].',
+				'The settings field. Provide as a JSON array of objects. Shape: [{"china_network": boolean, "client_certificate_forwarding": boolean, "hostname": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -74,8 +74,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust access mtls-certificates settings update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/access/certificates/settings`,
 						pathParams: {

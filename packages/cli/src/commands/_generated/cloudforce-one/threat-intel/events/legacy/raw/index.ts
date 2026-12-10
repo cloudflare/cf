@@ -1,5 +1,5 @@
+import $edit from "./edit.js";
 import $get from "./get.js";
-import $update from "./update.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * raw command group
@@ -13,8 +13,8 @@ const command: CommandModule<CommonYargsOptions> = {
 
 	builder: (yargs) => {
 		return yargs
+			.command($edit)
 			.command($get)
-			.command($update)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

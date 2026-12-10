@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("levels", {
 			type: "string",
 			description:
-				'Levels to create with the group. Mutually exclusive with `template_id`. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "description"?: (string | null)}]. ? marks optional keys.',
+				'Levels to create with the group. Mutually exclusive with `template_id`. Provide as a JSON array of objects. Shape: [{"name": string, "description"?: (string | null)}]. ? marks optional keys.',
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("template-id", {
@@ -46,7 +45,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Attributes of the new sensitivity group.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Attributes of the new sensitivity group.",
 		});
 }
 
@@ -79,8 +79,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust dlp sensitivity-groups create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dlp/sensitivity_groups`,
 						pathParams: {},
@@ -89,22 +91,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										levels: parseObjectArray(argv["levels"], "levels"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										template_id: resolveFileToken(
-											argv["template-id"] as string | undefined,
-											"template-id",
-											"text"
-										),
+										name: argv["name"],
+										template_id: argv["template-id"],
 									}),
 					});
 					return;
@@ -127,22 +117,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					levels: parseObjectArray(argv["levels"], "levels"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					template_id: resolveFileToken(
-						argv["template-id"] as string | undefined,
-						"template-id",
-						"text"
-					),
+					name: argv["name"],
+					template_id: argv["template-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

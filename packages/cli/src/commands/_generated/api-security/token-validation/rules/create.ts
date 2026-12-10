@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -29,7 +28,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Action to take on requests that match operations included in `selector` and fail `expression`.",
 			choices: ["log", "block"],
 		})
-		.coerce("action", (value) => resolveFileToken(value, "action", "text"))
 		.option("description", {
 			type: "string",
 			description:
@@ -47,12 +45,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("selector-exclude", {
 			type: "string",
 			description:
-				'Ignore operations that were otherwise included by `include`. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"operation_ids"?: [string]}]. ? marks optional keys.',
+				'Ignore operations that were otherwise included by `include`. Provide as a JSON array of objects or null. Shape: [{"operation_ids"?: [string]}]. ? marks optional keys.',
 		})
 		.option("selector-include", {
 			type: "string",
 			description:
-				'Select all matching operations. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"host"?: [string]}]. ? marks optional keys.',
+				'Select all matching operations. Provide as a JSON array of objects or null. Shape: [{"host"?: [string]}]. ? marks optional keys.',
 		})
 		.option("title", {
 			type: "string",
@@ -121,8 +119,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf api-security token-validation rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/token_validation/rules`,
 						pathParams: {
@@ -134,17 +134,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										action: argv["action"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										expression: resolveFileToken(
-											argv["expression"] as string | undefined,
-											"expression",
-											"text"
-										),
+										expression: argv["expression"],
 										selector: {
 											exclude: parseObjectArray(
 												argv["selector-exclude"],
@@ -157,11 +149,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												true
 											),
 										},
-										title: resolveFileToken(
-											argv["title"] as string | undefined,
-											"title",
-											"text"
-										),
+										title: argv["title"],
 									}),
 					});
 					return;
@@ -187,17 +175,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					action: argv["action"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					expression: resolveFileToken(
-						argv["expression"] as string | undefined,
-						"expression",
-						"text"
-					),
+					expression: argv["expression"],
 					selector: {
 						exclude: parseObjectArray(
 							argv["selector-exclude"],
@@ -210,11 +190,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							true
 						),
 					},
-					title: resolveFileToken(
-						argv["title"] as string | undefined,
-						"title",
-						"text"
-					),
+					title: argv["title"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

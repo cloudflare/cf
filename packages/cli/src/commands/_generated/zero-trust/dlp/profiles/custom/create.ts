@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Related DLP policies will trigger when the match count exceeds the number set.",
 			default: 0,
 		})
+		.coerce("allowed-match-count", finiteNumber("--allowed-match-count"))
 		.option("confidence-threshold", {
 			type: "string",
 			description: "The confidence_threshold field",
@@ -68,7 +69,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("entries", {
 			type: "string",
 			description:
-				'The entries field. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} | {"enabled": boolean, "name": string, "words": [string]})]. ? marks optional keys.',
+				'The entries field. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} | {"enabled": boolean, "name": string, "words": [string]})]. ? marks optional keys.',
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("ocr-enabled", {
@@ -79,12 +80,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("sensitivity-levels", {
 			type: "string",
 			description:
-				'Sensitivity levels to associate with the profile. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"group_id": string, "level_id": string}].',
+				'Sensitivity levels to associate with the profile. Provide as a JSON array of objects. Shape: [{"group_id": string, "level_id": string}].',
 		})
 		.option("shared-entries", {
 			type: "string",
 			description:
-				'Entries from other profiles (e.g. pre-defined Cloudflare profiles, or your Microsoft Information Protection profiles). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"enabled": boolean, "entry_id": string}].',
+				'Entries from other profiles (e.g. pre-defined Cloudflare profiles, or your Microsoft Information Protection profiles). Provide as a JSON array of objects. Shape: [{"enabled": boolean, "entry_id": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -93,7 +94,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "A new profile to create.",
+			description:
+				"Raw JSON request body (bypasses individual flags). A new profile to create.",
 		})
 		.check((argv) => {
 			const groupSet = [
@@ -150,8 +152,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust dlp profiles custom create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dlp/profiles/custom`,
 						pathParams: {},
@@ -162,11 +166,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										ai_context_enabled: argv["ai-context-enabled"],
 										allowed_match_count: argv["allowed-match-count"],
-										confidence_threshold: resolveFileToken(
-											argv["confidence-threshold"] as string | undefined,
-											"confidence-threshold",
-											"text"
-										),
+										confidence_threshold: argv["confidence-threshold"],
 										context_awareness: {
 											enabled: argv["context-awareness-enabled"],
 											skip: {
@@ -175,17 +175,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										data_classes: argv["data-classes"],
 										data_tags: argv["data-tags"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										entries: parseObjectArray(argv["entries"], "entries"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										ocr_enabled: argv["ocr-enabled"],
 										sensitivity_levels: parseObjectArray(
 											argv["sensitivity-levels"],
@@ -219,11 +211,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					ai_context_enabled: argv["ai-context-enabled"],
 					allowed_match_count: argv["allowed-match-count"],
-					confidence_threshold: resolveFileToken(
-						argv["confidence-threshold"] as string | undefined,
-						"confidence-threshold",
-						"text"
-					),
+					confidence_threshold: argv["confidence-threshold"],
 					context_awareness: {
 						enabled: argv["context-awareness-enabled"],
 						skip: {
@@ -232,17 +220,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					data_classes: argv["data-classes"],
 					data_tags: argv["data-tags"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					entries: parseObjectArray(argv["entries"], "entries"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					ocr_enabled: argv["ocr-enabled"],
 					sensitivity_levels: parseObjectArray(
 						argv["sensitivity-levels"],

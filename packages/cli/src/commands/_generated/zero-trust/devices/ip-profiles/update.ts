@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -51,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The precedence of the Device IP profile. Lower values indicate higher precedence. Device IP profile will be evaluated in ascending order of this field.",
 		})
+		.coerce("precedence", finiteNumber("--precedence"))
 		.option("subnet-id", {
 			type: "string",
 			description: "The ID of the Subnet.",
@@ -84,8 +85,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust devices ip-profiles update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/devices/ip-profiles/${argv["profile-id"] == null ? "<profile-id>" : encodeURIComponent(String(argv["profile-id"]))}`,
 						pathParams: { "profile-id": String(argv["profile-id"] ?? "") },
@@ -94,28 +97,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										match: resolveFileToken(
-											argv["match"] as string | undefined,
-											"match",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										match: argv["match"],
+										name: argv["name"],
 										precedence: argv["precedence"],
-										subnet_id: resolveFileToken(
-											argv["subnet-id"] as string | undefined,
-											"subnet-id",
-											"text"
-										),
+										subnet_id: argv["subnet-id"],
 									}),
 					});
 					return;
@@ -141,28 +128,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					match: resolveFileToken(
-						argv["match"] as string | undefined,
-						"match",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					match: argv["match"],
+					name: argv["name"],
 					precedence: argv["precedence"],
-					subnet_id: resolveFileToken(
-						argv["subnet-id"] as string | undefined,
-						"subnet-id",
-						"text"
-					),
+					subnet_id: argv["subnet-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

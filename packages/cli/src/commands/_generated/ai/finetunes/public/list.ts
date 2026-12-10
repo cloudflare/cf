@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,7 +24,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai finetunes public list\n\nLists publicly available fine-tuned models that can be used with Workers AI."
 		)
 		.option("limit", { type: "number", description: "Pagination Limit." })
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", { type: "number", description: "Pagination Offset." })
+		.coerce("offset", finiteNumber("--offset"))
 		.option("order-by", {
 			type: "string",
 			description: "Order By Column Name.",
@@ -58,8 +61,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai finetunes public list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai/finetunes/public`,
 						pathParams: {},

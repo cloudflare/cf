@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,11 +34,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Identifier of the directory the entry was synced from, when directory-synced.",
 		})
+		.coerce("directory-id", finiteNumber("--directory-id"))
 		.option("directory-node-id", {
 			type: "number",
 			description:
 				"Identifier of the directory node the entry was synced from, when directory-synced.",
 		})
+		.coerce("directory-node-id", finiteNumber("--directory-node-id"))
 		.option("email", {
 			type: "string",
 			description: "Email address (or pattern) of the protected identity.",
@@ -66,9 +68,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"SNOOPY-GOOGLE_DIRECTORY",
 			],
 		})
-		.coerce("provenance", (value) =>
-			resolveFileToken(value, "provenance", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -76,7 +75,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Create an impersonation registry entry.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Create an impersonation registry entry.",
 		});
 }
 
@@ -120,8 +120,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security impersonation-registry create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/impersonation_registry`,
 						pathParams: {},
@@ -130,29 +132,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
+										comments: argv["comments"],
 										directory_id: argv["directory-id"],
 										directory_node_id: argv["directory-node-id"],
-										email: resolveFileToken(
-											argv["email"] as string | undefined,
-											"email",
-											"text"
-										),
-										external_directory_node_id: resolveFileToken(
-											argv["external-directory-node-id"] as string | undefined,
-											"external-directory-node-id",
-											"text"
-										),
+										email: argv["email"],
+										external_directory_node_id:
+											argv["external-directory-node-id"],
 										is_email_regex: argv["is-email-regex"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										provenance: argv["provenance"],
 									}),
 					});
@@ -176,29 +163,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comments: resolveFileToken(
-						argv["comments"] as string | undefined,
-						"comments",
-						"text"
-					),
+					comments: argv["comments"],
 					directory_id: argv["directory-id"],
 					directory_node_id: argv["directory-node-id"],
-					email: resolveFileToken(
-						argv["email"] as string | undefined,
-						"email",
-						"text"
-					),
-					external_directory_node_id: resolveFileToken(
-						argv["external-directory-node-id"] as string | undefined,
-						"external-directory-node-id",
-						"text"
-					),
+					email: argv["email"],
+					external_directory_node_id: argv["external-directory-node-id"],
 					is_email_regex: argv["is-email-regex"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					provenance: argv["provenance"],
 				});
 				const result = await withProgress(`Creating`, async () =>

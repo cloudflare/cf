@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -65,8 +64,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf billing profiles update-email",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/billing/profile`,
 						pathParams: {},
@@ -75,21 +76,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										billing_email: resolveFileToken(
-											argv["billing-email"] as string | undefined,
-											"billing-email",
-											"text"
-										),
-										preferred_locale: resolveFileToken(
-											argv["preferred-locale"] as string | undefined,
-											"preferred-locale",
-											"text"
-										),
-										secondary_billing_email: resolveFileToken(
-											argv["secondary-billing-email"] as string | undefined,
-											"secondary-billing-email",
-											"text"
-										),
+										billing_email: argv["billing-email"],
+										preferred_locale: argv["preferred-locale"],
+										secondary_billing_email: argv["secondary-billing-email"],
 									}),
 					});
 					return;
@@ -111,21 +100,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					billing_email: resolveFileToken(
-						argv["billing-email"] as string | undefined,
-						"billing-email",
-						"text"
-					),
-					preferred_locale: resolveFileToken(
-						argv["preferred-locale"] as string | undefined,
-						"preferred-locale",
-						"text"
-					),
-					secondary_billing_email: resolveFileToken(
-						argv["secondary-billing-email"] as string | undefined,
-						"secondary-billing-email",
-						"text"
-					),
+					billing_email: argv["billing-email"],
+					preferred_locale: argv["preferred-locale"],
+					secondary_billing_email: argv["secondary-billing-email"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

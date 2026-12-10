@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -46,7 +45,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["rsa2048", "p256v1"],
 			default: "rsa2048",
 		})
-		.coerce("key-type", (value) => resolveFileToken(value, "key-type", "text"))
 		.option("locality", {
 			type: "string",
 			description: "City or locality name.",
@@ -77,7 +75,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating a custom CSR.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating a custom CSR.",
 		});
 }
 
@@ -145,8 +144,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 					const accountOrZoneId =
 						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					formatDryRun({
+					await formatDryRun({
 						command: "cf custom-csrs create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/custom_csrs`,
 						pathParams: {
@@ -158,48 +159,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										common_name: resolveFileToken(
-											argv["common-name"] as string | undefined,
-											"common-name",
-											"text"
-										),
-										country: resolveFileToken(
-											argv["country"] as string | undefined,
-											"country",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										common_name: argv["common-name"],
+										country: argv["country"],
+										description: argv["description"],
 										key_type: argv["key-type"],
-										locality: resolveFileToken(
-											argv["locality"] as string | undefined,
-											"locality",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										organization: resolveFileToken(
-											argv["organization"] as string | undefined,
-											"organization",
-											"text"
-										),
-										organizational_unit: resolveFileToken(
-											argv["organizational-unit"] as string | undefined,
-											"organizational-unit",
-											"text"
-										),
+										locality: argv["locality"],
+										name: argv["name"],
+										organization: argv["organization"],
+										organizational_unit: argv["organizational-unit"],
 										sans: argv["sans"],
-										state: resolveFileToken(
-											argv["state"] as string | undefined,
-											"state",
-											"text"
-										),
+										state: argv["state"],
 									}),
 					});
 					return;
@@ -238,48 +207,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					common_name: resolveFileToken(
-						argv["common-name"] as string | undefined,
-						"common-name",
-						"text"
-					),
-					country: resolveFileToken(
-						argv["country"] as string | undefined,
-						"country",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					common_name: argv["common-name"],
+					country: argv["country"],
+					description: argv["description"],
 					key_type: argv["key-type"],
-					locality: resolveFileToken(
-						argv["locality"] as string | undefined,
-						"locality",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					organization: resolveFileToken(
-						argv["organization"] as string | undefined,
-						"organization",
-						"text"
-					),
-					organizational_unit: resolveFileToken(
-						argv["organizational-unit"] as string | undefined,
-						"organizational-unit",
-						"text"
-					),
+					locality: argv["locality"],
+					name: argv["name"],
+					organization: argv["organization"],
+					organizational_unit: argv["organizational-unit"],
 					sans: argv["sans"],
-					state: resolveFileToken(
-						argv["state"] as string | undefined,
-						"state",
-						"text"
-					),
+					state: argv["state"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

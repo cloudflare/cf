@@ -32,17 +32,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("creates", {
 			type: "string",
 			description:
-				'Nodes to create; parents may be created elsewhere in this request. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"native_id": string, "node_kind": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
+				'Nodes to create; parents may be created elsewhere in this request. Provide as a JSON array of objects. Shape: [{"native_id": string, "node_kind": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
 		})
 		.option("deletes", {
 			type: "string",
 			description:
-				'Nodes to delete; every descendant that will not be reparented must also be deleted. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string}].',
+				'Nodes to delete; every descendant that will not be reparented must also be deleted. Provide as a JSON array of objects. Shape: [{"id": string}].',
 		})
 		.option("updates", {
 			type: "string",
 			description:
-				'Nodes whose mutable fields should be fully replaced. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"id": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
+				'Nodes whose mutable fields should be fully replaced. Provide as a JSON array of objects. Shape: [{"id": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -100,8 +100,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust cws tenant-structures nodes bulk-apply",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cws/tenant-structures/${argv["structure-id"] == null ? "<structure-id>" : encodeURIComponent(String(argv["structure-id"]))}/nodes/batch`,
 						pathParams: { "structure-id": String(argv["structure-id"] ?? "") },

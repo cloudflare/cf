@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -24,7 +23,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The feature identifier.",
 			choices: ["csam_scanner"],
 		})
-		.coerce("id", (value) => resolveFileToken(value, "id", "text"))
 		.option("value-email", {
 			type: "string",
 			description:
@@ -42,7 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("value-sources", {
 			type: "string",
 			description:
-				'Map of scanning sources and their enabled state. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": boolean}.',
+				'Map of scanning sources and their enabled state. Provide as a JSON object. Shape: {"<key>": boolean}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -51,7 +49,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for updating CSAM Scanner configuration. ",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for updating CSAM Scanner configuration. ",
 		});
 }
 
@@ -72,8 +71,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf csam-scanner edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/csam_scanner_third_party`,
 						pathParams: {
@@ -87,11 +88,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										{
 											id: argv["id"],
 											value: {
-												email: resolveFileToken(
-													argv["value-email"] as string | undefined,
-													"value-email",
-													"text"
-												),
+												email: argv["value-email"],
 												enabled: argv["value-enabled"],
 												resend_email: argv["value-resend-email"],
 												sources: parseJsonMap(
@@ -127,11 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					{
 						id: argv["id"],
 						value: {
-							email: resolveFileToken(
-								argv["value-email"] as string | undefined,
-								"value-email",
-								"text"
-							),
+							email: argv["value-email"],
 							enabled: argv["value-enabled"],
 							resend_email: argv["value-resend-email"],
 							sources: parseJsonMap(argv["value-sources"], "value-sources"),

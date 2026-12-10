@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("auth-id-characteristics", {
 			type: "string",
 			description:
-				'The auth_id_characteristics field. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"name": string, "type": "header" | "cookie"} | {"name": string, "type": "jwt"})].',
+				'The auth_id_characteristics field. Provide as a JSON array of objects. Shape: [({"name": string, "type": "header" | "cookie"} | {"name": string, "type": "jwt"})].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -69,8 +69,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf api-security session-identifiers update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/configuration`,
 						pathParams: {

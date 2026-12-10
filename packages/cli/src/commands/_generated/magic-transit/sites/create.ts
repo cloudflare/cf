@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -84,8 +83,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit sites create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/sites`,
 						pathParams: {},
@@ -94,39 +95,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										connector_id: resolveFileToken(
-											argv["connector-id"] as string | undefined,
-											"connector-id",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										connector_id: argv["connector-id"],
+										description: argv["description"],
 										ha_mode: argv["ha-mode"],
 										location: {
-											lat: resolveFileToken(
-												argv["location-lat"] as string | undefined,
-												"location-lat",
-												"text"
-											),
-											lon: resolveFileToken(
-												argv["location-lon"] as string | undefined,
-												"location-lon",
-												"text"
-											),
+											lat: argv["location-lat"],
+											lon: argv["location-lon"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										secondary_connector_id: resolveFileToken(
-											argv["secondary-connector-id"] as string | undefined,
-											"secondary-connector-id",
-											"text"
-										),
+										name: argv["name"],
+										secondary_connector_id: argv["secondary-connector-id"],
 									}),
 					});
 					return;
@@ -149,39 +126,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					connector_id: resolveFileToken(
-						argv["connector-id"] as string | undefined,
-						"connector-id",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					connector_id: argv["connector-id"],
+					description: argv["description"],
 					ha_mode: argv["ha-mode"],
 					location: {
-						lat: resolveFileToken(
-							argv["location-lat"] as string | undefined,
-							"location-lat",
-							"text"
-						),
-						lon: resolveFileToken(
-							argv["location-lon"] as string | undefined,
-							"location-lon",
-							"text"
-						),
+						lat: argv["location-lat"],
+						lon: argv["location-lon"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					secondary_connector_id: resolveFileToken(
-						argv["secondary-connector-id"] as string | undefined,
-						"secondary-connector-id",
-						"text"
-					),
+					name: argv["name"],
+					secondary_connector_id: argv["secondary-connector-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

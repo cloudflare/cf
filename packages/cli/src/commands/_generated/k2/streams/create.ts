@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,6 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Sets the record retention period from 1 hour (3600 seconds) to 30 days (2592000 seconds), inclusive.",
 			default: 604800,
 		})
+		.coerce("retention-seconds", finiteNumber("--retention-seconds"))
 		.option("worker-binding-enabled", {
 			type: "boolean",
 			description:
@@ -116,8 +117,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf k2 streams create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/k2/streams`,
 						pathParams: {},
@@ -133,11 +136,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											enabled: argv["http-enabled"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										retention_seconds: argv["retention-seconds"],
 										worker_binding: {
 											enabled: argv["worker-binding-enabled"],
@@ -171,11 +170,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						enabled: argv["http-enabled"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					retention_seconds: argv["retention-seconds"],
 					worker_binding: {
 						enabled: argv["worker-binding-enabled"],

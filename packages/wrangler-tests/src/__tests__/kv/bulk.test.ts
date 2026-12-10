@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
@@ -73,7 +73,7 @@ describe("kv", () => {
 				writeFileSync("./keys.json", JSON.stringify(keyValues));
 				const requests = mockPutRequest(expect, "some-namespace-id", keyValues);
 				await runWrangler(
-					`kv keys bulk-put --namespace-id some-namespace-id --body @keys.json`
+					`kv keys bulk-put --namespace-id some-namespace-id --body '${readFileSync("./keys.json", "utf8")}'`
 				);
 				expect(requests.count).toEqual(1);
 				expect(std.out).toMatchInlineSnapshot(`""`);
@@ -139,7 +139,7 @@ describe("kv", () => {
 				});
 				const requests = mockDeleteRequest(expect, "some-namespace-id", keys);
 				await runWrangler(
-					`kv keys bulk-delete --namespace-id some-namespace-id --body @keys.json`
+					`kv keys bulk-delete --namespace-id some-namespace-id --body '${readFileSync("./keys.json", "utf8")}'`
 				);
 				expect(requests.count).toEqual(1);
 				expect(std.out).toMatchInlineSnapshot(`""`);
@@ -180,7 +180,7 @@ describe("kv", () => {
 					)
 				);
 				await runWrangler(
-					`kv keys bulk-delete --namespace-id some-namespace-id --body @keys.json`
+					`kv keys bulk-delete --namespace-id some-namespace-id --body '${readFileSync("./keys.json", "utf8")}'`
 				);
 				expect(requests.count).toEqual(1);
 				expect(std.out).toMatchInlineSnapshot(`""`);

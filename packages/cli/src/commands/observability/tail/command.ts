@@ -67,7 +67,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				argv.filters === undefined
 			) {
 				throw new Error(
-					"Select events with --all, --worker <name>, --zone <id-or-domain>, or --filters <json|@file>."
+					"Select events with --all, --worker <name>, --zone <id-or-domain>, or --filters <json>."
 				);
 			}
 			if (
@@ -91,14 +91,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.example(
 			`cf observability tail --filters '{"filterCombination":"and","filters":[{"key":"$metadata.level","type":"string","operation":"eq","value":"error"},{"kind":"group","filterCombination":"or","filters":[{"key":"$metadata.service","type":"string","operation":"eq","value":"checkout"},{"key":"$metadata.service","type":"string","operation":"eq","value":"payments"}]}]}'`,
 			"Match errors from checkout or payments"
-		)
-		.example(
-			"cf observability tail --worker my-worker --filters @filters.json",
-			"Apply saved filters to a Worker"
-		)
-		.example(
-			"cf observability tail --zone example.com --filters @filters.json",
-			"Apply saved filters to a zone and its subdomains"
 		)
 		.epilogue(
 			"Output is newline-delimited JSON. Worker events require Workers logs. Each user can run one live tail per Worker and one account live tail, shared by --all, --zone, and --filters alone. Streaming connections use HTTPS_PROXY and NO_PROXY. --worker requires Worker metadata access. --zone requires Zone read access. Choose one of --all, --worker, or --zone. Use --filters alone or with --worker or --zone. --filters alone selects matching observability events. --zone matches the recorded zone name. Events without a zone name are matched by HTTP request hostname, including subdomains.\n\n" +
@@ -127,7 +119,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				: scopeTailFilters(filters, zoneFilter(context.zone))),
 		};
 		if (context.kind === "preview") {
-			formatDryRun({
+			await formatDryRun({
 				command: "cf observability tail",
 				method: prepareLiveTail.method,
 				url: `${context.baseUrl}${prepareLiveTail.path({ account_id: context.accountId })}`,

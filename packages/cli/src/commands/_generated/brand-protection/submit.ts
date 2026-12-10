@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,12 +45,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Minimum similarity score threshold for matches (0-1, default: 0)",
 			default: 0,
 		})
+		.coerce("score-threshold", finiteNumber("--score-threshold"))
 		.option("top-k", {
 			type: "number",
 			description:
 				"Number of closest matches to return. Defaults to 10. Accepts 1 to 100, but values above 50 are treated as 50.",
 			default: 10,
 		})
+		.coerce("top-k", finiteNumber("--top-k"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -95,8 +97,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf brand-protection submit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/brand-protection/logo/search`,
 						pathParams: {},
@@ -106,11 +110,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										image_data: resolveFileToken(
-											argv["image-data"] as string | undefined,
-											"image-data",
-											"text"
-										),
+										image_data: argv["image-data"],
 										score_threshold: argv["score-threshold"],
 										top_k: argv["top-k"],
 									}),
@@ -144,11 +144,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					image_data: resolveFileToken(
-						argv["image-data"] as string | undefined,
-						"image-data",
-						"text"
-					),
+					image_data: argv["image-data"],
 					score_threshold: argv["score-threshold"],
 					top_k: argv["top-k"],
 				});

@@ -179,16 +179,18 @@ export async function fetchRawResponse(
 		}
 	}
 
+	const fetchAttempt: typeof fetch =
+		isUploadBody(body) || timeoutMs === null
+			? fetchImpl
+			: (input, init) =>
+					fetchImpl(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
 	const response = await send(
-		fetchImpl,
+		fetchAttempt,
 		url,
 		{
 			method,
 			headers,
 			...(body !== undefined ? { body } : {}),
-			...(isUploadBody(body) || timeoutMs === null
-				? {}
-				: { signal: AbortSignal.timeout(timeoutMs) }),
 		},
 		{
 			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,

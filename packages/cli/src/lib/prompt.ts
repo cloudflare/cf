@@ -1,6 +1,6 @@
 import { cancel } from "@clack/prompts";
 import { CliExit } from "./cli-exit.js";
-import { confirm as confirmDialog, prompt, select } from "./dialog.js";
+import { automationSafeDialogs, confirm as confirmDialog } from "./dialog.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
 
 /**
@@ -58,7 +58,7 @@ export async function promptForRequiredField(
 ): Promise<string> {
 	const kind = options?.kind ?? "text";
 
-	return prompt(
+	return automationSafeDialogs.prompt(
 		description || options?.question || `Enter value for --${flagName}`,
 		{
 			kind,
@@ -100,7 +100,7 @@ export async function promptForRequiredEnumField(
 	const fallbackQuestion = `Select value for --${displayFlagName}`;
 	const message = sanitizeTerminalText(description || fallbackQuestion);
 
-	return select(message, {
+	return automationSafeDialogs.select(message, {
 		choices: choices.map((choice) => {
 			const ownLabel = Object.hasOwn(choiceLabels, choice)
 				? choiceLabels[choice]
@@ -133,7 +133,7 @@ export async function promptForAcknowledgement(
 	flagName: string,
 	description: string
 ): Promise<boolean> {
-	return confirmDialog(description || `Confirm --${flagName}`, {
+	return automationSafeDialogs.confirm(description || `Confirm --${flagName}`, {
 		defaultValue: false,
 		onNonInteractive: () => {
 			throw new Error(
@@ -173,8 +173,8 @@ export async function confirm(
  *      `--quiet` does NOT bypass confirmation — it only suppresses
  *      non-essential output. Bypassing confirmation requires an explicit
  *      `--force`, even in CI/scripting contexts.
- *   2. Non-interactive context (no TTY or CI env) → log a pseudo-prompt
- *      and throw `CliExit(1)` so scripts can distinguish an abort from success.
+ *   2. Agent or non-interactive context → throw `CliExit(1)` with
+ *      a diagnostic explaining how to confirm without a prompt.
  *   3. Interactive TTY → show a clack.confirm prompt with the resource
  *      type and id. Default answer is "no" (safe default for deletes).
  *
@@ -196,7 +196,7 @@ export async function confirmDelete(
 		? `${opts.message} Continue?`
 		: "This permanently deletes the resource. Continue?";
 
-	const approved = await confirmDialog(question, {
+	const approved = await automationSafeDialogs.confirm(question, {
 		defaultValue: false,
 		onNonInteractive: () => {
 			throw new CliExit(1, {

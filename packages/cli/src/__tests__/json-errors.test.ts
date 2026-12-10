@@ -83,6 +83,29 @@ describe("automatic error output", () => {
 		});
 	});
 
+	it("preserves a bounded, redacted plain-text error from a raw endpoint", async () => {
+		const token = "t".repeat(40);
+		const detail = "Try again later. ".repeat(40);
+		server.use(
+			http.get(
+				`${namespaces}/ns-1/values/key`,
+				() =>
+					new HttpResponse(`  Unavailable for ${token}. ${detail}`, {
+						status: 503,
+					})
+			)
+		);
+		await expect(runCf([...get, "--quiet"], env)).rejects.toThrow();
+		expect(output.out).toBe("");
+		expect(JSON.parse(output.err).error).toEqual({
+			kind: "api",
+			message: `Unavailable for [REDACTED]. ${detail}`.slice(0, 512),
+			status: 503,
+			errors: [],
+			messages: [],
+		});
+	});
+
 	it("recommends a temporary account when credentials are missing", async () => {
 		await expect(
 			runCf([...list, "--quiet"], { ...env, CLOUDFLARE_API_TOKEN: undefined })
@@ -319,17 +342,42 @@ describe("automatic error output", () => {
 		});
 	});
 
-	it("does not grant destructive confirmation in non-interactive mode", async () => {
+	it("fails with a JSON error rather than prompting an agent for a required flag", async () => {
+		setStdinTTY(true);
+		output.setStderrTTY(true);
 		await expect(
-			runCf(["kv", "namespaces", "delete", "ns-1", "--quiet"], env)
-		).resolves.toEqual({ exitCode: 1 });
+			runCf(["kv", "namespaces", "create", "--quiet"], {
+				...env,
+				AI_AGENT: "test-agent",
+			})
+		).rejects.toThrow("--title is required");
 		expect(JSON.parse(output.err)).toEqual({
 			error: {
 				kind: "command",
-				message: expect.stringContaining("pass --force"),
+				message: expect.stringContaining("--title is required"),
 			},
 		});
 	});
+
+	it.each([false, true])(
+		"does not grant destructive confirmation (agent with TTY: %s)",
+		async (agentWithTTY) => {
+			setStdinTTY(agentWithTTY);
+			output.setStderrTTY(agentWithTTY);
+			await expect(
+				runCf(["kv", "namespaces", "delete", "ns-1", "--quiet"], {
+					...env,
+					AI_AGENT: agentWithTTY ? "test-agent" : undefined,
+				})
+			).resolves.toEqual({ exitCode: 1 });
+			expect(JSON.parse(output.err)).toEqual({
+				error: {
+					kind: "command",
+					message: expect.stringContaining("pass --force"),
+				},
+			});
+		}
+	);
 
 	it("leaves successful stdout unchanged", async () => {
 		const result = [{ id: "ns-1", title: "prod" }];

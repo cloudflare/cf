@@ -67,6 +67,12 @@ function shortenUrl(url: string): string {
 	}
 }
 
+function boundedApiDiagnostic(body: unknown): string | undefined {
+	return typeof body === "string"
+		? sanitize(body.trim()).slice(0, 512) || undefined
+		: undefined;
+}
+
 function rateLimitError(error: unknown) {
 	if (error instanceof ApiError && error.statusCode === 429) {
 		const headers = error.rawResponse?.headers;
@@ -74,10 +80,8 @@ function rateLimitError(error: unknown) {
 		const { errors, messages } = apiErrorDetails(error.body);
 		const message =
 			errors.length === 0 && messages.length === 0
-				? sanitize(
-						(typeof error.body === "string" && error.body.trim()) ||
-							error.message.trim()
-					).slice(0, 512)
+				? (boundedApiDiagnostic(error.body) ??
+					boundedApiDiagnostic(error.message))
 				: undefined;
 		return {
 			status: 429,
@@ -161,6 +165,7 @@ function jsonError(error: unknown, usage: boolean) {
 			kind: "api",
 			message:
 				details.errors.find((entry) => entry.message)?.message ??
+				boundedApiDiagnostic(error.body) ??
 				"Cloudflare API request failed",
 			status: error.statusCode ?? error.rawResponse?.status,
 			...details,

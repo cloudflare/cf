@@ -819,6 +819,17 @@ including the initial send. The deploy library only exposes a subset of these
 fields. Stdout and the nonzero exit status are unchanged. On a terminal,
 stderr instead explains whether the server provided a retry time.
 
+Remote API commands automatically retry HTTP 429 only for bodyless `GET` and
+`HEAD` requests. There are at most two additional attempts and ten seconds
+of cumulative backoff per request, separate from request timeouts. A delay
+longer than the remaining backoff budget returns the latest 429 without
+retrying early. `Retry-After` takes precedence, then the longest reset among
+exhausted `Ratelimit` quotas, then the legacy `X-RateLimit-Reset` and finally a
+jittered local backoff. Neither quota policy windows nor local backoff are
+reported as `retryAfterMs`. Set `CLOUDFLARE_API_RETRY=0` when an external caller
+owns retries. Local mode, credential discovery, and deploy-helper policy are
+unchanged; mutations are never replayed by this policy.
+
 ### List pagination (intentional divergence)
 
 `cf <product> list` returns a single API page. cf does NOT

@@ -100,6 +100,52 @@ describe("cf zones list (network)", () => {
 		expect(stderr()).not.toContain("Informational notice");
 	});
 
+	it("retries a rate-limited API read and only prints its successful result", async () => {
+		let requests = 0;
+		server.use(
+			http.get(`${TEST_BASE_URL}/zones`, () => {
+				requests++;
+				return requests === 1
+					? HttpResponse.json(
+							{ errors: [{ code: 10000, message: "Rate limited" }] },
+							{ status: 429, headers: { "Retry-After": "0" } }
+						)
+					: HttpResponse.json({ success: true, result: [] });
+			})
+		);
+		await expect(
+			runCf(["zones", "list"], { ...ENV, CLOUDFLARE_API_RETRY: undefined })
+		).resolves.toEqual({ exitCode: 0 });
+		expect(requests).toBe(2);
+		expect(stdout()).toBe("[]");
+		expect(stderr()).not.toContain("rate_limit_error");
+	});
+
+	it("does not retry when the caller owns the retry budget", async () => {
+		let requests = 0;
+		server.use(
+			http.get(`${TEST_BASE_URL}/zones`, () => {
+				requests++;
+				return HttpResponse.json(
+					{ errors: [{ code: 10000, message: "Rate limited" }] },
+					{ status: 429, headers: { "Retry-After": "0" } }
+				);
+			})
+		);
+		await expect(
+			runCf(["zones", "list", "--quiet"], { ...ENV, CLOUDFLARE_API_RETRY: "0" })
+		).rejects.toMatchObject({ statusCode: 429 });
+		expect(requests).toBe(1);
+		expect(stdout()).toBe("");
+		expect(JSON.parse(stderr())).toMatchObject({
+			type: "rate_limit_error",
+			status: 429,
+			retryAfter: "0",
+			retryAfterMs: 0,
+			attempts: 1,
+		});
+	});
+
 	it("stamps the bearer token and cf default headers on the request", async () => {
 		let captured: Headers | undefined;
 		server.use(

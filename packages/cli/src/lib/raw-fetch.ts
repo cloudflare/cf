@@ -103,8 +103,8 @@ export async function fetchRawBytes(
 	path: string,
 	options: FetchRawOptions = {}
 ): Promise<Buffer> {
-	const response = await fetchRawResponse(path, options);
-	return Buffer.from(await response.arrayBuffer());
+	const { response, controller } = await sendRaw(path, options, true);
+	return readBody(response, controller, options.timeoutMs ?? API_TIMEOUT_MS);
 }
 
 /**
@@ -115,6 +115,20 @@ export async function fetchRawResponse(
 	path: string,
 	options: FetchRawOptions = {}
 ): Promise<Response> {
+	return (await sendRaw(path, options, false)).response;
+}
+
+/**
+ * Sends the request. With `idle`, the timeout bounds the wait for the
+ * response and then each stretch without body data, enforced by
+ * {@link readBody} through the returned controller. Otherwise it bounds the
+ * whole transfer, body included.
+ */
+async function sendRaw(
+	path: string,
+	options: FetchRawOptions,
+	idle: boolean
+): Promise<{ response: Response; controller?: AbortController }> {
 	const { method = "GET", local = false, timeoutMs = API_TIMEOUT_MS } = options;
 	const baseURL = getCloudflareApiBaseUrl({
 		compliance_region: await getComplianceRegion(),
@@ -178,14 +192,29 @@ export async function fetchRawResponse(
 		}
 	}
 
-	const response = await fetchImpl(url, {
-		method,
-		headers,
-		...(body !== undefined ? { body } : {}),
-		...(isUploadBody(body) || timeoutMs === null
-			? {}
-			: { signal: AbortSignal.timeout(timeoutMs) }),
-	});
+	const timeout = isUploadBody(body) ? null : timeoutMs;
+	const controller =
+		idle && timeout !== null ? new AbortController() : undefined;
+	const deadline = timeout === null ? undefined : AbortSignal.timeout(timeout);
+	const onDeadline = (): void => controller?.abort(deadline?.reason);
+	if (controller) {
+		deadline?.addEventListener("abort", onDeadline, { once: true });
+	}
+	let response: Response;
+	try {
+		response = await fetchImpl(url, {
+			method,
+			headers,
+			...(body !== undefined ? { body } : {}),
+			...(controller
+				? { signal: controller.signal }
+				: deadline
+					? { signal: deadline }
+					: {}),
+		});
+	} finally {
+		deadline?.removeEventListener("abort", onDeadline);
+	}
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent
 		// rendering by handleError. Falls back to a status-only error
@@ -193,9 +222,16 @@ export async function fetchRawResponse(
 		const contentType = response.headers.get("content-type") ?? "";
 		let errorData: unknown;
 		try {
+			const text = controller
+				? new TextDecoder().decode(
+						await readBody(response, controller, timeout ?? 0)
+					)
+				: undefined;
 			errorData = contentType.includes("application/json")
-				? await response.json()
-				: await response.text();
+				? text === undefined
+					? await response.json()
+					: JSON.parse(text)
+				: (text ?? (await response.text()));
 		} catch {
 			errorData = null;
 		}
@@ -205,7 +241,51 @@ export async function fetchRawResponse(
 			rawResponse: rawResponse(response, url),
 		});
 	}
-	return response;
+	return { response, controller };
+}
+
+/**
+ * Read a response body. With a `controller`, abort through it when no data
+ * arrives for `idleMs`; without one, as for uploads, read with no deadline.
+ */
+async function readBody(
+	response: Response,
+	controller: AbortController | undefined,
+	idleMs: number
+): Promise<Buffer> {
+	if (!controller || !response.body) {
+		return Buffer.from(await response.arrayBuffer());
+	}
+	const reader = response.body.getReader();
+	const chunks: Uint8Array[] = [];
+	let timer: NodeJS.Timeout | undefined;
+	const arm = (): void => {
+		clearTimeout(timer);
+		timer = setTimeout(() => {
+			const reason = new DOMException(
+				"The operation was aborted due to timeout",
+				"TimeoutError"
+			);
+			controller.abort(reason);
+			reader.cancel(reason).catch(() => {});
+		}, idleMs);
+	};
+	try {
+		arm();
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) {
+				break;
+			}
+			chunks.push(value);
+			arm();
+		}
+	} catch (error) {
+		throw controller.signal.aborted ? controller.signal.reason : error;
+	} finally {
+		clearTimeout(timer);
+	}
+	return Buffer.concat(chunks);
 }
 
 /**

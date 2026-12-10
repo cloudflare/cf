@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { PackageManager } from "./workers.js";
 
 // Plugins import vite/vitest directly. Share Vite+'s core and bundled Vitest
@@ -38,6 +40,17 @@ export function renderWorkerTemplate(
 		"vite.config.ts": renderViteConfig(),
 		"vitest.config.ts": renderVitestConfig(),
 	};
+}
+
+export async function writeWorkerFiles(
+	target: string,
+	files: Record<string, string>
+): Promise<void> {
+	for (const [path, contents] of Object.entries(files)) {
+		const filePath = join(target, path);
+		await mkdir(dirname(filePath), { recursive: true });
+		await writeFile(filePath, contents, { flag: "wx" });
+	}
 }
 
 function renderPnpmWorkspace(): string {

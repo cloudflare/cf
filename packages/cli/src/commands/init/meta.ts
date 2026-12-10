@@ -15,10 +15,16 @@ export default [
 				type: "string",
 				required: false,
 				description:
-					"Directory to initialize; created when missing (prompts when omitted; use . for the current directory)",
+					"Directory to initialize (defaults to the Worker name with --from-dash; otherwise prompts when omitted)",
 			},
 		],
 		options: [
+			{
+				name: "from-dash",
+				type: "string",
+				required: false,
+				description: "Download an existing Worker by name without deploying",
+			},
 			{
 				name: "install",
 				type: "boolean",

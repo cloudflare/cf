@@ -14,6 +14,7 @@ import {
 	generateWorkerTypes,
 	TYPES_OUTPUT_PATH,
 } from "../../commands/workers/types/generate.js";
+import { getAuthToken } from "../../lib/auth-token.js";
 import {
 	configureProject,
 	prepareProject,
@@ -30,6 +31,7 @@ import type {
 } from "@cloudflare/autoconfig";
 
 vi.mock("../../lib/autoconfig.js", { spy: true });
+vi.mock("../../lib/auth-token.js", { spy: true });
 vi.mock("../../lib/delegate.js", { spy: true });
 vi.mock("../../lib/dialog.js", { spy: true });
 vi.mock("../../lib/interactive.js", { spy: true });
@@ -85,6 +87,180 @@ describe("cf init", () => {
 			expect(result.exitCode).toBe(0);
 			expect(std.out).toContain("cf init [directory]");
 			expect(std.out).toContain("--package-manager");
+			expect(std.out).toContain("--from-dash");
+		});
+	});
+
+	describe("dashboard imports", () => {
+		const downloadedSource =
+			'export default { fetch: () => new Response("from dashboard") };';
+		const authEnv = {
+			CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
+			CLOUDFLARE_API_TOKEN: "test-token",
+		};
+
+		function mockDownload(configName = "wrangler.jsonc", extraConfig = {}) {
+			vi.mocked(runProjectCommand).mockImplementationOnce(
+				async (_command, cwd) => {
+					await seed({
+						[join(cwd, "dashboard-worker", configName)]: JSON.stringify({
+							name: "dashboard-worker",
+							main: "src/worker.js",
+							compatibility_date: "2026-01-01",
+							vars: { GREETING: "from dashboard" },
+							...extraConfig,
+						}),
+						[join(cwd, "dashboard-worker/src/worker.js")]: downloadedSource,
+						[join(cwd, "dashboard-worker/src/modules/extra.js")]:
+							"export default 42;",
+						[join(cwd, "dashboard-worker/package.json")]: "{}",
+					});
+					return { exitCode: 0 };
+				}
+			);
+		}
+
+		it("imports the source and migrated configuration, defaulting to the Worker name", async () => {
+			mockDownload();
+			const result = await runCf(
+				["init", "--from-dash", "dashboard-worker", "--no-install"],
+				authEnv
+			);
+			expect(result.exitCode).toBe(0);
+			expect(readFileSync("dashboard-worker/src/worker.js", "utf8")).toBe(
+				downloadedSource
+			);
+			expect(
+				readFileSync("dashboard-worker/src/modules/extra.js", "utf8")
+			).toBe("export default 42;");
+			expect(
+				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
+			).toMatch(/name: "dashboard-worker"/);
+			expect(
+				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
+			).toContain("src/worker.js");
+			expect(
+				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
+			).toContain("GREETING");
+			expect(existsSync("dashboard-worker/src/index.ts")).toBe(false);
+			expect(existsSync("dashboard-worker/test/index.test.ts")).toBe(false);
+			expect(existsSync("dashboard-worker/wrangler.jsonc")).toBe(false);
+			expect(readJson("dashboard-worker/package.json")).toMatchObject({
+				name: "dashboard-worker",
+				devDependencies: { cf: `^${VERSION}` },
+			});
+			expect(runProjectCommand).toHaveBeenCalledExactlyOnceWith(
+				"npx",
+				expect.any(String),
+				{
+					args: [
+						"--yes",
+						"--ignore-scripts",
+						expect.stringMatching(/^wrangler@\d/),
+						"init",
+						"--from-dash",
+						"dashboard-worker",
+						"--yes",
+						"--no-delegate-c3",
+					],
+					env: expect.objectContaining(authEnv),
+					output: "silent",
+				}
+			);
+			expect(existsSync(vi.mocked(runProjectCommand).mock.calls[0]![1])).toBe(
+				false
+			);
+			expect(stdout()).toBe("");
+		});
+
+		it("uses a different destination and honors the install options", async () => {
+			mockDownload("wrangler.json");
+			await seed({ "local project/.git/HEAD": "ref: refs/heads/main\n" });
+			const result = await runCf(
+				[
+					"init",
+					"local project",
+					"--from-dash",
+					"dashboard-worker",
+					"--package-manager",
+					"pnpm",
+				],
+				authEnv
+			);
+			expect(result.exitCode).toBe(0);
+			expect(readFileSync("local project/.git/HEAD", "utf8")).toBe(
+				"ref: refs/heads/main\n"
+			);
+			expect(
+				readFileSync("local project/cloudflare.config.ts", "utf8")
+			).toContain('name: "dashboard-worker"');
+			expect(existsSync("local project/pnpm-workspace.yaml")).toBe(true);
+			expect(runProjectCommand).toHaveBeenNthCalledWith(
+				2,
+				"pnpm install",
+				resolve("local project")
+			);
+		});
+
+		it("restores dotenv before delegating and passes only the resolved API settings", async () => {
+			await seed({
+				".env.staging": `CLOUDFLARE_API_TOKEN=${authEnv.CLOUDFLARE_API_TOKEN}\nCLOUDFLARE_ACCOUNT_ID=${authEnv.CLOUDFLARE_ACCOUNT_ID}\nCLOUDFLARE_ACCESS_CLIENT_SECRET=not-for-wrangler\nCLOUDFLARE_COMPLIANCE_REGION=fedramp-high\n`,
+			});
+			vi.mocked(runProjectCommand).mockImplementationOnce(
+				async (_command, _cwd, options) => {
+					expect(process.env.CLOUDFLARE_API_TOKEN).toBeUndefined();
+					expect(process.env.CLOUDFLARE_ACCESS_CLIENT_SECRET).toBeUndefined();
+					expect(options?.env).toMatchObject({
+						...authEnv,
+						CLOUDFLARE_COMPLIANCE_REGION: "fedramp_high",
+					});
+					expect(options?.env).not.toHaveProperty(
+						"CLOUDFLARE_ACCESS_CLIENT_SECRET"
+					);
+					return { exitCode: 1 };
+				}
+			);
+			await expect(
+				runCf(
+					[
+						"init",
+						"--from-dash",
+						"dashboard-worker",
+						"--no-install",
+						"--mode",
+						"staging",
+					],
+					{
+						CLOUDFLARE_API_TOKEN: undefined,
+						CLOUDFLARE_ACCOUNT_ID: undefined,
+						CLOUDFLARE_ACCESS_CLIENT_SECRET: undefined,
+						CLOUDFLARE_COMPLIANCE_REGION: undefined,
+					}
+				)
+			).rejects.toThrow("Wrangler could not download");
+			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync(vi.mocked(runProjectCommand).mock.calls[0]![1])).toBe(
+				false
+			);
+		});
+
+		it("does not overwrite a non-empty target", async () => {
+			await seed({ "existing/src/index.js": "keep this" });
+			await expect(
+				runCf(["init", "existing", "--from-dash", "dashboard-worker"])
+			).rejects.toThrow("because it is not empty");
+			expect(getAuthToken).not.toHaveBeenCalled();
+			expect(runProjectCommand).not.toHaveBeenCalled();
+			expect(readFileSync("existing/src/index.js", "utf8")).toBe("keep this");
+		});
+
+		it.each([
+			["--from-dash"],
+			["--from-dash=../other"],
+			["--from-dash=first", "--from-dash=second"],
+		])("rejects invalid arguments %j", async (...args) => {
+			await expect(runCf(["init", ...args])).rejects.toThrow("from-dash");
+			expect(runProjectCommand).not.toHaveBeenCalled();
 		});
 	});
 

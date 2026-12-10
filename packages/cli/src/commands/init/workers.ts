@@ -1,12 +1,5 @@
-import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
-import {
-	basename,
-	dirname,
-	isAbsolute,
-	join,
-	relative,
-	resolve,
-} from "node:path";
+import { readdir, stat } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import {
 	DEFAULT_COMPAT_DATE,
 	toValidWorkerName,
@@ -20,7 +13,7 @@ import { CLOUDFLARE_CONFIG_FILENAME } from "../../lib/project-settings.js";
 import { theme } from "../../lib/ui/index.js";
 import { GUIDE_WIDTH, log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
-import { renderWorkerTemplate } from "./template.js";
+import { renderWorkerTemplate, writeWorkerFiles } from "./template.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv } from "yargs";
 
@@ -35,7 +28,23 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 		.positional("directory", {
 			type: "string",
 			describe:
-				"Directory to initialize; created when missing (prompts when omitted; use . for the current directory)",
+				"Directory to initialize (defaults to the Worker name with --from-dash; otherwise prompts when omitted)",
+		})
+		.option("from-dash", {
+			type: "string",
+			requiresArg: true,
+			describe: "Download an existing Worker by name without deploying",
+			coerce: (name: string | string[]) => {
+				if (
+					typeof name !== "string" ||
+					!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(name)
+				) {
+					throw new Error(
+						"--from-dash requires one Worker name of up to 63 lowercase letters, digits, and dashes, starting and ending with a letter or digit."
+					);
+				}
+				return name;
+			},
 		})
 		.option("install", {
 			type: "boolean",
@@ -54,6 +63,7 @@ export type InitArgs = InferArgs<typeof initBuilder>;
 
 export interface InitWorkersOptions {
 	directory?: string;
+	fromDash?: string;
 	install: boolean;
 	packageManager?: PackageManager;
 	mode?: string;
@@ -67,9 +77,16 @@ interface NextStep {
 }
 
 export async function initWorkers(options: InitWorkersOptions): Promise<void> {
-	const target = resolve(options.directory ?? (await promptForDirectory()));
+	const target = resolve(
+		options.directory ?? options.fromDash ?? (await promptForDirectory())
+	);
 	const state = await inspectTarget(target);
 	if (state === "not-empty") {
+		if (options.fromDash !== undefined) {
+			throw new Error(
+				`Cannot import a Worker into ${describeTarget(target)} because it is not empty. Pass an empty or new directory.`
+			);
+		}
 		await setUpExistingProject(target, options);
 		return;
 	}
@@ -87,12 +104,14 @@ async function promptForDirectory(): Promise<string> {
 
 export function toInitWorkersOptions(argv: {
 	directory?: string;
+	fromDash?: string;
 	install?: boolean;
 	packageManager?: string;
 	mode?: string;
 }): InitWorkersOptions {
 	return {
 		directory: argv.directory,
+		fromDash: argv.fromDash,
 		install: argv.install ?? true,
 		packageManager: parsePackageManager(argv.packageManager),
 		mode: argv.mode,
@@ -136,7 +155,12 @@ async function createWorkerProject(
 	target: string,
 	options: InitWorkersOptions
 ): Promise<void> {
-	log.info(`Creating a new Worker in ${theme.bold(target)}`);
+	const { fromDash } = options;
+	log.info(
+		fromDash === undefined
+			? `Creating a new Worker in ${theme.bold(target)}`
+			: `Importing the ${theme.bold(fromDash)} Worker into ${theme.bold(target)}`
+	);
 	const packageManager = await resolvePackageManager(options);
 	const name = toValidWorkerName(
 		basename(target).toLowerCase().replace(/\s+/g, "-")
@@ -148,14 +172,18 @@ async function createWorkerProject(
 		packageManager,
 	});
 
-	for (const [path, contents] of Object.entries(files)) {
-		const filePath = join(target, path);
-		await mkdir(dirname(filePath), { recursive: true });
-		await writeFile(filePath, contents, { flag: "wx" });
+	if (fromDash !== undefined) {
+		const { importDashboardWorker } = await import("./from-dash.js");
+		await importDashboardWorker(fromDash, target, files, options.mode);
+		log.success(
+			`Imported the ${theme.bold(fromDash)} Worker into ${describeTarget(target)}`
+		);
+	} else {
+		await writeWorkerFiles(target, files);
+		log.success(
+			`Created the ${theme.bold(name)} Worker in ${describeTarget(target)}`
+		);
 	}
-	log.success(
-		`Created the ${theme.bold(name)} Worker in ${describeTarget(target)}`
-	);
 
 	if (options.install) {
 		const installCommand = `${packageManager} install`;

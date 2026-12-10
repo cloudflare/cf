@@ -33,6 +33,19 @@ describe("fetchRawBytes error responses", () => {
 		);
 	});
 
+	it("reads a JSON error body that starts with a byte order mark", async () => {
+		const body = { success: false, errors: [{ code: 10007, message: "gone" }] };
+		globalThis.fetch = (async () =>
+			new Response(`\uFEFF${JSON.stringify(body)}`, {
+				status: 404,
+				headers: { "Content-Type": "application/json" },
+			})) as typeof globalThis.fetch;
+
+		await expect(fetchRawBytes("/accounts/abc/anything")).rejects.toMatchObject(
+			{ statusCode: 404, body }
+		);
+	});
+
 	it("keeps a plain-text error body on the thrown ApiError", async () => {
 		globalThis.fetch = (async () =>
 			new Response("nope", {

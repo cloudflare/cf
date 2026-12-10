@@ -223,7 +223,9 @@ async function sendRaw(
 		let errorData: unknown;
 		try {
 			const text = controller
-				? (await readBody(response, controller, timeout ?? 0)).toString("utf-8")
+				? new TextDecoder().decode(
+						await readBody(response, controller, timeout ?? 0)
+					)
 				: undefined;
 			errorData = contentType.includes("application/json")
 				? text === undefined

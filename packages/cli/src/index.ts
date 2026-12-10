@@ -388,7 +388,6 @@ async function suggestCommands(
 		return unknownCommandHint({
 			words: [...failure.knownCommand, ...failure.unknownTokens],
 			argv,
-			globalFlags: ROOT_OPTION_NAMES,
 		});
 	} catch {
 		// Suggestions must not replace the usage error.
@@ -408,8 +407,7 @@ function withSuggestedCommand(
 	const depth = failure.knownCommand.length;
 	if (
 		path === undefined ||
-		path.length !== hint.commandWords ||
-		path.length <= depth ||
+		path.length !== depth + failure.unknownTokens.length ||
 		failure.knownCommand.some((word, index) => path[index] !== word)
 	) {
 		return failure;

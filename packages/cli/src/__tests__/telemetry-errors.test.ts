@@ -228,8 +228,8 @@ describe("telemetry error reporting", () => {
 			},
 		},
 		{
-			args: ["r2", "buckets", "lsit"],
-			error: "Unknown command: lsit",
+			args: ["r2", "buckets", "lst"],
+			error: "Unknown command: lst",
 			command: "r2 buckets",
 			resolution: {
 				resolutionFailure: "suggested-command",

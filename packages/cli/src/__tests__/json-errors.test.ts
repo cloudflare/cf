@@ -168,6 +168,36 @@ describe("automatic error output", () => {
 		});
 	});
 
+	it("reports a missing completion shell as a JSON error", async () => {
+		await expect(runCf(["complete"], env)).resolves.toEqual({ exitCode: 1 });
+		expect(JSON.parse(output.err)).toEqual({
+			error: {
+				kind: "command",
+				message: expect.stringContaining(
+					"Usage: cf complete <bash|zsh|fish|powershell>"
+				),
+			},
+		});
+		expect(output.out).toBe("");
+	});
+
+	it("keeps the completion usage hint for interactive humans", async () => {
+		setStdinTTY(true);
+		output.setStderrTTY(true);
+		await expect(
+			runCf(["complete"], {
+				...env,
+				AI_AGENT: undefined,
+				CODEX_THREAD_ID: undefined,
+			})
+		).resolves.toEqual({ exitCode: 1 });
+		expect(output.err).toBe(
+			"Usage: cf complete <bash|zsh|fish|powershell>\n" +
+				"       cf complete bash --install"
+		);
+		expect(output.out).toBe("");
+	});
+
 	it.each([
 		{ args: ["schema"], message: "Usage: cf schema <command...>" },
 		{ args: ["schema", "not-a-command"], message: "Use --list" },

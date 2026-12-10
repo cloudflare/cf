@@ -1,5 +1,4 @@
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import {
 	afterEach,
 	beforeEach,
@@ -8,6 +7,7 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import type { AddressInfo } from "node:net";
 
 // Shrink the standard API deadline so a download that outlasts it can be
 // exercised in milliseconds rather than a minute.
@@ -45,7 +45,9 @@ describe("fetchRawBytes download deadline", () => {
 		server = undefined;
 		if (current) {
 			current.closeAllConnections();
-			await new Promise<void>((resolve) => current.close(() => resolve()));
+			await new Promise<void>((resolve) => {
+				current.close(() => resolve());
+			});
 		}
 	});
 
@@ -53,9 +55,9 @@ describe("fetchRawBytes download deadline", () => {
 		handler: Parameters<typeof createServer>[1]
 	): Promise<void> {
 		server = createServer(handler);
-		await new Promise<void>((resolve) =>
-			server?.listen(0, "127.0.0.1", () => resolve())
-		);
+		await new Promise<void>((resolve) => {
+			server?.listen(0, "127.0.0.1", () => resolve());
+		});
 		const { port } = server.address() as AddressInfo;
 		process.env.CLOUDFLARE_API_BASE_URL = `http://127.0.0.1:${port}/client/v4`;
 	}

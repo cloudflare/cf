@@ -171,14 +171,21 @@ describe("cf init", () => {
 					const query = new URL(request.url).searchParams;
 					expect(query.get("service")).toBe(worker);
 					expect(query.get("environment")).toBe("live");
-					return result([
-						{
-							hostname: "worker.example.com",
+					const page = query.get("page");
+					const hosts =
+						page === "0"
+							? ["worker", "second", "third", "fourth", "fifth"]
+							: page === "1"
+								? ["sixth"]
+								: [];
+					return result(
+						hosts.map((host) => ({
+							hostname: `${host}.example.com`,
 							zone_name: "example.com",
 							enabled: true,
 							previews_enabled: false,
-						},
-					]);
+						}))
+					);
 				}),
 				http.get(`${environment}/subdomain`, () =>
 					result({ enabled: false, previews_enabled: false })
@@ -222,6 +229,7 @@ describe("cf init", () => {
 				"2026-01-01",
 				"example.com/*",
 				"worker.example.com",
+				"sixth.example.com",
 				"0 * * * *",
 			]) {
 				expect(config).toContain(expected);

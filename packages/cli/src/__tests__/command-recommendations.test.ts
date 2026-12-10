@@ -30,22 +30,74 @@ describe("command recommendations", () => {
 	}
 
 	it.each([
-		["acount", "accounts"],
-		["acces", "access"],
+		["acount", "cf accounts"],
+		["acces", "cf access"],
 	])("suggests close top-level command %s once", async (typo, command) => {
-		await expect(runCf([typo])).rejects.toThrow(`Did you mean ${command}?`);
+		await expect(runCf([typo])).rejects.toThrow(`Unknown command: ${typo}`);
 
 		expect(
-			stderr().match(new RegExp(`Did you mean ${command}\\?`, "g"))
+			stderr().match(new RegExp(`Did you mean\\?\\n  ${command}\\n`, "g"))
 		).toHaveLength(1);
+		expect(stderr()).toContain(`Not it? Run cf cli search ${typo}`);
+		expect(stderr()).not.toContain("For more information");
 	});
 
-	it("suggests a sibling command at the current nested level", async () => {
+	it("corrects a word at a nested level, including swapped letters", async () => {
 		await expect(runCf(["r2", "buckets", "lsit"])).rejects.toThrow(
-			"Did you mean list?"
+			"Unknown command: lsit"
 		);
 
-		expect(stderr()).not.toContain("Did you mean r2?");
+		expect(stderr()).toContain("Did you mean?\n  cf r2 buckets list\n");
+	});
+
+	it("suggests the full command with the arguments and flags typed", async () => {
+		await expect(
+			runCf(["zone", "list", "--name", "example.com"])
+		).rejects.toThrow("Unknown commands: zone, list");
+
+		expect(stderr()).toContain(
+			"Did you mean?\n  cf zones list --name example.com\n"
+		);
+		expect(stderr()).toContain('Not it? Run cf cli search "zone list"');
+	});
+
+	it("keeps positional arguments after the corrected command", async () => {
+		await expect(runCf(["kv", "namespace", "get", "abc123"])).rejects.toThrow(
+			"Unknown commands: namespace, get, abc123"
+		);
+
+		expect(stderr()).toContain("  cf kv namespaces get abc123\n");
+		expect(stderr()).toContain('cf cli search "kv namespace get"');
+	});
+
+	it("adds a group left out in front, among commands accepting the flags", async () => {
+		await expect(runCf(["tail", "--worker", "example"])).rejects.toThrow(
+			"Unknown command: tail"
+		);
+
+		expect(stderr()).toContain(
+			"Did you mean?\n  cf observability tail --worker example\n"
+		);
+		expect(stderr()).not.toContain("cf tunnels tail");
+	});
+
+	it("lists two equally close commands", async () => {
+		await expect(runCf(["secret"])).rejects.toThrow("Unknown command: secret");
+
+		expect(stderr()).toContain(
+			"Did you mean one of these?\n  cf secrets-store secrets\n  cf workers secrets\n"
+		);
+	});
+
+	it("points to search when no command is close", async () => {
+		await expect(
+			runCf(["d1", "execute", "example", "--sql", "SELECT 1"])
+		).rejects.toThrow("Unknown commands: execute, example");
+
+		expect(stderr()).not.toContain("Did you mean");
+		expect(stderr()).toContain(
+			'Find the right command with cf cli search "d1 execute example"'
+		);
 	});
 
 	it("does not suggest a distant command", async () => {
@@ -56,7 +108,7 @@ describe("command recommendations", () => {
 		expect(stderr()).not.toContain("Did you mean");
 		expect(stderr()).not.toContain("cf <command> [options]");
 		expect(stderr()).toMatch(
-			/Unknown command: unrecognizable[\s\S]*For more information, run cf --help/
+			/Unknown command: unrecognizable[\s\S]*Find the right command with cf cli search unrecognizable/
 		);
 	});
 
@@ -69,7 +121,9 @@ describe("command recommendations", () => {
 
 			expect(output.stdout()).toBe("");
 			expect(stderr()).toContain("Unknown command: malformed");
-			expect(stderr()).toContain("For more information, run cf --help");
+			expect(stderr()).toContain(
+				"Find the right command with cf cli search malformed"
+			);
 		}
 	);
 
@@ -93,13 +147,12 @@ describe("command recommendations", () => {
 		["r2", "buckets", "unrecognizable"],
 	])("rejects an unknown nested command in %j with --help", async (...path) => {
 		const unknown = path.at(-1);
-		const parent = path.slice(0, -1).join(" ");
 		await expect(runCf([...path, "--help"])).rejects.toThrow(
 			`Unknown command: ${unknown}`
 		);
 
 		expect(output.stdout()).toBe("");
-		expect(stderr()).toContain(`For more information, run cf ${parent} --help`);
+		expect(stderr()).toContain(`cf cli search "${path.join(" ")}"`);
 	});
 
 	it.each(["--help", "-h"])(
@@ -125,14 +178,14 @@ describe("command recommendations", () => {
 		}
 	);
 
-	it("shows the parent help hint for an unknown nested command", async () => {
+	it("points to search for an unknown nested command", async () => {
 		await expect(runCf(["workers", "malformed"])).rejects.toThrow(
 			"Unknown command: malformed"
 		);
 
 		expect(stderr()).not.toContain("cf workers\n");
 		expect(stderr()).toMatch(
-			/Unknown command: malformed[\s\S]*For more information, run cf workers --help/
+			/Unknown command: malformed[\s\S]*cf cli search "workers malformed"/
 		);
 	});
 
@@ -164,7 +217,7 @@ describe("command recommendations", () => {
 	it("does not suggest hidden commands", async () => {
 		await expect(runCf(["toolz"])).rejects.toThrow("Unknown command: toolz");
 
-		expect(stderr()).not.toContain("Did you mean tools?");
+		expect(stderr()).not.toContain("cf tools");
 	});
 
 	it("keeps top-level help successful", async () => {

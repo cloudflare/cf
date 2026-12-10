@@ -172,7 +172,7 @@ describe("telemetry error reporting", () => {
 		},
 		{
 			args: ["tunnel", "run"],
-			error: "Did you mean tunnels?",
+			error: "Unknown commands: tunnel, run",
 			command: "unknown command",
 			resolution: {
 				resolutionFailure: "suggested-command",
@@ -184,7 +184,7 @@ describe("telemetry error reporting", () => {
 		},
 		{
 			args: ["acount"],
-			error: "Did you mean accounts?",
+			error: "Unknown command: acount",
 			command: "unknown command",
 			resolution: {
 				resolutionFailure: "suggested-command",
@@ -229,7 +229,7 @@ describe("telemetry error reporting", () => {
 		},
 		{
 			args: ["r2", "buckets", "lsit"],
-			error: "Did you mean list?",
+			error: "Unknown command: lsit",
 			command: "r2 buckets",
 			resolution: {
 				resolutionFailure: "suggested-command",
@@ -507,9 +507,8 @@ describe("telemetry error reporting", () => {
 		getTelemetryDispatcher.mockReturnValue({ ...dispatcher, enabled: false });
 		loadMeta.mockClear();
 
-		await expect(runCf(["workers", "deploy"])).rejects.toThrow(
-			"Unknown command: deploy"
-		);
+		// Unknown commands load it for suggestions whatever the setting.
+		await expect(runCf(["--bogus"])).rejects.toThrow("Unknown argument: bogus");
 		expect(loadMeta).not.toHaveBeenCalledWith(
 			expect.anything(),
 			"commands.json",
@@ -520,10 +519,13 @@ describe("telemetry error reporting", () => {
 
 	it.each([
 		{ args: ["cli", "telemetry", "typo"], error: "Unknown command: typo" },
-		{ args: ["clii", "telemetry", "disable"], error: "Did you mean cli?" },
+		{
+			args: ["clii", "telemetry", "disable"],
+			error: "Unknown commands: clii, telemetry, disable",
+		},
 		{
 			args: ["cli", "telemtry", "disable"],
-			error: "Did you mean telemetry?",
+			error: "Unknown commands: telemtry, disable",
 		},
 		{
 			args: ["cli", "telemetry", "status", "--bogus"],

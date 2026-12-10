@@ -65,7 +65,7 @@ export interface CommandResolutionFailure {
 	knownCommand: string[];
 	knownCommandIsLeaf: boolean;
 	unknownTokens: string[];
-	/** A registered command name taken from yargs' "Did you mean" message. */
+	/** The command name cf suggested in place of the first unknown token. */
 	suggestedCommand?: string;
 }
 

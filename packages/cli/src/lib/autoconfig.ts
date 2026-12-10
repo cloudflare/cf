@@ -39,7 +39,6 @@ export interface ProjectPreparationOptions extends CommandOutputOptions {
 
 export interface RunProjectCommandOptions extends CommandOutputOptions {
 	env?: Readonly<Record<string, string>>;
-	sensitiveEnv?: readonly string[];
 	args?: readonly string[];
 	preferLocal?: boolean;
 	nodeModulesPaths?: readonly string[];
@@ -242,10 +241,7 @@ export async function runProjectCommand(
 		? Object.entries(options.env ?? {})
 		: [];
 	const formattedEnv = environmentOverrides
-		.map(
-			([name, value]) =>
-				`  ${name}=${options.sensitiveEnv?.includes(name) ? "<redacted>" : value}`
-		)
+		.map(([name, value]) => `  ${name}=${value}`)
 		.join("\n");
 	const environmentSuffix = formattedEnv
 		? ` with environment override${environmentOverrides.length === 1 ? "" : "s"}:\n${formattedEnv}`

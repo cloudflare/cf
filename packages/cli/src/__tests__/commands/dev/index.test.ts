@@ -1018,26 +1018,6 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 			);
 		});
 
-		it("redacts explicitly sensitive overrides in DEBUG without changing the child environment", async () => {
-			const logMessage = vi
-				.spyOn(clack.log, "message")
-				.mockImplementation(() => {});
-			vi.stubEnv("DEBUG", "1");
-
-			expect(
-				await runProjectCommand("node", process.cwd(), {
-					args: ["-e", "if (process.env.FOO?.length !== 7) process.exit(1)"],
-					env: { FOO: "private" },
-					sensitiveEnv: ["FOO"],
-				})
-			).toEqual({ exitCode: 0 });
-			expect(logMessage).toHaveBeenCalledExactlyOnceWith(
-				expect.stringContaining("\n  FOO=<redacted>"),
-				{ output: process.stderr, spacing: 0 }
-			);
-			expect(logMessage.mock.calls[0]?.[0]).not.toContain("private");
-		});
-
 		it("preserves a forwarded signal when the command exits cleanly", () => {
 			expect(normalizeProjectCommandExit(0, undefined, "SIGINT")).toEqual({
 				exitCode: 0,

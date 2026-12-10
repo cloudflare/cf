@@ -975,11 +975,11 @@ and `CLOUDFLARE_AUTH_USE_KEYRING=true` requires the keyring without fallback.
 `cf init [directory] --from-dash <worker>` downloads a copy of a deployed
 Worker without deploying or syncing it. The default directory is the Worker
 name; another destination must be new, empty, or contain only `.git`.
-The command uses cf credentials and account selection, delegates the download
-to a pinned Wrangler in a temporary directory, and migrates its configuration
-into the Vite-based cf scaffold. `--no-install` skips project dependency
-installation, not the Wrangler download. Workers with static assets are not
-supported by this import.
+The command uses cf credentials and account selection to download the source
+and settings directly from the Cloudflare API, then generates a local
+configuration in the Vite-based cf scaffold. `--no-install` skips project
+dependency installation, not the API download. Workers with static assets
+are not supported by this import.
 
 ### Reserved names
 

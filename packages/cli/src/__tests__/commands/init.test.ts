@@ -8,6 +8,7 @@ import {
 	runInTempDir,
 	seed,
 } from "@cloudflare/workers-utils/test-helpers";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { WORKER_TEMPLATE_DEV_DEPENDENCIES } from "../../commands/init/template.js";
 import {
@@ -24,6 +25,12 @@ import { isEphemeralExecRun } from "../../lib/delegate.js";
 import { prompt, select } from "../../lib/dialog.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import { VERSION } from "../../version.js";
+import {
+	createFetchResult,
+	server,
+	setupMsw,
+	TEST_BASE_URL,
+} from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
 import type {
 	AutoConfigDetails,
@@ -92,33 +99,99 @@ describe("cf init", () => {
 	});
 
 	describe("dashboard imports", () => {
+		setupMsw();
 		const downloadedSource =
 			'export default { fetch: () => new Response("from dashboard") };';
+		const wasm = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0);
 		const authEnv = {
+			CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
 			CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
 			CLOUDFLARE_API_TOKEN: "test-token",
 		};
 
-		function mockDownload(
-			configName = "wrangler.jsonc",
-			worker = "dashboard-worker"
-		) {
-			vi.mocked(runProjectCommand).mockImplementationOnce(
-				async (_command, cwd) => {
-					await seed({
-						[join(cwd, worker, configName)]: JSON.stringify({
-							name: worker,
-							main: "src/worker.js",
-							compatibility_date: "2026-01-01",
-							vars: { GREETING: "from dashboard" },
-						}),
-						[join(cwd, worker, "src/worker.js")]: downloadedSource,
-						[join(cwd, worker, "src/modules/extra.js")]: "export default 42;",
-						[join(cwd, worker, "package.json")]: "{}",
-					});
-					return { exitCode: 0 };
-				}
+		function mockDownload({
+			worker = "dashboard-worker",
+			content,
+			hasAssets = false,
+		}: {
+			worker?: string;
+			content?: () => Response;
+			hasAssets?: boolean;
+		} = {}) {
+			const account = `${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}`;
+			const service = `${account}/workers/services/${worker}`;
+			const environment = `${service}/environments/live`;
+			const result = (value: unknown) =>
+				HttpResponse.json(createFetchResult(value));
+			const fetchContent = vi.fn(
+				content ??
+					(() => {
+						const form = new FormData();
+						form.append("worker.js", new Blob([downloadedSource]), "worker.js");
+						form.append(
+							"modules/extra.js",
+							new Blob(["export default 42;"]),
+							"modules/extra.js"
+						);
+						form.append("module.wasm", new Blob([wasm]), "module.wasm");
+						return HttpResponse.formData(form, {
+							headers: { "cf-entrypoint": "./worker.js" },
+						});
+					})
 			);
+			const expectAuth = (request: Request) => {
+				expect(request.headers.get("authorization")).toBe(
+					`Bearer ${authEnv.CLOUDFLARE_API_TOKEN}`
+				);
+			};
+			server.use(
+				http.get(service, ({ request }) => {
+					expectAuth(request);
+					return result({ default_environment: { environment: "live" } });
+				}),
+				http.get(environment, () =>
+					result({ script: { compatibility_date: "2026-01-01" } })
+				),
+				http.get(`${environment}/bindings`, () =>
+					result([
+						{ type: "plain_text", name: "GREETING", text: "from dashboard" },
+						{ type: "secret_text", name: "HIDDEN" },
+						...(hasAssets ? [{ type: "assets", name: "ASSETS" }] : []),
+					])
+				),
+				http.get(`${environment}/routes`, ({ request }) => {
+					expect(new URL(request.url).searchParams.get("show_zonename")).toBe(
+						"true"
+					);
+					return result([
+						{ pattern: "example.com/*", zone_name: "example.com" },
+					]);
+				}),
+				http.get(`${account}/workers/domains/records`, ({ request }) => {
+					const query = new URL(request.url).searchParams;
+					expect(query.get("service")).toBe(worker);
+					expect(query.get("environment")).toBe("live");
+					return result([
+						{
+							hostname: "worker.example.com",
+							zone_name: "example.com",
+							enabled: true,
+							previews_enabled: false,
+						},
+					]);
+				}),
+				http.get(`${environment}/subdomain`, () =>
+					result({ enabled: false, previews_enabled: false })
+				),
+				http.get(`${account}/workers/scripts/${worker}/schedules`, () =>
+					result({ schedules: [{ cron: "0 * * * *" }] })
+				),
+				http.get(`${environment}/content/v2`, ({ request }) => {
+					expectAuth(request);
+					return fetchContent();
+				})
+			);
+			return fetchContent;
 		}
 
 		it("imports the source and migrated configuration, defaulting to the Worker name", async () => {
@@ -134,15 +207,26 @@ describe("cf init", () => {
 			expect(
 				readFileSync("dashboard-worker/src/modules/extra.js", "utf8")
 			).toBe("export default 42;");
-			expect(
-				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
-			).toMatch(/name: "dashboard-worker"/);
-			expect(
-				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
-			).toContain("src/worker.js");
-			expect(
-				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
-			).toContain("GREETING");
+			expect(readFileSync("dashboard-worker/src/module.wasm")).toEqual(
+				Buffer.from(wasm)
+			);
+			const config = readFileSync(
+				"dashboard-worker/cloudflare.config.ts",
+				"utf8"
+			);
+			for (const expected of [
+				'name: "dashboard-worker"',
+				"src/worker.js",
+				"GREETING",
+				"from dashboard",
+				"2026-01-01",
+				"example.com/*",
+				"worker.example.com",
+				"0 * * * *",
+			]) {
+				expect(config).toContain(expected);
+			}
+			expect(config).not.toContain("HIDDEN");
 			expect(existsSync("dashboard-worker/src/index.ts")).toBe(false);
 			expect(existsSync("dashboard-worker/test/index.test.ts")).toBe(false);
 			expect(existsSync("dashboard-worker/wrangler.jsonc")).toBe(false);
@@ -150,33 +234,16 @@ describe("cf init", () => {
 				name: "dashboard-worker",
 				devDependencies: { cf: `^${VERSION}` },
 			});
-			expect(runProjectCommand).toHaveBeenCalledExactlyOnceWith(
-				"npx",
-				expect.any(String),
-				{
-					args: [
-						"--yes",
-						"--ignore-scripts",
-						expect.stringMatching(/^wrangler@\d/),
-						"init",
-						"--from-dash=dashboard-worker",
-						"--yes",
-						"--no-delegate-c3",
-					],
-					env: expect.objectContaining(authEnv),
-					output: "silent",
-					sensitiveEnv: ["CLOUDFLARE_API_TOKEN"],
-				}
-			);
-			expect(existsSync(vi.mocked(runProjectCommand).mock.calls[0]![1])).toBe(
-				false
-			);
+			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(stdout()).toBe("");
 		});
 
 		it("preserves deployed Worker names that are not valid DNS labels", async () => {
 			const worker = `--${"Custom-Worker".repeat(6)}-`;
-			mockDownload("wrangler.jsonc", worker);
+			mockDownload({
+				worker,
+				content: () => HttpResponse.text(downloadedSource),
+			});
 			const result = await runCf(
 				["init", "imported-worker", `--from-dash=${worker}`, "--no-install"],
 				authEnv
@@ -185,13 +252,13 @@ describe("cf init", () => {
 			expect(
 				readFileSync("imported-worker/cloudflare.config.ts", "utf8")
 			).toContain(`name: "${worker}"`);
-			expect(vi.mocked(runProjectCommand).mock.calls[0]?.[2]?.args).toContain(
-				`--from-dash=${worker}`
+			expect(readFileSync("imported-worker/src/index.js", "utf8")).toBe(
+				downloadedSource
 			);
 		});
 
 		it("uses a different destination and honors the install options", async () => {
-			mockDownload("wrangler.json");
+			mockDownload();
 			await seed({ "local project/.git/HEAD": "ref: refs/heads/main\n" });
 			const result = await runCf(
 				[
@@ -212,53 +279,88 @@ describe("cf init", () => {
 				readFileSync("local project/cloudflare.config.ts", "utf8")
 			).toContain('name: "dashboard-worker"');
 			expect(existsSync("local project/pnpm-workspace.yaml")).toBe(true);
-			expect(runProjectCommand).toHaveBeenNthCalledWith(
-				2,
+			expect(runProjectCommand).toHaveBeenCalledExactlyOnceWith(
 				"pnpm install",
 				resolve("local project")
 			);
 		});
 
-		it("restores dotenv before delegating and passes only the resolved API settings", async () => {
+		it("uses the selected dotenv mode for API requests and restores it before installing", async () => {
+			mockDownload();
 			await seed({
-				".env.staging": `CLOUDFLARE_API_TOKEN=${authEnv.CLOUDFLARE_API_TOKEN}\nCLOUDFLARE_ACCOUNT_ID=${authEnv.CLOUDFLARE_ACCOUNT_ID}\nCLOUDFLARE_ACCESS_CLIENT_SECRET=not-for-wrangler\nCLOUDFLARE_COMPLIANCE_REGION=fedramp-high\n`,
+				".env.staging": `CLOUDFLARE_API_TOKEN=${authEnv.CLOUDFLARE_API_TOKEN}\nCLOUDFLARE_ACCOUNT_ID=${authEnv.CLOUDFLARE_ACCOUNT_ID}\n`,
 			});
-			vi.mocked(runProjectCommand).mockImplementationOnce(
-				async (_command, _cwd, options) => {
-					expect(process.env.CLOUDFLARE_API_TOKEN).toBeUndefined();
-					expect(process.env.CLOUDFLARE_ACCESS_CLIENT_SECRET).toBeUndefined();
-					expect(options?.env).toMatchObject({
-						...authEnv,
-						CLOUDFLARE_COMPLIANCE_REGION: "fedramp_high",
-					});
-					expect(options?.env).not.toHaveProperty(
-						"CLOUDFLARE_ACCESS_CLIENT_SECRET"
-					);
-					return { exitCode: 1 };
-				}
-			);
+			vi.mocked(runProjectCommand).mockImplementationOnce(async () => {
+				expect(process.env.CLOUDFLARE_API_TOKEN).toBeUndefined();
+				expect(process.env.CLOUDFLARE_ACCOUNT_ID).toBeUndefined();
+				return { exitCode: 0 };
+			});
 			await expect(
 				runCf(
-					[
-						"init",
-						"--from-dash",
-						"dashboard-worker",
-						"--no-install",
-						"--mode",
-						"staging",
-					],
+					["init", "--from-dash", "dashboard-worker", "--mode", "staging"],
 					{
+						CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
 						CLOUDFLARE_API_TOKEN: undefined,
 						CLOUDFLARE_ACCOUNT_ID: undefined,
-						CLOUDFLARE_ACCESS_CLIENT_SECRET: undefined,
-						CLOUDFLARE_COMPLIANCE_REGION: undefined,
 					}
 				)
-			).rejects.toThrow("Wrangler could not download");
+			).resolves.toEqual({ exitCode: 0 });
+			expect(runProjectCommand).toHaveBeenCalledTimes(1);
+		});
+
+		it("does not populate the destination when the content request fails", async () => {
+			mockDownload({
+				content: () =>
+					HttpResponse.json(
+						createFetchResult(null, false, [
+							{ code: 10000, message: "Cannot download Worker" },
+						]),
+						{ status: 403 }
+					),
+			});
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow("Cannot download Worker");
 			expect(existsSync("dashboard-worker")).toBe(false);
-			expect(existsSync(vi.mocked(runProjectCommand).mock.calls[0]![1])).toBe(
-				false
-			);
+		});
+
+		it("rejects unsafe module names before writing files", async () => {
+			mockDownload({
+				content: () => {
+					const form = new FormData();
+					form.append("worker.js", new Blob([downloadedSource]), "worker.js");
+					form.append(
+						"invalid",
+						new Blob(["invalid"]),
+						"modules/../invalid.js"
+					);
+					return HttpResponse.formData(form, {
+						headers: { "cf-entrypoint": "worker.js" },
+					});
+				},
+			});
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow("unsafe module path");
+			expect(existsSync("dashboard-worker")).toBe(false);
+		});
+
+		it("rejects static assets without downloading content", async () => {
+			const fetchContent = mockDownload({ hasAssets: true });
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow("does not support Workers with static assets");
+			expect(fetchContent).not.toHaveBeenCalled();
+			expect(existsSync("dashboard-worker")).toBe(false);
 		});
 
 		it("does not overwrite a non-empty target", async () => {

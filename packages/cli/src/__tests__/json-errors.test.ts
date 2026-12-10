@@ -67,7 +67,29 @@ describe("automatic error output", () => {
 				status: 403,
 				errors: failure.errors,
 				messages: failure.messages,
+				hint: "Check your API token permissions",
 			},
+		});
+	});
+
+	it("includes a login hint for HTTP 401 errors", async () => {
+		server.use(
+			http.get(namespaces, () => HttpResponse.json(failure, { status: 401 }))
+		);
+		await expect(runCf([...list, "--quiet"], env)).rejects.toThrow();
+		expect(JSON.parse(output.err).error).toMatchObject({
+			status: 401,
+			hint: "Try running: cf auth login",
+		});
+	});
+
+	it("recommends a temporary account when credentials are missing", async () => {
+		await expect(
+			runCf([...list, "--quiet"], { ...env, CLOUDFLARE_API_TOKEN: undefined })
+		).rejects.toThrow("No authentication token found");
+		expect(JSON.parse(output.err).error).toMatchObject({
+			kind: "command",
+			hint: expect.stringContaining("--temporary-account"),
 		});
 	});
 

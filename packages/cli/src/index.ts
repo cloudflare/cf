@@ -380,14 +380,12 @@ function helpCommandFor(command: string | undefined): string {
 }
 
 async function suggestCommands(
-	failure: CommandResolutionFailure,
-	argv: string[]
+	failure: CommandResolutionFailure
 ): Promise<UnknownCommandHint | undefined> {
 	try {
 		const { unknownCommandHint } = await import("./lib/command-suggestions.js");
 		return unknownCommandHint({
 			words: [...failure.knownCommand, ...failure.unknownTokens],
-			argv,
 		});
 	} catch {
 		// Suggestions must not replace the usage error.
@@ -1053,7 +1051,7 @@ export async function main(): Promise<void> {
 		const hint =
 			err instanceof CliUsageError &&
 			capturedFailure?.kind === "unknown-subcommand"
-				? await suggestCommands(capturedFailure, rawArgs)
+				? await suggestCommands(capturedFailure)
 				: undefined;
 		const failure =
 			capturedFailure && hint

@@ -23,8 +23,6 @@ export interface UnknownCommandHint {
 export interface UnknownCommandInput {
 	/** The positional words yargs parsed. */
 	words: readonly string[];
-	/** The raw arguments, whose flags the suggestions keep. */
-	argv: readonly string[];
 	metadata?: CommandsMetadata;
 	platform?: NodeJS.Platform;
 }
@@ -87,28 +85,6 @@ export function quoteArgument(
 		: `'${argument.replaceAll("'", `'\\''`)}'`;
 }
 
-/** The suggested command, followed by the flags the user typed. */
-function invocation(
-	path: readonly string[],
-	words: readonly string[],
-	argv: readonly string[],
-	platform: NodeJS.Platform
-): string {
-	let next = 0;
-	const flags = argv.filter((token) => {
-		if (token !== words[next]) {
-			return true;
-		}
-		next++;
-		return false;
-	});
-	return [
-		"cf",
-		...path,
-		...flags.map((flag) => quoteArgument(flag, platform)),
-	].join(" ");
-}
-
 function formatHint(
 	commands: readonly string[],
 	query: string,
@@ -145,7 +121,6 @@ function loadCommandsMetadata(): CommandsMetadata | null {
  */
 export function unknownCommandHint({
 	words,
-	argv,
 	metadata = loadCommandsMetadata() ?? undefined,
 	platform = process.platform,
 }: UnknownCommandInput): UnknownCommandHint | undefined {
@@ -156,7 +131,7 @@ export function unknownCommandHint({
 	return {
 		paths,
 		text: formatHint(
-			paths.map((path) => invocation(path, words, argv, platform)),
+			paths.map((path) => ["cf", ...path].join(" ")),
 			words.join(" "),
 			platform
 		),

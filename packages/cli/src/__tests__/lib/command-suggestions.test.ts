@@ -35,8 +35,8 @@ const metadata: CommandsMetadata = {
 	],
 };
 
-function hint(words: string[], argv = words) {
-	return unknownCommandHint({ words, argv, metadata, platform: "linux" });
+function hint(words: string[]) {
+	return unknownCommandHint({ words, metadata, platform: "linux" });
 }
 
 describe("unknownCommandHint", () => {
@@ -78,15 +78,6 @@ describe("unknownCommandHint", () => {
 		expect(hint(["unrecognizable", "words"])?.text).toBe(
 			'\nFind the right command with cf cli search "unrecognizable words"'
 		);
-	});
-
-	it("keeps the flags the user typed", () => {
-		expect(
-			hint(
-				["zone", "list"],
-				["--profile", "work", "zone", "list", "--name", "a b"]
-			)?.text
-		).toContain('  cf zones list --profile work --name "a b"\n');
 	});
 });
 

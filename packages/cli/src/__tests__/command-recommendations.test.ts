@@ -50,14 +50,12 @@ describe("command recommendations", () => {
 		expect(stderr()).toContain("Did you mean?\n  cf r2 buckets list\n");
 	});
 
-	it("suggests the full command with the flags typed", async () => {
+	it("suggests the command without the flags typed", async () => {
 		await expect(
 			runCf(["zone", "list", "--name", "example.com"])
 		).rejects.toThrow("Unknown commands: zone, list");
 
-		expect(stderr()).toContain(
-			"Did you mean?\n  cf zones list --name example.com\n"
-		);
+		expect(stderr()).toContain("Did you mean?\n  cf zones list\n");
 		expect(stderr()).toContain('Not it? Run cf cli search "zone list"');
 	});
 

@@ -1,4 +1,5 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
+import { isTransportApiError } from "../network-errors.js";
 import type { SanitizedError } from "./types.js";
 import { ApiError } from "#api";
 
@@ -37,7 +38,7 @@ export function sanitizeError(error: unknown): SanitizedError {
 }
 
 function sanitizeErrorUnsafe(error: unknown): SanitizedError {
-	if (error instanceof ApiError) {
+	if (error instanceof ApiError && !isTransportApiError(error)) {
 		const errorCodes = extractErrorCodes(error.body);
 		return {
 			errorType: "APIError",

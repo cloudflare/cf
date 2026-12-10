@@ -1,5 +1,12 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
 import { VERSION } from "../version.js";
+import {
+	formatDebugErrorDetails,
+	formatNetworkErrorMessage,
+	getNetworkErrorHint,
+	isNetworkError,
+	isTransportApiError,
+} from "./network-errors.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
@@ -108,7 +115,9 @@ export function handleError(error: unknown): unknown {
 	openSession(VERSION);
 
 	// Typed calls and cf's passthrough/raw paths share this error type.
-	if (error instanceof ApiError) {
+	// Transport failures (no HTTP response) skip this branch and render as
+	// standard errors with their cause chain and network hints below.
+	if (error instanceof ApiError && !isTransportApiError(error)) {
 		const status = error.statusCode;
 		const errorBody = error.body;
 		const statusText =
@@ -246,11 +255,17 @@ export function handleError(error: unknown): unknown {
 		return error;
 	}
 
-	// Handle standard Error objects
+	// Handle standard Error objects (including transport-level ApiErrors)
 	if (error instanceof Error) {
-		const details =
-			process.env.DEBUG && error.stack ? sanitize(error.stack) : undefined;
-		console.error(errorBlock(error.message, details));
+		const rawMessage = isNetworkError(error)
+			? formatNetworkErrorMessage(error)
+			: error.message;
+		const message = sanitize(rawMessage);
+		const debugDetails = process.env.DEBUG
+			? formatDebugErrorDetails(error)
+			: undefined;
+		const details = debugDetails ? sanitize(debugDetails) : undefined;
+		console.error(errorBlock(message, details));
 		if (isMissingCredentialsError(error)) {
 			console.error(
 				"\n" +
@@ -258,6 +273,11 @@ export function handleError(error: unknown): unknown {
 						"To continue without logging in, rerun this command with `--temporary-account`. cf will use a temporary account and print a claim URL."
 					)
 			);
+		} else {
+			const networkHint = getNetworkErrorHint(error);
+			if (networkHint) {
+				console.error("\n" + hint(networkHint));
+			}
 		}
 		return error;
 	}
@@ -268,11 +288,14 @@ export function handleError(error: unknown): unknown {
 }
 
 /**
- * Sanitize potential tokens from error output.
- * Redacts anything that looks like a token (40+ char alphanumeric strings).
+ * Sanitize potential tokens and embedded URL credentials from error output.
+ * Redacts URL userinfo (`https://user:pass@host`) and anything that looks
+ * like a token (40+ char alphanumeric strings).
  */
 function sanitize(text: string): string {
-	return text.replace(/[A-Za-z0-9_-]{40,}/g, "[REDACTED]");
+	return text
+		.replace(/(https?:\/\/)([^/\s@]+)@/gi, "$1[REDACTED]@")
+		.replace(/[A-Za-z0-9_-]{40,}/g, "[REDACTED]");
 }
 
 /**

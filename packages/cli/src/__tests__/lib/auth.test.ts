@@ -127,18 +127,68 @@ describe("createCommandClient", () => {
 			await expect(request).rejects.toMatchObject({ statusCode: 400 });
 		});
 
-		it("turns network failures into plain request errors", async () => {
+		it("turns network failures into plain request errors with their cause", async () => {
 			const client = createCloudflareClientWithToken({
 				apiToken: "test-token",
 				baseURL: "https://api.test/client/v4",
 				fetch: async () => {
-					throw new Error("socket closed");
+					throw new TypeError("fetch failed", {
+						cause: new Error("socket closed"),
+					});
 				},
 			});
 
 			await expect(requestApi(client, "GET", "/zones")).rejects.toThrow(
-				"Request failed: socket closed"
+				"Request failed: fetch failed: socket closed"
 			);
+		});
+
+		it("wraps mid-body stream failures and timeouts consistently", async () => {
+			const socketError = new TypeError("terminated", {
+				cause: Object.assign(new Error("other side closed"), {
+					code: "UND_ERR_SOCKET",
+				}),
+			});
+			const socketClient = createCloudflareClientWithToken({
+				apiToken: "test-token",
+				baseURL: "https://api.test/client/v4",
+				fetch: async () =>
+					new Response(
+						new ReadableStream({
+							start(controller) {
+								controller.error(socketError);
+							},
+						}),
+						{ headers: { "content-type": "application/json" } }
+					),
+			});
+
+			await expect(requestApi(socketClient, "GET", "/zones")).rejects.toThrow(
+				"Request failed: terminated: other side closed (UND_ERR_SOCKET)"
+			);
+
+			const timeoutClient = createCloudflareClientWithToken({
+				apiToken: "test-token",
+				baseURL: "https://api.test/client/v4",
+				fetch: async () =>
+					new Response(
+						new ReadableStream({
+							start(controller) {
+								controller.error(
+									new DOMException("The operation timed out.", "TimeoutError")
+								);
+							},
+						}),
+						{ headers: { "content-type": "application/octet-stream" } }
+					),
+			});
+
+			await expect(
+				requestApi(timeoutClient, "GET", "/bytes", {
+					preserveNonJsonBytes: true,
+					timeout: 500,
+				})
+			).rejects.toThrow("Request timed out after 500ms");
 		});
 
 		it("turns aborts into timeout errors", async () => {
@@ -157,7 +207,7 @@ describe("createCommandClient", () => {
 			).rejects.toThrow("Request timed out after 1234ms");
 		});
 
-		it("turns the SDK's string timeout into an actionable error", async () => {
+		it("turns a client timeout abort into an actionable error", async () => {
 			const client = createCloudflareClientWithToken({
 				apiToken: "test-token",
 				baseURL: "https://api.test/client/v4",

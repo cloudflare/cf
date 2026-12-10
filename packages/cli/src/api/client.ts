@@ -2,6 +2,8 @@ import {
 	ApiError,
 	ApiTimeoutError,
 	abortedResponse,
+	isAbortOrTimeoutError,
+	messageWithCauses,
 	rawResponse,
 	statusError,
 	unknownResponse,
@@ -276,7 +278,7 @@ export class Client {
 					cause: error,
 				});
 			}
-			if (error instanceof Error && error.name === "AbortError") {
+			if (isAbortOrTimeoutError(error)) {
 				throw new ApiTimeoutError(
 					`Timeout exceeded when calling ${operation.method} ${path}.`,
 					{
@@ -285,7 +287,7 @@ export class Client {
 				);
 			}
 			throw new ApiError({
-				message: error instanceof Error ? error.message : JSON.stringify(error),
+				message: messageWithCauses(error),
 				rawResponse: unknownResponse,
 				cause: error,
 			});

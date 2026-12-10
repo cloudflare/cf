@@ -31,7 +31,13 @@ import { getDefaultHeaders } from "./request-headers.js";
  * Throws a `ApiError` on non-2xx responses so the existing
  * `handleError` rendering still applies.
  */
-import { ApiError } from "#api";
+import {
+	ApiError,
+	ApiTimeoutError,
+	isAbortOrTimeoutError,
+	messageWithCauses,
+	unknownResponse,
+} from "#api";
 
 /**
  * Request body for a raw-output call. Mirrors the shapes the generated
@@ -99,12 +105,41 @@ export interface FetchRawOptions {
  * @param options HTTP verb, optional body, content-type, extra headers,
  *             and local-explorer routing. See {@link FetchRawOptions}.
  */
+function rethrowRawFetchError(
+	error: unknown,
+	method: string,
+	path: string
+): never {
+	if (error instanceof ApiError) {
+		throw error;
+	}
+	if (isAbortOrTimeoutError(error)) {
+		throw new ApiTimeoutError(
+			`Timeout exceeded when calling ${method} ${path}.`,
+			{ cause: error }
+		);
+	}
+	if (error instanceof TypeError) {
+		throw new ApiError({
+			message: messageWithCauses(error),
+			rawResponse: unknownResponse,
+			cause: error,
+		});
+	}
+	throw error;
+}
+
 export async function fetchRawBytes(
 	path: string,
 	options: FetchRawOptions = {}
 ): Promise<Buffer> {
+	const method = options.method ?? "GET";
 	const response = await fetchRawResponse(path, options);
-	return Buffer.from(await response.arrayBuffer());
+	try {
+		return Buffer.from(await response.arrayBuffer());
+	} catch (error) {
+		rethrowRawFetchError(error, method, path);
+	}
 }
 
 /**
@@ -178,14 +213,19 @@ export async function fetchRawResponse(
 		}
 	}
 
-	const response = await fetchImpl(url, {
-		method,
-		headers,
-		...(body !== undefined ? { body } : {}),
-		...(isUploadBody(body) || timeoutMs === null
-			? {}
-			: { signal: AbortSignal.timeout(timeoutMs) }),
-	});
+	let response: Response;
+	try {
+		response = await fetchImpl(url, {
+			method,
+			headers,
+			...(body !== undefined ? { body } : {}),
+			...(isUploadBody(body) || timeoutMs === null
+				? {}
+				: { signal: AbortSignal.timeout(timeoutMs) }),
+		});
+	} catch (error) {
+		rethrowRawFetchError(error, method, path);
+	}
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent
 		// rendering by handleError. Falls back to a status-only error

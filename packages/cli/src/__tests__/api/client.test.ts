@@ -9,6 +9,7 @@ import {
 	ApiTimeoutError,
 	Client,
 	type ClientOptions,
+	messageWithCauses,
 	type Operation,
 	path,
 	getResultInfo,
@@ -407,7 +408,7 @@ describe("send", () => {
 			(_, init) =>
 				new Promise((_resolve, reject) => {
 					init.signal?.addEventListener("abort", () =>
-						reject(new DOMException("aborted", "AbortError"))
+						reject(init.signal?.reason)
 					);
 				}),
 			{ timeoutInSeconds: 0.01 }
@@ -419,6 +420,136 @@ describe("send", () => {
 				assert.equal(error.message, "Timeout exceeded when calling GET /a/1.");
 				return true;
 			}
+		);
+	});
+
+	test("reports the cause of a network failure", async () => {
+		const { client: c } = client(() => {
+			throw new TypeError("fetch failed", {
+				cause: Object.assign(new Error("getaddrinfo ENOTFOUND api.test"), {
+					code: "ENOTFOUND",
+				}),
+			});
+		});
+		await assert.rejects(
+			c.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(
+					error.message,
+					"fetch failed: getaddrinfo ENOTFOUND api.test"
+				);
+				return true;
+			}
+		);
+	});
+
+	test("includes TLS error codes absent from the cause message", async () => {
+		const { client: c } = client(() => {
+			throw new TypeError("fetch failed", {
+				cause: Object.assign(
+					new Error("unable to get local issuer certificate"),
+					{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+				),
+			});
+		});
+		await assert.rejects(
+			c.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(
+					error.message,
+					"fetch failed: unable to get local issuer certificate (UNABLE_TO_GET_ISSUER_CERT_LOCALLY)"
+				);
+				return true;
+			}
+		);
+	});
+
+	test("reports each address of a dual-stack AggregateError", async () => {
+		const { client: c } = client(() => {
+			throw new TypeError("fetch failed", {
+				cause: new AggregateError([
+					new Error("connect ECONNREFUSED ::1:59999"),
+					new Error("connect ECONNREFUSED 127.0.0.1:59999"),
+				]),
+			});
+		});
+		await assert.rejects(
+			c.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(
+					error.message,
+					"fetch failed: connect ECONNREFUSED ::1:59999, connect ECONNREFUSED 127.0.0.1:59999"
+				);
+				return true;
+			}
+		);
+	});
+
+	test("classifies TimeoutError and nested TimeoutError as ApiTimeoutError", async () => {
+		const { client: direct } = client(() => {
+			throw new DOMException("The operation timed out.", "TimeoutError");
+		});
+		await assert.rejects(
+			direct.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiTimeoutError);
+				assert.equal(error.message, "Timeout exceeded when calling GET /a/1.");
+				return true;
+			}
+		);
+
+		const { client: nested } = client(() => {
+			throw new TypeError("terminated", {
+				cause: new DOMException("The operation timed out.", "TimeoutError"),
+			});
+		});
+		await assert.rejects(
+			nested.send({ method: "GET", path: idPath }, { id: "1" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiTimeoutError);
+				assert.equal(error.message, "Timeout exceeded when calling GET /a/1.");
+				return true;
+			}
+		);
+	});
+
+	test("messageWithCauses handles cyclic AggregateError, single-line joining, no duplicate code, and non-clause substrings", () => {
+		const cyclic = new AggregateError([]);
+		cyclic.errors.push(
+			cyclic,
+			Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:443"), {
+				code: "ECONNREFUSED",
+			})
+		);
+		assert.equal(
+			messageWithCauses(new TypeError("fetch failed", { cause: cyclic })),
+			"fetch failed: connect ECONNREFUSED 127.0.0.1:443"
+		);
+
+		const tlsCause = Object.assign(
+			new Error("unable to get local issuer certificate"),
+			{ code: "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" }
+		);
+		const authUnreachable = new Error(
+			"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (UNABLE_TO_GET_ISSUER_CERT_LOCALLY).",
+			{ cause: new TypeError("fetch failed", { cause: tlsCause }) }
+		);
+		const formattedAuth = messageWithCauses(authUnreachable);
+		assert.equal(
+			formattedAuth,
+			"Could not reach the Cloudflare auth server at https://dash.cloudflare.com/oauth2/token (UNABLE_TO_GET_ISSUER_CERT_LOCALLY). Cause: unable to get local issuer certificate"
+		);
+		assert.equal(formattedAuth.includes("\n"), false);
+
+		const substringCollision = new Error("Request to /timeout failed", {
+			cause: new Error("timeout"),
+		});
+		assert.equal(
+			messageWithCauses(substringCollision),
+			"Request to /timeout failed: timeout"
 		);
 	});
 

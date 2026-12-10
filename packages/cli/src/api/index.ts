@@ -9,7 +9,12 @@ export {
 	ApiError,
 	type ApiErrorInit,
 	ApiTimeoutError,
+	collectErrorChain,
+	isAbortOrTimeoutError,
+	messageWithCauses,
 	type RawResponse,
+	readErrorCode,
+	unknownResponse,
 } from "./error.js";
 export type { BinaryResponse } from "./fetch.js";
 export { path } from "./path.js";

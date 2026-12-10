@@ -288,6 +288,37 @@ describe("automatic error output", () => {
 		}
 	);
 
+	it("preserves the original exit and JSON error when cleanup also fails", async () => {
+		vi.spyOn(local, "disposeLocalRuntime").mockImplementationOnce(async () => {
+			process.stderr.write("Runtime cleanup output without a newline");
+			throw new Error("Runtime cleanup failed");
+		});
+
+		await expect(runCf(["schema", "--quiet"], env)).resolves.toEqual({
+			exitCode: 1,
+		});
+		const lines = output.err.trimEnd().split("\n");
+		expect(JSON.parse(lines.pop() ?? "")).toEqual({
+			error: { kind: "command", message: expect.stringContaining("schema") },
+		});
+		expect(lines.at(-1)).toBe("Runtime cleanup output without a newline");
+	});
+
+	it("renders a cleanup failure after a successful command as a JSON error", async () => {
+		const cleanupError = new Error("Runtime cleanup failed");
+		vi.spyOn(local, "disposeLocalRuntime").mockRejectedValueOnce(cleanupError);
+		server.use(
+			http.get(namespaces, () =>
+				HttpResponse.json({ success: true, result: [] })
+			)
+		);
+
+		await expect(runCf([...list, "--quiet"], env)).rejects.toBe(cleanupError);
+		expect(JSON.parse(output.err)).toEqual({
+			error: { kind: "command", message: cleanupError.message },
+		});
+	});
+
 	it("does not grant destructive confirmation in non-interactive mode", async () => {
 		await expect(
 			runCf(["kv", "namespaces", "delete", "ns-1", "--quiet"], env)

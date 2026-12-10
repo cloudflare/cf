@@ -191,7 +191,6 @@ export async function fetchRawResponse(
 				: { signal: AbortSignal.timeout(timeoutMs) }),
 		},
 		{
-			rateLimitsOnly: true,
 			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,
 		}
 	);

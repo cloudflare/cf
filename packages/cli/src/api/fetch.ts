@@ -354,7 +354,6 @@ async function sendOnce(
 	}
 }
 
-const RETRYABLE = new Set([408, 429, 502, 503, 504]);
 const MAX_RETRIES = 2;
 const MAX_RETRY_WAIT_MS = 10_000;
 
@@ -406,8 +405,7 @@ function retryDelay(response: Response, attempt: number): number {
 }
 
 /**
- * Sends a request, retrying up to `maxRetries` times while the response has
- * a status worth retrying.
+ * Sends a request, retrying eligible reads up to `maxRetries` times on HTTP 429.
  */
 export async function send(
 	fetcher: typeof fetch,
@@ -417,7 +415,6 @@ export async function send(
 		timeoutMs?: number | undefined;
 		signal?: AbortSignal | undefined;
 		maxRetries?: number | undefined;
-		rateLimitsOnly?: boolean | undefined;
 	}
 ): Promise<Response> {
 	const method = init.method?.toUpperCase() ?? "GET";
@@ -433,10 +430,7 @@ export async function send(
 	let attempts = 1;
 	let response = await sendOnce(fetcher, url, init, options.timeoutMs, signal);
 	for (let retry = 0; canRetry && retry < retryCount; retry++) {
-		const retryable = options.rateLimitsOnly
-			? response.status === 429
-			: RETRYABLE.has(response.status);
-		if (!retryable) {
+		if (response.status !== 429) {
 			break;
 		}
 		const delay = retryDelay(response, retry);

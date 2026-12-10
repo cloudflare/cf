@@ -41,15 +41,9 @@ export interface ClientOptions {
 	 */
 	timeoutInSeconds?: number;
 	/**
-	 * How many times to retry a request that failed with a status worth
-	 * retrying; 2 by default.
+	 * How many times to retry an eligible request after HTTP 429; 2 by default.
 	 */
 	maxRetries?: number;
-	/**
-	 * When true, retry eligible requests only on HTTP 429. Defaults to false,
-	 * which also allows retries on other transient HTTP statuses.
-	 */
-	rateLimitsOnly?: boolean;
 	/**
 	 * The fetch function to send requests with; the global one by default.
 	 */
@@ -252,7 +246,6 @@ export class Client {
 					timeoutMs: timeoutSeconds * 1000,
 					signal,
 					maxRetries: options?.maxRetries ?? this.#options.maxRetries,
-					rateLimitsOnly: this.#options.rateLimitsOnly,
 				}
 			);
 			const raw = rawResponse(response);
@@ -352,7 +345,6 @@ export class Client {
 				timeoutSeconds === undefined ? undefined : timeoutSeconds * 1000,
 			signal: options?.abortSignal ?? init?.signal ?? undefined,
 			maxRetries: options?.maxRetries ?? this.#options.maxRetries,
-			rateLimitsOnly: this.#options.rateLimitsOnly,
 		});
 	}
 }

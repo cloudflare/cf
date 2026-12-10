@@ -422,23 +422,32 @@ describe("send", () => {
 		);
 	});
 
-	test("retries", async () => {
+	test("retries on HTTP 429", async () => {
 		let calls = 0;
 		const { client: c } = client(
 			() => {
 				calls++;
 				return calls === 1
-					? new Response("", { status: 503, headers: { "retry-after": "0" } })
+					? new Response("", { status: 429, headers: { "retry-after": "0" } })
 					: json({ ok: 1 });
 			},
 			{ maxRetries: 1 }
 		);
-		const started = Date.now();
 		assert.deepEqual(await c.send({ method: "GET", path: () => "/a" }), {
 			ok: 1,
 		});
 		assert.equal(calls, 2);
-		assert.ok(Date.now() - started >= 0);
+	});
+
+	test.each([408, 502, 503, 504])("does not retry HTTP %i", async (status) => {
+		const { client: api, sent } = client(
+			() => json({}, status, { "Retry-After": "0" }),
+			{ maxRetries: 2 }
+		);
+		await assert.rejects(api.send({ method: "GET", path: () => "/a" }), {
+			statusCode: status,
+		});
+		assert.equal(sent.length, 1);
 	});
 
 	test("keeps the final 429 and bounds the number of attempts", async () => {

@@ -268,7 +268,7 @@ export function createCloudflareClientWithToken(
 		},
 		headers: options.defaultHeaders,
 		timeoutInSeconds: (options.timeout ?? API_TIMEOUT_MS) / 1000,
-		...(options.retryRateLimits ? { rateLimitsOnly: true } : { maxRetries: 0 }),
+		...(options.retryRateLimits ? {} : { maxRetries: 0 }),
 		fetch:
 			options.customApiHeaders === false
 				? (options.fetch ?? globalThis.fetch)

@@ -252,7 +252,8 @@ export type ResponseType = "binary-response" | "text";
  */
 export async function responseBody(
 	response: Response,
-	type?: ResponseType
+	type?: ResponseType,
+	onSuccessBody?: (body: unknown) => void
 ): Promise<unknown> {
 	if (type === "binary-response") {
 		return binaryResponse(response);
@@ -273,7 +274,11 @@ export async function responseBody(
 			error: { reason: "non-json", statusCode: response.status, rawBody: text },
 		} satisfies NonJsonBody;
 	}
-	return unwrapEnvelope(body, response);
+	const result = unwrapEnvelope(body, response);
+	if (response.ok) {
+		onSuccessBody?.(body);
+	}
+	return result;
 }
 
 const JSON_ERRORS = new Set([

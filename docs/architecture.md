@@ -797,6 +797,9 @@ when stderr is redirected. This preserves stdout's payload shape for `jq`
 and other consumers. `--quiet` suppresses the metadata notice. Both the client
 and `requestApi` retain metadata for object results alongside the payload,
 without adding fields to it; `formatOutput` reads it through `getResultInfo`.
+Command clients log `messages` from successful JSON API envelopes as warnings
+on stderr before unwrapping the result, including under `--quiet` and when the
+result is null. Failed envelopes keep their messages in the error report.
 
 For binary or non-JSON-shaped responses (KV values, R2 object bytes,
 signed-URL downloads), the generator derives

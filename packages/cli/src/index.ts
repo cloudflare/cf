@@ -1093,11 +1093,22 @@ export async function main(): Promise<void> {
 		}
 		throw handledError;
 	} finally {
-		dispose();
-		// Miniflare keeps workerd and a loopback server alive. The disposer is
-		// registered lazily, so non-local commands do not import Miniflare.
-		await disposeLocalRuntime();
-		await flushTelemetry();
+		const cleanup = async () => {
+			dispose();
+			// Miniflare keeps workerd and a loopback server alive. The disposer is
+			// registered lazily, so non-local commands do not import Miniflare.
+			await disposeLocalRuntime();
+			await flushTelemetry();
+		};
+		await cleanup().catch((cleanupError: unknown) => {
+			if (jsonFailure) {
+				return;
+			}
+			if (jsonErrors) {
+				writeJsonError(cleanupError);
+			}
+			throw cleanupError;
+		});
 		if (jsonFailure) {
 			writeJsonError(jsonFailure.error, jsonFailure.usage);
 		}

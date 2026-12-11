@@ -1266,6 +1266,8 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 					"03000",
 					"--my-vite-flag",
 					"9007199254740993",
+					"--source:file",
+					"nonexistent.txt",
 				]);
 				expect(result.exitCode).toBe(0);
 
@@ -1284,6 +1286,8 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 					"03000",
 					"--my-vite-flag",
 					"9007199254740993",
+					"--source:file",
+					"nonexistent.txt",
 				]);
 			}
 		);

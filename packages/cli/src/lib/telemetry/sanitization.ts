@@ -1,3 +1,4 @@
+import { fileOptionToken } from "../file-options.js";
 import type { CommonYargsOptions } from "../cli-types.js";
 
 export const REDACTED = "<REDACTED>";
@@ -57,6 +58,9 @@ export function readPassedFlags(
 	for (const token of rawArgv) {
 		if (token === "--") {
 			break;
+		}
+		if (fileOptionToken(token) !== undefined) {
+			continue;
 		}
 		if (token.startsWith("--")) {
 			const name = token.slice(2).split("=")[0] ?? "";

@@ -96,6 +96,7 @@ export interface CommandEventProperties
 	argsUsed: string[];
 	argsCombination: string;
 	durationMs?: number;
+	usedFileOption?: boolean;
 	/** Only populated for a completed `cf cli search` invocation. */
 	searchQuery?: string;
 	searchQueryTruncated?: boolean;

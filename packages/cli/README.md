@@ -93,7 +93,7 @@ Structured API results are pretty-printed JSON on stdout. Generated `binary` and
 cf uses a semantic colour palette designed to remain legible on both light and
 dark terminal backgrounds. Set `NO_COLOR=1` to disable styling entirely.
 
-When stderr is a terminal outside CI, cf reports its status to the terminal with [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status): working, blocked on a prompt or login, and the outcome of `cf build`, `cf deploy`, `cf previews deploy` and `cf workers versions create`. Terminals that do not support it ignore the sequence. Recognised terminals also show progress in the tab title or OS taskbar with OSC 9;4. Set `CF_NO_OSC_PROGRESS=1` or `CF_QUIET=1`, or pass `--quiet`, to disable both. Set `CF_FORCE_OSC_PROGRESS=1` to enable OSC 9;4 for an unrecognized compatible terminal.
+When stderr is a terminal outside CI, cf reports its status to the terminal with [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status): working, blocked on a prompt or login, and the steps and outcome of `cf build`, `cf deploy`, `cf previews deploy` and `cf workers versions create`. Terminals that do not support it ignore the sequence. Recognised terminals also show progress in the tab title or OS taskbar with OSC 9;4. Set `CF_NO_OSC_PROGRESS=1` or `CF_QUIET=1`, or pass `--quiet`, to disable both. Set `CF_FORCE_OSC_PROGRESS=1` to enable OSC 9;4 for an unrecognized compatible terminal.
 
 ## Documentation
 

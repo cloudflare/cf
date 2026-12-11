@@ -10,6 +10,7 @@ import { x } from "tinyexec";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { runBuild } from "../../../commands/build/index.js";
 import { BuildOutputError } from "../../../lib/build-output.js";
+import { terminalStatus } from "../../../lib/terminal-status.js";
 import { makeExecutable, nodeScript } from "../../helpers/executable.js";
 import { runCf } from "../../helpers/run-cf.js";
 import { buildOutputRootConfig, workerConfig } from "../deploy/helpers.js";
@@ -277,6 +278,43 @@ describe("cf build", () => {
 
 		expect(result.exitCode).toBe(0);
 		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
+	it("reports each build step to the terminal", async () => {
+		await seed({
+			"cloudflare.config.ts":
+				'export default { worker: { name: "static-site", compatibilityDate: "2026-01-01" } };',
+			"astro.config.mjs":
+				'import { defineConfig } from "astro/config";\nexport default defineConfig({ output: "static" });',
+			"package.json": JSON.stringify({
+				name: "static-site",
+				dependencies: { astro: "^7.0.0" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/astro/package.json": JSON.stringify({
+				name: "astro",
+				version: "7.0.0",
+			}),
+			"node_modules/.bin/astro": nodeScript(
+				'const fs = require("node:fs"); fs.mkdirSync("dist", { recursive: true }); fs.writeFileSync("dist/index.html", "<h1>Static</h1>");'
+			),
+		});
+		chmod("node_modules/.bin/astro", true);
+		const report = vi
+			.spyOn(terminalStatus, "report")
+			.mockImplementation(() => {});
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(report.mock.calls.map(([status]) => status)).toEqual([
+			{ state: "working", message: "Building" },
+			{ state: "working", message: "Detecting project" },
+			{ state: "working", message: "Building" },
+			{ state: "working", message: "Preparing static assets" },
+			{ state: "working", message: "Reading build output" },
+			{ state: "done", message: "Build complete" },
+		]);
 	});
 
 	it("keeps stdout for output, sending its messages and the delegate's output to stderr", async () => {

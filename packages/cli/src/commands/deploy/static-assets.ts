@@ -24,6 +24,7 @@ import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
 } from "../../lib/project-settings.js";
+import { terminalStatus } from "../../lib/terminal-status.js";
 import { log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
 import type { ParsedSettings, ParsedWorkerConfig } from "@cloudflare/config";
@@ -90,6 +91,10 @@ export async function writeStaticAssetsBuildOutput(
 	directory: string,
 	options: StaticAssetsBuildContext & { mode?: string; quiet?: boolean }
 ): Promise<void> {
+	terminalStatus.report({
+		state: "working",
+		message: "Preparing static assets",
+	});
 	const root = await fsp.realpath(process.cwd());
 	const sourceDirectory = await resolveSourceDirectory(root, directory);
 	const buildOutputDirectory = path.resolve(root, BUILD_OUTPUT_ROOT);

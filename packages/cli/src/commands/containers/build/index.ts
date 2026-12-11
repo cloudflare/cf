@@ -9,9 +9,11 @@ import type { Argv, CommandModule } from "yargs";
 import { getAuthToken } from "#lib/auth-token.js";
 import { getAccountId, getComplianceRegion } from "#lib/context.js";
 import { createDeployContext } from "#lib/deploy-context.js";
+import { markFilePathOptions } from "#lib/file-options.js";
 import { withTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
+	markFilePathOptions(yargs, "path-to-docker");
 	return yargs
 		.positional("path", {
 			type: "string",

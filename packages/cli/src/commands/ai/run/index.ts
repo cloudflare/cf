@@ -43,6 +43,7 @@ import {
 	assembleBody,
 	flagArgNames,
 	isFullySupportedJsonSchema,
+	loadSchemaFlagFiles,
 	missingRequired,
 	renderFlagHelp,
 	renderPromptQuestion,
@@ -192,6 +193,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			const descriptors = schemaToFlags(lookup.schema, {
 				commandFlags: OWN_FLAGS,
 			});
+			await loadSchemaFlagFiles(descriptors, argv);
 			const unknown = unknownFlagNames(argv as Record<string, unknown>, [
 				...OWN_FLAGS,
 				...flagArgNames(descriptors),

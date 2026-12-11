@@ -19,12 +19,14 @@ import {
 	validateBuildOutputMode,
 } from "#lib/build-output.js";
 import { assembleBuildResult } from "#lib/deploy-input.js";
+import { markFilePathOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 
 const DEFAULT_OUTFILE = "worker-startup.cpuprofile";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
+	markFilePathOptions(yargs, "outfile");
 	return yargs
 		.option("outfile", {
 			type: "string",

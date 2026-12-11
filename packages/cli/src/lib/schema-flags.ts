@@ -16,6 +16,7 @@
  */
 import { isDeepStrictEqual } from "node:util";
 import { setNestedValue } from "./body-parser.js";
+import { resolveSchemaFileOptions } from "./file-options.js";
 import { flagOwnership, GLOBAL_OPTION_NAMES } from "./global-options.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
 import { theme } from "./ui/theme.js";
@@ -1506,6 +1507,17 @@ export function flagArgNames(descriptors: readonly FlagDescriptor[]): string[] {
 		descriptor.name,
 		camelCase(descriptor.name),
 	]);
+}
+
+export async function loadSchemaFlagFiles(
+	descriptors: readonly FlagDescriptor[],
+	argv: Record<string, unknown>
+): Promise<void> {
+	await resolveSchemaFileOptions(
+		argv,
+		descriptors.map(({ name }) => name),
+		camelCase
+	);
 }
 
 /**

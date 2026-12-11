@@ -2369,7 +2369,7 @@
 					"name": "type",
 					"type": "string",
 					"required": false,
-					"description": "the type of account being created. For self-serve customers, use standard. for enterprise customers, use enterprise.",
+					"description": "The type of Account to create. Use `enterprise` only with a `unit` in an Organization that is entitled to create Enterprise Accounts; otherwise the request is rejected. Standalone Accounts must be `standard`. The type cannot be changed after the Account is created.",
 					"default": "standard",
 					"enum": ["standard", "enterprise"]
 				},
@@ -80935,8 +80935,8 @@
 			"command": "cf mesh nodes configurations get",
 			"name": "get",
 			"fullPath": ["mesh", "nodes", "configurations", "get"],
-			"description": "Gets the high-availability configuration for a Mesh node.",
-			"summary": "Get Mesh node HA configuration",
+			"description": "Gets the configuration for a Mesh node.",
+			"summary": "Get Mesh node configuration",
 			"usage": "cf mesh nodes configurations get <tunnel-id>",
 			"arguments": [
 				{
@@ -80964,12 +80964,12 @@
 			"hideCommand": false
 		},
 		{
-			"command": "cf mesh nodes configurations update",
-			"name": "update",
-			"fullPath": ["mesh", "nodes", "configurations", "update"],
-			"description": "Adds or updates the high-availability configuration for a Mesh node.",
-			"summary": "Update Mesh node HA configuration",
-			"usage": "cf mesh nodes configurations update <tunnel-id> [options]",
+			"command": "cf mesh nodes configurations replace",
+			"name": "replace",
+			"fullPath": ["mesh", "nodes", "configurations", "replace"],
+			"description": "Adds or updates the configuration for a Mesh node.",
+			"summary": "Update Mesh node configuration",
+			"usage": "cf mesh nodes configurations replace <tunnel-id> [options]",
 			"arguments": [
 				{
 					"name": "tunnel-id",
@@ -81006,6 +81006,12 @@
 					"enum": ["none", "disabled", "aws", "local"]
 				},
 				{
+					"name": "nat-mode",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether source NAT is enabled. If omitted, the existing value is left unchanged."
+				},
+				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
@@ -81019,11 +81025,11 @@
 					"description": "Raw JSON request body (bypasses individual flags)"
 				}
 			],
-			"category": "update",
+			"category": "action",
 			"hasRequestBody": true,
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/warp_connector/{tunnel_id}/configurations",
-			"operationId": "mesh.nodes.configurations.update",
+			"operationId": "mesh.nodes.configurations.replace",
 			"hideCommand": false
 		},
 		{
@@ -85765,7 +85771,7 @@
 					"name": "granularity",
 					"type": "number",
 					"required": false,
-					"description": "Number of time-series buckets. Only used when view is 'calculations'. Omit to let the system auto-detect an appropriate granularity."
+					"description": "Time-series bucket size in milliseconds (minimum 1000ms, clamped to at most 2000 buckets for the requested timeframe). Omit to auto-detect (~60 buckets)."
 				},
 				{
 					"name": "ignore-series",
@@ -86096,7 +86102,7 @@
 					"name": "granularity",
 					"type": "number",
 					"required": false,
-					"description": "Number of time-series buckets. Only used when view is 'calculations'. Omit to let the system auto-detect an appropriate granularity."
+					"description": "Time-series bucket size in milliseconds (minimum 1000ms, clamped to at most 2000 buckets for the requested timeframe). Omit to auto-detect (~60 buckets)."
 				},
 				{
 					"name": "ignore-series",
@@ -135537,9 +135543,100 @@
 			"command": "cf tunnels list",
 			"name": "list",
 			"fullPath": ["tunnels", "list"],
+			"description": "Lists and filters Cloudflare Tunnels in an account.",
+			"summary": "List Cloudflare Tunnels",
+			"usage": "cf tunnels list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "A user-friendly name for a tunnel."
+				},
+				{
+					"name": "is-deleted",
+					"type": "boolean",
+					"required": false,
+					"description": "If `true`, only include deleted tunnels. If `false`, exclude deleted tunnels. If empty, all tunnels will be included."
+				},
+				{
+					"name": "existed-at",
+					"type": "string",
+					"required": false,
+					"description": "If provided, include only resources that were created (and not deleted) before this time. URL encoded."
+				},
+				{
+					"name": "uuid",
+					"type": "string",
+					"required": false,
+					"description": "UUID of the tunnel."
+				},
+				{
+					"name": "was-active-at",
+					"type": "string",
+					"required": false,
+					"description": "Was active at"
+				},
+				{
+					"name": "was-inactive-at",
+					"type": "string",
+					"required": false,
+					"description": "Was inactive at"
+				},
+				{
+					"name": "include-prefix",
+					"type": "string",
+					"required": false,
+					"description": "Include prefix"
+				},
+				{
+					"name": "exclude-prefix",
+					"type": "string",
+					"required": false,
+					"description": "Exclude prefix"
+				},
+				{
+					"name": "status",
+					"type": "string",
+					"required": false,
+					"description": "The status of the tunnel. Valid values are `inactive` (tunnel has never been run), `degraded` (tunnel is active and able to serve traffic but in an unhealthy state), `healthy` (tunnel is active and able to serve traffic), or `down` (tunnel can not serve traffic as it has no connections to the Cloudflare Edge).",
+					"enum": ["inactive", "degraded", "healthy", "down"]
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of results to display."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number of paginated results."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/cfd_tunnel",
+			"operationId": "tunnels.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf tunnels list-all",
+			"name": "list-all",
+			"fullPath": ["tunnels", "list-all"],
 			"description": "Lists and filters all types of Tunnels in an account.",
 			"summary": "List All Tunnels",
-			"usage": "cf tunnels list [options]",
+			"usage": "cf tunnels list-all [options]",
 			"arguments": [],
 			"options": [
 				{
@@ -135632,11 +135729,11 @@
 					"default": false
 				}
 			],
-			"category": "read",
+			"category": "action",
 			"hasRequestBody": false,
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/tunnels",
-			"operationId": "tunnels.list",
+			"operationId": "tunnels.list-all",
 			"hideCommand": false
 		},
 		{

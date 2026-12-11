@@ -240,6 +240,27 @@ describe("prompt", () => {
 		expect(clack.text).not.toHaveBeenCalled();
 	});
 
+	it("does not read terminal input for a missing secret in CI", async () => {
+		setTTY(true);
+		ciInfo.isCI = true;
+		const iterator = vi
+			.spyOn(process.stdin, Symbol.asyncIterator)
+			.mockImplementation(() => {
+				throw new Error("Unexpected stdin read");
+			});
+		try {
+			await expect(
+				promptForRequiredField("token", "Token", { kind: "secret" })
+			).rejects.toThrow(
+				"Pipe the value via stdin, pass --token <value>, or run interactively."
+			);
+			expect(iterator).not.toHaveBeenCalled();
+			expect(clack.password).not.toHaveBeenCalled();
+		} finally {
+			iterator.mockRestore();
+		}
+	});
+
 	it("wraps a long message to stderr's width while stdout is redirected", async () => {
 		setTTY(true);
 		const stdoutColumns = process.stdout.columns;

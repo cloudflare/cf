@@ -5,8 +5,6 @@
  * storage, refresh, and keyring support. This module only supplies cf's
  * logger and prompt primitives, then preserves the façade consumed by commands.
  */
-import { isCancel } from "@clack/core";
-import * as clack from "@clack/prompts";
 import {
 	createCfAuth,
 	createCfProfileStore,
@@ -14,14 +12,12 @@ import {
 	validateScopeKeys,
 	type AuthContext,
 } from "@cloudflare/workers-auth/cf";
-import { USER_AGENT, VERSION } from "../../version.js";
+import { USER_AGENT } from "../../version.js";
 import { hasQuietFlag } from "../args.js";
-import { CliExit } from "../cli-exit.js";
 import { getComplianceRegion, type ComplianceRegion } from "../context.js";
-import { wrapPromptMessage } from "../dialog.js";
+import { prompt as promptDialog, select as selectDialog } from "../dialog.js";
 import { MissingCredentialsError } from "../errors.js";
 import { isNonInteractiveOrCI } from "../interactive.js";
-import { openSession } from "../session.js";
 import { terminalStatus } from "../terminal-status.js";
 import { printAccountConfigHint } from "./account-hint.js";
 import type { TemporaryAccountRequest } from "@cloudflare/workers-auth";
@@ -41,47 +37,27 @@ const logger: AuthContext["logger"] = {
 class NonInteractiveSelectionError extends Error {}
 
 async function prompt(question: string): Promise<string> {
-	if (isNonInteractiveOrCI()) {
-		throw new NonInteractiveSelectionError();
-	}
-	openSession(VERSION);
-	const result = await terminalStatus.during(
-		{ state: "blocked", kind: "question", message: question },
-		() =>
-			clack.text({
-				message: wrapPromptMessage(question),
-				output: process.stderr,
-			})
-	);
-	if (isCancel(result) || typeof result !== "string") {
-		throw new CliExit(130, { cancelled: true });
-	}
-	return result;
+	return promptDialog(question, {
+		onNonInteractive: () => {
+			throw new NonInteractiveSelectionError(
+				"Run cf in an interactive terminal to answer this authentication prompt."
+			);
+		},
+	});
 }
 
 async function select(
 	text: string,
 	options: { choices: { title: string; value: string }[] }
 ): Promise<string> {
-	if (isNonInteractiveOrCI()) {
-		throw new NonInteractiveSelectionError();
-	}
-	openSession(VERSION);
-	const result = await terminalStatus.during(
-		{ state: "blocked", kind: "question", message: text },
-		() =>
-			clack.select({
-				message: text,
-				output: process.stderr,
-				options: options.choices.map(({ title, value }) => ({
-					label: title,
-					value,
-				})),
-			})
-	);
-	if (isCancel(result) || typeof result !== "string") {
-		throw new CliExit(130, { cancelled: true });
-	}
+	const result = await selectDialog(text, {
+		choices: options.choices,
+		onNonInteractive: () => {
+			throw new NonInteractiveSelectionError(
+				"Set CLOUDFLARE_ACCOUNT_ID or run cf interactively to select an account."
+			);
+		},
+	});
 
 	// workers-auth only asks cf to select an account, so the result is
 	// always an account ID.

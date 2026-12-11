@@ -132,7 +132,8 @@ describe(":file options", () => {
 	it.each([
 		["binary upload", ["ai", "to-markdown", "--files:file"]],
 		["hand-written input", ["migrate", "--wrangler-config:file"]],
-	])("does not dereference a %s path option", async (_description, args) => {
+		["startup flag", [...zoneCreate, "--quiet:file"]],
+	])("does not dereference a %s option", async (_description, args) => {
 		captureOutput();
 		await expect(
 			runCf([...args, join(directory, "missing.txt")])

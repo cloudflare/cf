@@ -93,10 +93,14 @@ export async function withProgress<T>(
 	// clack's spinner swallows SIGINT and SIGTERM, and reads a terminal's
 	// Ctrl+C or Esc as a cancel keypress that exits 0. Exit as an interrupted
 	// process would, so a pipeline or `&&` chain stops.
-	const interrupted = (signal: NodeJS.Signals) =>
+	// OSC 7501 asks an interrupted program to report idle.
+	const interrupted = (signal: NodeJS.Signals) => {
+		terminalStatus.report({ state: "idle" });
 		process.exit(signal === "SIGTERM" ? 143 : 130);
+	};
 	const exiting = (code: number) => {
 		if (code === 0) {
+			terminalStatus.report({ state: "idle" });
 			process.exitCode = 130;
 		}
 	};

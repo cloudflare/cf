@@ -541,5 +541,14 @@ describe("prompt", () => {
 
 			await expect(confirmDelete()).rejects.toMatchObject(cancellation);
 		});
+
+		it("leaves an idle terminal status record", async () => {
+			setTTY(true);
+			vi.mocked(clack.confirm).mockResolvedValue(cancelResult as never);
+
+			await expect(confirmDelete()).rejects.toMatchObject(cancellation);
+
+			expect(writtenStderr.at(-1)).toBe(formatProgramStatus({ state: "idle" }));
+		});
 	});
 });

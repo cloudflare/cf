@@ -32,11 +32,13 @@ describe("withProgress", () => {
 	) => Object.defineProperty(stream, "isTTY", { configurable: true, value });
 
 	let during: MockInstance<typeof terminalStatus.during>;
+	let report: MockInstance<typeof terminalStatus.report>;
 
 	beforeEach(() => {
 		during = vi
 			.spyOn(terminalStatus, "during")
 			.mockImplementation((_status, task) => task());
+		report = vi.spyOn(terminalStatus, "report").mockImplementation(() => {});
 		vi.stubEnv("NO_COLOR", undefined);
 		vi.stubEnv("FORCE_COLOR", undefined);
 		setTTY(process.stdin, true);
@@ -108,6 +110,10 @@ describe("withProgress", () => {
 		process.emit("SIGINT", "SIGINT");
 
 		expect(exit.mock.calls).toEqual([[130], [143]]);
+		expect(report.mock.calls).toEqual([
+			[{ state: "idle" }],
+			[{ state: "idle" }],
+		]);
 	});
 
 	it("exits 130 when Ctrl+C or Esc ends the process while drawing", async () => {
@@ -128,6 +134,7 @@ describe("withProgress", () => {
 		await running;
 
 		expect(exitCode).toBe(130);
+		expect(report).toHaveBeenCalledWith({ state: "idle" });
 	});
 
 	it("reports working status when animation is disabled", async () => {

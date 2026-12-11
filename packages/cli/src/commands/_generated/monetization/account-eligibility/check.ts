@@ -12,7 +12,11 @@ import {
 	getZoneId,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody } from "#lib/body-parser.js";
+import {
+	compactBody,
+	parseBody,
+	requireBooleanBodyLiterals,
+} from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -57,9 +61,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				const resolveRequiredFields = async (): Promise<void> => {
-					if (argv["accepted-terms-of-service"] === undefined) {
+					if (argv["accepted-terms-of-service"] !== true) {
 						throw new Error(
-							"--accepted-terms-of-service is required (or pass --body with this field set)."
+							"--accepted-terms-of-service must be explicitly set to true (or passed in --body)."
 						);
 					}
 				};
@@ -87,7 +91,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						bodyKind: "json",
 						body:
 							argv.body !== undefined
-								? parseBody(argv.body)
+								? requireBooleanBodyLiterals(parseBody(argv.body), {
+										acceptedTermsOfService: true,
+									})
 								: compactBody({
 										acceptedTermsOfService: argv["accepted-terms-of-service"],
 									}),
@@ -95,7 +101,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					return;
 				}
 				const parsedBody =
-					argv.body !== undefined ? parseBody(argv.body) : undefined;
+					argv.body !== undefined
+						? requireBooleanBodyLiterals(parseBody(argv.body), {
+								acceptedTermsOfService: true,
+							})
+						: undefined;
 				const client = await createCommandClient(argv);
 				const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 				const accountOrZoneId =

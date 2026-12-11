@@ -249,28 +249,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: validateBodyUnions(
-										compactBody({
-											action: {
-												type: argv["action-type"],
-												except: argv["action-except"],
-												alerts: parseObjectArray(
-													argv["action-alerts"],
-													"action-alerts"
-												),
-												amount: argv["action-amount"],
-												period: argv["action-period"],
-												technique: argv["action-technique"],
-												window: argv["action-window"],
+										compactBody(
+											{
+												action: {
+													type: argv["action-type"],
+													except: argv["action-except"],
+													alerts: parseObjectArray(
+														argv["action-alerts"],
+														"action-alerts"
+													),
+													amount: argv["action-amount"],
+													period: argv["action-period"],
+													technique: argv["action-technique"],
+													window: argv["action-window"],
+												},
+												actor: argv["actor"],
+												condition: argv["condition"],
+												enabled: argv["enabled"],
+												name: argv["name"],
+												resource: {
+													models: argv["resource-models"],
+													providers: argv["resource-providers"],
+												},
 											},
-											actor: argv["actor"],
-											condition: argv["condition"],
-											enabled: argv["enabled"],
-											name: argv["name"],
-											resource: {
-												models: argv["resource-models"],
-												providers: argv["resource-providers"],
-											},
-										}),
+											[],
+											["resource"]
+										),
 										bodyUnions
 									),
 					});
@@ -297,25 +301,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					action: {
-						type: argv["action-type"],
-						except: argv["action-except"],
-						alerts: parseObjectArray(argv["action-alerts"], "action-alerts"),
-						amount: argv["action-amount"],
-						period: argv["action-period"],
-						technique: argv["action-technique"],
-						window: argv["action-window"],
+				const bodyData = compactBody(
+					{
+						action: {
+							type: argv["action-type"],
+							except: argv["action-except"],
+							alerts: parseObjectArray(argv["action-alerts"], "action-alerts"),
+							amount: argv["action-amount"],
+							period: argv["action-period"],
+							technique: argv["action-technique"],
+							window: argv["action-window"],
+						},
+						actor: argv["actor"],
+						condition: argv["condition"],
+						enabled: argv["enabled"],
+						name: argv["name"],
+						resource: {
+							models: argv["resource-models"],
+							providers: argv["resource-providers"],
+						},
 					},
-					actor: argv["actor"],
-					condition: argv["condition"],
-					enabled: argv["enabled"],
-					name: argv["name"],
-					resource: {
-						models: argv["resource-models"],
-						providers: argv["resource-providers"],
-					},
-				});
+					[],
+					["resource"]
+				);
 				validateBodyUnions(bodyData, bodyUnions);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

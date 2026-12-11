@@ -44,7 +44,8 @@ export function setNestedValue(
 
 export function compactBody<T>(
 	value: unknown,
-	preservePaths: readonly (readonly string[])[] = []
+	preservePaths: readonly (readonly string[])[] = [],
+	preserveEmptyRootFields: readonly string[] = []
 ): T {
 	const compact = (item: unknown, path: readonly string[]): unknown => {
 		if (Array.isArray(item)) {
@@ -66,6 +67,7 @@ export function compactBody<T>(
 			}
 			if (
 				!preserve &&
+				!(path.length === 0 && preserveEmptyRootFields.includes(key)) &&
 				typeof compacted === "object" &&
 				compacted !== null &&
 				!Array.isArray(compacted) &&
@@ -120,6 +122,22 @@ export function parseBody<T = unknown>(
 
 function isJsonObject(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function requireBooleanBodyLiterals<T>(
+	body: T,
+	literals: Record<string, boolean>
+): T {
+	for (const [field, expected] of Object.entries(literals)) {
+		if (
+			!isJsonObject(body) ||
+			!Object.hasOwn(body, field) ||
+			body[field] !== expected
+		) {
+			throw new Error(`The request body must set ${field} to ${expected}.`);
+		}
+	}
+	return body;
 }
 
 /** Body positionals still identify the subject when --body supplies other fields. */

@@ -15,7 +15,12 @@
 
 import { isRuntimeHeader } from "../../src/lib/runtime-headers.js";
 import { bodyUnions, type BodyUnion } from "./body-unions.js";
-import { bodyProperties, discriminator, requiredNames } from "./body.js";
+import {
+	bodyProperties,
+	discriminator,
+	requiredEmptyObjectFields,
+	requiredNames,
+} from "./body.js";
 import { GenerateError, nameWords, obj, type Obj, type Value } from "./js.js";
 import type { JsonShape } from "./json-shape.js";
 import type {
@@ -140,7 +145,9 @@ export interface OperationInfo {
 	queryParams: ParameterInfo[];
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
-	arrayBodySensitivePaths?: string[][];
+	bodySensitivePaths?: string[][];
+	requiredObjectBodyFields?: string[];
+	requiredBooleanBodyLiterals?: Record<string, boolean>;
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -245,18 +252,31 @@ export function resolve(method: Method): OperationInfo {
 	)?.type;
 	// The JSON schema, through every `$ref`.
 	const jsonResolved = json && deref(json);
-	const isArray =
-		jsonResolved !== undefined && unwrapNull(jsonResolved).kind === "array";
 	const unwrapped = jsonResolved && unwrapNull(jsonResolved);
+	const isArray = unwrapped?.kind === "array";
+	const bodyParams = json ? bodyProperties(json) : [];
+	const required = jsonResolved && !isArray ? requiredNames(jsonResolved) : [];
+	const requiredObjectBodyFields = json
+		? requiredEmptyObjectFields(json, bodyParams)
+		: [];
+	const requiredBooleanBodyLiterals: Record<string, boolean> = {};
+	if (unwrapped && isObject(unwrapped)) {
+		objectBody(unwrapped, [], obj(), requiredBooleanBodyLiterals);
+	}
 	const info: Omit<OperationInfo, "wire"> = {
 		path: method.path,
 		method: method.httpMethod.toLowerCase(),
 		pathParams,
 		queryParams,
 		headerParams,
-		bodyParams: json ? bodyProperties(json) : [],
-		arrayBodySensitivePaths:
-			unwrapped?.kind === "array" ? sensitivePaths(unwrapped.elem) : undefined,
+		bodyParams,
+		bodySensitivePaths:
+			unwrapped?.kind === "array" ||
+			(unwrapped?.kind === "union" && bodyParams.length === 0)
+				? sensitivePaths(unwrapped)
+				: undefined,
+		requiredObjectBodyFields,
+		requiredBooleanBodyLiterals,
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:
@@ -265,10 +285,10 @@ export function resolve(method: Method): OperationInfo {
 				: undefined,
 		requestBodyMandatory:
 			body !== undefined &&
-			body.required &&
-			(jsonResolved === undefined || isObject(jsonResolved)),
-		requestBodyRequired:
-			jsonResolved && !isArray ? requiredNames(jsonResolved) : [],
+			((body.required &&
+				(jsonResolved === undefined || isObject(jsonResolved))) ||
+				isRawObjectUnion(unwrapped)),
+		requestBodyRequired: required,
 		requestBodyDescription: body && requestBodyDescription(body),
 		multipart: body && multipart(body),
 		bodyDiscriminator: jsonResolved && discriminator(jsonResolved),
@@ -724,6 +744,16 @@ function isObject(type: Type): boolean {
 	);
 }
 
+function isRawObjectUnion(type: Type | undefined): boolean {
+	return (
+		type?.kind === "union" &&
+		!type.exclusive &&
+		type.members.every(
+			(member) => isObject(deref(member)) && requiredNames(member).length > 0
+		)
+	);
+}
+
 /** How a typed call sends `method`, which `info` resolves. */
 function wire(method: Method, info: Omit<OperationInfo, "wire">): Wire {
 	// The path and query parameters, in the order they are declared.
@@ -854,10 +884,16 @@ function operationParamsOf(method: Method): readonly Field[] {
 
 /**
  * Adds the required properties of an object body of type `schema` to
- * `required`, and its properties with a single allowed value to
- * `constants`. A read-only property is left out of both.
+ * `required`. String literals become client constants; boolean literals
+ * remain required inputs and can be recorded for explicit validation.
+ * Read-only properties are ignored.
  */
-function objectBody(schema: Type, required: string[], constants: Obj): void {
+function objectBody(
+	schema: Type,
+	required: string[],
+	constants: Obj,
+	booleanLiterals?: Record<string, boolean>
+): void {
 	const writableRequired = new Set(requiredNames(schema));
 	const fields: Field[] = [];
 	const collect = (t: Type, depth: number) => {
@@ -886,7 +922,10 @@ function objectBody(schema: Type, required: string[], constants: Obj): void {
 			continue;
 		}
 		const value = literal(field.type);
-		if (value !== undefined) {
+		if (typeof value === "boolean") {
+			if (booleanLiterals !== undefined)
+				booleanLiterals[field.wireName] = value;
+		} else if (value !== undefined) {
 			constants[field.wireName] = value;
 			continue;
 		}

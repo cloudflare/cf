@@ -68,12 +68,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										value: {
-											enabled: argv["value-enabled"],
-											pool_id: argv["value-pool-id"],
+								: compactBody(
+										{
+											value: {
+												enabled: argv["value-enabled"],
+												pool_id: argv["value-pool-id"],
+											},
 										},
-									}),
+										[],
+										["value"]
+									),
 					});
 					return;
 				}
@@ -95,12 +99,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					value: {
-						enabled: argv["value-enabled"],
-						pool_id: argv["value-pool-id"],
+				const bodyData = compactBody(
+					{
+						value: {
+							enabled: argv["value-enabled"],
+							pool_id: argv["value-pool-id"],
+						},
 					},
-				});
+					[],
+					["value"]
+				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

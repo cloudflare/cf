@@ -125,21 +125,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										value: {
-											avif: argv["value-avif"],
-											bmp: argv["value-bmp"],
-											gif: argv["value-gif"],
-											jp2: argv["value-jp2"],
-											jpeg: argv["value-jpeg"],
-											jpg: argv["value-jpg"],
-											jpg2: argv["value-jpg2"],
-											png: argv["value-png"],
-											tif: argv["value-tif"],
-											tiff: argv["value-tiff"],
-											webp: argv["value-webp"],
+								: compactBody(
+										{
+											value: {
+												avif: argv["value-avif"],
+												bmp: argv["value-bmp"],
+												gif: argv["value-gif"],
+												jp2: argv["value-jp2"],
+												jpeg: argv["value-jpeg"],
+												jpg: argv["value-jpg"],
+												jpg2: argv["value-jpg2"],
+												png: argv["value-png"],
+												tif: argv["value-tif"],
+												tiff: argv["value-tiff"],
+												webp: argv["value-webp"],
+											},
 										},
-									}),
+										[],
+										["value"]
+									),
 					});
 					return;
 				}
@@ -161,21 +165,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					value: {
-						avif: argv["value-avif"],
-						bmp: argv["value-bmp"],
-						gif: argv["value-gif"],
-						jp2: argv["value-jp2"],
-						jpeg: argv["value-jpeg"],
-						jpg: argv["value-jpg"],
-						jpg2: argv["value-jpg2"],
-						png: argv["value-png"],
-						tif: argv["value-tif"],
-						tiff: argv["value-tiff"],
-						webp: argv["value-webp"],
+				const bodyData = compactBody(
+					{
+						value: {
+							avif: argv["value-avif"],
+							bmp: argv["value-bmp"],
+							gif: argv["value-gif"],
+							jp2: argv["value-jp2"],
+							jpeg: argv["value-jpeg"],
+							jpg: argv["value-jpg"],
+							jpg2: argv["value-jpg2"],
+							png: argv["value-png"],
+							tif: argv["value-tif"],
+							tiff: argv["value-tiff"],
+							webp: argv["value-webp"],
+						},
 					},
-				});
+					[],
+					["value"]
+				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

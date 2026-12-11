@@ -161,39 +161,44 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										name: argv["name"],
-										parameters: {
-											calculations: parseObjectArray(
-												argv["parameters-calculations"],
-												"parameters-calculations"
-											),
-											datasets: argv["parameters-datasets"],
-											filterCombination: argv["parameters-filter-combination"],
-											filters: parseObjectArray(
-												argv["parameters-filters"],
-												"parameters-filters"
-											),
-											groupBys: parseObjectArray(
-												argv["parameters-group-bys"],
-												"parameters-group-bys"
-											),
-											havings: parseObjectArray(
-												argv["parameters-havings"],
-												"parameters-havings"
-											),
-											limit: argv["parameters-limit"],
-											needle: {
-												isRegex: argv["parameters-needle-is-regex"],
-												matchCase: argv["parameters-needle-match-case"],
-											},
-											orderBy: {
-												order: argv["parameters-order-by-order"],
-												value: argv["parameters-order-by-value"],
+								: compactBody(
+										{
+											description: argv["description"],
+											name: argv["name"],
+											parameters: {
+												calculations: parseObjectArray(
+													argv["parameters-calculations"],
+													"parameters-calculations"
+												),
+												datasets: argv["parameters-datasets"],
+												filterCombination:
+													argv["parameters-filter-combination"],
+												filters: parseObjectArray(
+													argv["parameters-filters"],
+													"parameters-filters"
+												),
+												groupBys: parseObjectArray(
+													argv["parameters-group-bys"],
+													"parameters-group-bys"
+												),
+												havings: parseObjectArray(
+													argv["parameters-havings"],
+													"parameters-havings"
+												),
+												limit: argv["parameters-limit"],
+												needle: {
+													isRegex: argv["parameters-needle-is-regex"],
+													matchCase: argv["parameters-needle-match-case"],
+												},
+												orderBy: {
+													order: argv["parameters-order-by-order"],
+													value: argv["parameters-order-by-value"],
+												},
 											},
 										},
-									}),
+										[],
+										["parameters"]
+									),
 					});
 					return;
 				}
@@ -214,39 +219,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					description: argv["description"],
-					name: argv["name"],
-					parameters: {
-						calculations: parseObjectArray(
-							argv["parameters-calculations"],
-							"parameters-calculations"
-						),
-						datasets: argv["parameters-datasets"],
-						filterCombination: argv["parameters-filter-combination"],
-						filters: parseObjectArray(
-							argv["parameters-filters"],
-							"parameters-filters"
-						),
-						groupBys: parseObjectArray(
-							argv["parameters-group-bys"],
-							"parameters-group-bys"
-						),
-						havings: parseObjectArray(
-							argv["parameters-havings"],
-							"parameters-havings"
-						),
-						limit: argv["parameters-limit"],
-						needle: {
-							isRegex: argv["parameters-needle-is-regex"],
-							matchCase: argv["parameters-needle-match-case"],
-						},
-						orderBy: {
-							order: argv["parameters-order-by-order"],
-							value: argv["parameters-order-by-value"],
+				const bodyData = compactBody(
+					{
+						description: argv["description"],
+						name: argv["name"],
+						parameters: {
+							calculations: parseObjectArray(
+								argv["parameters-calculations"],
+								"parameters-calculations"
+							),
+							datasets: argv["parameters-datasets"],
+							filterCombination: argv["parameters-filter-combination"],
+							filters: parseObjectArray(
+								argv["parameters-filters"],
+								"parameters-filters"
+							),
+							groupBys: parseObjectArray(
+								argv["parameters-group-bys"],
+								"parameters-group-bys"
+							),
+							havings: parseObjectArray(
+								argv["parameters-havings"],
+								"parameters-havings"
+							),
+							limit: argv["parameters-limit"],
+							needle: {
+								isRegex: argv["parameters-needle-is-regex"],
+								matchCase: argv["parameters-needle-match-case"],
+							},
+							orderBy: {
+								order: argv["parameters-order-by-order"],
+								value: argv["parameters-order-by-value"],
+							},
 						},
 					},
-				});
+					[],
+					["parameters"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

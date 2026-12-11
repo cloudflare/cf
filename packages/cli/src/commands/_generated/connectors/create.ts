@@ -105,24 +105,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										device: {
-											id: argv["device-id"],
-											provision_license: argv["device-provision-license"],
-											serial_number: argv["device-serial-number"],
+								: compactBody(
+										{
+											device: {
+												id: argv["device-id"],
+												provision_license: argv["device-provision-license"],
+												serial_number: argv["device-serial-number"],
+											},
+											activated: argv["activated"],
+											interrupt_window_days_of_week:
+												argv["interrupt-window-days-of-week"],
+											interrupt_window_duration_hours:
+												argv["interrupt-window-duration-hours"],
+											interrupt_window_embargo_dates:
+												argv["interrupt-window-embargo-dates"],
+											interrupt_window_hour_of_day:
+												argv["interrupt-window-hour-of-day"],
+											notes: argv["notes"],
+											timezone: argv["timezone"],
 										},
-										activated: argv["activated"],
-										interrupt_window_days_of_week:
-											argv["interrupt-window-days-of-week"],
-										interrupt_window_duration_hours:
-											argv["interrupt-window-duration-hours"],
-										interrupt_window_embargo_dates:
-											argv["interrupt-window-embargo-dates"],
-										interrupt_window_hour_of_day:
-											argv["interrupt-window-hour-of-day"],
-										notes: argv["notes"],
-										timezone: argv["timezone"],
-									}),
+										[],
+										["device"]
+									),
 					});
 					return;
 				}
@@ -142,22 +146,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					device: {
-						id: argv["device-id"],
-						provision_license: argv["device-provision-license"],
-						serial_number: argv["device-serial-number"],
+				const bodyData = compactBody(
+					{
+						device: {
+							id: argv["device-id"],
+							provision_license: argv["device-provision-license"],
+							serial_number: argv["device-serial-number"],
+						},
+						activated: argv["activated"],
+						interrupt_window_days_of_week:
+							argv["interrupt-window-days-of-week"],
+						interrupt_window_duration_hours:
+							argv["interrupt-window-duration-hours"],
+						interrupt_window_embargo_dates:
+							argv["interrupt-window-embargo-dates"],
+						interrupt_window_hour_of_day: argv["interrupt-window-hour-of-day"],
+						notes: argv["notes"],
+						timezone: argv["timezone"],
 					},
-					activated: argv["activated"],
-					interrupt_window_days_of_week: argv["interrupt-window-days-of-week"],
-					interrupt_window_duration_hours:
-						argv["interrupt-window-duration-hours"],
-					interrupt_window_embargo_dates:
-						argv["interrupt-window-embargo-dates"],
-					interrupt_window_hour_of_day: argv["interrupt-window-hour-of-day"],
-					notes: argv["notes"],
-					timezone: argv["timezone"],
-				});
+					[],
+					["device"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

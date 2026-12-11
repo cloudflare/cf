@@ -82,13 +82,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										account: {
-											id: argv["account-id"],
+								: compactBody(
+										{
+											account: {
+												id: argv["account-id"],
+											},
+											name: argv["name"],
+											type: argv["type"],
 										},
-										name: argv["name"],
-										type: argv["type"],
-									}),
+										[],
+										["account"]
+									),
 					});
 					return;
 				}
@@ -107,13 +111,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					account: {
-						id: argv["account-id"],
+				const bodyData = compactBody(
+					{
+						account: {
+							id: argv["account-id"],
+						},
+						name: argv["name"],
+						type: argv["type"],
 					},
-					name: argv["name"],
-					type: argv["type"],
-				});
+					[],
+					["account"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

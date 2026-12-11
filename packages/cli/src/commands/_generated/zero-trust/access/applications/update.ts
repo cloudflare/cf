@@ -82,6 +82,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						bodyKind: "json",
 						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
+						sensitiveBodyPaths: [
+							["scim_config", "authentication", "password"],
+							["scim_config", "authentication", "token"],
+							["scim_config", "authentication", "client_secret"],
+							["saas_app", "client_secret"],
+						],
 					});
 					return;
 				}

@@ -1215,6 +1215,115 @@ describe("the forge model", () => {
 		expect(code).toContain(".option('body'");
 	});
 
+	it("requires a raw body and redacts annotated secrets for an object anyOf with required fields", () => {
+		const code = file(
+			create(
+				{
+					anyOf: [
+						{
+							type: "object",
+							required: ["label"],
+							properties: {
+								label: { type: "string" },
+								token: { type: "string", "x-forge-sensitive": true },
+							},
+						},
+						{
+							type: "object",
+							required: ["role"],
+							properties: { role: { type: "string" } },
+						},
+					],
+				},
+				{},
+				false
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain("--body is required for this command");
+		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
+	});
+
+	const identity = {
+		type: "object",
+		properties: {
+			user: {
+				type: "object",
+				properties: { name: { type: "string" } },
+			},
+		},
+	};
+	it.each([
+		["plain", identity],
+		["nullable", { ...identity, nullable: true }],
+		[
+			"allOf",
+			{
+				allOf: [
+					identity,
+					{ type: "object", properties: { email: { type: "string" } } },
+				],
+			},
+		],
+	])(
+		"preserves required %s root objects when compacting CLI flags",
+		(_shape, schema) => {
+			const code = file(
+				create({
+					type: "object",
+					required: ["identity"],
+					properties: { identity: schema },
+				}),
+				"things/create.ts"
+			);
+			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+		}
+	);
+
+	it("preserves required objects in a root allOf only if they can be empty", () => {
+		const code = file(
+			create({
+				allOf: [
+					{
+						type: "object",
+						required: ["identity", "credentials"],
+						properties: { identity, credentials: identity },
+					},
+					{
+						type: "object",
+						properties: {
+							credentials: {
+								type: "object",
+								required: ["token"],
+								properties: { token: { type: "string" } },
+							},
+						},
+					},
+				],
+			}),
+			"things/create.ts"
+		);
+		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+	});
+
+	it("demands explicit boolean literals rather than injecting them", () => {
+		const files = generateFiles(
+			create({
+				type: "object",
+				required: ["accepted"],
+				properties: { accepted: { type: "boolean", enum: [true] } },
+			})
+		);
+		const code = files.get("things/create.ts");
+		expect(code).toContain("--accepted must be explicitly set to true");
+		expect(
+			code?.match(
+				/requireBooleanBodyLiterals\(parseBody\(argv.body\), \{"accepted":true\}\)/g
+			)
+		).toHaveLength(2);
+		expect(operation(files, "things/create")).not.toContain("constants:");
+	});
+
 	it("still sends an object body without properties", () => {
 		const code = file(
 			create({ type: "object", required: ["id"] }),

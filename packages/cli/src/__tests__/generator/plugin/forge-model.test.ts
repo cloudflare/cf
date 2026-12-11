@@ -1244,27 +1244,41 @@ describe("the forge model", () => {
 		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
 	});
 
-	it("preserves required root objects when compacting CLI flags", () => {
-		const code = file(
-			create({
+	const identity = {
+		type: "object",
+		properties: {
+			user: {
 				type: "object",
-				required: ["identity"],
-				properties: {
-					identity: {
-						type: "object",
-						properties: {
-							user: {
-								type: "object",
-								properties: { name: { type: "string" } },
-							},
-						},
-					},
-				},
-			}),
-			"things/create.ts"
-		);
-		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
-	});
+				properties: { name: { type: "string" } },
+			},
+		},
+	};
+	it.each([
+		["plain", identity],
+		["nullable", { ...identity, nullable: true }],
+		[
+			"allOf",
+			{
+				allOf: [
+					identity,
+					{ type: "object", properties: { email: { type: "string" } } },
+				],
+			},
+		],
+	])(
+		"preserves required %s root objects when compacting CLI flags",
+		(_shape, schema) => {
+			const code = file(
+				create({
+					type: "object",
+					required: ["identity"],
+					properties: { identity: schema },
+				}),
+				"things/create.ts"
+			);
+			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+		}
+	);
 
 	it("demands explicit boolean literals rather than injecting them", () => {
 		const files = generateFiles(

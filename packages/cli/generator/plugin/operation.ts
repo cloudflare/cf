@@ -260,10 +260,10 @@ export function resolve(method: Method): OperationInfo {
 			) &&
 			unwrapped?.kind === "object" &&
 			unwrapped.fields.some((field) => {
-				const nested = deref(field.type);
+				const nested = unwrapNull(deref(field.type));
 				return (
 					field.wireName === name &&
-					nested.kind === "object" &&
+					(nested.kind === "object" || nested.kind === "intersection") &&
 					requiredNames(nested).length === 0
 				);
 			})

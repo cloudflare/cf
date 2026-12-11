@@ -87,8 +87,9 @@ describe("cf dev", () => {
 		);
 		expect(confirm).toHaveBeenCalledWith(
 			expect.stringContaining("A Wrangler config was found"),
-			expect.objectContaining({ fallbackValue: false })
+			expect.objectContaining({ defaultValue: true })
 		);
+		expect(confirm.mock.lastCall?.[1].onNonInteractive()).toBe(false);
 		expect(x).not.toHaveBeenCalled();
 	});
 

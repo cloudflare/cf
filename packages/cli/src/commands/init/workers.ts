@@ -80,7 +80,11 @@ async function promptForDirectory(): Promise<string> {
 	const answer = await prompt("Which directory do you want to initialize?", {
 		defaultValue: ".",
 		placeholder: ". (the current directory)",
-		fallbackError: `Pass the directory to initialize, for example ${theme.code("cf init my-worker")}, or ${theme.code("cf init .")} for the current directory.`,
+		onNonInteractive: () => {
+			throw new Error(
+				`Pass the directory to initialize, for example ${theme.code("cf init my-worker")}, or ${theme.code("cf init .")} for the current directory.`
+			);
+		},
 	});
 	return answer.trim() || ".";
 }
@@ -225,6 +229,7 @@ async function resolvePackageManager(
 			value: packageManager,
 		})),
 		defaultOption: PACKAGE_MANAGERS.indexOf(detected),
+		onNonInteractive: () => detected,
 	});
 }
 

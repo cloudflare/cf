@@ -20,7 +20,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 zero-trust access infrastructure ssh-ca create\n\nAdds a new SSH Certificate Authority (CA)."
+			"$0 zero-trust access infrastructure ssh-ca create\n\nAdds a new SSH Certificate Authority (CA). An account has at most one. Returns 409 with error code 12114 if the account already has one."
 		)
 		.option("dry-run", {
 			type: "boolean",

@@ -14,6 +14,7 @@ export default {
 		409: "ConflictError",
 		413: "ContentTooLargeError",
 		422: "UnprocessableEntityError",
+		429: "TooManyRequestsError",
 		500: "InternalServerError",
 		502: "BadGatewayError",
 		503: "ServiceUnavailableError",

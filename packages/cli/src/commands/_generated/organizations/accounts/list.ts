@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 organizations accounts list\n\nRetrieve the accounts immediately attached to a specific organization. Accounts attached to sub-organizations are not included. Use `page_token` and `page_size` for cursor pagination. The default response uses Account fields; `Accept: application/json; legacy=true` requests the LegacyAccount representation."
+			"$0 organizations accounts list\n\nRetrieve the accounts attached to a specific organization. By default only accounts immediately attached to the organization are returned and accounts attached to sub-organizations are not included. Set `include_descendants=true` to also return the accounts attached to every sub-organization below it, at any depth. Each account carries `parent_organization_id`. Use `page_token` and `page_size` for cursor pagination. The default response uses Account fields; `Accept: application/json; legacy=true` requests the LegacyAccount representation."
 		)
 		.option("organization-id", {
 			type: "string",
@@ -90,6 +90,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Whether to calculate and return the exact result_info.total_size for cursor\npagination. Defaults to true. When false, total_size is omitted. page_size and\ninclude_total may change between pages; next_page_token remains the authoritative\ncontinuation signal.",
 		})
+		.option("include-descendants", {
+			type: "boolean",
+			description:
+				"When true, returns the accounts attached to the organization and to every\nsub-organization below it, at any depth. Use `parent_organization_id` on each\naccount to see where it is attached. Only active sub-organizations contribute\naccounts: the accounts attached directly to a deleted sub-organization are omitted,\neven with `status=deleted`, but active sub-organizations below it are still\nincluded. Page tokens from a subtree listing (`true`) cannot be used in a direct\nlisting (`false` or omitted), or the reverse. Does not apply to\n`GET /tenants/{tenant_id}/accounts`. Defaults to false.",
+		})
 		.option("page-token", {
 			type: "string",
 			description:
@@ -129,6 +134,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"direction",
 						"include-tags",
 						"include-total",
+						"include-descendants",
 						"dry-run",
 					],
 				} satisfies ArgClassification<Args>,
@@ -149,6 +155,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					direction: argv["direction"],
 					include_tags: argv["include-tags"],
 					include_total: argv["include-total"],
+					include_descendants: argv["include-descendants"],
 					page_token: argv["page-token"],
 					page_size: argv["page-size"],
 				};

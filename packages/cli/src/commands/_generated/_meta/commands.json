@@ -1249,7 +1249,7 @@
 			"command": "cf accounts applications list",
 			"name": "list",
 			"fullPath": ["accounts", "applications", "list"],
-			"description": "List the applications available to an account, both the applications Cloudflare curates and the custom applications the account has defined. Results are paginated. Page with `cursor` so that applications added or removed between requests do not make other results repeat or go missing; `offset` paging can repeat or miss results when the list changes between requests. Use `filter` and `search` to narrow the list, `order_by` to sort it, and `fields` to reduce each result to only the properties you need. Use `lookup` to find complete application names mentioned in a rule sentence, ignoring case. Lookup does not correct misspellings. It ranks matches by relevance and uses the same filters, fields, and pagination as listing. `lookup` cannot be combined with `search`. Invalid UTF-8 or a NUL character (U+0000) in any query parameter name or value returns `400`. The authenticated principal must have access to the account identified by `account_id`.",
+			"description": "List the applications available to an account, both the applications Cloudflare curates and the custom applications the account has defined. Results are paginated. Page with `cursor` so that applications added or removed between requests do not make other results repeat or go missing; `offset` paging can repeat or miss results when the list changes between requests. Use `filter` and `search` to narrow the list, `order_by` to sort it, and `fields` to reduce each result to only the properties you need. Use `lookup` to find complete application names mentioned in a rule sentence, ignoring case. Lookup does not correct misspellings. It ranks matches by relevance and uses the same filters, fields, and pagination as listing. `lookup` cannot be combined with `search`. Invalid UTF-8 or a NUL character (U+0000) in any query parameter name or value returns `400`, and so does a query string that does not parse, such as an unencoded `;` or a `%` not followed by two hex digits. The authenticated principal must have access to the account identified by `account_id`.",
 			"summary": "List applications",
 			"usage": "cf accounts applications list [options]",
 			"arguments": [],
@@ -1258,7 +1258,7 @@
 					"name": "filter",
 					"type": "string",
 					"required": false,
-					"description": "Filter applications using `key:value` format. Supported filter keys:\n- `name`: application name (for example, `name:HR`).\n- `id`: application ID (for example, `id:498`).\n- `human_id`: human-readable ID (for example, `human_id:HR`).\n- `hostname`: hostname or support domain (for example, `hostname:portal.example.com`).\n- `source`: application source name (for example, `source:cloudflare`).\n- `ip_subnet`: CIDR containment; returns applications where a stored subnet contains the search value (for example, `ip_subnet:10.0.1.5/32` matches `10.0.0.0/16`).\n- `category_id`: category ID (for example, `category_id:12`).\n- `category_name`: category name (for example, `category_name:HR`).\n- `supported`: supported Cloudflare product. Values: `GATEWAY`, `ACCESS`, `CASB`.\n- `review_status`: account-specific Gateway review status. Values: `approved`, `unapproved`, `in_review`, `unreviewed`.\n- `tag`: a tag the account set on the application. `tag:vc` matches the key-only tag `vc`, and `tag:env=prod` matches the key `env` with exactly the value `prod`. The key ends at the first `=`, and matching is case-sensitive. Repeat `tag` to require several tags: an application must carry all of them. At most 25 `tag` filters. Available only to accounts with application tags enabled; for other accounts `tag` is an unknown key."
+					"description": "Filter applications using `key:value` format. Supported filter keys:\n- `name`: application name (for example, `name:HR`).\n- `id`: application ID (for example, `id:498`).\n- `human_id`: human-readable ID (for example, `human_id:HR`).\n- `hostname`: hostname or support domain (for example, `hostname:portal.example.com`).\n- `source`: application source name (for example, `source:cloudflare`).\n- `ip_subnet`: CIDR containment; returns applications where a stored subnet contains the search value (for example, `ip_subnet:10.0.1.5/32` matches `10.0.0.0/16`).\n- `category_id`: category ID (for example, `category_id:12`).\n- `category_name`: category name (for example, `category_name:HR`).\n- `supported`: supported Cloudflare product. Values: `GATEWAY`, `ACCESS`, `CASB`.\n- `review_status`: account-specific Gateway review status. Values: `approved`, `unapproved`, `in_review`, `unreviewed`.\n- `tag`: a tag the account set on the application. `tag:vc` matches the key-only tag `vc`, and `tag:env=prod` matches the key `env` with exactly the value `prod`. The key ends at the first `=`, and matching is case-sensitive. Repeat `tag` to require several tags: an application must carry all of them. At most 25 `tag` filters. Available only to accounts with application tags enabled; for other accounts `tag` is an unknown key. The API gateway refuses a request URL longer than about 25 KB with `431`, so many long `tag` filters may not fit in one request."
 				},
 				{
 					"name": "limit",
@@ -1321,7 +1321,7 @@
 			"command": "cf accounts applications lookup",
 			"name": "lookup",
 			"fullPath": ["accounts", "applications", "lookup"],
-			"description": "Find complete application names mentioned in a rule sentence, ignoring case. Lookup does not correct misspellings. Matches are ranked by relevance. This endpoint takes the rule sentence in the request body, so the text stays out of URLs and request logs. Use it instead of the `lookup` query parameter on the list endpoint when the text may contain sensitive content. `fields`, `limit`, and `filter` work the same way as on the list endpoint and are passed as query parameters. Results are not paged: `offset`, `cursor`, `order_by`, `search`, and `lookup` query parameters return `400`. Unknown request body properties also return `400`. Invalid UTF-8 or a NUL character (U+0000) in any query parameter name or value returns `400`. The authenticated principal must have access to the account identified by `account_id`.",
+			"description": "Find complete application names mentioned in a rule sentence, ignoring case. Lookup does not correct misspellings. Matches are ranked by relevance. This endpoint takes the rule sentence in the request body, so the text stays out of URLs and request logs. Use it instead of the `lookup` query parameter on the list endpoint when the text may contain sensitive content. `fields`, `limit`, and `filter` work the same way as on the list endpoint and are passed as query parameters. Results are not paged: `offset`, `cursor`, `order_by`, `search`, and `lookup` query parameters return `400`. Unknown request body properties also return `400`. Invalid UTF-8 or a NUL character (U+0000) in any query parameter name or value returns `400`, and so does a query string that does not parse, such as an unencoded `;` or a `%` not followed by two hex digits. The authenticated principal must have access to the account identified by `account_id`.",
 			"summary": "Look up applications in a rule sentence",
 			"usage": "cf accounts applications lookup [options]",
 			"arguments": [],
@@ -9115,6 +9115,13 @@
 					"description": "Maximum number of retry attempts for failed requests (1-5)"
 				},
 				{
+					"name": "secret-name-format",
+					"type": "string",
+					"required": false,
+					"description": "The naming scheme of the Secrets Store secrets this gateway reads. `id`: names start with the gateway's `id` and `_`, for example `my-gateway_openai_default`. `internal_id`: names start with `cf-aig-`, the gateway's internal ID and `-`, for example `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-openai-default`, and a custom provider's keys are named by its `id`. Set on create only. Without it, a new gateway gets the account's default. `internal_id` is not available to every account yet.",
+					"enum": ["id", "internal_id"]
+				},
+				{
 					"name": "spend-limits-enabled",
 					"type": "boolean",
 					"required": false,
@@ -9335,9 +9342,9 @@
 			"command": "cf ai-gateway gateways providers create",
 			"name": "create",
 			"fullPath": ["ai-gateway", "gateways", "providers", "create"],
-			"description": "Stores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret.",
+			"description": "Stores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account.",
 			"summary": "Store a provider key",
-			"usage": "cf ai-gateway gateways providers create <gateway-id> [options]",
+			"usage": "cf ai-gateway gateways providers create <gateway-id>",
 			"arguments": [
 				{
 					"name": "gateway-id",
@@ -9348,49 +9355,6 @@
 				}
 			],
 			"options": [
-				{
-					"name": "alias",
-					"type": "string",
-					"required": true,
-					"description": "The alias field"
-				},
-				{
-					"name": "default-config",
-					"type": "boolean",
-					"required": true,
-					"description": "The default_config field"
-				},
-				{
-					"name": "provider-slug",
-					"type": "string",
-					"required": true,
-					"description": "The provider_slug field"
-				},
-				{
-					"name": "rate-limit",
-					"type": "number",
-					"required": false,
-					"description": "The rate_limit field"
-				},
-				{
-					"name": "rate-limit-period",
-					"type": "number",
-					"required": false,
-					"description": "The rate_limit_period field",
-					"default": 60
-				},
-				{
-					"name": "secret",
-					"type": "string",
-					"required": false,
-					"description": "Provider API key to store in the Secrets Store configured on the gateway."
-				},
-				{
-					"name": "secret-id",
-					"type": "string",
-					"required": false,
-					"description": "The secret_id field"
-				},
 				{
 					"name": "dry-run",
 					"type": "boolean",
@@ -10761,7 +10725,7 @@
 			"command": "cf ai-gateway policies create",
 			"name": "create",
 			"fullPath": ["ai-gateway", "policies", "create"],
-			"description": "Creates a policy on a gateway. It applies to requests as soon as it's created. A gateway can have up to 100 policies.",
+			"description": "Creates a policy on a gateway. It applies to requests within 15 minutes. A gateway can have up to 100 policies.",
 			"summary": "Create a policy",
 			"usage": "cf ai-gateway policies create <gateway-id> [options]",
 			"arguments": [
@@ -10881,7 +10845,7 @@
 			"command": "cf ai-gateway policies delete",
 			"name": "delete",
 			"fullPath": ["ai-gateway", "policies", "delete"],
-			"description": "Deletes a policy from a gateway.",
+			"description": "Deletes a policy from a gateway. It also discards the policy's draft, if any.",
 			"summary": "Delete a policy",
 			"usage": "cf ai-gateway policies delete <id> [options]",
 			"arguments": [
@@ -10927,7 +10891,7 @@
 			"command": "cf ai-gateway policies edit",
 			"name": "edit",
 			"fullPath": ["ai-gateway", "policies", "edit"],
-			"description": "Changes the fields you send. Each one replaces the stored field whole, and fields you leave out keep their values.",
+			"description": "Changes the fields you send. Each one replaces the stored field whole, and fields you leave out keep their values. The change applies to requests within 15 minutes. It also discards the policy's draft, if any.",
 			"summary": "Edit a policy",
 			"usage": "cf ai-gateway policies edit <id> [options]",
 			"arguments": [
@@ -11129,6 +11093,116 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf ai-gateway policies simulate",
+			"name": "simulate",
+			"fullPath": ["ai-gateway", "policies", "simulate"],
+			"description": "Shows what the gateway's policies would decide for a test request, without sending it or recording spend. Pass `draft_ids` to apply drafts over the live policies first: the result is what committing those drafts would decide.",
+			"summary": "Simulate a request",
+			"usage": "cf ai-gateway policies simulate <gateway-id> [options]",
+			"arguments": [
+				{
+					"name": "gateway-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				}
+			],
+			"options": [
+				{
+					"name": "draft-ids",
+					"type": "string",
+					"required": false,
+					"description": "Drafts to apply over the live policies, as committing them would. Leave out to test only the live policies."
+				},
+				{
+					"name": "identity-cf-common-name",
+					"type": "string",
+					"required": false,
+					"description": "The common name of an Access service token, read as `cf.common_name`."
+				},
+				{
+					"name": "identity-cf-country",
+					"type": "string",
+					"required": false,
+					"description": "The two-letter country code of the request, read as `cf.country`."
+				},
+				{
+					"name": "identity-cf-custom",
+					"type": "string",
+					"required": false,
+					"description": "Custom claims of the Access JWT, read as `cf.custom`. Values are strings, numbers, booleans or lists of strings. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean | ...more)}."
+				},
+				{
+					"name": "identity-cf-script-name",
+					"type": "string",
+					"required": false,
+					"description": "The Worker that called the AI binding, read as `cf.script_name`. Set only for requests from a Worker."
+				},
+				{
+					"name": "identity-cf-user-email",
+					"type": "string",
+					"required": false,
+					"description": "The user's email. Empty for a service token, and by default."
+				},
+				{
+					"name": "identity-cf-user-groups",
+					"type": "string",
+					"required": false,
+					"description": "The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name."
+				},
+				{
+					"name": "identity-cf-user-id",
+					"type": "string",
+					"required": false,
+					"description": "The Access user ID, the `sub` claim of the Access JWT."
+				},
+				{
+					"name": "identity-metadata",
+					"type": "string",
+					"required": false,
+					"description": "The `cf-aig-metadata` header of the request, read as `metadata`. Values are strings, numbers or booleans. As at the gateway, keys that start with `cf.` are ignored, and only the first 10 keys count. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean)}."
+				},
+				{
+					"name": "model",
+					"type": "string",
+					"required": true,
+					"description": "The model the test request asks for, as its full ID with the provider, such as `openai/gpt-5.5`. Policies match this ID. The gateway works it out from each request, but simulate takes it as given, so don't pass a short name such as `gpt-5.5`."
+				},
+				{
+					"name": "provider",
+					"type": "string",
+					"required": true,
+					"description": "The provider the test request goes to, such as `openai`."
+				},
+				{
+					"name": "spent",
+					"type": "string",
+					"required": false,
+					"description": "Spend so far in USD, keyed by policy name, for each spend cap's budget. Budgets left out have spent nothing. Give policies unique names to set their spend apart. Provide as a JSON object. Shape: {\"<key>\": number}."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/simulate",
+			"operationId": "ai-gateway.policies.simulate",
+			"hideCommand": false
+		},
+		{
 			"command": "cf ai-gateway policies usage get",
 			"name": "get",
 			"fullPath": ["ai-gateway", "policies", "usage", "get"],
@@ -11176,6 +11250,461 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/{id}/usage",
 			"operationId": "ai-gateway.policies.usage.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts commit",
+			"name": "commit",
+			"fullPath": ["ai-gateway", "policy-drafts", "commit"],
+			"description": "Makes drafts live, oldest first: the drafts in `ids`, or every draft on the gateway, including drafts saved in the dashboard, when `ids` is left out. A draft that fails stays a draft and is listed in `failed`; the rest still commit. Committed changes apply to requests within 15 minutes. Refuses, committing nothing, when the gateway would have more than 100 policies.",
+			"summary": "Commit policy drafts",
+			"usage": "cf ai-gateway policy-drafts commit <gateway-id> [options]",
+			"arguments": [
+				{
+					"name": "gateway-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				}
+			],
+			"options": [
+				{
+					"name": "ids",
+					"type": "string",
+					"required": false,
+					"description": "The drafts to commit. Leave out to commit every draft."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "action",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/commit",
+			"operationId": "ai-gateway.policy-drafts.commit",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts create",
+			"name": "create",
+			"fullPath": ["ai-gateway", "policy-drafts", "create"],
+			"description": "Saves a draft of a new policy. It applies to no requests until committed. A gateway can have up to 100 drafts.",
+			"summary": "Draft a new policy",
+			"usage": "cf ai-gateway policy-drafts create <gateway-id> [options]",
+			"arguments": [
+				{
+					"name": "gateway-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				}
+			],
+			"options": [
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": true,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period.",
+					"enum": ["no-limit", "block", "limit"]
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "string",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}]."
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it.",
+					"enum": ["monthly", "weekly", "daily", "hourly"]
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`.",
+					"enum": ["fixed", "sliding", "named-interval"]
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": true,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": true,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the policy applies to requests. Defaults to true.",
+					"default": true
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "string",
+					"required": false,
+					"description": "The models to match. Omit to match every model."
+				},
+				{
+					"name": "resource-providers",
+					"type": "string",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts",
+			"operationId": "ai-gateway.policy-drafts.create",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts delete",
+			"name": "delete",
+			"fullPath": ["ai-gateway", "policy-drafts", "delete"],
+			"description": "Discards a draft. The live policy, if any, is unchanged.",
+			"summary": "Discard a policy draft",
+			"usage": "cf ai-gateway policy-drafts delete <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/{id}",
+			"operationId": "ai-gateway.policy-drafts.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts delete-all",
+			"name": "delete-all",
+			"fullPath": ["ai-gateway", "policy-drafts", "delete-all"],
+			"description": "Discards every draft on a gateway, including drafts saved in the dashboard. Live policies are unchanged.",
+			"summary": "Discard all policy drafts",
+			"usage": "cf ai-gateway policy-drafts delete-all <gateway-id>",
+			"arguments": [
+				{
+					"name": "gateway-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts",
+			"operationId": "ai-gateway.policy-drafts.delete-all",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts get",
+			"name": "get",
+			"fullPath": ["ai-gateway", "policy-drafts", "get"],
+			"description": "Retrieves a draft on a gateway.",
+			"summary": "Get a policy draft",
+			"usage": "cf ai-gateway policy-drafts get <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/{id}",
+			"operationId": "ai-gateway.policy-drafts.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts list",
+			"name": "list",
+			"fullPath": ["ai-gateway", "policy-drafts", "list"],
+			"description": "Lists the drafts on a gateway, oldest first. The dashboard and the API share them.",
+			"summary": "List policy drafts",
+			"usage": "cf ai-gateway policy-drafts list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "The page to return, from 1."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "How many drafts to return per page."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts",
+			"operationId": "ai-gateway.policy-drafts.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf ai-gateway policy-drafts update",
+			"name": "update",
+			"fullPath": ["ai-gateway", "policy-drafts", "update"],
+			"description": "Saves a draft of a live policy, or replaces an existing draft. Every field is required.",
+			"summary": "Draft changes to a policy",
+			"usage": "cf ai-gateway policy-drafts update <id> [options]",
+			"arguments": [
+				{
+					"name": "id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "The policy ID."
+				}
+			],
+			"options": [
+				{
+					"name": "gateway-id",
+					"type": "string",
+					"required": true,
+					"description": "The gateway ID."
+				},
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": true,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period.",
+					"enum": ["no-limit", "block", "limit"]
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "string",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}]."
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it.",
+					"enum": ["monthly", "weekly", "daily", "hourly"]
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`.",
+					"enum": ["fixed", "sliding", "named-interval"]
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": true,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": true,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Whether the policy applies to requests."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "string",
+					"required": false,
+					"description": "The models to match. Omit to match every model."
+				},
+				{
+					"name": "resource-providers",
+					"type": "string",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/{id}",
+			"operationId": "ai-gateway.policy-drafts.update",
 			"hideCommand": false
 		},
 		{
@@ -23051,12 +23580,6 @@
 					"required": false,
 					"description": "Action to apply to one supported personal AI agent.",
 					"enum": ["disabled", "block", "only_on_ad_pages"]
-				},
-				{
-					"name": "ai-bots-migration-opt-out",
-					"type": "boolean",
-					"required": false,
-					"description": "Temporary migration flag tracking zones opted out of AI bots managed-rule updates."
 				},
 				{
 					"name": "ai-bots-protection",
@@ -86760,7 +87283,7 @@
 			"command": "cf organizations accounts list",
 			"name": "list",
 			"fullPath": ["organizations", "accounts", "list"],
-			"description": "Retrieve the accounts immediately attached to a specific organization. Accounts attached to sub-organizations are not included. Use `page_token` and `page_size` for cursor pagination. The default response uses Account fields; `Accept: application/json; legacy=true` requests the LegacyAccount representation.",
+			"description": "Retrieve the accounts attached to a specific organization. By default only accounts immediately attached to the organization are returned and accounts attached to sub-organizations are not included. Set `include_descendants=true` to also return the accounts attached to every sub-organization below it, at any depth. Each account carries `parent_organization_id`. Use `page_token` and `page_size` for cursor pagination. The default response uses Account fields; `Accept: application/json; legacy=true` requests the LegacyAccount representation.",
 			"summary": "List organization accounts",
 			"usage": "cf organizations accounts list [options]",
 			"arguments": [],
@@ -86851,6 +87374,12 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Whether to calculate and return the exact result_info.total_size for cursor\npagination. Defaults to true. When false, total_size is omitted. page_size and\ninclude_total may change between pages; next_page_token remains the authoritative\ncontinuation signal."
+				},
+				{
+					"name": "include-descendants",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, returns the accounts attached to the organization and to every\nsub-organization below it, at any depth. Use `parent_organization_id` on each\naccount to see where it is attached. Only active sub-organizations contribute\naccounts: the accounts attached directly to a deleted sub-organization are omitted,\neven with `status=deleted`, but active sub-organizations below it are still\nincluded. Page tokens from a subtree listing (`true`) cannot be used in a direct\nlisting (`false` or omitted), or the reverse. Does not apply to\n`GET /tenants/{tenant_id}/accounts`. Defaults to false."
 				},
 				{
 					"name": "page-token",
@@ -87616,7 +88145,7 @@
 			"command": "cf organizations members bulk-create",
 			"name": "bulk-create",
 			"fullPath": ["organizations", "members", "bulk-create"],
-			"description": "Batch create multiple memberships that grant access to a specific Organization.",
+			"description": "Create multiple memberships in one organization. On HTTP 400, an error with code `1425` can include an optional `errors[].reason` for programmatic handling: - `EMAIL_REQUIRED`: supply an email. - `EMAIL_INVALID`: correct the email address. - `EMAIL_DUPLICATED_IN_REQUEST`: the same email string appears more than once (case-sensitive); remove the repeated entry. - `NO_ACTIVE_USER_FOR_EMAIL`: check the address or use one associated with an active Cloudflare user. - `SELF_INVITE`: remove the inviter's own address. - `RECIPIENT_NOT_ELIGIBLE`: remove the recipient, or contact Cloudflare Support for help with eligibility. When present, `errors[].source.pointer` identifies the affected request field. `/members/1/user/email`, for example, identifies the second submitted email address. Indices are zero-based. Callers must tolerate absent and unfamiliar reasons and use the human-readable `message` for guidance. If any entry fails validation, no invitations are sent. Correct or remove the indicated entries, then resubmit the batch to invite the remaining users. One rejection can report multiple validation errors: ```json { \"success\": false, \"errors\": [ { \"code\": 1425, \"message\": \"Invalid member creation request: Cannot invite self to organizations\", \"reason\": \"SELF_INVITE\", \"source\": {\"pointer\": \"/members/0/user/email\"} }, { \"code\": 1425, \"message\": \"Invalid member creation request: No active user with email address of \\\"nobody@example.com\\\"\", \"reason\": \"NO_ACTIVE_USER_FOR_EMAIL\", \"source\": {\"pointer\": \"/members/1/user/email\"} } ], \"messages\": [], \"result\": null } ```",
 			"summary": "Batch create organization members",
 			"usage": "cf organizations members bulk-create [options]",
 			"arguments": [],
@@ -87658,7 +88187,7 @@
 			"command": "cf organizations members create",
 			"name": "create",
 			"fullPath": ["organizations", "members", "create"],
-			"description": "Create a membership that grants access to a specific Organization.",
+			"description": "Create a membership that grants access to a specific Organization. On HTTP 400, an error with code `1425` can include an optional `errors[].reason` for programmatic handling: - `EMAIL_REQUIRED`: supply an email. - `EMAIL_INVALID`: correct the email address. - `NO_ACTIVE_USER_FOR_EMAIL`: check the address or use one associated with an active Cloudflare user. - `SELF_INVITE`: remove the inviter's own address. - `RECIPIENT_NOT_ELIGIBLE`: remove the recipient, or contact Cloudflare Support for help with eligibility. `EMAIL_DUPLICATED_IN_REQUEST` applies only to batch creation. When present, `errors[].source.pointer` identifies the affected request field. For this operation, `/user/email` is relative to the `member` object. Callers must tolerate absent and unfamiliar reasons and use the human-readable `message` for guidance. Example response for an invalid email: ```json { \"success\": false, \"errors\": [{ \"code\": 1425, \"message\": \"Invalid member creation request: Email is not valid: not an email address\", \"reason\": \"EMAIL_INVALID\", \"source\": {\"pointer\": \"/user/email\"} }], \"messages\": [], \"result\": null } ```",
 			"summary": "Create organization member",
 			"usage": "cf organizations members create <organization-id> [options]",
 			"arguments": [
@@ -93701,6 +94230,12 @@
 					"type": "number",
 					"required": false,
 					"description": "Number of queues per page. Takes precedence over the legacy perPage query parameter."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": false,
+					"description": "Filter queues by exact name. Repeat this parameter to match any of the supplied names."
 				},
 				{
 					"name": "dry-run",
@@ -134838,7 +135373,7 @@
 			"command": "cf tenants accounts list",
 			"name": "list",
 			"fullPath": ["tenants", "accounts", "list"],
-			"description": "Lists all Cloudflare accounts across this tenant's hierarchy using the legacy Account response shape. Use `GET /organizations/{organization_id}/accounts` to list only accounts immediately attached to a specific Organization using the modern Account response shape. Use `page_token` and `page_size` for cursor pagination.",
+			"description": "Lists all Cloudflare accounts across this tenant's hierarchy using the legacy Account response shape. Use `GET /organizations/{organization_id}/accounts` to list accounts immediately attached to a specific Organization (or, with `include_descendants=true`, attached anywhere in its subtree) using the modern Account response shape. `include_descendants` does not apply to this endpoint. Use `page_token` and `page_size` for cursor pagination.",
 			"summary": "List tenant accounts",
 			"usage": "cf tenants accounts list [options]",
 			"arguments": [],
@@ -142492,6 +143027,42 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf wallets activation create",
+			"name": "create",
+			"fullPath": ["wallets", "activation", "create"],
+			"description": "Records acceptance of the wallets terms of service and enables wallets for the account. Only accounts approved for Monetization Gateway can activate wallets; any other account is forbidden.",
+			"summary": "Activate account wallets",
+			"usage": "cf wallets activation create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "accepted-terms-of-service",
+					"type": "boolean",
+					"required": true,
+					"description": "Confirms acceptance of the wallets terms of service."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/wallets/activation",
+			"operationId": "wallets.activation.create",
+			"hideCommand": false
+		},
+		{
 			"command": "cf web-assets discovery get",
 			"name": "get",
 			"fullPath": ["web-assets", "discovery", "get"],
@@ -149734,7 +150305,7 @@
 				"ssh-ca",
 				"create"
 			],
-			"description": "Adds a new SSH Certificate Authority (CA).",
+			"description": "Adds a new SSH Certificate Authority (CA). An account has at most one. Returns 409 with error code 12114 if the account already has one.",
 			"summary": "Add a new SSH Certificate Authority (CA)",
 			"usage": "cf zero-trust access infrastructure ssh-ca create",
 			"arguments": [],
@@ -149764,18 +150335,10 @@
 				"ssh-ca",
 				"delete"
 			],
-			"description": "Deletes an SSH Certificate Authority.",
-			"summary": "Delete an SSH Certificate Authority (CA)",
-			"usage": "cf zero-trust access infrastructure ssh-ca delete <certificate-id>",
-			"arguments": [
-				{
-					"name": "certificate-id",
-					"position": 0,
-					"type": "string",
-					"required": true,
-					"description": "UUID."
-				}
-			],
+			"description": "Deletes the account's SSH Certificate Authority (CA). Succeeds, with an empty `id`, if the account has none.",
+			"summary": "Delete the SSH Certificate Authority (CA)",
+			"usage": "cf zero-trust access infrastructure ssh-ca delete",
+			"arguments": [],
 			"options": [
 				{
 					"name": "dry-run",
@@ -149796,17 +150359,17 @@
 			"category": "delete",
 			"hasRequestBody": false,
 			"httpMethod": "DELETE",
-			"apiPath": "/accounts/{account_id}/access/gateway_ca/{certificate_id}",
+			"apiPath": "/accounts/{account_id}/access/gateway_ca",
 			"operationId": "zero-trust.access.infrastructure.ssh-ca.delete",
 			"hideCommand": false
 		},
 		{
-			"command": "cf zero-trust access infrastructure ssh-ca list",
-			"name": "list",
-			"fullPath": ["zero-trust", "access", "infrastructure", "ssh-ca", "list"],
-			"description": "Lists SSH Certificate Authorities (CA).",
-			"summary": "List SSH Certificate Authorities (CA)",
-			"usage": "cf zero-trust access infrastructure ssh-ca list",
+			"command": "cf zero-trust access infrastructure ssh-ca get",
+			"name": "get",
+			"fullPath": ["zero-trust", "access", "infrastructure", "ssh-ca", "get"],
+			"description": "Gets the account's SSH Certificate Authority (CA). An account has at most one. Returns 404 with error code 12112 if the account has none.",
+			"summary": "Get the SSH Certificate Authority (CA)",
+			"usage": "cf zero-trust access infrastructure ssh-ca get",
 			"arguments": [],
 			"options": [
 				{
@@ -149821,7 +150384,7 @@
 			"hasRequestBody": false,
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/access/gateway_ca",
-			"operationId": "zero-trust.access.infrastructure.ssh-ca.list",
+			"operationId": "zero-trust.access.infrastructure.ssh-ca.get",
 			"hideCommand": false
 		},
 		{
@@ -161166,10 +161729,16 @@
 					"description": "List of certificate Subject Alternative Names."
 				},
 				{
+					"name": "input-system-extensions",
+					"type": "string",
+					"required": false,
+					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}]."
+				},
+				{
 					"name": "input-update-window-days",
 					"type": "number",
 					"required": false,
-					"description": "Number of days that the antivirus should be updated within."
+					"description": "Number of days that the antivirus should be updated within. Windows only."
 				},
 				{
 					"name": "input-compliance-status",
@@ -161652,10 +162221,16 @@
 					"description": "List of certificate Subject Alternative Names."
 				},
 				{
+					"name": "input-system-extensions",
+					"type": "string",
+					"required": false,
+					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}]."
+				},
+				{
 					"name": "input-update-window-days",
 					"type": "number",
 					"required": false,
-					"description": "Number of days that the antivirus should be updated within."
+					"description": "Number of days that the antivirus should be updated within. Windows only."
 				},
 				{
 					"name": "input-compliance-status",
@@ -172561,7 +173136,7 @@
 			"command": "cf zero-trust organization trust-settings delete",
 			"name": "delete",
 			"fullPath": ["zero-trust", "organization", "trust-settings", "delete"],
-			"description": "Resets the trust settings for your Zero Trust organization.",
+			"description": "Resets the trust settings for your Zero Trust organization. Requires the `tenant.unit.update` permission.",
 			"summary": "Delete Zero Trust organization trust settings",
 			"usage": "cf zero-trust organization trust-settings delete",
 			"arguments": [],
@@ -172593,7 +173168,7 @@
 			"command": "cf zero-trust organization trust-settings get",
 			"name": "get",
 			"fullPath": ["zero-trust", "organization", "trust-settings", "get"],
-			"description": "Returns the trust settings for your Zero Trust organization.",
+			"description": "Returns the trust settings for your Zero Trust organization. Requires the `tenant.unit.update` permission.",
 			"summary": "Get Zero Trust organization trust settings",
 			"usage": "cf zero-trust organization trust-settings get",
 			"arguments": [],
@@ -172617,7 +173192,7 @@
 			"command": "cf zero-trust organization trust-settings replace",
 			"name": "replace",
 			"fullPath": ["zero-trust", "organization", "trust-settings", "replace"],
-			"description": "Replaces the trust settings for your Zero Trust organization.",
+			"description": "Replaces the trust settings for your Zero Trust organization. Requires the `tenant.unit.update` permission.",
 			"summary": "Replace Zero Trust organization trust settings",
 			"usage": "cf zero-trust organization trust-settings replace [options]",
 			"arguments": [],
@@ -172659,7 +173234,7 @@
 			"command": "cf zero-trust organization trust-settings update",
 			"name": "update",
 			"fullPath": ["zero-trust", "organization", "trust-settings", "update"],
-			"description": "Updates the trust settings for your Zero Trust organization.",
+			"description": "Updates the trust settings for your Zero Trust organization. Requires the `tenant.unit.update` permission.",
 			"summary": "Update Zero Trust organization trust settings",
 			"usage": "cf zero-trust organization trust-settings update [options]",
 			"arguments": [],
@@ -175975,6 +176550,7 @@
 		"ai-gateway model-aliases": "Map a custom model name to one or more provider models on a gateway",
 		"ai-gateway policies": "Control who can use which models through a gateway, and how much they can spend",
 		"ai-gateway policies usage": "See the spend and requests a policy matched, by each value of its actor",
+		"ai-gateway policy-drafts": "Stage policy changes, test them with simulate, and commit the ones you choose",
 		"ai-search": "Managed search-as-a-service: crawl, index, and query content with AI-powered relevance and chat completions",
 		"ai-search items": "Content indexed by AI Search instances",
 		"ai-search jobs": "Indexing job lifecycle for AI Search instances",
@@ -176873,6 +177449,8 @@
 		"waiting-rooms rules": "Rules that bypass or modify waiting room behavior for specific request patterns",
 		"waiting-rooms settings": "Zone-level waiting room defaults and cookie configuration",
 		"waiting-rooms statuses": "Real-time queue status showing active users, queued users, and estimated wait times",
+		"wallets": "wallets",
+		"wallets activation": "Operations for activation",
 		"web-assets": "web-assets",
 		"web-assets discovery": "Operations for discovery",
 		"web-assets discovery operations": "Operations for discovery.operations",

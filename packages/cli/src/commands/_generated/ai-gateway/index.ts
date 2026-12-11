@@ -5,6 +5,7 @@ import $gateways from "./gateways/index.js";
 import $logs from "./logs/index.js";
 import $modelaliases from "./model-aliases/index.js";
 import $policies from "./policies/index.js";
+import $policydrafts from "./policy-drafts/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * ai-gateway command
@@ -26,6 +27,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($logs)
 			.command($modelaliases)
 			.command($policies)
+			.command($policydrafts)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

@@ -27,6 +27,7 @@ import {
 import { createDeployContext } from "../../lib/deploy-context.js";
 import { assembleBuildResult } from "../../lib/deploy-input.js";
 import { formatOutput } from "../../lib/output.js";
+import { terminalStatus } from "../../lib/terminal-status.js";
 import { runBuild } from "../build/index.js";
 import {
 	createContainerDeployConfig,
@@ -190,6 +191,8 @@ async function deployPreviewBuildOutput(
 		);
 	}
 
+	// A delegated build tool may have replaced cf's status with its own.
+	terminalStatus.report({ state: "working", message: "Deploying Preview" });
 	const result = await previewBuildOutput(
 		accountId,
 		{ name: previewName, json: true, secretsFile: argv["secrets-file"] },
@@ -232,7 +235,14 @@ const command: CommandModule<CommonYargsOptions, PreviewDeployArgs> = {
 		if (argv.local) {
 			throw new Error("--local is not supported by cf previews deploy.");
 		}
-		const result = await runPreviewDeploy(argv);
+		const result = await terminalStatus.track(
+			{
+				working: "Deploying Preview",
+				done: "Preview deployed",
+				failed: "Preview deploy failed",
+			},
+			() => runPreviewDeploy(argv)
+		);
 		formatOutput(createPreviewDeployOutput(result), { quiet: argv.quiet });
 	},
 };

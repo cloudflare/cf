@@ -18,6 +18,7 @@ import { getComplianceRegion, type ComplianceRegion } from "../context.js";
 import { prompt as promptDialog, select as selectDialog } from "../dialog.js";
 import { MissingCredentialsError } from "../errors.js";
 import { isNonInteractiveOrCI } from "../interactive.js";
+import { terminalStatus } from "../terminal-status.js";
 import { printAccountConfigHint } from "./account-hint.js";
 import type { TemporaryAccountRequest } from "@cloudflare/workers-auth";
 
@@ -204,14 +205,16 @@ export async function login(opts?: {
 	if (opts?.scopes) {
 		assertValidScopeKeys(opts.scopes);
 	}
-	return auth.login(
-		{ compliance_region: await getComplianceRegion() },
-		{
-			browser: opts?.browser ?? true,
-			device: opts?.device ?? true,
-			...(opts?.scopes && { scopes: opts.scopes }),
-			...(opts?.profile && { profile: opts.profile }),
-		}
+	const context = { compliance_region: await getComplianceRegion() };
+	return terminalStatus.during(
+		{ state: "blocked", kind: "auth", message: "Log in to Cloudflare" },
+		() =>
+			auth.login(context, {
+				browser: opts?.browser ?? true,
+				device: opts?.device ?? true,
+				...(opts?.scopes && { scopes: opts.scopes }),
+				...(opts?.profile && { profile: opts.profile }),
+			})
 	);
 }
 

@@ -15,6 +15,7 @@ import {
 	promptForRequiredEnumField,
 	promptForRequiredField,
 } from "../../lib/prompt.js";
+import { formatProgramStatus } from "../../lib/terminal-status.js";
 
 vi.mock("@clack/prompts", () => ({
 	cancel: vi.fn(),
@@ -408,6 +409,41 @@ describe("prompt", () => {
 		});
 	});
 
+	describe("terminal status", () => {
+		it("reports a destructive confirmation as blocked on permission", async () => {
+			setTTY(true);
+			vi.mocked(clack.confirm).mockResolvedValue(true);
+
+			await expect(confirmDelete()).resolves.toBe(true);
+
+			expect(writtenStderr).toEqual([
+				formatProgramStatus({
+					state: "blocked",
+					kind: "permission",
+					message: "This permanently deletes the resource. Continue?",
+				}),
+				formatProgramStatus({ state: "working" }),
+			]);
+		});
+
+		it("reports a required field as blocked on a question", async () => {
+			setTTY(true);
+			vi.mocked(clack.text).mockResolvedValue("cache");
+
+			await expect(promptForRequiredField("title", "Title")).resolves.toBe(
+				"cache"
+			);
+
+			expect(writtenStderr[0]).toBe(
+				formatProgramStatus({
+					state: "blocked",
+					kind: "question",
+					message: "Title",
+				})
+			);
+		});
+	});
+
 	it("returns false when an interactive destructive confirmation is declined", async () => {
 		setTTY(true);
 		vi.mocked(clack.confirm).mockResolvedValue(false);
@@ -504,6 +540,15 @@ describe("prompt", () => {
 			vi.mocked(clack.confirm).mockResolvedValue(cancelResult as never);
 
 			await expect(confirmDelete()).rejects.toMatchObject(cancellation);
+		});
+
+		it("leaves an idle terminal status record", async () => {
+			setTTY(true);
+			vi.mocked(clack.confirm).mockResolvedValue(cancelResult as never);
+
+			await expect(confirmDelete()).rejects.toMatchObject(cancellation);
+
+			expect(writtenStderr.at(-1)).toBe(formatProgramStatus({ state: "idle" }));
 		});
 	});
 });

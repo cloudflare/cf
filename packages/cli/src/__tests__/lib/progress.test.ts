@@ -5,9 +5,10 @@ import {
 	expect,
 	it,
 	vi,
+	type MockInstance,
 } from "vite-plus/test";
-import { terminalProgress } from "../../lib/osc-progress.js";
 import { withProgress } from "../../lib/progress.js";
+import { terminalStatus } from "../../lib/terminal-status.js";
 
 const spinner = vi.hoisted(() =>
 	vi.fn(() => ({
@@ -30,7 +31,14 @@ describe("withProgress", () => {
 		value: boolean | undefined
 	) => Object.defineProperty(stream, "isTTY", { configurable: true, value });
 
+	let during: MockInstance<typeof terminalStatus.during>;
+	let report: MockInstance<typeof terminalStatus.report>;
+
 	beforeEach(() => {
+		during = vi
+			.spyOn(terminalStatus, "during")
+			.mockImplementation((_status, task) => task());
+		report = vi.spyOn(terminalStatus, "report").mockImplementation(() => {});
 		vi.stubEnv("NO_COLOR", undefined);
 		vi.stubEnv("FORCE_COLOR", undefined);
 		setTTY(process.stdin, true);
@@ -49,8 +57,6 @@ describe("withProgress", () => {
 
 	it("draws on stderr while stdout is redirected", async () => {
 		setTTY(process.stdout, false);
-		vi.spyOn(terminalProgress, "setIndeterminate").mockImplementation(() => {});
-		vi.spyOn(terminalProgress, "clear").mockImplementation(() => {});
 
 		await expect(withProgress("Loading", async () => "ok")).resolves.toBe("ok");
 
@@ -85,8 +91,6 @@ describe("withProgress", () => {
 	});
 
 	it("exits as SIGINT and SIGTERM would while drawing", async () => {
-		vi.spyOn(terminalProgress, "setIndeterminate").mockImplementation(() => {});
-		vi.spyOn(terminalProgress, "clear").mockImplementation(() => {});
 		const exit = vi
 			.spyOn(process, "exit")
 			.mockImplementation(() => undefined as never);
@@ -106,11 +110,13 @@ describe("withProgress", () => {
 		process.emit("SIGINT", "SIGINT");
 
 		expect(exit.mock.calls).toEqual([[130], [143]]);
+		expect(report.mock.calls).toEqual([
+			[{ state: "idle" }],
+			[{ state: "idle" }],
+		]);
 	});
 
 	it("exits 130 when Ctrl+C or Esc ends the process while drawing", async () => {
-		vi.spyOn(terminalProgress, "setIndeterminate").mockImplementation(() => {});
-		vi.spyOn(terminalProgress, "clear").mockImplementation(() => {});
 		let finish = () => {};
 		const running = withProgress(
 			"Loading",
@@ -128,48 +134,38 @@ describe("withProgress", () => {
 		await running;
 
 		expect(exitCode).toBe(130);
+		expect(report).toHaveBeenCalledWith({ state: "idle" });
 	});
 
-	it("does not set OSC progress when animation is disabled", async () => {
+	it("reports working status when animation is disabled", async () => {
 		vi.stubEnv("NO_COLOR", "1");
-		const setIndeterminate = vi
-			.spyOn(terminalProgress, "setIndeterminate")
-			.mockImplementation(() => {});
-		const clear = vi
-			.spyOn(terminalProgress, "clear")
-			.mockImplementation(() => {});
 
 		await expect(withProgress("Loading", async () => "ok")).resolves.toBe("ok");
 
-		expect(setIndeterminate).not.toHaveBeenCalled();
-		expect(clear).not.toHaveBeenCalled();
+		expect(spinner).not.toHaveBeenCalled();
+		expect(during).toHaveBeenCalledWith(
+			{ state: "working", message: "Loading" },
+			expect.any(Function)
+		);
 	});
 
-	it("sets indeterminate OSC progress and clears on success", async () => {
-		const setIndeterminate = vi
-			.spyOn(terminalProgress, "setIndeterminate")
-			.mockImplementation(() => {});
-		const clear = vi
-			.spyOn(terminalProgress, "clear")
-			.mockImplementation(() => {});
-
+	it("reports working status while drawing", async () => {
 		await expect(withProgress("Loading", async () => "ok")).resolves.toBe("ok");
 
-		expect(setIndeterminate).toHaveBeenCalledOnce();
-		expect(clear).toHaveBeenCalledOnce();
+		expect(during).toHaveBeenCalledOnce();
+		expect(during).toHaveBeenCalledWith(
+			{ state: "working", message: "Loading" },
+			expect.any(Function)
+		);
 	});
 
-	it("clears OSC progress and rethrows on failure", async () => {
-		const clear = vi
-			.spyOn(terminalProgress, "clear")
-			.mockImplementation(() => {});
-
+	it("rethrows failures after reporting status", async () => {
 		await expect(
 			withProgress("Loading", async () => {
 				throw new Error("boom");
 			})
 		).rejects.toThrow("boom");
 
-		expect(clear).toHaveBeenCalledOnce();
+		expect(during).toHaveBeenCalledOnce();
 	});
 });

@@ -4,6 +4,7 @@ import { VERSION } from "../version.js";
 import { CliExit } from "./cli-exit.js";
 import { isNonInteractiveOrCI } from "./interactive.js";
 import { openSession } from "./session.js";
+import { terminalStatus } from "./terminal-status.js";
 import { theme } from "./ui/theme.js";
 
 type DialogDriver = Pick<
@@ -43,6 +44,8 @@ function wrapPromptMessage(message: string): string {
 
 function unwrap<Value>(result: Value | typeof clack.CANCEL_SYMBOL): Value {
 	if (isCancel(result)) {
+		// OSC 7501 asks a cancelled program to report idle.
+		terminalStatus.report({ state: "idle" });
 		throw new CliExit(130, { cancelled: true });
 	}
 	return result;
@@ -65,11 +68,15 @@ export function createDialogs({
 			}
 			openSession(VERSION);
 			return unwrap<boolean>(
-				await driver.confirm({
-					message: text,
-					initialValue: options.defaultValue,
-					output: process.stderr,
-				})
+				await terminalStatus.during(
+					{ state: "blocked", kind: "permission", message: text },
+					() =>
+						driver.confirm({
+							message: text,
+							initialValue: options.defaultValue,
+							output: process.stderr,
+						})
+				)
 			);
 		},
 		prompt: async (text: string, options: PromptOptions): Promise<string> => {
@@ -84,14 +91,18 @@ export function createDialogs({
 			};
 			while (true) {
 				const result = unwrap<string>(
-					options.kind === "secret"
-						? await driver.password({ ...sharedOptions, mask: "•" })
-						: await driver.text({
-								...sharedOptions,
-								defaultValue: options.defaultValue,
-								initialValue: options.initialValue,
-								placeholder: options.placeholder,
-							})
+					await terminalStatus.during(
+						{ state: "blocked", kind: "question", message: text },
+						() =>
+							options.kind === "secret"
+								? driver.password({ ...sharedOptions, mask: "•" })
+								: driver.text({
+										...sharedOptions,
+										defaultValue: options.defaultValue,
+										initialValue: options.initialValue,
+										placeholder: options.placeholder,
+									})
+					)
 				);
 				const validation = await options.validateAnswer?.(result);
 				if (validation === undefined || validation === true) {
@@ -119,19 +130,23 @@ export function createDialogs({
 				return options.onNonInteractive();
 			}
 			openSession(VERSION);
-			const result = await driver.select<string>({
-				message: text,
-				options: options.choices.map((choice) => ({
-					label: choice.title,
-					value: choice.value,
-					hint: choice.description,
-				})),
-				initialValue:
-					options.defaultOption === undefined
-						? undefined
-						: options.choices[options.defaultOption]?.value,
-				output: process.stderr,
-			});
+			const result = await terminalStatus.during(
+				{ state: "blocked", kind: "question", message: text },
+				() =>
+					driver.select<string>({
+						message: text,
+						options: options.choices.map((choice) => ({
+							label: choice.title,
+							value: choice.value,
+							hint: choice.description,
+						})),
+						initialValue:
+							options.defaultOption === undefined
+								? undefined
+								: options.choices[options.defaultOption]?.value,
+						output: process.stderr,
+					})
+			);
 			return unwrap<string>(result) as Value;
 		},
 	};

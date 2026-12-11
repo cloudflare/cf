@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 ai-gateway policies delete <id>\n\nDeletes a policy from a gateway."
+			"$0 ai-gateway policies delete <id>\n\nDeletes a policy from a gateway. It also discards the policy's draft, if any."
 		)
 		.positional("id", {
 			type: "string",
@@ -86,7 +86,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (
 					!(await confirmDelete({
 						force: Boolean(argv.force),
-						message: `This permanently deletes the policy. Requests it matched stop being limited or blocked by it. This action cannot be undone.`,
+						message: `This permanently deletes the policy and discards its draft, if any. Requests it matched stop being limited or blocked by it. This action cannot be undone.`,
 					}))
 				) {
 					return;

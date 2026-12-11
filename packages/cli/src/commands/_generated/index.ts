@@ -1121,6 +1121,15 @@ export const generatedCommands: GeneratedCommand[] = [
 	},
 	{
 		command: lazyCommand<CommonYargsOptions>(
+			"wallets",
+			"wallets",
+			() => import("./wallets/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
 			"web-assets",
 			"web-assets",
 			() => import("./web-assets/index.js"),

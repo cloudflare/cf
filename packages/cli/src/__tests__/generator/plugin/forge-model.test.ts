@@ -1280,6 +1280,32 @@ describe("the forge model", () => {
 		}
 	);
 
+	it("preserves required objects in a root allOf only if they can be empty", () => {
+		const code = file(
+			create({
+				allOf: [
+					{
+						type: "object",
+						required: ["identity", "credentials"],
+						properties: { identity, credentials: identity },
+					},
+					{
+						type: "object",
+						properties: {
+							credentials: {
+								type: "object",
+								required: ["token"],
+								properties: { token: { type: "string" } },
+							},
+						},
+					},
+				],
+			}),
+			"things/create.ts"
+		);
+		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+	});
+
 	it("demands explicit boolean literals rather than injecting them", () => {
 		const files = generateFiles(
 			create({

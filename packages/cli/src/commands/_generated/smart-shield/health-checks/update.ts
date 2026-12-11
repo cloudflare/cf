@@ -276,7 +276,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											success: argv["success"],
 										},
-										[["result", "http_config", "header"]]
+										[["result", "http_config", "header"]],
+										["result"]
 									),
 					});
 					return;
@@ -344,7 +345,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						success: argv["success"],
 					},
-					[["result", "http_config", "header"]]
+					[["result", "http_config", "header"]],
+					["result"]
 				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

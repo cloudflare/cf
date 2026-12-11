@@ -15,7 +15,12 @@
 
 import { isRuntimeHeader } from "../../src/lib/runtime-headers.js";
 import { bodyUnions, type BodyUnion } from "./body-unions.js";
-import { bodyProperties, discriminator, requiredNames } from "./body.js";
+import {
+	bodyProperties,
+	discriminator,
+	requiredEmptyObjectFields,
+	requiredNames,
+} from "./body.js";
 import { GenerateError, nameWords, obj, type Obj, type Value } from "./js.js";
 import type { JsonShape } from "./json-shape.js";
 import type {
@@ -247,27 +252,13 @@ export function resolve(method: Method): OperationInfo {
 	)?.type;
 	// The JSON schema, through every `$ref`.
 	const jsonResolved = json && deref(json);
-	const isArray =
-		jsonResolved !== undefined && unwrapNull(jsonResolved).kind === "array";
 	const unwrapped = jsonResolved && unwrapNull(jsonResolved);
+	const isArray = unwrapped?.kind === "array";
 	const bodyParams = json ? bodyProperties(json) : [];
 	const required = jsonResolved && !isArray ? requiredNames(jsonResolved) : [];
-	const requiredObjectBodyFields = required.filter(
-		(name) =>
-			bodyParams.some(
-				(param) =>
-					param.apiFieldPath.length > 1 && param.apiFieldPath[0] === name
-			) &&
-			unwrapped?.kind === "object" &&
-			unwrapped.fields.some((field) => {
-				const nested = unwrapNull(deref(field.type));
-				return (
-					field.wireName === name &&
-					(nested.kind === "object" || nested.kind === "intersection") &&
-					requiredNames(nested).length === 0
-				);
-			})
-	);
+	const requiredObjectBodyFields = json
+		? requiredEmptyObjectFields(json, bodyParams)
+		: [];
 	const requiredBooleanBodyLiterals: Record<string, boolean> = {};
 	if (unwrapped && isObject(unwrapped)) {
 		objectBody(unwrapped, [], obj(), requiredBooleanBodyLiterals);
@@ -893,8 +884,9 @@ function operationParamsOf(method: Method): readonly Field[] {
 
 /**
  * Adds the required properties of an object body of type `schema` to
- * `required`, and its properties with a single allowed value to
- * `constants`. A read-only property is left out of both.
+ * `required`. String literals become client constants; boolean literals
+ * remain required inputs and can be recorded for explicit validation.
+ * Read-only properties are ignored.
  */
 function objectBody(
 	schema: Type,

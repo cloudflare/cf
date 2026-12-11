@@ -828,12 +828,32 @@ function oneOfConstraints(
 	return params;
 }
 
+function flattenObjectSchema(schema: Schema): Schema {
+	const resolved = resolve(schema);
+	return resolved.allOf === undefined ? resolved : flattenAllOf(resolved.allOf);
+}
+
+export function requiredEmptyObjectFields(
+	type: Type,
+	params: readonly BodyParamInfo[]
+): string[] {
+	const schema = flattenObjectSchema(view(type));
+	const fieldsWithFlags = new Set(
+		params.flatMap(({ apiFieldPath }) =>
+			apiFieldPath.length > 1 ? apiFieldPath.slice(0, 1) : []
+		)
+	);
+	return schema.required.filter((name) => {
+		const field = schema.properties?.find((prop) => prop.name === name);
+		if (!field || field.readOnly || !fieldsWithFlags.has(name)) return false;
+		const nested = flattenObjectSchema(field.schema);
+		return isObjectKind(nested) && nested.required.length === 0;
+	});
+}
+
 /** `extractBodyProperties`: the flags of a JSON body of type `type`. */
 export function bodyProperties(type: Type): BodyParamInfo[] {
-	let resolved = resolve(view(type));
-	if (resolved.allOf !== undefined) {
-		resolved = flattenAllOf(resolved.allOf);
-	}
+	const resolved = flattenObjectSchema(view(type));
 	if (resolved.oneOf !== undefined && resolved.properties === undefined) {
 		return oneOfConstraints(resolved.oneOf, "", [], null, 0);
 	}

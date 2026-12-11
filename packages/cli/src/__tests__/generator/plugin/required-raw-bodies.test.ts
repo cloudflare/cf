@@ -3,6 +3,7 @@ import { Script } from "node:vm";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
+import { markFilePathOptions } from "../../../lib/file-options.js";
 import {
 	readFileForFlag,
 	readMultipartFile,
@@ -34,6 +35,7 @@ function setup(files: Map<string, string>, name = "update") {
 		getAccountId: async () => "account",
 		resolveAccountIdSilent: async () => "account",
 		requestApi,
+		markFilePathOptions,
 		readFileForFlag,
 		readMultipartFile,
 		formatOutput,

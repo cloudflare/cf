@@ -903,9 +903,10 @@ These have stabilised this repo's voice; preserve them.
   JSON errors are disabled (an interactive human session), and `CF_QUIET=1`
   is not set. The `--quiet` flag is not consulted.
 - **Error block:** APIError → `APIError` title; bold `[code]` in error color; bold message; dim `HTTP <status> <reason>` tail. `errorBlock` renders a clack-style left gutter and wraps plain text before applying color.
-- **Delete confirmation:** clack.confirm; only `--force` bypasses;
-  CI-friendly stderr message when non-interactive ("non-interactive;
-  pass --force to confirm"). A declined prompt closes with `└ Aborted.`
+- **Generated delete confirmation:** clack.confirm; only `--force` bypasses.
+  Detected agents and non-interactive sessions refuse without prompting and
+  include the `--force` hint in the JSON error record on stderr. The human
+  prompt defaults to no, and a declined prompt closes with `└ Aborted.`
 - **Secret prompt:** clack.password (masks input).
 - **Success line:** `✓ <successLabel>` on stderr, hidden by `--quiet`;
   null/undefined API results suppress stdout output entirely.

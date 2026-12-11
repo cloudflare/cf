@@ -28,7 +28,7 @@ import {
 	createVersionsUploadProps,
 } from "../../lib/deploy-input.js";
 import { confirm } from "../../lib/dialog.js";
-import { isNonInteractiveOrCI } from "../../lib/interactive.js";
+import { shouldUseJsonErrors } from "../../lib/error-output.js";
 import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
@@ -223,6 +223,7 @@ async function uploadBuildOutput(
 				containerDeployConfig
 			);
 			props.workerNameOverridden = workerNameOverridden;
+			const requiresExplicitApproval = shouldUseJsonErrors();
 
 			log.section("Deploy");
 			const result = await deploy(props, wranglerConfig, buildResult, {
@@ -238,9 +239,9 @@ async function uploadBuildOutput(
 						log.warn(message);
 						return true;
 					}
-					if (isNonInteractiveOrCI()) {
+					if (requiresExplicitApproval) {
 						log.warn(
-							`${message} A non-interactive deploy requires explicit approval.`,
+							`${message} Automated deploys require explicit approval.`,
 							"cf deploy --force"
 						);
 						return false;
@@ -270,7 +271,7 @@ async function uploadBuildOutput(
 					"Deploy cancelled. The active traffic split is unchanged.";
 				throw new CliExit(1, {
 					cancelled: true,
-					diagnostic: isNonInteractiveOrCI()
+					diagnostic: requiresExplicitApproval
 						? `${message} Pass --force to approve the replacement.`
 						: message,
 					formatDiagnostic: () => warning(message),

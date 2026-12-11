@@ -1,5 +1,23 @@
 # cf
 
+## 2.0.0
+
+### Major Changes
+
+- 2ab3444: Update the generated command surface for Cloudflare API schemas revision `36ae16dc7425133a65d41b798858ccdee7e5426f`
+
+  This revision removes `cf mesh nodes configurations update`. Use `cf mesh nodes configurations replace` instead; it calls the same API endpoint and also accepts `--nat-mode`.
+
+  `cf tunnels list` now lists only Cloudflare Tunnels and no longer accepts `--tun-types`. Switch existing scripts to `cf tunnels list-all` to preserve the previous account-wide listing or to keep using `--tun-types`.
+
+### Patch Changes
+
+- 0266f15: Retry Cloudflare API rate limits for safe reads only
+
+  Remote API commands retry rate-limited reads at most twice, with a ten-second total backoff budget. Longer server delays return the 429 without retrying early, and mutations are never replayed. Set `CLOUDFLARE_API_RETRY=0` when a wrapper manages its own retry budget.
+
+- 51e4a00: Make CLI prompts handle cancellation consistently and fail with guidance when a non-interactive workflow requires input with no configured fallback. Reject selections with no available choices, and avoid waiting for terminal input when a secret is missing in CI.
+
 ## 1.1.0
 
 ### Minor Changes

@@ -641,8 +641,9 @@ a UTF-8 file instead, append `:file` to a long option name, for example
 resolved from the working directory. Text is preserved verbatim; JSON options
 still expect JSON. Repeat the suffixed option for options that take multiple
 values, with one path per occurrence. Do not mix literal and file-based values
-for the same option. Positional arguments and options that already take a file
-or directory path do not support the suffix.
+for the same option. Positional arguments, options that already take a file or
+directory path, and early startup flags (`--help`, `--version`, `--quiet`) do
+not support the suffix.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept

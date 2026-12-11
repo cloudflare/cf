@@ -138,7 +138,7 @@ function prependAgentDiscoveryHelp(help: string): string {
 function decorateHelp(help: string, command: string | undefined): string {
 	if (command === undefined) {
 		help +=
-			"\n\nAppend :file to a long option name to read its value from a UTF-8 file\n(e.g. --body:file request.json). Options already taking paths are unchanged.";
+			"\n\nAppend :file to a long option name to read its value from a UTF-8 file\n(e.g. --body:file request.json). String values keep trailing newlines.\nOptions already taking paths and --help, --version, and --quiet are unchanged.";
 	}
 	return prependAgentDiscoveryHelp(appendApiSchemaHelp(help, command));
 }
@@ -707,7 +707,7 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	configureFileOptions(
 		parser,
 		cfArgs,
-		["help", "version", "persist-to"],
+		["help", "version", "quiet", "persist-to"],
 		orange("Positionals"),
 		orange("Options")
 	);

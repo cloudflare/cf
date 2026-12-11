@@ -132,6 +132,7 @@ export async function runUpload(argv: UploadArgs, ctx: UploadCommand) {
 		log.message("");
 	}
 
+	terminalStatus.report({ state: "working", message: "Reading build output" });
 	return withBuildOutputDotEnv((output) =>
 		uploadBuildOutput(argv, ctx, output)
 	);
@@ -175,6 +176,7 @@ async function uploadBuildOutput(
 		{ includeSourceMaps: !argv["temporary-account"] }
 	);
 
+	terminalStatus.report({ state: "working", message: "Resolving account" });
 	const { authToken, accountId } = await resolveBuildOutputAuth({
 		accountId: rootConfig.settings?.accountId,
 		complianceRegion,

@@ -680,6 +680,9 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	const [root, subcommand] = commandPath(cfArgs);
 	const forwardsUnknownOptions =
 		root === "dev" || (root === "containers" && subcommand === "ssh");
+	const localFileWasSpecified = cfArgs.some(
+		(arg) => fileOptionToken(arg) === "local"
+	);
 	const localWasSpecified = cfArgs.some(
 		(arg) =>
 			arg === "--local" || arg === "--no-local" || arg.startsWith("--local=")
@@ -704,6 +707,9 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 		})
 		.help("help", BUILTIN_OPTIONS.help.description)
 		.alias(BUILTIN_OPTIONS.help.alias, "help");
+	if (root === "dev" && localFileWasSpecified) {
+		parser.option("local:file", { type: "string", hidden: true });
+	}
 	configureFileOptions(
 		parser,
 		forwardsUnknownOptions ? [] : cfArgs,
@@ -764,7 +770,8 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 			const persistTo = argv.persistTo ?? argv["persist-to"];
 			if (
 				!argv.help &&
-				((rootCommand === "dev" && localWasSpecified) ||
+				((rootCommand === "dev" &&
+					(localWasSpecified || localFileWasSpecified)) ||
 					(argv.local && HAND_WRITTEN_ROOTS.has(rootCommand)))
 			) {
 				throw new Error(`--local is not supported by cf ${rootCommand}.`);

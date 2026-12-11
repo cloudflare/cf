@@ -12,6 +12,19 @@ import {
 import { buildCli } from "../index.js";
 import { captureOutput } from "./helpers/capture-output.js";
 import { runCf } from "./helpers/run-cf.js";
+import type { TelemetryDispatcher } from "../lib/telemetry/dispatcher.js";
+
+const sendCommandEvent = vi.hoisted(() =>
+	vi.fn<TelemetryDispatcher["sendCommandEvent"]>()
+);
+
+vi.mock("../lib/telemetry/dispatcher.js", () => ({
+	getTelemetryDispatcher: () => ({
+		enabled: true,
+		sendCommandEvent,
+		sendAdhocEvent: () => {},
+	}),
+}));
 
 describe(":file options", () => {
 	let directory: string;
@@ -19,6 +32,7 @@ describe(":file options", () => {
 
 	beforeEach(() => {
 		directory = mkdtempSync(join(tmpdir(), "cf-file-options-"));
+		sendCommandEvent.mockClear();
 	});
 
 	afterEach(() => {
@@ -74,6 +88,23 @@ describe(":file options", () => {
 		});
 	});
 
+	it("reports only a boolean for file options and resets it for each command", async () => {
+		captureOutput();
+		const path = file("private-file-contents");
+		await runCf([...zoneCreate, `--name:file=${path}`]);
+		await runCf([...zoneCreate, "--name", "example.com"]);
+		const events = sendCommandEvent.mock.calls;
+		expect(
+			events
+				.filter(([name]) => name === "cf command finished")
+				.map(([, properties]) => properties.usedFileOption)
+		).toEqual([true, false]);
+		const serialized = JSON.stringify(events);
+		expect(serialized).not.toContain("name:file");
+		expect(serialized).not.toContain("input.txt");
+		expect(serialized).not.toContain("private-file-contents");
+	});
+
 	it("runs array coercion on values from repeated file options", async () => {
 		const output = captureOutput();
 		await runCf([
@@ -98,6 +129,10 @@ describe(":file options", () => {
 		await expect(
 			runCf([...zoneCreate, "--name:file", directory])
 		).rejects.toThrow("not a regular file");
+		expect(sendCommandEvent).toHaveBeenLastCalledWith(
+			"cf command finished",
+			expect.objectContaining({ usedFileOption: false, outcome: "error" })
+		);
 	});
 
 	it("loads a global alias and retains its validation", async () => {

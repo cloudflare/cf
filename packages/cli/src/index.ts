@@ -34,6 +34,7 @@ import {
 	allTelemetryDispatchesSettled,
 	beginTelemetryRun,
 	wasCommandReported,
+	wasFileOptionUsed,
 } from "./lib/telemetry/lifecycle.js";
 import { renderPromptIntro } from "./lib/ui/banner.js";
 import { theme } from "./lib/ui/index.js";
@@ -467,6 +468,7 @@ async function reportParseErrorIfUnreported(
 		dispatcher.sendCommandEvent("cf command finished", {
 			...base,
 			outcome: "error",
+			usedFileOption: wasFileOptionUsed(),
 			durationMs: 0,
 			...sanitizeError(error),
 		});

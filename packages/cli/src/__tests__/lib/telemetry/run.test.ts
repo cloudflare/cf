@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CliExit } from "../../../lib/cli-exit.js";
+import type * as TelemetryLifecycle from "../../../lib/telemetry/lifecycle.js";
 
 const state = vi.hoisted(() => ({
 	enabled: true,
@@ -16,7 +17,8 @@ vi.mock("../../../lib/telemetry/dispatcher.js", () => ({
 	}),
 }));
 
-vi.mock("../../../lib/telemetry/lifecycle.js", () => ({
+vi.mock("../../../lib/telemetry/lifecycle.js", async (importOriginal) => ({
+	...(await importOriginal<typeof TelemetryLifecycle>()),
 	markCommandReported: lifecycle.markReported,
 }));
 
@@ -51,9 +53,11 @@ describe("runWithTelemetry", () => {
 		expect(state.events[0]?.properties).toMatchObject({
 			command: meta.command,
 		});
+		expect(state.events[0]?.properties).not.toHaveProperty("usedFileOption");
 		expect(state.events[1]?.properties).toMatchObject({
 			command: meta.command,
 			outcome: "success",
+			usedFileOption: false,
 		});
 	});
 

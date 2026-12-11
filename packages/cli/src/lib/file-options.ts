@@ -1,4 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
+import { markFileOptionUsed } from "./telemetry/lifecycle.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
 import type { Argv } from "yargs";
 
@@ -158,6 +159,7 @@ export function configureFileOptions(
 			for (const alias of names) {
 				argv[alias] = value;
 			}
+			markFileOptionUsed();
 			for (const alias of [option, ...(aliases[option] ?? [])]) {
 				handled.add(alias);
 				delete argv[alias];
@@ -187,6 +189,7 @@ export async function resolveSchemaFileOptions(
 		}
 		const text = await readValue(option, paths[0]);
 		argv[name] = type === "boolean" ? text.trim() : text;
+		markFileOptionUsed();
 		delete argv[option];
 		delete argv[aliasOption];
 	}

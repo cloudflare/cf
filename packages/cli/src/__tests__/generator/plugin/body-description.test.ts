@@ -2,6 +2,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
 import { beforeAll, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
+import { markFilePathOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -107,7 +108,9 @@ it.each(cases)(
 		const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 			.replace(/^import[\s\S]*?;\n/gm, "")
 			.replace("export default command;", "command;");
-		const command = new Script(source).runInNewContext() as CommandModule;
+		const command = new Script(source).runInNewContext({
+			markFilePathOptions,
+		}) as CommandModule;
 		const help = await yargs([name]).command(command).wrap(null).getHelp();
 		if (expected === undefined) {
 			expect(body).toBeUndefined();

@@ -635,9 +635,19 @@ server-provided read-only fields to be ignored in requests.
 
 ### File inputs
 
-Ordinary flag values preserve a leading `@` literally. JSON `--body` and
-structured JSON flags take inline JSON, including quoted JSON strings for
-operations that accept them. Raw `--body` passes the supplied text through.
+Ordinary flag values preserve a leading `@` literally. To read a value from
+a UTF-8 file instead, append `:file` to a long option name, for example
+`--body:file request.json` or `--body:file=request.json`. Relative paths are
+resolved from the working directory. Text is preserved verbatim; JSON options
+still expect JSON. For statically defined multi-value options, repeat the
+suffixed option with one path per occurrence. Runtime-schema options (such as
+model input flags for `cf ai run`) accept one file per option; put array values
+in that file as JSON. Do not mix literal and file-based values for the same
+option. Positional arguments, options that already take a file or directory
+path, and early startup flags (`--help`, `--version`, `--quiet`) do not support
+the suffix.
+Commands that forward unknown options (`cf dev` and `cf containers ssh`) do not
+interpret `:file` and forward it verbatim.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept

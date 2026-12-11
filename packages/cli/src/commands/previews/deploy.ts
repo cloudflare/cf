@@ -42,8 +42,10 @@ import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { PreviewResult } from "@cloudflare/deploy-helpers";
 import type { Argv, CommandModule } from "yargs";
+import { markFilePathOptions } from "#lib/file-options.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
+	markFilePathOptions(yargs, "secrets-file");
 	return yargs
 		.positional("directory", staticAssetsDirectoryOption)
 		.option("preview-name", {

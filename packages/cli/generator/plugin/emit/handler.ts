@@ -1170,6 +1170,9 @@ export function imports(ctx: Ctx): Imports {
 	if (d.multipartFileFields.length > 0) {
 		i.from(`${lib}/input-validation.js`, ["readMultipartFile"]);
 	}
+	if (d.hasFileUpload || d.multipartFileFields.length > 0) {
+		i.from(`${lib}/file-options.js`, ["markFilePathOptions"]);
+	}
 	if (hasNumberInputs(d)) {
 		i.from(`${lib}/input-validation.js`, ["finiteNumber"]);
 	}

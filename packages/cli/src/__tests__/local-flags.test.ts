@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import {
 	mockConsoleMethods,
 	runInTempDir,
@@ -86,6 +87,16 @@ describe("--local flag middleware", () => {
 		"rejects explicit %s for cf dev",
 		async (flag) => {
 			await expect(runCf(["dev", flag])).rejects.toThrow(
+				"--local is not supported by cf dev."
+			);
+		}
+	);
+
+	it.each([["--local:file", "local.txt"], ["--local:file=local.txt"]])(
+		"rejects %s for cf dev even when the file contains false",
+		async (...args) => {
+			await writeFile("local.txt", "false");
+			await expect(runCf(["dev", ...args])).rejects.toThrow(
 				"--local is not supported by cf dev."
 			);
 		}

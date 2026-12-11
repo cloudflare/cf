@@ -22,6 +22,7 @@ import type { Cloudflare } from "#lib/auth.js";
 import type { MigrationsConfig } from "./bookkeeping.js";
 import type { Argv } from "yargs";
 import { createCommandClient, getAccountId } from "#lib/auth.js";
+import { markFilePathOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { withProgress } from "#lib/progress.js";
 import { isId } from "#lib/resolve.js";
@@ -35,6 +36,7 @@ import rawD1 from "#operations/d1/raw.js";
  * caller before this runs survives into `InferArgs`.
  */
 export function migrationsFileOptions<T>(yargs: Argv<T>) {
+	markFilePathOptions(yargs, "dir");
 	return yargs
 		.option("dir", {
 			type: "string",

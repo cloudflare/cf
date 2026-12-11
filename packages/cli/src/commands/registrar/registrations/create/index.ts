@@ -34,6 +34,7 @@ import { SCHEMA_HELP_TIMEOUT_MS } from "#lib/schema-cache.js";
 import {
 	assembleBody,
 	isFullySupportedJsonSchema,
+	loadSchemaFlagFiles,
 	missingRequired,
 	missingRequiredFromBody,
 	referencesReadOnly,
@@ -868,6 +869,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			commandFlags: OWN_FLAGS,
 		});
 		if (!body) {
+			await loadSchemaFlagFiles(descriptors, argv);
 			if (
 				contacts !== undefined &&
 				hasProvidedFieldBelow(

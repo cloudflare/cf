@@ -644,6 +644,8 @@ values, with one path per occurrence. Do not mix literal and file-based values
 for the same option. Positional arguments, options that already take a file or
 directory path, and early startup flags (`--help`, `--version`, `--quiet`) do
 not support the suffix.
+Commands that forward unknown options (`cf dev` and `cf containers ssh`) do not
+interpret `:file` and forward it verbatim.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept

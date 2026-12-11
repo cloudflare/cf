@@ -221,6 +221,14 @@ describe("cf containers ssh", () => {
 			await runCf(["containers", "ssh", "instance-id", "--", "false"])
 		).toEqual({ exitCode: 5 });
 	});
+	it("forwards file-suffixed options to the remote command verbatim", async () => {
+		const command = ["cat", "--source:file", "nonexistent.txt"];
+		await runCf(["containers", "ssh", "instance-id", ...command]);
+		expect(sshCommand).toHaveBeenCalledWith(
+			expect.objectContaining({ command }),
+			USER_AGENT
+		);
+	});
 	it("marks exit code 130 as cancelled", async () => {
 		vi.mocked(sshCommand).mockResolvedValue(130);
 		let thrown: unknown;

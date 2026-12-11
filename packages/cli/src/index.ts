@@ -677,12 +677,12 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	const orange = (s: string) => theme.brand(s);
 	const delimiter = rawArgs.indexOf("--");
 	const cfArgs = delimiter === -1 ? rawArgs : rawArgs.slice(0, delimiter);
+	const [root, subcommand] = commandPath(cfArgs);
+	const forwardsUnknownOptions =
+		root === "dev" || (root === "containers" && subcommand === "ssh");
 	const localWasSpecified = cfArgs.some(
 		(arg) =>
-			arg === "--local" ||
-			arg === "--no-local" ||
-			arg.startsWith("--local=") ||
-			fileOptionToken(arg) === "local"
+			arg === "--local" || arg === "--no-local" || arg.startsWith("--local=")
 	);
 
 	const parser = yargs(rawArgs)
@@ -706,7 +706,7 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 		.alias(BUILTIN_OPTIONS.help.alias, "help");
 	configureFileOptions(
 		parser,
-		cfArgs,
+		forwardsUnknownOptions ? [] : cfArgs,
 		["help", "version", "quiet", "persist-to"],
 		orange("Positionals"),
 		orange("Options")

@@ -244,7 +244,7 @@ function mockTunnelCreate(): Promise<{
 
 function mockTunnelList(tunnels: CloudflareTunnel[]) {
 	msw.use(
-		http.get("*/accounts/:accountId/tunnels", ({ request, params }) => {
+		http.get("*/accounts/:accountId/cfd_tunnel", ({ request, params }) => {
 			expect(params.accountId).toBe("some-account-id");
 			const url = new URL(request.url);
 			const page = Number(url.searchParams.get("page") || 1);
@@ -312,7 +312,7 @@ function mockTunnelDelete(tunnelId: string) {
 function mockTunnelPermissionError() {
 	msw.use(
 		http.get(
-			"*/accounts/:accountId/tunnels",
+			"*/accounts/:accountId/cfd_tunnel",
 			() =>
 				HttpResponse.json(
 					createFetchResult(null, false, [

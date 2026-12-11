@@ -94,7 +94,7 @@ describe(":file options", () => {
 		captureOutput();
 		await expect(
 			runCf([...zoneCreate, "--name:file", join(directory, "missing")])
-		).rejects.toThrow("cannot read file");
+		).rejects.toThrow(/cannot read file .*\(ENOENT\)/);
 		await expect(
 			runCf([...zoneCreate, "--name:file", directory])
 		).rejects.toThrow("not a regular file");

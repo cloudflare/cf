@@ -38,9 +38,16 @@ async function readValue(option: string, value: unknown): Promise<string> {
 		if ((await stat(value)).isFile()) {
 			return await readFile(value, "utf8");
 		}
-	} catch {
+	} catch (error) {
+		const reason =
+			error instanceof Error &&
+			"code" in error &&
+			typeof error.code === "string"
+				? ` (${sanitizeTerminalText(error.code)})`
+				: "";
 		throw new Error(
-			`--${option}: cannot read file '${sanitizeTerminalText(value)}'.`
+			`--${option}: cannot read file '${sanitizeTerminalText(value)}'${reason}.`,
+			{ cause: error }
 		);
 	}
 	throw new Error(

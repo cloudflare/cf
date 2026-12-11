@@ -18,12 +18,23 @@ import { runCf } from "../helpers/run-cf.js";
 import "../../lib/auth.js";
 import type { Cloudflare } from "../../lib/auth.js";
 import type * as PromptModule from "../../lib/prompt.js";
+import type { TelemetryDispatcher } from "../../lib/telemetry/dispatcher.js";
 import getModelSchema from "#operations/ai/get-model-schema.js";
 
 const promptMocks = vi.hoisted(() => ({
 	enabled: false,
 	requiredEnum: vi.fn(),
 	requiredField: vi.fn(),
+}));
+const sendCommandEvent = vi.hoisted(() =>
+	vi.fn<TelemetryDispatcher["sendCommandEvent"]>()
+);
+vi.mock("../../lib/telemetry/dispatcher.js", () => ({
+	getTelemetryDispatcher: () => ({
+		enabled: true,
+		sendCommandEvent,
+		sendAdhocEvent: () => {},
+	}),
 }));
 vi.mock("#lib/prompt.js", async (importOriginal) => {
 	const original = await importOriginal<typeof PromptModule>();
@@ -93,6 +104,7 @@ describe("cf ai run", () => {
 		promptMocks.enabled = false;
 		promptMocks.requiredEnum.mockReset();
 		promptMocks.requiredField.mockReset();
+		sendCommandEvent.mockClear();
 	});
 
 	afterEach(() => vi.restoreAllMocks());
@@ -208,6 +220,15 @@ describe("cf ai run", () => {
 		expect(runBodies).toEqual([
 			{ prompt: "hello from a file\n", max_tokens: 64, use_cache: false },
 		]);
+		expect(sendCommandEvent).toHaveBeenLastCalledWith(
+			"cf command finished",
+			expect.objectContaining({
+				command: "ai run",
+				usedFileOption: true,
+				argsUsed: [],
+				sanitizedArgs: {},
+			})
+		);
 	});
 
 	it.each(["audio/mpeg", "audio/wav", "image/png", "application/octet-stream"])(

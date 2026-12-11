@@ -1,7 +1,7 @@
 import { CliExit } from "../cli-exit.js";
 import { getTelemetryDispatcher } from "./dispatcher.js";
 import { sanitizeError } from "./error-sanitization.js";
-import { markCommandReported } from "./lifecycle.js";
+import { markCommandReported, wasFileOptionUsed } from "./lifecycle.js";
 import { sanitizeArgs } from "./sanitization.js";
 import type { ArgClassification } from "./sanitization.js";
 import type { CommandOutcome } from "./types.js";
@@ -96,6 +96,7 @@ export async function runWithTelemetry<T, Args>(
 			...commandProperties,
 			...searchProperties,
 			outcome: "success",
+			usedFileOption: wasFileOptionUsed(),
 			durationMs: Date.now() - startedAt,
 		});
 		return result;
@@ -105,6 +106,7 @@ export async function runWithTelemetry<T, Args>(
 			...commandProperties,
 			...searchProperties,
 			outcome,
+			usedFileOption: wasFileOptionUsed(),
 			durationMs: Date.now() - startedAt,
 			...(outcome === "error" ? sanitizeError(error) : {}),
 		});

@@ -119,10 +119,14 @@ export default defineConfig({
 					: []),
 			],
 		},
-		// Keep the delegate entry independent of the full command tree.
+		// Keep the delegate and node-version entries independent of the
+		// full command tree: bin/cf imports them before the main bundle so
+		// a broken Node.js setup gets a diagnostic instead of a resolution
+		// failure.
 		entry: {
 			index: "src/index.ts",
 			delegate: "src/lib/delegate.ts",
+			"node-version": "src/lib/node-version.ts",
 			"update-check-worker": "src/update-check-worker.ts",
 			config: "src/config.ts",
 		},

@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 
-// Keep in sync with `engines.node` in packages/cli/package.json.
-const REQUIRED_NODE_MAJOR = 22;
-
-const major = parseInt(process.versions.node.split(".")[0], 10);
-if (Number.isNaN(major) || major < REQUIRED_NODE_MAJOR) {
-	console.error(
-		`cf requires Node.js v${REQUIRED_NODE_MAJOR} or newer. You are using v${process.versions.node}. Please update your version of Node.js.\n\n` +
-			`Consider using a Node.js version manager such as https://github.com/nvm-sh/nvm.`
-	);
+// Keep in sync with `engines.node` in packages/cli/package.json: the
+// ranges live in src/lib/node-version.ts (SUPPORTED_NODE_RANGES) and a
+// unit test fails when the two drift apart. Emitted as a small
+// standalone chunk (see vite.config.ts `pack.entry`) so this check runs
+// before the delegate and main bundles load.
+const { checkNodeVersion } = await import("../dist/node-version.mjs");
+const versionCheck = checkNodeVersion(process.versions.node);
+if (versionCheck.status === "unsupported") {
+	console.error(versionCheck.error);
 	process.exit(1);
+} else if (versionCheck.status === "outOfRange") {
+	console.error(versionCheck.warning);
 }
 
 // Suppress Node's `punycode` deprecation warning. It originates from

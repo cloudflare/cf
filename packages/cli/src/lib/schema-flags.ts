@@ -1513,11 +1513,7 @@ export async function loadSchemaFlagFiles(
 	descriptors: readonly FlagDescriptor[],
 	argv: Record<string, unknown>
 ): Promise<void> {
-	await resolveSchemaFileOptions(
-		argv,
-		descriptors.map(({ name }) => name),
-		camelCase
-	);
+	await resolveSchemaFileOptions(argv, descriptors, camelCase);
 }
 
 /**

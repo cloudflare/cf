@@ -184,17 +184,29 @@ describe("cf ai run", () => {
 	it("loads model input flags from files once the schema is known", async () => {
 		writeFileSync("prompt.txt", "hello from a file\n");
 		writeFileSync("tokens.txt", "64\n");
-		server.use(schemaHandler(), runHandler());
+		writeFileSync("setting.txt", "false\n");
+		server.use(
+			schemaHandler(200, {
+				type: "object",
+				properties: {
+					prompt: { type: "string" },
+					max_tokens: { type: "integer" },
+					use_cache: { type: "boolean" },
+				},
+			}),
+			runHandler()
+		);
 
 		await run(
 			MODEL,
 			"--prompt:file",
 			"prompt.txt",
-			"--maxTokens:file=tokens.txt"
+			"--maxTokens:file=tokens.txt",
+			"--useCache:file=setting.txt"
 		);
 
 		expect(runBodies).toEqual([
-			{ prompt: "hello from a file\n", max_tokens: 64 },
+			{ prompt: "hello from a file\n", max_tokens: 64, use_cache: false },
 		]);
 	});
 

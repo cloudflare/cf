@@ -168,10 +168,10 @@ export function configureFileOptions(
 
 export async function resolveSchemaFileOptions(
 	argv: Record<string, unknown>,
-	names: readonly string[],
+	fields: readonly { name: string; type: string }[],
 	camelCase: (name: string) => string
 ): Promise<void> {
-	for (const name of names) {
+	for (const { name, type } of fields) {
 		const option = `${name}${SUFFIX}`;
 		const alias = camelCase(name);
 		const aliasOption = `${alias}${SUFFIX}`;
@@ -185,7 +185,8 @@ export async function resolveSchemaFileOptions(
 		if (Object.hasOwn(argv, name) || Object.hasOwn(argv, alias)) {
 			throw new Error(`Use either --${name} or --${option}, not both.`);
 		}
-		argv[name] = await readValue(option, paths[0]);
+		const text = await readValue(option, paths[0]);
+		argv[name] = type === "boolean" ? text.trim() : text;
 		delete argv[option];
 		delete argv[aliasOption];
 	}

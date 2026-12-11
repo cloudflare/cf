@@ -4,8 +4,10 @@ import {
 } from "../../lib/wrangler-migration.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
+import { markFilePathOptions } from "#lib/file-options.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
+	markFilePathOptions(yargs, "wrangler-config");
 	return yargs
 		.option("wrangler-config", {
 			type: "string",

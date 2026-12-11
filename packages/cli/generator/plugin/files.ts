@@ -491,7 +491,15 @@ class Walk {
 			command,
 			ctx.hasAccountOrZoneScope
 		);
-		const builderBody = `return yargs\n      .usage(${quote(usage)})\n${builder.join("\n")};`;
+		const filePaths = [
+			...(ctx.derived.hasFileUpload ? ["file"] : []),
+			...ctx.derived.multipartFileFields.map(({ flag }) => flag),
+		];
+		const markFilePaths =
+			filePaths.length === 0
+				? ""
+				: `markFilePathOptions(yargs, ${filePaths.map(quote).join(", ")});\n  `;
+		const builderBody = `${markFilePaths}return yargs\n      .usage(${quote(usage)})\n${builder.join("\n")};`;
 		const bodyUnions = op.bodyUnions?.map((union) =>
 			"alternatives" in union
 				? {

@@ -27,6 +27,11 @@ import type { FetchResult, Logger } from "@cloudflare/workers-utils";
 export function createDeployContext(authToken: string): DeployHelpersContext {
 	const credentials = { apiToken: authToken };
 	const userAgent = USER_AGENT;
+	const missingInput = () => {
+		throw new Error(
+			"Run this command in an interactive terminal to provide the required deployment input."
+		);
+	};
 
 	const isDebug = !!process.env.DEBUG;
 	const logger: Logger = {
@@ -137,16 +142,25 @@ export function createDeployContext(authToken: string): DeployHelpersContext {
 		confirm: (text, options) =>
 			confirm(text, {
 				defaultValue: options?.defaultValue ?? false,
-				fallbackValue: options?.fallbackValue ?? options?.defaultValue ?? false,
+				onNonInteractive: () =>
+					options?.fallbackValue ?? options?.defaultValue ?? false,
 			}),
 
 		prompt: (text, options) =>
 			prompt(text, {
 				defaultValue: options?.defaultValue,
-				fallbackValue: options?.defaultValue ?? "",
+				onNonInteractive: () => options?.defaultValue ?? missingInput(),
 			}),
 
-		select: (text, options) => select(text, options),
+		select: (text, options) =>
+			select(text, {
+				choices: options.choices,
+				defaultOption: options.defaultOption,
+				onNonInteractive: () =>
+					(options.fallbackOption === undefined
+						? undefined
+						: options.choices[options.fallbackOption]?.value) ?? missingInput(),
+			}),
 	};
 
 	return ctx;

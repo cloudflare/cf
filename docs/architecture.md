@@ -850,6 +850,10 @@ pass its `cursor` value to `cf zero-trust casb findings list --cursor <value>`.
 
 ### Required-field interactive prompting
 
+`lib/dialog.ts` renders interactive input to stderr and normalizes user
+cancellation to exit code 130. Callers supply an explicit non-interactive
+policy; an interactive default does not silently become a fallback.
+
 Required fields inside an optional request-body object are validated only when a
 flag supplies that object. Omitting the object leaves those nested fields
 optional. Because yargs performs this validation before the handler, missing

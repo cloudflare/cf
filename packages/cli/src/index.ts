@@ -37,6 +37,7 @@ import {
 import { renderPromptIntro } from "./lib/ui/banner.js";
 import { theme } from "./lib/ui/index.js";
 import { VERSION as version } from "./version.js";
+import type { UnknownCommandHint } from "./lib/command-suggestions.js";
 import type * as TelemetryModule from "./lib/telemetry/index.js";
 import type {
 	CommandResolutionFailure,
@@ -244,7 +245,6 @@ async function flushTelemetry(): Promise<void> {
 
 // yargs words this singularly or plurally depending on the token count.
 const UNKNOWN_COMMAND_MESSAGE = /^Unknown commands?: /;
-const SUGGESTED_COMMAND_MESSAGE = /^Did you mean (.+)\?$/;
 const MISSING_COMMAND_MESSAGE = "You need to specify a command";
 
 // Only the singular form has historically been bucketed as an unknown
@@ -270,11 +270,8 @@ function commandResolutionFailure(
 	yargsInstance: unknown,
 	message: string
 ): CommandResolutionFailure | undefined {
-	const suggestedCommand = SUGGESTED_COMMAND_MESSAGE.exec(message)?.[1];
 	let kind: CommandResolutionFailureKind;
-	if (suggestedCommand !== undefined) {
-		kind = "suggested-command";
-	} else if (UNKNOWN_COMMAND_MESSAGE.test(message)) {
+	if (UNKNOWN_COMMAND_MESSAGE.test(message)) {
 		kind = "unknown-subcommand";
 	} else if (message === MISSING_COMMAND_MESSAGE) {
 		kind = "missing-command";
@@ -309,7 +306,6 @@ function commandResolutionFailure(
 			unknownTokens: Array.isArray(positionals)
 				? positionals.slice(knownCommand.length).map(String)
 				: [],
-			...(suggestedCommand === undefined ? {} : { suggestedCommand }),
 		};
 	} catch {
 		return undefined;
@@ -383,6 +379,44 @@ function helpCommandFor(command: string | undefined): string {
 	return `cf${command ? ` ${command}` : ""} --help`;
 }
 
+async function suggestCommands(
+	failure: CommandResolutionFailure
+): Promise<UnknownCommandHint | undefined> {
+	try {
+		const { unknownCommandHint } = await import("./lib/command-suggestions.js");
+		return unknownCommandHint({
+			words: [...failure.knownCommand, ...failure.unknownTokens],
+		});
+	} catch {
+		// Suggestions must not replace the usage error.
+		return undefined;
+	}
+}
+
+/**
+ * Telemetry records a suggestion that corrects the first unknown word in
+ * place, as yargs' "Did you mean" message did, so its data stays comparable.
+ */
+function withSuggestedCommand(
+	failure: CommandResolutionFailure,
+	hint: UnknownCommandHint
+): CommandResolutionFailure {
+	const [path] = hint.paths;
+	const depth = failure.knownCommand.length;
+	if (
+		path === undefined ||
+		path.length !== depth + failure.unknownTokens.length ||
+		failure.knownCommand.some((word, index) => path[index] !== word)
+	) {
+		return failure;
+	}
+	return {
+		...failure,
+		kind: "suggested-command",
+		suggestedCommand: path[depth],
+	};
+}
+
 function excludesTelemetry(command: string): boolean {
 	const [root, subcommand] = command.split(" ");
 	return root === "complete" || (root === "cli" && subcommand === "telemetry");
@@ -420,7 +454,8 @@ async function reportParseErrorIfUnreported(
 	// Root failures had no command name and were dropped; they are now
 	// reported as unknown commands.
 	const isUnknownCommand =
-		isUnknownCommandError(error) ||
+		(isUnknownCommandError(error) &&
+			resolutionFailure?.kind !== "suggested-command") ||
 		resolutionFailure?.knownCommand.length === 0;
 	const command = isUnknownCommand ? undefined : resolvedCommand;
 	if (
@@ -792,7 +827,6 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 		// options without also accepting surplus positional arguments.
 		.strictCommands()
 		.strictOptions()
-		.recommendCommands()
 		.version("version", BUILTIN_OPTIONS.version.description, version)
 		.alias(BUILTIN_OPTIONS.version.alias, "version")
 		.epilogue("For more information, visit https://developers.cloudflare.com/")
@@ -821,24 +855,6 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 						)
 				);
 				if (hasUnknownOption) {
-					return;
-				}
-			}
-			// Yargs considers hidden commands when matching recommendations.
-			// Its usage list contains only commands visible at the current depth,
-			// so let parsing continue to the normal unknown-command failure when
-			// the recommendation is hidden.
-			const recommendation = SUGGESTED_COMMAND_MESSAGE.exec(msg)?.[1];
-			if (recommendation) {
-				const visibleCommands = (
-					yargsInstance as unknown as {
-						getCommands(): Array<[string, ...unknown[]]>;
-					}
-				).getCommands();
-				const isVisible = visibleCommands.some(
-					([command]) => command.split(" ")[0] === recommendation
-				);
-				if (!isVisible) {
 					return;
 				}
 			}
@@ -1028,10 +1044,19 @@ export async function main(): Promise<void> {
 			}
 		}
 		// Only use the captured failure for the error `.fail` threw with it.
-		const failure =
+		const capturedFailure =
 			resolutionFailure !== undefined && resolutionFailure.error === err
 				? resolutionFailure.failure
 				: undefined;
+		const hint =
+			err instanceof CliUsageError &&
+			capturedFailure?.kind === "unknown-subcommand"
+				? await suggestCommands(capturedFailure)
+				: undefined;
+		const failure =
+			capturedFailure && hint
+				? withSuggestedCommand(capturedFailure, hint)
+				: capturedFailure;
 		await reportParseErrorIfUnreported(
 			err,
 			resolvedCommand ?? resolvedCommandName(cli),
@@ -1046,10 +1071,11 @@ export async function main(): Promise<void> {
 				console.error(`\nGlobal flags:\n${GLOBAL_FLAGS_LIST}`);
 			}
 			console.error(
-				"\n" +
-					theme.italic(
-						`For more information, run ${theme.code(err.helpCommand)}`
-					)
+				hint?.text ??
+					"\n" +
+						theme.italic(
+							`For more information, run ${theme.code(err.helpCommand)}`
+						)
 			);
 		}
 		throw handledError;

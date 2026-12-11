@@ -9,53 +9,26 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody } from "#lib/body-parser.js";
+import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret."
+			"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account."
 		)
 		.positional("gateway-id", {
 			type: "string",
 			description: "Unique identifier of the AI Gateway within the account.",
 			demandOption: true,
 		})
-		.option("alias", { type: "string", description: "The alias field" })
-		.option("default-config", {
-			type: "boolean",
-			description: "The default_config field",
-		})
-		.option("provider-slug", {
-			type: "string",
-			description: "The provider_slug field",
-		})
-		.option("rate-limit", {
-			type: "number",
-			description: "The rate_limit field",
-		})
-		.coerce("rate-limit", finiteNumber("--rate-limit"))
-		.option("rate-limit-period", {
-			type: "number",
-			description: "The rate_limit_period field",
-			default: 60,
-		})
-		.coerce("rate-limit-period", finiteNumber("--rate-limit-period"))
-		.option("secret", {
-			type: "string",
-			description:
-				"Provider API key to store in the Secrets Store configured on the gateway.",
-		})
-		.option("secret-id", { type: "string", description: "The secret_id field" })
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -78,34 +51,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "ai-gateway gateways providers create",
 				classification: {
-					safeFlags: ["default-config", "dry-run"],
+					safeFlags: ["dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				const resolveRequiredFields = async (): Promise<void> => {
-					if (argv["alias"] === undefined) {
-						argv["alias"] = await promptForRequiredField(
-							"alias",
-							"The alias field"
-						);
-					}
-					if (argv["default-config"] === undefined) {
-						throw new Error(
-							"--default-config is required (or pass --body with this field set)."
-						);
-					}
-					if (argv["provider-slug"] === undefined) {
-						argv["provider-slug"] = await promptForRequiredField(
-							"provider-slug",
-							"The provider_slug field"
-						);
-					}
-				};
 				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf ai-gateway gateways providers create",
@@ -115,19 +66,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/gateways/${argv["gateway-id"] == null ? "<gateway-id>" : encodeURIComponent(String(argv["gateway-id"]))}/provider_configs`,
 						pathParams: { "gateway-id": String(argv["gateway-id"] ?? "") },
 						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										alias: argv["alias"],
-										default_config: argv["default-config"],
-										provider_slug: argv["provider-slug"],
-										rate_limit: argv["rate-limit"],
-										rate_limit_period: argv["rate-limit-period"],
-										secret: argv["secret"],
-										secret_id: argv["secret-id"],
-									}),
-						sensitiveBodyPaths: [["secret"]],
+						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
 					});
 					return;
 				}
@@ -149,24 +88,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Created` });
 					return;
 				}
-				await resolveRequiredFields();
 
-				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					alias: argv["alias"],
-					default_config: argv["default-config"],
-					provider_slug: argv["provider-slug"],
-					rate_limit: argv["rate-limit"],
-					rate_limit_period: argv["rate-limit-period"],
-					secret: argv["secret"],
-					secret_id: argv["secret-id"],
-				});
 				const result = await withProgress(`Creating`, async () =>
-					client.send(operation, {
-						body: bodyData,
-						account_id: accountId,
-						gateway_id: argv["gateway-id"],
-					})
+					requestApi<unknown>(
+						client,
+						"POST",
+						`/accounts/${accountId}/ai-gateway/gateways/${encodeURIComponent(String(argv["gateway-id"]))}/provider_configs`
+					)
 				);
 				formatOutput(result, { successLabel: `Created` });
 			}

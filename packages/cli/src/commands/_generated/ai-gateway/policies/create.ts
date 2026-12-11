@@ -27,7 +27,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 ai-gateway policies create <gateway-id>\n\nCreates a policy on a gateway. It applies to requests as soon as it's created. A gateway can have up to 100 policies."
+			"$0 ai-gateway policies create <gateway-id>\n\nCreates a policy on a gateway. It applies to requests within 15 minutes. A gateway can have up to 100 policies."
 		)
 		.positional("gateway-id", {
 			type: "string",

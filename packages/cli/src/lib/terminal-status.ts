@@ -30,7 +30,7 @@ export type OscProgressState =
 	(typeof OscProgressState)[keyof typeof OscProgressState];
 
 export type TerminalStatus =
-	| { state: "working" | "done" | "error"; message?: string }
+	| { state: "idle" | "working" | "done" | "error"; message?: string }
 	| {
 			state: "blocked";
 			kind: "permission" | "question" | "auth";
@@ -57,11 +57,12 @@ function truncateUtf8(text: string, maxBytes: number): string {
 	return text.slice(0, end);
 }
 
-/** Encode an OSC 7501 report. Every report names cf, since each one replaces the last. */
-export function formatProgramStatus(status: TerminalStatus | "clear"): string {
-	if (status === "clear") {
-		return "\u001b]7501;state=clear\u0007";
-	}
+/**
+ * Encode an OSC 7501 report for the root record, which the protocol reserves
+ * for a program reporting only its own state. Every report names cf, since
+ * each one replaces the last.
+ */
+export function formatProgramStatus(status: TerminalStatus): string {
 	const pairs = [`state=${status.state}`, `app=${APP}`];
 	if (status.state === "blocked") {
 		pairs.push(`kind=${status.kind}`);
@@ -153,34 +154,24 @@ class TerminalStatusController {
 		}
 	}
 
-	clear(): void {
-		if (!this.isSupported) {
-			return;
-		}
-
-		this.current = undefined;
-		process.stderr.write(formatProgramStatus("clear"));
-		this.writeProgress(OscProgressState.Hidden);
-	}
-
-	/** Report `status` while `task` runs, then restore the previous status. */
+	/**
+	 * Report `status` while `task` runs, then restore the previous status. With
+	 * none, cf is still running. A bare OSC 7501 clear would also remove records
+	 * other programs keep on this terminal, so cf never sends one.
+	 */
 	async during<T>(status: TerminalStatus, task: () => Promise<T>): Promise<T> {
 		const previous = this.current;
 		this.report(status);
 		try {
 			return await task();
 		} finally {
-			if (previous) {
-				this.report(previous);
-			} else {
-				this.clear();
-			}
+			this.report(previous ?? { state: "working" });
 		}
 	}
 
 	/**
 	 * Report a workflow as working, then leave a done or error record behind
-	 * once it ends. A cancelled workflow clears its record instead.
+	 * once it ends. A cancelled workflow reports idle, as the protocol asks.
 	 */
 	async track<T>(
 		messages: { working: string; done: string; failed: string },
@@ -193,7 +184,7 @@ class TerminalStatusController {
 			return result;
 		} catch (error) {
 			if (error instanceof CliExit && (error.cancelled || error.signal)) {
-				this.clear();
+				this.report({ state: "idle" });
 			} else {
 				this.report({
 					state: "error",

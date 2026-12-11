@@ -6,19 +6,18 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { CliExit } from "../../lib/cli-exit.js";
 import {
 	formatProgramStatus,
 	OscProgressState,
-	terminalStatus,
 } from "../../lib/terminal-status.js";
+import type { CliExit as CliExitClass } from "../../lib/cli-exit.js";
+import type { terminalStatus as TerminalStatus } from "../../lib/terminal-status.js";
 
 const ciInfo = vi.hoisted(() => ({ isCI: false }));
 vi.mock("ci-info", () => ({ default: ciInfo }));
 
 const INDETERMINATE = `\u001b]9;4;${OscProgressState.Indeterminate};0\u0007`;
 const HIDDEN = `\u001b]9;4;${OscProgressState.Hidden};0\u0007`;
-const CLEAR = "\u001b]7501;state=clear\u0007";
 
 function decodeMessage(sequence: string): string | undefined {
 	const msg = sequence
@@ -36,8 +35,10 @@ describe("terminal-status", () => {
 	let originalArgv: string[];
 	let stderrWrite: string[];
 	let stdoutWrite: string[];
+	let terminalStatus: typeof TerminalStatus;
+	let CliExit: typeof CliExitClass;
 
-	beforeEach(() => {
+	beforeEach(async () => {
 		originalArgv = process.argv;
 		originalStderrIsTTY = process.stderr.isTTY;
 
@@ -64,9 +65,12 @@ describe("terminal-status", () => {
 		vi.stubEnv("CF_QUIET", undefined);
 		vi.stubEnv("WT_SESSION", undefined);
 		vi.stubEnv("ConEmuANSI", undefined);
-		// The controller is a singleton, so forget any status an earlier test left.
-		terminalStatus.clear();
-		stderrWrite.length = 0;
+		// The controller is a singleton, so load a fresh one without any status
+		// an earlier test left. `CliExit` comes from the same module graph so
+		// `track` recognises it.
+		vi.resetModules();
+		({ terminalStatus } = await import("../../lib/terminal-status.js"));
+		({ CliExit } = await import("../../lib/cli-exit.js"));
 	});
 
 	afterEach(() => {
@@ -98,10 +102,6 @@ describe("terminal-status", () => {
 			expect(formatProgramStatus({ state: "done", message: "  " })).toBe(
 				"\u001b]7501;state=done:app=cf\u0007"
 			);
-		});
-
-		it("encodes clear without app", () => {
-			expect(formatProgramStatus("clear")).toBe(CLEAR);
 		});
 
 		it("flattens styled, multi-line, and bidi text to one plain line", () => {
@@ -183,7 +183,6 @@ describe("terminal-status", () => {
 			setup();
 
 			terminalStatus.report({ state: "working" });
-			terminalStatus.clear();
 
 			expect(stderrWrite).toEqual([]);
 			expect(stdoutWrite).toEqual([]);
@@ -203,7 +202,7 @@ describe("terminal-status", () => {
 	});
 
 	describe("during", () => {
-		it("clears after the task when nothing was reported before", async () => {
+		it("reports working after the task when nothing was reported before", async () => {
 			await expect(
 				terminalStatus.during(
 					{ state: "blocked", kind: "question", message: "Name?" },
@@ -217,7 +216,7 @@ describe("terminal-status", () => {
 					kind: "question",
 					message: "Name?",
 				}),
-				CLEAR,
+				formatProgramStatus({ state: "working" }),
 			]);
 		});
 
@@ -283,16 +282,17 @@ describe("terminal-status", () => {
 		});
 
 		it.each([
-			["cancelled", new CliExit(130, { cancelled: true })],
-			["interrupted", new CliExit(130, { signal: "SIGINT" })],
-		])("clears when %s", async (_name, exit) => {
+			["cancelled", { cancelled: true }],
+			["interrupted", { signal: "SIGINT" as const }],
+		])("reports idle when %s", async (_name, options) => {
+			const exit = new CliExit(130, options);
 			await expect(
 				terminalStatus.track(messages, async () => {
 					throw exit;
 				})
 			).rejects.toBe(exit);
 
-			expect(stderrWrite.at(-1)).toBe(CLEAR);
+			expect(stderrWrite.at(-1)).toBe(formatProgramStatus({ state: "idle" }));
 		});
 	});
 });

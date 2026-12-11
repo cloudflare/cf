@@ -422,7 +422,7 @@ describe("prompt", () => {
 					kind: "permission",
 					message: "This permanently deletes the resource. Continue?",
 				}),
-				formatProgramStatus("clear"),
+				formatProgramStatus({ state: "working" }),
 			]);
 		});
 

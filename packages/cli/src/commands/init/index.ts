@@ -13,7 +13,8 @@ const initCommand: CommandModule<CommonYargsOptions, InitArgs> & {
 		initBuilder(yargs).epilogue(
 			"An empty directory, or one containing only .git, receives a new hello-world Worker. " +
 				"A directory with an existing project is set up for Cloudflare instead, unless it already is; if it has a Wrangler config, cf offers to migrate it first. " +
-				"When no directory is given, cf asks for one; non-interactive runs must pass it."
+				"Use --from-dash <worker> to import a deployed Worker into a new or empty directory; when omitted, the directory defaults to the Worker name. " +
+				"Otherwise, when no directory is given, cf asks for one; non-interactive runs must pass it."
 		),
 
 	handler: async (argv) => {

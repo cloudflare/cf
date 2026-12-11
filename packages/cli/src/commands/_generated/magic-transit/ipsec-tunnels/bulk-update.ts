@@ -24,7 +24,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 magic-transit ipsec-tunnels bulk-update\n\nUpdate multiple IPsec tunnels associated with an account. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes."
 		)
 		.option("x-magic-new-hc-target", {
-			type: "string",
+			type: "boolean",
 			description:
 				"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
 		})
@@ -50,7 +50,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "magic-transit ipsec-tunnels bulk-update",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["x-magic-new-hc-target", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,

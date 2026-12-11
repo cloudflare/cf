@@ -845,11 +845,14 @@ function headerParams(
 		}
 		const description = hp.description ?? `The ${hp.name} header`;
 		const cls = classify(flagName(hp.name).toLowerCase(), workers);
+		// A boolean header is a boolean flag, so `--flag` sends `true` rather
+		// than an empty value; the handler stringifies it for the wire.
+		const type: ArgType = hp.type === "boolean" ? "boolean" : "string";
 		out.push(
 			arg(
 				name,
 				description,
-				"string",
+				type,
 				hp.required,
 				false,
 				{ in: "header", name: hp.name },

@@ -635,9 +635,14 @@ server-provided read-only fields to be ignored in requests.
 
 ### File inputs
 
-Ordinary flag values preserve a leading `@` literally. JSON `--body` and
-structured JSON flags take inline JSON, including quoted JSON strings for
-operations that accept them. Raw `--body` passes the supplied text through.
+Ordinary flag values preserve a leading `@` literally. To read a value from
+a UTF-8 file instead, append `:file` to a long option name, for example
+`--body:file request.json` or `--body:file=request.json`. Relative paths are
+resolved from the working directory. Text is preserved verbatim; JSON options
+still expect JSON. Repeat the suffixed option for options that take multiple
+values, with one path per occurrence. Do not mix literal and file-based values
+for the same option. Positional arguments and options that already take a file
+or directory path do not support the suffix.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept

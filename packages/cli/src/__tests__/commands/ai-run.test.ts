@@ -181,6 +181,23 @@ describe("cf ai run", () => {
 		expect(runBodies).toEqual(["@example.json"]);
 	});
 
+	it("loads model input flags from files once the schema is known", async () => {
+		writeFileSync("prompt.txt", "hello from a file\n");
+		writeFileSync("tokens.txt", "64\n");
+		server.use(schemaHandler(), runHandler());
+
+		await run(
+			MODEL,
+			"--prompt:file",
+			"prompt.txt",
+			"--maxTokens:file=tokens.txt"
+		);
+
+		expect(runBodies).toEqual([
+			{ prompt: "hello from a file\n", max_tokens: 64 },
+		]);
+	});
+
 	it.each(["audio/mpeg", "audio/wav", "image/png", "application/octet-stream"])(
 		"writes %s model output as exact bytes",
 		async (contentType) => {

@@ -19,6 +19,7 @@ import {
 	shouldApplyCloudflareDotEnv,
 } from "./lib/dotenv.js";
 import { handleError } from "./lib/errors.js";
+import { configureFileOptions, fileOptionToken } from "./lib/file-options.js";
 import {
 	BUILTIN_OPTIONS,
 	GLOBAL_OPTIONS,
@@ -135,6 +136,10 @@ function prependAgentDiscoveryHelp(help: string): string {
 }
 
 function decorateHelp(help: string, command: string | undefined): string {
+	if (command === undefined) {
+		help +=
+			"\n\nAppend :file to a long option name to read its value from a UTF-8 file\n(e.g. --body:file request.json). Options already taking paths are unchanged.";
+	}
 	return prependAgentDiscoveryHelp(appendApiSchemaHelp(help, command));
 }
 
@@ -191,6 +196,14 @@ function commandPath(args = process.argv.slice(2), depth = 2): string[] {
 			break;
 		}
 		if (globalFlagTakesValue(arg, args[index + 1])) {
+			index++;
+			continue;
+		}
+		if (
+			fileOptionToken(arg) &&
+			!arg.includes("=") &&
+			!args[index + 1]?.startsWith("-")
+		) {
 			index++;
 			continue;
 		}
@@ -666,10 +679,13 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	const cfArgs = delimiter === -1 ? rawArgs : rawArgs.slice(0, delimiter);
 	const localWasSpecified = cfArgs.some(
 		(arg) =>
-			arg === "--local" || arg === "--no-local" || arg.startsWith("--local=")
+			arg === "--local" ||
+			arg === "--no-local" ||
+			arg.startsWith("--local=") ||
+			fileOptionToken(arg) === "local"
 	);
 
-	const cli = yargs(rawArgs)
+	const parser = yargs(rawArgs)
 		.scriptName("cf")
 		.parserConfiguration({ "sort-commands": true })
 		// Yargs caps help at 80 columns by default, even in wider terminals.
@@ -687,7 +703,15 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 			"Examples:": orange("Examples"),
 		})
 		.help("help", BUILTIN_OPTIONS.help.description)
-		.alias(BUILTIN_OPTIONS.help.alias, "help")
+		.alias(BUILTIN_OPTIONS.help.alias, "help");
+	configureFileOptions(
+		parser,
+		cfArgs,
+		["help", "version", "persist-to"],
+		orange("Positionals"),
+		orange("Options")
+	);
+	const cli = parser
 		.options(GLOBAL_OPTIONS)
 		// Bucket the cross-cutting flags into one block so they don't
 		// intermix with per-command options on each --help screen.
@@ -1009,7 +1033,7 @@ export async function main(): Promise<void> {
 	// flows through unchanged so explicit exit codes (e.g. from
 	// `--help` early-exits) survive.
 	try {
-		await cli.parse(hideBin(process.argv));
+		await cli.parse();
 		await reportHelpShown(helpShown);
 	} catch (err) {
 		if (err instanceof CliExit) {

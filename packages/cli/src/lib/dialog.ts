@@ -44,6 +44,8 @@ function wrapPromptMessage(message: string): string {
 
 function unwrap<Value>(result: Value | typeof clack.CANCEL_SYMBOL): Value {
 	if (isCancel(result)) {
+		// OSC 7501 asks a cancelled program to report idle.
+		terminalStatus.report({ state: "idle" });
 		throw new CliExit(130, { cancelled: true });
 	}
 	return result;

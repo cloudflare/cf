@@ -22,17 +22,11 @@ const command: CommandModule<CommonYargsOptions> = {
 			createConfigCache(console).getCacheFolder(),
 			"pages.json"
 		);
-		if (existsSync(cachePath)) {
-			console.error(
-				"Legacy Pages is not supported in `cf`. Please use `npx wrangler pages deploy` for this project."
-			);
-		} else {
-			console.error(
-				"Legacy Pages is not supported in `cf`. To deploy to the new version of Pages on Workers, use `cf deploy` instead."
-			);
-		}
-
-		throw new CliExit(1);
+		throw new CliExit(1, {
+			diagnostic: existsSync(cachePath)
+				? "Legacy Pages is not supported in `cf`. Please use `npx wrangler pages deploy` for this project."
+				: "Legacy Pages is not supported in `cf`. To deploy to the new version of Pages on Workers, use `cf deploy` instead.",
+		});
 	},
 };
 

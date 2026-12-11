@@ -320,7 +320,9 @@ describe("cf r2 buckets (network)", () => {
 		);
 
 		expect(exitCode).toBe(1);
-		expect(stderr()).toMatch(/non-interactive; pass --force/);
+		expect(JSON.parse(stderr()).error.message).toContain(
+			"pass --force to confirm"
+		);
 	});
 
 	it("propagates an API error (500) as a thrown failure", async () => {

@@ -10,8 +10,27 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { handleError, MissingCredentialsError } from "../../lib/errors.js";
+import { CliExit } from "../../lib/cli-exit.js";
+import {
+	handleError,
+	MissingCredentialsError,
+	writeJsonError,
+} from "../../lib/errors.js";
 import { ApiError, rawResponse } from "#api";
+
+it("renders explicit cancellation as one structured failure without an HTTP status", () => {
+	const stderr = vi
+		.spyOn(process.stderr, "write")
+		.mockImplementation(() => true);
+	try {
+		writeJsonError(new CliExit(130, { cancelled: true }));
+		expect(stderr.mock.calls).toEqual([
+			['\n{"error":{"kind":"cancelled","message":"Command cancelled"}}\n'],
+		]);
+	} finally {
+		stderr.mockRestore();
+	}
+});
 
 /**
  * Unit tests for `lib/errors.ts` — the central `handleError` funnel that
@@ -101,6 +120,17 @@ describe("handleError", () => {
 	});
 
 	describe("APIError", () => {
+		function renderJsonError(error: unknown) {
+			const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+			try {
+				writeJsonError(error);
+				expect(write).toHaveBeenCalledTimes(1);
+				return JSON.parse(String(write.mock.calls[0]?.[0]));
+			} finally {
+				write.mockRestore();
+			}
+		}
+
 		it.each([
 			["12", 12000],
 			["0", 0],
@@ -134,10 +164,9 @@ describe("handleError", () => {
 						attempts: 3,
 					},
 				});
-				expect(handleError(error)).toBe(error);
-				expect(errSpy).toHaveBeenCalledTimes(1);
-				expect(JSON.parse(stderr())).toStrictEqual({
-					type: "rate_limit_error",
+				expect(renderJsonError(error).error).toStrictEqual({
+					kind: "api",
+					message: "Limited",
 					status: 429,
 					errors: [{ code: 10000, message: "Limited" }],
 					messages: [{ message: "Try again" }],
@@ -159,10 +188,8 @@ describe("handleError", () => {
 				statusCode: 429,
 				body: `  Limit for ${token}.\n${text}  `,
 			});
-			expect(handleError(error)).toBe(error);
-			expect(errSpy).toHaveBeenCalledTimes(1);
-			expect(JSON.parse(stderr())).toStrictEqual({
-				type: "rate_limit_error",
+			expect(renderJsonError(error).error).toStrictEqual({
+				kind: "api",
 				status: 429,
 				errors: [],
 				messages: [],
@@ -172,9 +199,22 @@ describe("handleError", () => {
 
 		it("falls back to the ApiError message when no body is available", () => {
 			const error = new ApiError({ statusCode: 429 });
-			handleError(error);
-			expect(JSON.parse(stderr())).toMatchObject({
+			expect(renderJsonError(error).error).toMatchObject({
 				message: "Status code: 429",
+			});
+		});
+
+		it("includes the deploy library's retry delay in the JSON record", () => {
+			const error = new WorkersUtilsAPIError({
+				text: "Limited",
+				telemetryMessage: "Rate limited",
+				status: 429,
+				retryAfterMs: 1200,
+			});
+			expect(renderJsonError(error).error).toMatchObject({
+				kind: "api",
+				status: 429,
+				retryAfterMs: 1200,
 			});
 		});
 

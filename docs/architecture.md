@@ -254,7 +254,7 @@ from the running cf's, and never create missing ones
 | `dry-run.ts`          | `--dry-run` body-preview formatting (`bodyKind: 'json' \| 'multipart' \| 'octet-stream' \| 'none'`)                                                                                                                                                                                                                                                                                                    |
 | `errors.ts`           | `handleError`; APIError box; status-level hints (no per-code knowledge in `src/`)                                                                                                                                                                                                                                                                                                                      |
 | `output.ts`           | `formatOutput` (silent on null; `✓ <successLabel>` on TTY stderr via `printSuccess`); `--quiet` knob                                                                                                                                                                                                                                                                                                   |
-| `progress.ts`         | `withProgress(label, task)` clack braille/timer spinner on stderr; active only with color, stdin and stderr TTYs outside CI, and no `CF_QUIET=1`                                                                                                                                                                                                                                                       |
+| `progress.ts`         | `withProgress(label, task)` clack braille/timer spinner on stderr; active only for interactive humans with color enabled and no `CF_QUIET=1`                                                                                                                                                                                                                                                           |
 | `prompt.ts`           | required text/enum/acknowledgement prompts; sensitivity is explicit OpenAPI/forge metadata, not a name regex; secret-only stdin ingestion; destructive confirmation                                                                                                                                                                                                                                    |
 | `session.ts`          | `openSession(version)` — idempotent once-per-process banner emission at interactive invocation startup; prompt helpers call it defensively                                                                                                                                                                                                                                                             |
 | `interactive.ts`      | `isNonInteractiveOrCI(output = stderr)` (stdin and `output` TTYs, outside CI; prompts and the spinner use stderr, JSON highlighting passes stdout) / `isCI` (via `ci-info`)                                                                                                                                                                                                                            |
@@ -756,7 +756,7 @@ break at sunset; surfacing them encourages users to adopt doomed paths.
 
 ### Confirmation, force, body limits
 
-- DELETE operations get a `confirmDelete` prompt unless `--force` is passed. `--quiet` never confirms a destructive action. Non-interactive/CI contexts print the prompt and `pass --force` hint, then abort the handler.
+- DELETE operations get a `confirmDelete` prompt unless `--force` is passed. `--quiet` never confirms a destructive action. Agents and non-interactive/CI contexts get an error with a `pass --force` hint instead of a prompt.
 - `--force` / `-f` is auto-emitted for DELETE ops that don't already
   have a forge `force` flag (cascade-delete semantics override).
 - Forge `x-forge-require-confirmation: 'This operation …'`
@@ -806,9 +806,9 @@ path that bypasses the client's response decoding and uses
 the body verbatim to stdout. `--text` flips `binary` endpoints to UTF-8 decoded
 mode at runtime; `text` endpoints decode by default.
 
-API HTTP 429 failures write one compact JSON object (also a valid NDJSON
-record) to non-TTY stderr. Identify it by `type: "rate_limit_error"`. It
-contains `status: 429`, `errors`, and `messages`; each API entry carries its
+In JSON mode, identify rate-limit failures by `error.kind: "api"` and
+`error.status: 429` in the final stderr record. The nested `error` object
+contains `errors` and `messages`; each API entry carries its
 `code` and/or `message` when available. For API client errors with no structured
 entries, `message` carries a bounded text diagnostic. Optional fields are
 omitted when unavailable: `retryAfter`, `rateLimit`, and `rateLimitPolicy` are the original
@@ -899,13 +899,14 @@ These have stabilised this repo's voice; preserve them.
 - **Spinner:** Claude Code-style braille frames + elapsed timer; generated API
   requests (GET + mutating) are wrapped in `withProgress`. Labels are
   verb-only ("Creating", "Deleting", "Loading") — the command already
-  names the resource. It draws on stderr, animates only with color support
-  and with stdin and stderr TTYs outside CI, and `CF_QUIET=1` disables it.
-  The `--quiet` flag is not consulted.
+  names the resource. It animates on stderr only when color is supported,
+  JSON errors are disabled (an interactive human session), and `CF_QUIET=1`
+  is not set. The `--quiet` flag is not consulted.
 - **Error block:** APIError → `APIError` title; bold `[code]` in error color; bold message; dim `HTTP <status> <reason>` tail. `errorBlock` renders a clack-style left gutter and wraps plain text before applying color.
-- **Delete confirmation:** clack.confirm; only `--force` bypasses;
-  CI-friendly stderr message when non-interactive ("non-interactive;
-  pass --force to confirm"). A declined prompt closes with `└ Aborted.`
+- **Generated delete confirmation:** clack.confirm; only `--force` bypasses.
+  Detected agents and non-interactive sessions refuse without prompting and
+  include the `--force` hint in the JSON error record on stderr. The human
+  prompt defaults to no, and a declined prompt closes with `└ Aborted.`
 - **Secret prompt:** clack.password (masks input).
 - **Success line:** `✓ <successLabel>` on stderr, hidden by `--quiet`;
   null/undefined API results suppress stdout output entirely.
@@ -944,6 +945,24 @@ Generated commands additionally get (per-command, not global): `--dry-run` on ev
 An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<key>.flagName`, then its Fern name, then its wire name, and the wire name never changes. Generation fails, naming the operation, field, and flag, when that flag is reserved (see below) or is one cf adds to the command: `--dry-run`, `--body`, and `--force`/`-f` on every command, and `--file`, `--text`, and the `--script-name` alias where cf adds them. Fix this with a descriptive `flagName` in the upstream OpenAPI schema or Forge annotations. Local patches in `generator/cli-compat.overlay.yaml` are a last resort requiring the strong justification documented in the root `AGENTS.md`; existing patches are not precedent for new ones. Runtime-schema commands (`cf ai run`, `cf registrar registrations create`) move such a field to `--input-<flag>`, or leave it to `--body` when that name is taken too.
 
 Structured API output is JSON; generated `binary`/`text` endpoints write their payload verbatim. There is no global output-format `--format`, `--json`, `--ndjson`, or `--fields` switch. Some generated leaves do expose `format` or `fields` as endpoint-specific API parameters. Callers needing ndjson pipe structured output through `jq -c '.[]'`.
+
+Detected agents, CI, and sessions without a terminal on stdin or stderr get
+JSON errors automatically. Interactive human sessions keep pretty errors, even
+when stdout is redirected. Successful stdout and exit codes are unchanged. A
+failure handled by cf in JSON mode ends with a compact error record on stderr, for
+example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"code":10000,"message":"Forbidden"}],"messages":[]}}`.
+The `kind` is `api`, `usage`, `transport`, `cancelled`, or `command`. API errors
+include `errors` and `messages` arrays (entries contain a numeric `code`, a string
+`message`, or both), and include `status` only when the HTTP status is available.
+Other kinds have no `status`. A plain-text API error can supply a bounded,
+redacted `message`. The record does not include stacks, request URLs, full
+response bodies, or arbitrary response headers. HTTP 429 records include the
+allowlisted retry and correlation fields described above when available.
+Credential recovery advice, when available, is included as `error.hint`.
+Human error boxes and separate error hints are not printed in this mode.
+Progress, prompts, warnings, and subprocess output can
+still precede the record; use its final line rather than treating all of stderr
+as JSON.
 
 `cf auth whoami` (also available as the hidden `cf whoami` alias) shows a human
 summary when stdin and stdout are terminals, outside CI and detected agent

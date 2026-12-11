@@ -1746,6 +1746,11 @@ describe("cf deploy", () => {
 	});
 
 	describe("active traffic split", () => {
+		beforeEach(() => {
+			vi.stubEnv("AI_AGENT", undefined);
+			vi.stubEnv("CODEX_THREAD_ID", undefined);
+		});
+
 		it.each([
 			{
 				mode: "terminal decline",
@@ -1766,6 +1771,13 @@ describe("cf deploy", () => {
 				approved: false,
 			},
 			{
+				mode: "agent with terminal refusal",
+				terminal: true,
+				agent: true,
+				force: false,
+				approved: false,
+			},
+			{
 				mode: "unattended force",
 				terminal: false,
 				force: true,
@@ -1774,7 +1786,8 @@ describe("cf deploy", () => {
 			{ mode: "terminal force", terminal: true, force: true, approved: true },
 		])(
 			"handles $mode before writing anything",
-			async ({ terminal, force, approved }) => {
+			async ({ terminal, agent, force, approved }) => {
+				const unattended = !terminal || agent;
 				vi.spyOn(interactive, "isNonInteractiveOrCI").mockReturnValue(
 					!terminal
 				);
@@ -1814,16 +1827,15 @@ describe("cf deploy", () => {
 						"export default {};",
 				});
 
-				const { exitCode } = await runCf([
-					"deploy",
-					"--prebuilt",
-					...(force ? ["--force"] : []),
-				]);
+				const { exitCode } = await runCf(
+					["deploy", "--prebuilt", ...(force ? ["--force"] : [])],
+					{ AI_AGENT: agent ? "test-agent" : undefined }
+				);
 
 				expect(exitCode).toBe(approved ? 0 : 1);
 				const warning =
 					"Deploying will replace the active traffic split (old-version-one (75%), old-version-two (25%)) and send 100% of traffic to the new version.";
-				if (terminal && !force) {
+				if (!unattended && !force) {
 					expect(confirm).toHaveBeenCalledExactlyOnceWith(
 						expect.objectContaining({
 							message: `${warning} Continue?`,
@@ -1848,16 +1860,20 @@ describe("cf deploy", () => {
 					]);
 					expect(deployment.called).toBe(false);
 					expect(success).not.toHaveBeenCalled();
-					expect(warn).toHaveBeenCalledWith(
-						expect.stringContaining(
-							"Deploy cancelled. The active traffic split is unchanged."
-						),
-						expect.anything()
-					);
-					if (!terminal) {
+					const message =
+						"Deploy cancelled. The active traffic split is unchanged.";
+					if (unattended) {
+						expect(JSON.parse(String(stderr.mock.lastCall?.[0]))).toEqual({
+							error: {
+								kind: "cancelled",
+								message: `${message} Pass --force to approve the replacement.`,
+							},
+						});
 						expect(stderr).toHaveBeenCalledWith(
 							expect.stringContaining("cf deploy --force")
 						);
+					} else {
+						expect(std.err).toContain(message);
 					}
 				}
 			}

@@ -77,6 +77,10 @@ describe("cf deploy with legacy Pages Functions", () => {
 			});
 			setTTY(process.stdin, stdinTTY);
 			setTTY(process.stderr, true);
+			const stderr = vi
+				.spyOn(process.stderr, "write")
+				.mockImplementation(() => true);
+			onTestFinished(() => stderr.mockRestore());
 			const requests = recordRequests();
 			await seedBuildDelegate();
 			await seed({
@@ -96,10 +100,18 @@ describe("cf deploy with legacy Pages Functions", () => {
 				"Migrate your Pages Functions to a Worker"
 			);
 
-			expect(std.err).toContain("omit the Pages Functions");
-			expect(std.err).toContain("/migration-guides/migrate-from-pages/");
-			expect(std.err).not.toContain("wrangler pages deploy");
-			expect(std.err).not.toContain("No Cloudflare dev server");
+			const record =
+				stderr.mock.calls
+					.map(([chunk]) => String(chunk))
+					.join("")
+					.trimEnd()
+					.split("\n")
+					.at(-1) ?? "";
+			const { message } = JSON.parse(record).error;
+			expect(message).toContain("omit the Pages Functions");
+			expect(message).toContain("/migration-guides/migrate-from-pages/");
+			expect(message).not.toContain("wrangler pages deploy");
+			expect(message).not.toContain("No Cloudflare dev server");
 			expect(std.out).toBe("");
 			expect(buildDelegateWasCalled()).toBe(false);
 			expect(requests).toEqual([]);

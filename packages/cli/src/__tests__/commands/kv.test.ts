@@ -154,7 +154,9 @@ describe("cf kv (network)", () => {
 		);
 
 		expect(exitCode).toBe(1);
-		expect(stderr()).toMatch(/non-interactive; pass --force/);
+		expect(JSON.parse(stderr()).error.message).toContain(
+			"pass --force to confirm"
+		);
 	});
 
 	it("keys get — writes the raw value bytes verbatim to stdout", async () => {

@@ -75,10 +75,10 @@ const schema: CommandModule<object, SchemaArgs> & { describe: string } = {
 	handler: async (argv) => {
 		const schemas = loadMeta(import.meta.url, "schemas.json", isSchemaFile);
 		if (!schemas) {
-			console.error(
-				"Error: Could not load schemas.json. Run `pnpm generate` first."
-			);
-			throw new CliExit(1);
+			throw new CliExit(1, {
+				diagnostic:
+					"Error: Could not load schemas.json. Run `pnpm generate` first.",
+			});
 		}
 
 		if (argv.list) {
@@ -96,9 +96,10 @@ const schema: CommandModule<object, SchemaArgs> & { describe: string } = {
 		}
 
 		if (argv.command.length === 0) {
-			console.error("Usage: cf schema <command...>  or  cf schema --list");
-			console.error("Example: cf schema dns records create");
-			throw new CliExit(1);
+			throw new CliExit(1, {
+				diagnostic:
+					"Usage: cf schema <command...>  or  cf schema --list\nExample: cf schema dns records create",
+			});
 		}
 
 		const commandPath = argv.command.join(" ");
@@ -111,17 +112,16 @@ const schema: CommandModule<object, SchemaArgs> & { describe: string } = {
 				(p) => p.includes(commandPath) || commandPath.includes(p)
 			);
 
-			if (matches.length > 0) {
-				console.error(`Schema not found for "${commandPath}". Did you mean:`);
-				for (const m of matches) {
-					console.error(`  cf schema ${m}`);
-				}
-			} else {
-				console.error(
-					`Schema not found for "${commandPath}". Use --list to see available schemas.`
-				);
-			}
-			throw new CliExit(1);
+			const missing = `Schema not found for "${commandPath}".`;
+			throw new CliExit(1, {
+				diagnostic:
+					matches.length > 0
+						? [
+								`${missing} Did you mean:`,
+								...matches.map((match) => `  cf schema ${match}`),
+							].join("\n")
+						: `${missing} Use --list to see available schemas.`,
+			});
 		}
 
 		formatOutput(info);

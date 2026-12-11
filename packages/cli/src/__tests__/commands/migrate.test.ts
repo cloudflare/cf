@@ -185,9 +185,10 @@ describe("cf migrate", () => {
 				runCf(["migrate", "--wrangler-config", file, "--dry-run"])
 			).rejects.toThrow(`${file}:${error}`);
 
-			expect(std.err).toContain(
-				`${path.posix.join("config", fileName)}:${error}`
-			);
+			const record = vi.mocked(process.stderr.write).mock.lastCall?.[0];
+			expect(JSON.parse(String(record))).toEqual({
+				error: { kind: "command", message: `${file}:${error}` },
+			});
 			expect(std.out).toBe("");
 			expect(await readFile(file, "utf8")).toBe(contents);
 			await expect(
@@ -444,6 +445,13 @@ describe("cf migrate", () => {
 		expect(std.err).toContain(
 			"Follow-up work:\n└─ [required] durable_objects.migrations: Migrate this setting manually.\n   └─ https://developers.cloudflare.com/workers/"
 		);
-		expect(std.err).toContain("Migration requires follow-up work.");
+		const record = vi.mocked(process.stderr.write).mock.lastCall?.[0];
+		expect(JSON.parse(String(record))).toEqual({
+			error: {
+				kind: "command",
+				message:
+					"Migration requires follow-up work.\ndurable_objects.migrations: Migrate this setting manually.",
+			},
+		});
 	});
 });

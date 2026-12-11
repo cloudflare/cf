@@ -9,8 +9,13 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import { shouldUseJsonErrors } from "../../lib/error-output.js";
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
+
+vi.mock("../../lib/error-output.js", () => ({
+	shouldUseJsonErrors: vi.fn(),
+}));
 
 /**
  * End-to-end network tests for a generated command (`cf zones list`),
@@ -49,6 +54,7 @@ describe("cf zones list (network)", () => {
 	let errorLogSpy: ReturnType<typeof vi.spyOn>;
 
 	beforeEach(() => {
+		vi.mocked(shouldUseJsonErrors).mockReset().mockReturnValue(false);
 		// formatOutput writes JSON via console.log; capture it.
 		logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 		// Silence the error box renderer (stderr) so failing-path tests
@@ -122,6 +128,7 @@ describe("cf zones list (network)", () => {
 	});
 
 	it("does not retry when the caller owns the retry budget", async () => {
+		vi.mocked(shouldUseJsonErrors).mockReturnValue(true);
 		let requests = 0;
 		server.use(
 			http.get(`${TEST_BASE_URL}/zones`, () => {
@@ -137,12 +144,20 @@ describe("cf zones list (network)", () => {
 		).rejects.toMatchObject({ statusCode: 429 });
 		expect(requests).toBe(1);
 		expect(stdout()).toBe("");
-		expect(JSON.parse(stderr())).toMatchObject({
-			type: "rate_limit_error",
-			status: 429,
-			retryAfter: "0",
-			retryAfterMs: 0,
-			attempts: 1,
+		const errorLine = errSpy.mock.calls
+			.map(([chunk]: unknown[]) => String(chunk))
+			.join("")
+			.trimEnd()
+			.split("\n")
+			.at(-1);
+		expect(JSON.parse(errorLine ?? "")).toMatchObject({
+			error: {
+				kind: "api",
+				status: 429,
+				retryAfter: "0",
+				retryAfterMs: 0,
+				attempts: 1,
+			},
 		});
 	});
 

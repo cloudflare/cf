@@ -166,7 +166,6 @@ function printResult(
 	printFollowUps(result.followUps, log);
 
 	if (result.status === "needs-intervention") {
-		log(`\n${warning("Migration requires follow-up work.")}`);
 		return;
 	}
 
@@ -262,7 +261,16 @@ export async function runWranglerMigration(
 	};
 	printResult(result, dryRun, projectPath, log, cwd);
 	if (result.status === "needs-intervention") {
-		throw new CliExit(1);
+		const message = "Migration requires follow-up work.";
+		const blockingSteps = result.followUps
+			.filter((followUp) => followUp.blocking)
+			.map(({ message: step, sourcePath }) =>
+				sourcePath ? `${sourcePath}: ${step}` : step
+			);
+		throw new CliExit(1, {
+			diagnostic: [message, ...blockingSteps].join("\n"),
+			formatDiagnostic: () => `\n${warning(message)}`,
+		});
 	}
 }
 

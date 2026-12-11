@@ -181,6 +181,31 @@ describe("deriveArgsFromOp header flags", () => {
 	});
 });
 
+describe("deriveArgsFromOp boolean header flags", () => {
+	// https://github.com/cloudflare/cf/issues/1020
+	it("makes a boolean header parameter a boolean flag, not a string flag", () => {
+		const op = operation("get", "/accounts/{account_id}/example", {
+			headerParams: [
+				param("x-magic-new-hc-target", undefined, {
+					required: false,
+					type: "boolean",
+					description: "Use the new health check target format",
+				}),
+			],
+		});
+		const d = derived(search(), "example", op);
+		expect(find(d.args, "x-magic-new-hc-target").type).toBe("boolean");
+	});
+
+	it("keeps a string header parameter a string flag", () => {
+		const op = operation("get", "/accounts/{account_id}/example", {
+			headerParams: [param("cf-mode", undefined, { required: false })],
+		});
+		const d = derived(search(), "example", op);
+		expect(find(d.args, "cf-mode").type).toBe("string");
+	});
+});
+
 describe("deriveArgsFromOp path params", () => {
 	const consumerPath =
 		"/accounts/{account_id}/queues/{queue_id}/consumers/{consumer_id}";

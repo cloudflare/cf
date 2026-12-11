@@ -145200,9 +145200,23 @@
 			"fullPath": ["workers", "types"],
 			"category": "action",
 			"description": "Generate TypeScript declarations for a Worker defined in cloudflare.config.ts.",
-			"usage": "cf workers types [--include-runtime <boolean>]",
+			"usage": "cf workers types [--config <path>] [--output <path>] [--include-runtime <boolean>]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "config",
+					"alias": "c",
+					"type": "string",
+					"required": false,
+					"description": "Path to the Cloudflare configuration file"
+				},
+				{
+					"name": "output",
+					"alias": "o",
+					"type": "string",
+					"required": false,
+					"description": "Output file path for generated types (default: .cloudflare/types/index.d.ts next to the config file)"
+				},
 				{
 					"name": "include-runtime",
 					"type": "boolean",

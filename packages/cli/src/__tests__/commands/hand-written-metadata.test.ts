@@ -213,6 +213,32 @@ describe("hand-written command metadata", () => {
 		);
 	});
 
+	it("publishes workers types config and output metadata", () => {
+		const command = commands.get("cf workers types");
+		expect(command?.usage).toBe(
+			"cf workers types [--config <path>] [--output <path>] [--include-runtime <boolean>]"
+		);
+		expect(command?.options).toEqual(
+			expect.arrayContaining([
+				{
+					name: "config",
+					alias: "c",
+					type: "string",
+					required: false,
+					description: "Path to the Cloudflare configuration file",
+				},
+				{
+					name: "output",
+					alias: "o",
+					type: "string",
+					required: false,
+					description:
+						"Output file path for generated types (default: .cloudflare/types/index.d.ts next to the config file)",
+				},
+			])
+		);
+	});
+
 	it("does not publish global mode as a command-local option", () => {
 		for (const command of commands.values()) {
 			expect(command.options?.some((option) => option.name === "mode")).toBe(

@@ -100,7 +100,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							body: argv["body"],
 							file: argv["file"],
 							metadata: argv["metadata"],
-							"wait-for-completion": argv["wait-for-completion"],
+							wait_for_completion: argv["wait-for-completion"],
 						},
 					});
 					return;

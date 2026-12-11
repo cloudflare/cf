@@ -280,4 +280,52 @@ describe("multipart field flag names", () => {
 			d.multipartFileFields.map(({ field, flag }) => [field.name, flag])
 		).toEqual([["_worker.js", "worker-script"]]);
 	});
+
+	it("uses multipart wire field names as dry-run body keys while reading from CLI flags", () => {
+		const op = multipartOperation([
+			binary("_headers"),
+			{
+				name: "requireSignedURLs",
+				type: "boolean",
+				isBinary: false,
+				readOnly: false,
+				description: "Require signed URLs",
+			},
+			text("commit_message"),
+			binary("_worker.js"),
+		]);
+		const ctx = context(upload, "example", op);
+		const preview = dryRun(ctx).join("\n");
+		expect(preview).toContain(
+			'"requireSignedURLs": argv["require-signed-urls"]'
+		);
+		expect(preview).toContain('"commit_message": argv["commit-message"]');
+		expect(preview).toContain('"_worker.js": argv["worker-js"]');
+		expect(preview).not.toContain('"require-signed-urls":');
+		expect(preview).not.toContain('"commit-message":');
+		expect(preview).not.toContain('"worker-js":');
+	});
+
+	it("uses the wire field name in dry-run for renamed multipart and JSON twin flags without duplicates", () => {
+		const op = multipartOperation([
+			binary("_headers"),
+			text("label"),
+			binary("_worker.js"),
+		]);
+		op.requestContentTypes = ["application/json", "multipart/form-data"];
+		op.bodyParams = [bodyParam("label", "string", ["label"])];
+		const ctx = context(
+			renaming({
+				label: { flagName: "display-label" },
+				"_worker.js": { flagName: "worker-script" },
+			}),
+			"example",
+			op
+		);
+		const preview = dryRun(ctx).join("\n");
+		expect(preview).toContain('"label": argv["display-label"]');
+		expect(preview).toContain('"_worker.js": argv["worker-script"]');
+		expect(preview).not.toContain('"display-label":');
+		expect(preview).not.toContain('"worker-script":');
+	});
 });

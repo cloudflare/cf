@@ -119,7 +119,7 @@ describe("multipart binary fields beyond the payload", () => {
 			"functions-filepath-routing-config-json",
 			"functions-filepath-routing-config.json",
 		],
-	])("previews --%s as a multipart body", async (flag, filename) => {
+	])("previews --%s as a multipart body", async (flag, field) => {
 		const { exitCode } = await runCf(
 			[
 				"pages",
@@ -129,7 +129,7 @@ describe("multipart binary fields beyond the payload", () => {
 				"--manifest",
 				"{}",
 				`--${flag}`,
-				filename,
+				field,
 				"--dry-run",
 			],
 			ENV
@@ -141,8 +141,72 @@ describe("multipart binary fields beyond the payload", () => {
 			body: Record<string, unknown>;
 		};
 		expect(preview.bodyKind).toBe("multipart");
-		expect(preview.body[flag]).toBe(filename);
+		expect(preview.body[field]).toBe(field);
+		expect(preview.body[flag]).toBeUndefined();
 		expect(preview.body.manifest).toBe("{}");
+	});
+
+	it("previews multipart flag fields with their API field names in dry-run", async () => {
+		const { exitCode: createExit } = await runCf(
+			[
+				"images",
+				"create",
+				"--url",
+				"https://example.com/a.png",
+				"--require-signed-urls",
+				"--dry-run",
+			],
+			ENV
+		);
+		expect(createExit).toBe(0);
+		const createPreview = JSON.parse(String(logSpy.mock.calls[0]?.[0])) as {
+			bodyKind: string;
+			body: Record<string, unknown>;
+		};
+		expect(createPreview.bodyKind).toBe("multipart");
+		expect(createPreview.body).toEqual({
+			requireSignedURLs: true,
+			url: "https://example.com/a.png",
+		});
+
+		logSpy.mockClear();
+		const { exitCode: directExit } = await runCf(
+			["images", "direct-upload", "--require-signed-urls", "--dry-run"],
+			ENV
+		);
+		expect(directExit).toBe(0);
+		const directPreview = JSON.parse(String(logSpy.mock.calls[0]?.[0])) as {
+			bodyKind: string;
+			body: Record<string, unknown>;
+		};
+		expect(directPreview.bodyKind).toBe("multipart");
+		expect(directPreview.body).toEqual({
+			requireSignedURLs: true,
+		});
+
+		logSpy.mockClear();
+		const { exitCode: pagesExit } = await runCf(
+			[
+				"pages",
+				"deployments",
+				"create",
+				"site",
+				"--manifest",
+				"{}",
+				"--commit-message",
+				"ship it",
+				"--dry-run",
+			],
+			ENV
+		);
+		expect(pagesExit).toBe(0);
+		const pagesPreview = JSON.parse(String(logSpy.mock.calls[0]?.[0])) as {
+			bodyKind: string;
+			body: Record<string, unknown>;
+		};
+		expect(pagesPreview.bodyKind).toBe("multipart");
+		expect(pagesPreview.body.commit_message).toBe("ship it");
+		expect(pagesPreview.body["commit-message"]).toBeUndefined();
 	});
 
 	it.each([

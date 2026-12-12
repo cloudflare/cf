@@ -1,7 +1,7 @@
 import { CliExit } from "../cli-exit.js";
 import { getTelemetryDispatcher } from "./dispatcher.js";
 import { sanitizeError } from "./error-sanitization.js";
-import { markCommandReported, wasFileOptionUsed } from "./lifecycle.js";
+import { markCommandReported } from "./lifecycle.js";
 import { sanitizeArgs } from "./sanitization.js";
 import type { ArgClassification } from "./sanitization.js";
 import type { CommandOutcome } from "./types.js";
@@ -69,9 +69,14 @@ export async function runWithTelemetry<T, Args>(
 		return fn();
 	}
 
-	const base =
+	const { fileBackedArgs, ...base } =
 		meta.recordArgs === false
-			? { sanitizedArgs: {}, argsUsed: [], argsCombination: "" }
+			? {
+					sanitizedArgs: {},
+					argsUsed: [],
+					argsCombination: "",
+					fileBackedArgs: [],
+				}
 			: sanitizeArgs(
 					argv,
 					process.argv.slice(2),
@@ -79,6 +84,7 @@ export async function runWithTelemetry<T, Args>(
 				);
 	const commandProperties = { ...base, command: meta.command };
 	dispatcher.sendCommandEvent("cf command started", commandProperties);
+	const fileProperties = fileBackedArgs.length === 0 ? {} : { fileBackedArgs };
 	const searchProperties =
 		meta.searchQuery === undefined
 			? {}
@@ -95,8 +101,8 @@ export async function runWithTelemetry<T, Args>(
 		dispatcher.sendCommandEvent("cf command finished", {
 			...commandProperties,
 			...searchProperties,
+			...fileProperties,
 			outcome: "success",
-			usedFileOption: wasFileOptionUsed(),
 			durationMs: Date.now() - startedAt,
 		});
 		return result;
@@ -105,8 +111,8 @@ export async function runWithTelemetry<T, Args>(
 		dispatcher.sendCommandEvent("cf command finished", {
 			...commandProperties,
 			...searchProperties,
+			...fileProperties,
 			outcome,
-			usedFileOption: wasFileOptionUsed(),
 			durationMs: Date.now() - startedAt,
 			...(outcome === "error" ? sanitizeError(error) : {}),
 		});

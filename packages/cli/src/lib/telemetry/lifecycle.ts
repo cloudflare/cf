@@ -1,6 +1,6 @@
 const pendingRequests = new Set<Promise<void>>();
 let commandReported = false;
-let usedFileOption = false;
+const loadedFileOptions = new Set<string>();
 
 export function trackTelemetryDispatch(request: Promise<void> | void): void {
 	if (!request) {
@@ -16,15 +16,17 @@ export function allTelemetryDispatchesSettled(): Promise<void> {
 
 export function beginTelemetryRun(): void {
 	commandReported = false;
-	usedFileOption = false;
+	loadedFileOptions.clear();
 }
 
-export function markFileOptionUsed(): void {
-	usedFileOption = true;
+export function markFileOptionsLoaded(names: Iterable<string>): void {
+	for (const name of names) {
+		loadedFileOptions.add(name);
+	}
 }
 
-export function wasFileOptionUsed(): boolean {
-	return usedFileOption;
+export function wasFileOptionLoaded(name: string): boolean {
+	return loadedFileOptions.has(name);
 }
 
 export function markCommandReported(): void {

@@ -53,12 +53,12 @@ describe("runWithTelemetry", () => {
 		expect(state.events[0]?.properties).toMatchObject({
 			command: meta.command,
 		});
-		expect(state.events[0]?.properties).not.toHaveProperty("usedFileOption");
+		expect(state.events[0]?.properties).not.toHaveProperty("fileBackedArgs");
 		expect(state.events[1]?.properties).toMatchObject({
 			command: meta.command,
 			outcome: "success",
-			usedFileOption: false,
 		});
+		expect(state.events[1]?.properties).not.toHaveProperty("fileBackedArgs");
 	});
 
 	it("reports an error and rethrows it unchanged", async () => {

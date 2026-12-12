@@ -224,10 +224,12 @@ describe("cf ai run", () => {
 			"cf command finished",
 			expect.objectContaining({
 				command: "ai run",
-				usedFileOption: true,
 				argsUsed: [],
 				sanitizedArgs: {},
 			})
+		);
+		expect(sendCommandEvent.mock.lastCall?.[1]).not.toHaveProperty(
+			"fileBackedArgs"
 		);
 	});
 

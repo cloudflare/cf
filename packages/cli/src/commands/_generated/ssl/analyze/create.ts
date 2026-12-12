@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -26,9 +25,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["ubiquitous", "optimal", "force"],
 			default: "ubiquitous",
 		})
-		.coerce("bundle-method", (value) =>
-			resolveFileToken(value, "bundle-method", "text")
-		)
 		.option("certificate", {
 			type: "string",
 			description:
@@ -77,11 +73,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										bundle_method: argv["bundle-method"],
-										certificate: resolveFileToken(
-											argv["certificate"] as string | undefined,
-											"certificate",
-											"text"
-										),
+										certificate: argv["certificate"],
 									}),
 					});
 					return;
@@ -106,11 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					bundle_method: argv["bundle-method"],
-					certificate: resolveFileToken(
-						argv["certificate"] as string | undefined,
-						"certificate",
-						"text"
-					),
+					certificate: argv["certificate"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

@@ -1,4 +1,3 @@
-import { writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import {
 	afterEach,
@@ -48,15 +47,7 @@ describe("generated dry-run redaction", () => {
 		expect(output()).not.toContain("hunter2-secret");
 	});
 
-	it("redacts JSON loaded through --body @file", async () => {
-		writeFileSync(
-			"secret.json",
-			JSON.stringify({
-				name: "API_KEY",
-				type: "secret_text",
-				text: "hunter2-secret",
-			})
-		);
+	it("redacts JSON passed through --body", async () => {
 		const { exitCode } = await runCf(
 			[
 				"workers",
@@ -66,7 +57,11 @@ describe("generated dry-run redaction", () => {
 				"--worker",
 				"example",
 				"--body",
-				"@secret.json",
+				JSON.stringify({
+					name: "API_KEY",
+					type: "secret_text",
+					text: "hunter2-secret",
+				}),
 				"--dry-run",
 			],
 			ENV
@@ -75,6 +70,33 @@ describe("generated dry-run redaction", () => {
 		expect(exitCode).toBe(0);
 		expect(output()).toContain('"text": "<redacted>"');
 		expect(output()).not.toContain("hunter2-secret");
+	});
+
+	it("redacts all Secrets Store values in a batch body", async () => {
+		const { exitCode } = await runCf(
+			[
+				"secrets-store",
+				"secrets",
+				"create",
+				"store-id",
+				"--body",
+				JSON.stringify([
+					{ name: "FIRST", value: "fake-secret-one", scopes: ["workers"] },
+					{ name: "SECOND", value: "fake-secret-two", comment: "note" },
+				]),
+				"--dry-run",
+			],
+			ENV
+		);
+
+		expect(exitCode).toBe(0);
+		expect(JSON.parse(output())).toMatchObject({
+			body: [
+				{ name: "FIRST", value: "<redacted>", scopes: ["workers"] },
+				{ name: "SECOND", value: "<redacted>", comment: "note" },
+			],
+		});
+		expect(output()).not.toContain("fake-secret-");
 	});
 
 	it.each([

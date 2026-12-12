@@ -2,9 +2,6 @@ packages:
   - packages/*
   - fixtures/*
 
-patchedDependencies:
-  "@changesets/cli@2.31.0": patches/@changesets__cli@2.31.0.patch
-
 # Prevent transitive deps from pulling from git / tarball URLs.
 # Direct deps are allowed.
 blockExoticSubdeps: true

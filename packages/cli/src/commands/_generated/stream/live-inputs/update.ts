@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +38,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Indicates the number of days after which the live inputs recordings will be deleted. When a stream completes and the recording is ready, the value is used to calculate a scheduled deletion date for that recording. Omit the field to indicate no change, or include with a `null` value to remove an existing scheduled deletion.",
 		})
+		.coerce(
+			"delete-recording-after-days",
+			finiteNumber("--delete-recording-after-days")
+		)
 		.option("enabled", {
 			type: "boolean",
 			description:
@@ -46,7 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				'A user modifiable key-value store used to reference other systems of record for managing live inputs. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A user modifiable key-value store used to reference other systems of record for managing live inputs. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("prefer-low-latency", {
 			type: "boolean",
@@ -70,9 +74,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Specifies the recording behavior for the live input. Set this value to `off` to prevent a recording. Set the value to `automatic` to begin a recording and transition to on-demand after Stream Live stops receiving input.",
 			choices: ["off", "automatic"],
 		})
-		.coerce("recording-mode", (value) =>
-			resolveFileToken(value, "recording-mode", "text")
-		)
 		.option("recording-require-signed-urls", {
 			type: "boolean",
 			description:
@@ -83,6 +84,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Determines the amount of time a live input configured in `automatic` mode should wait before a recording transitions from live to on-demand. `0` is recommended for most use cases and indicates the platform default should be used.",
 		})
+		.coerce(
+			"recording-timeout-seconds",
+			finiteNumber("--recording-timeout-seconds")
+		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -136,11 +141,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											defaultCreator: resolveFileToken(
-												argv["default-creator"] as string | undefined,
-												"default-creator",
-												"text"
-											),
+											defaultCreator: argv["default-creator"],
 											deleteRecordingAfterDays:
 												argv["delete-recording-after-days"],
 											enabled: argv["enabled"],
@@ -183,11 +184,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						defaultCreator: resolveFileToken(
-							argv["default-creator"] as string | undefined,
-							"default-creator",
-							"text"
-						),
+						defaultCreator: argv["default-creator"],
 						deleteRecordingAfterDays: argv["delete-recording-after-days"],
 						enabled: argv["enabled"],
 						meta: parseJsonMap(argv["meta"], "meta"),

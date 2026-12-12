@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -26,10 +27,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Page number (≥ 1, default 1).",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Results per page (1–100, default 20).",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

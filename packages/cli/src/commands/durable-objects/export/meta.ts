@@ -8,12 +8,12 @@ export default {
 	description:
 		"Download a SQLite-backed Durable Object's database as a single SQLite file. The object is not woken; the file reflects its last write to durable storage. Name the object as your code does: the Worker, the class, and the name passed to getByName(). Use --id for objects created with newUniqueId().",
 	usage:
-		"cf durable-objects export <worker> <class> (<name> [--jurisdiction <j>] | --id <id>) [--output <file>]\n" +
-		"cf durable-objects export --namespace-id <namespace-id> (<name> [--jurisdiction <j>] | --id <id>) [--output <file>]",
-	arguments: [
+		"cf durable-objects export --worker <worker> --class <class> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]\n" +
+		"cf durable-objects export --namespace-id <namespace-id> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]",
+	arguments: [],
+	options: [
 		{
 			name: "worker",
-			position: 0,
 			type: "string",
 			required: false,
 			description:
@@ -21,21 +21,17 @@ export default {
 		},
 		{
 			name: "class",
-			position: 1,
 			type: "string",
 			required: false,
 			description: "The Durable Object class. Required without --namespace-id.",
 		},
 		{
 			name: "name",
-			position: 2,
 			type: "string",
 			required: false,
 			description:
 				"The name the object was created with. Required without --id.",
 		},
-	],
-	options: [
 		{
 			name: "id",
 			type: "string",

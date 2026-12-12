@@ -18,8 +18,7 @@ import { runWrangler } from "../helpers/run-wrangler";
 //     cf's equivalents (`d1 query <databaseId>` / `d1 raw <databaseId>`)
 //     take the UUID directly.
 //   - `--command "SQL"` and `--file path.sql` are both wrangler flag
-//     names. cf uses `--sql` (which already accepts `@path` via
-//     `paramOverride.fromFile`).
+//     names. cf accepts inline SQL through `--sql`.
 //   - The "🚣 Executed N command(s) in Xms" banner / duration line
 //     and the wrangler version banner are wrangler-only output.
 //
@@ -67,30 +66,10 @@ describe("execute", () => {
 		mockAccountId({ accountId: "some-account-id" });
 		mockApiToken();
 
-		// Wrangler-only: wrangler sniffed the SQLite magic header and
-		// refused a binary DB before sending it. cf deliberately dropped
-		// all client-side input hardening (commit b91b74cf
-		// "refactor(cli): drop client-side input hardening") — there is no
-		// trust boundary on a client-side CLI driving the user's own
-		// credentials, so `--sql @<path>` now reads the file verbatim
-		// (control chars / NUL bytes included; see
-		// `lib/input-validation.test.ts` "reads a text @file verbatim,
-		// including control chars") and forwards it to the API, which
-		// decides. cf therefore has no equivalent binary-DB rejection.
+		// Wrangler checks the SQLite file header when loading SQL from disk.
 		it.skip("should reject a binary SQLite DB", async () => {});
 
-		// Ported (assertion loosened): cf's `--sql @<path>` ingestion
-		// wraps the `node:fs` read failure in a friendly message rather
-		// than throwing wrangler's `UserError` type. We only assert it
-		// rejects with a sensible message naming the missing file.
-		it("should throw a UserError if file does not exist", async ({
-			expect,
-		}) => {
-			setIsTTY(false);
-			await expect(
-				runWrangler("d1 query xxxx --sql @does-not-exist.sql")
-			).rejects.toThrow(/cannot read file at 'does-not-exist\.sql'/i);
-		});
+		it.skip("should throw a UserError if file does not exist", async () => {});
 
 		// Ported (assertion loosened): cf surfaces an API constraint
 		// failure as the SDK's `APIError`. The exact code-level message

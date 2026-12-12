@@ -14,7 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -112,9 +112,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Defines when a PIN is required to use the SSH key. Valid values: `never` (no PIN required), `once` (PIN required once per session), `always` (PIN required for each use).",
 			choices: ["never", "once", "always"],
 		})
-		.coerce("mfa-piv-key-requirements-pin-policy", (value) =>
-			resolveFileToken(value, "mfa-piv-key-requirements-pin-policy", "text")
-		)
 		.option("mfa-piv-key-requirements-require-fips-device", {
 			type: "boolean",
 			description:
@@ -138,9 +135,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Defines when physical touch is required to use the SSH key. Valid values: `never` (no touch required), `always` (touch required for each use), `cached` (touch cached for 15 seconds).",
 			choices: ["never", "always", "cached"],
 		})
-		.coerce("mfa-piv-key-requirements-touch-policy", (value) =>
-			resolveFileToken(value, "mfa-piv-key-requirements-touch-policy", "text")
-		)
 		.option("mfa-required-for-all-apps", {
 			type: "boolean",
 			description:
@@ -157,9 +151,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The action applied to an inactive service token.",
 			choices: ["disable", "delete"],
 		})
-		.coerce("service-token-inactivity-action", (value) =>
-			resolveFileToken(value, "service-token-inactivity-action", "text")
-		)
 		.option("service-token-inactivity-enabled", {
 			type: "boolean",
 			description:
@@ -170,6 +161,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of days a service token must be inactive before the configured action is applied.",
 		})
+		.coerce(
+			"service-token-inactivity-inactivity-threshold-days",
+			finiteNumber("--service-token-inactivity-inactivity-threshold-days")
+		)
 		.option("session-duration", {
 			type: "string",
 			description:
@@ -288,11 +283,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										allow_authenticate_via_warp:
 											argv["allow-authenticate-via-warp"],
-										auth_domain: resolveFileToken(
-											argv["auth-domain"] as string | undefined,
-											"auth-domain",
-											"text"
-										),
+										auth_domain: argv["auth-domain"],
 										auto_redirect_to_identity:
 											argv["auto-redirect-to-identity"],
 										deny_unmatched_requests: argv["deny-unmatched-requests"],
@@ -302,58 +293,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											argv["disable-end-user-app-creation"],
 										is_ui_read_only: argv["is-ui-read-only"],
 										login_design: {
-											background_color: resolveFileToken(
-												argv["login-design-background-color"] as
-													| string
-													| undefined,
-												"login-design-background-color",
-												"text"
-											),
-											footer_text: resolveFileToken(
-												argv["login-design-footer-text"] as string | undefined,
-												"login-design-footer-text",
-												"text"
-											),
-											header_text: resolveFileToken(
-												argv["login-design-header-text"] as string | undefined,
-												"login-design-header-text",
-												"text"
-											),
-											logo_path: resolveFileToken(
-												argv["login-design-logo-path"] as string | undefined,
-												"login-design-logo-path",
-												"text"
-											),
-											text_color: resolveFileToken(
-												argv["login-design-text-color"] as string | undefined,
-												"login-design-text-color",
-												"text"
-											),
+											background_color: argv["login-design-background-color"],
+											footer_text: argv["login-design-footer-text"],
+											header_text: argv["login-design-header-text"],
+											logo_path: argv["login-design-logo-path"],
+											text_color: argv["login-design-text-color"],
 										},
 										mfa_config: {
 											allowed_authenticators:
 												argv["mfa-config-allowed-authenticators"],
-											amr_matching_session_duration: resolveFileToken(
-												argv["mfa-config-amr-matching-session-duration"] as
-													| string
-													| undefined,
-												"mfa-config-amr-matching-session-duration",
-												"text"
-											),
-											required_aaguids: resolveFileToken(
-												argv["mfa-config-required-aaguids"] as
-													| string
-													| undefined,
-												"mfa-config-required-aaguids",
-												"text"
-											),
-											session_duration: resolveFileToken(
-												argv["mfa-config-session-duration"] as
-													| string
-													| undefined,
-												"mfa-config-session-duration",
-												"text"
-											),
+											amr_matching_session_duration:
+												argv["mfa-config-amr-matching-session-duration"],
+											required_aaguids: argv["mfa-config-required-aaguids"],
+											session_duration: argv["mfa-config-session-duration"],
 										},
 										mfa_piv_key_requirements: {
 											pin_policy: argv["mfa-piv-key-requirements-pin-policy"],
@@ -368,11 +320,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										mfa_required_for_all_apps:
 											argv["mfa-required-for-all-apps"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										service_token_inactivity: {
 											action: argv["service-token-inactivity-action"],
 											enabled: argv["service-token-inactivity-enabled"],
@@ -381,32 +329,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													"service-token-inactivity-inactivity-threshold-days"
 												],
 										},
-										session_duration: resolveFileToken(
-											argv["session-duration"] as string | undefined,
-											"session-duration",
-											"text"
-										),
+										session_duration: argv["session-duration"],
 										strict_service_token_auth:
 											argv["strict-service-token-auth"],
-										ui_read_only_toggle_reason: resolveFileToken(
-											argv["ui-read-only-toggle-reason"] as string | undefined,
-											"ui-read-only-toggle-reason",
-											"text"
-										),
-										user_seat_expiration_inactive_time: resolveFileToken(
-											argv["user-seat-expiration-inactive-time"] as
-												| string
-												| undefined,
-											"user-seat-expiration-inactive-time",
-											"text"
-										),
+										ui_read_only_toggle_reason:
+											argv["ui-read-only-toggle-reason"],
+										user_seat_expiration_inactive_time:
+											argv["user-seat-expiration-inactive-time"],
 										warp_auth_non_browser_401:
 											argv["warp-auth-non-browser-401"],
-										warp_auth_session_duration: resolveFileToken(
-											argv["warp-auth-session-duration"] as string | undefined,
-											"warp-auth-session-duration",
-											"text"
-										),
+										warp_auth_session_duration:
+											argv["warp-auth-session-duration"],
 									}),
 					});
 					return;
@@ -445,11 +378,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					allow_authenticate_via_warp: argv["allow-authenticate-via-warp"],
-					auth_domain: resolveFileToken(
-						argv["auth-domain"] as string | undefined,
-						"auth-domain",
-						"text"
-					),
+					auth_domain: argv["auth-domain"],
 					auto_redirect_to_identity: argv["auto-redirect-to-identity"],
 					deny_unmatched_requests: argv["deny-unmatched-requests"],
 					deny_unmatched_requests_exempted_zone_names:
@@ -457,51 +386,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					disable_end_user_app_creation: argv["disable-end-user-app-creation"],
 					is_ui_read_only: argv["is-ui-read-only"],
 					login_design: {
-						background_color: resolveFileToken(
-							argv["login-design-background-color"] as string | undefined,
-							"login-design-background-color",
-							"text"
-						),
-						footer_text: resolveFileToken(
-							argv["login-design-footer-text"] as string | undefined,
-							"login-design-footer-text",
-							"text"
-						),
-						header_text: resolveFileToken(
-							argv["login-design-header-text"] as string | undefined,
-							"login-design-header-text",
-							"text"
-						),
-						logo_path: resolveFileToken(
-							argv["login-design-logo-path"] as string | undefined,
-							"login-design-logo-path",
-							"text"
-						),
-						text_color: resolveFileToken(
-							argv["login-design-text-color"] as string | undefined,
-							"login-design-text-color",
-							"text"
-						),
+						background_color: argv["login-design-background-color"],
+						footer_text: argv["login-design-footer-text"],
+						header_text: argv["login-design-header-text"],
+						logo_path: argv["login-design-logo-path"],
+						text_color: argv["login-design-text-color"],
 					},
 					mfa_config: {
 						allowed_authenticators: argv["mfa-config-allowed-authenticators"],
-						amr_matching_session_duration: resolveFileToken(
-							argv["mfa-config-amr-matching-session-duration"] as
-								| string
-								| undefined,
-							"mfa-config-amr-matching-session-duration",
-							"text"
-						),
-						required_aaguids: resolveFileToken(
-							argv["mfa-config-required-aaguids"] as string | undefined,
-							"mfa-config-required-aaguids",
-							"text"
-						),
-						session_duration: resolveFileToken(
-							argv["mfa-config-session-duration"] as string | undefined,
-							"mfa-config-session-duration",
-							"text"
-						),
+						amr_matching_session_duration:
+							argv["mfa-config-amr-matching-session-duration"],
+						required_aaguids: argv["mfa-config-required-aaguids"],
+						session_duration: argv["mfa-config-session-duration"],
 					},
 					mfa_piv_key_requirements: {
 						pin_policy: argv["mfa-piv-key-requirements-pin-policy"],
@@ -512,39 +408,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						touch_policy: argv["mfa-piv-key-requirements-touch-policy"],
 					},
 					mfa_required_for_all_apps: argv["mfa-required-for-all-apps"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					service_token_inactivity: {
 						action: argv["service-token-inactivity-action"],
 						enabled: argv["service-token-inactivity-enabled"],
 						inactivity_threshold_days:
 							argv["service-token-inactivity-inactivity-threshold-days"],
 					},
-					session_duration: resolveFileToken(
-						argv["session-duration"] as string | undefined,
-						"session-duration",
-						"text"
-					),
+					session_duration: argv["session-duration"],
 					strict_service_token_auth: argv["strict-service-token-auth"],
-					ui_read_only_toggle_reason: resolveFileToken(
-						argv["ui-read-only-toggle-reason"] as string | undefined,
-						"ui-read-only-toggle-reason",
-						"text"
-					),
-					user_seat_expiration_inactive_time: resolveFileToken(
-						argv["user-seat-expiration-inactive-time"] as string | undefined,
-						"user-seat-expiration-inactive-time",
-						"text"
-					),
+					ui_read_only_toggle_reason: argv["ui-read-only-toggle-reason"],
+					user_seat_expiration_inactive_time:
+						argv["user-seat-expiration-inactive-time"],
 					warp_auth_non_browser_401: argv["warp-auth-non-browser-401"],
-					warp_auth_session_duration: resolveFileToken(
-						argv["warp-auth-session-duration"] as string | undefined,
-						"warp-auth-session-duration",
-						"text"
-					),
+					warp_auth_session_duration: argv["warp-auth-session-duration"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

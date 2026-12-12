@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -26,16 +25,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("component-values", {
 			type: "string",
 			description:
-				'Configurable component values for the subscription. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
+				'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
 		})
 		.option("frequency", {
 			type: "string",
 			description: "How often the subscription is renewed automatically.",
 			choices: ["weekly", "monthly", "quarterly", "yearly"],
 		})
-		.coerce("frequency", (value) =>
-			resolveFileToken(value, "frequency", "text")
-		)
 		.option("rate-plan-currency", {
 			type: "string",
 			description: "The currency applied to the rate plan subscription.",
@@ -116,11 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										app: {
-											install_id: resolveFileToken(
-												argv["app-install-id"] as string | undefined,
-												"app-install-id",
-												"text"
-											),
+											install_id: argv["app-install-id"],
 										},
 										component_values: parseObjectArray(
 											argv["component-values"],
@@ -128,28 +120,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										),
 										frequency: argv["frequency"],
 										rate_plan: {
-											currency: resolveFileToken(
-												argv["rate-plan-currency"] as string | undefined,
-												"rate-plan-currency",
-												"text"
-											),
+											currency: argv["rate-plan-currency"],
 											externally_managed: argv["rate-plan-externally-managed"],
-											id: resolveFileToken(
-												argv["rate-plan-id"] as string | undefined,
-												"rate-plan-id",
-												"text"
-											),
+											id: argv["rate-plan-id"],
 											is_contract: argv["rate-plan-is-contract"],
-											public_name: resolveFileToken(
-												argv["rate-plan-public-name"] as string | undefined,
-												"rate-plan-public-name",
-												"text"
-											),
-											scope: resolveFileToken(
-												argv["rate-plan-scope"] as string | undefined,
-												"rate-plan-scope",
-												"text"
-											),
+											public_name: argv["rate-plan-public-name"],
+											scope: argv["rate-plan-scope"],
 											sets: argv["rate-plan-sets"],
 										},
 									}),
@@ -176,11 +152,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					app: {
-						install_id: resolveFileToken(
-							argv["app-install-id"] as string | undefined,
-							"app-install-id",
-							"text"
-						),
+						install_id: argv["app-install-id"],
 					},
 					component_values: parseObjectArray(
 						argv["component-values"],
@@ -188,28 +160,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					),
 					frequency: argv["frequency"],
 					rate_plan: {
-						currency: resolveFileToken(
-							argv["rate-plan-currency"] as string | undefined,
-							"rate-plan-currency",
-							"text"
-						),
+						currency: argv["rate-plan-currency"],
 						externally_managed: argv["rate-plan-externally-managed"],
-						id: resolveFileToken(
-							argv["rate-plan-id"] as string | undefined,
-							"rate-plan-id",
-							"text"
-						),
+						id: argv["rate-plan-id"],
 						is_contract: argv["rate-plan-is-contract"],
-						public_name: resolveFileToken(
-							argv["rate-plan-public-name"] as string | undefined,
-							"rate-plan-public-name",
-							"text"
-						),
-						scope: resolveFileToken(
-							argv["rate-plan-scope"] as string | undefined,
-							"rate-plan-scope",
-							"text"
-						),
+						public_name: argv["rate-plan-public-name"],
+						scope: argv["rate-plan-scope"],
 						sets: argv["rate-plan-sets"],
 					},
 				});

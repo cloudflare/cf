@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,12 +32,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("actions-remediation-types", {
 			type: "string",
 			description:
-				'Remediation actions to execute (at most one). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"remediation_type_id": string}].',
+				'Remediation actions to execute (at most one). Provide as a JSON array of objects. Shape: [{"remediation_type_id": string}].',
 		})
 		.option("actions-webhook-configs", {
 			type: "string",
 			description:
-				'Webhook actions to execute. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"webhook_config_id": string}].',
+				'Webhook actions to execute. Provide as a JSON array of objects. Shape: [{"webhook_config_id": string}].',
 		})
 		.option("applies-to-all-integrations", {
 			type: "boolean",
@@ -138,16 +137,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										applies_to_all_integrations:
 											argv["applies-to-all-integrations"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										display_name: resolveFileToken(
-											argv["display-name"] as string | undefined,
-											"display-name",
-											"text"
-										),
+										description: argv["description"],
+										display_name: argv["display-name"],
 										enabled: argv["enabled"],
 										integration_ids: argv["integration-ids"],
 									}),
@@ -187,16 +178,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						),
 					},
 					applies_to_all_integrations: argv["applies-to-all-integrations"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					display_name: resolveFileToken(
-						argv["display-name"] as string | undefined,
-						"display-name",
-						"text"
-					),
+					description: argv["description"],
+					display_name: argv["display-name"],
 					enabled: argv["enabled"],
 					integration_ids: argv["integration-ids"],
 				});

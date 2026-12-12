@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -60,9 +59,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"ZOOM",
 			],
 		})
-		.coerce("asset-vendor", (value) =>
-			resolveFileToken(value, "asset-vendor", "text")
-		)
 		.option("description", {
 			type: "string",
 			description:
@@ -89,7 +85,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The severity level of a finding.",
 			choices: ["Critical", "High", "Medium", "Low"],
 		})
-		.coerce("severity", (value) => resolveFileToken(value, "severity", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -203,28 +198,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										applies_to_all_integrations:
 											argv["applies-to-all-integrations"],
-										asset_class: resolveFileToken(
-											argv["asset-class"] as string | undefined,
-											"asset-class",
-											"text"
-										),
+										asset_class: argv["asset-class"],
 										asset_vendor: argv["asset-vendor"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										expression: resolveFileToken(
-											argv["expression"] as string | undefined,
-											"expression",
-											"text"
-										),
+										description: argv["description"],
+										expression: argv["expression"],
 										integration_ids: argv["integration-ids"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										severity: argv["severity"],
 									}),
 					});
@@ -249,28 +228,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					applies_to_all_integrations: argv["applies-to-all-integrations"],
-					asset_class: resolveFileToken(
-						argv["asset-class"] as string | undefined,
-						"asset-class",
-						"text"
-					),
+					asset_class: argv["asset-class"],
 					asset_vendor: argv["asset-vendor"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					expression: resolveFileToken(
-						argv["expression"] as string | undefined,
-						"expression",
-						"text"
-					),
+					description: argv["description"],
+					expression: argv["expression"],
 					integration_ids: argv["integration-ids"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					severity: argv["severity"],
 				});
 				const result = await withProgress(`Creating`, async () =>

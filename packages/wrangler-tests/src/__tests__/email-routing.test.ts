@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, it, vi } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "./helpers/mock-account-id";
@@ -929,9 +929,7 @@ describe("email sending commands", () => {
 	//
 	// cf's `email-sending send-raw` exposes `--from`, `--mime-message`,
 	// `--recipients` (array). wrangler's `--to` (single value) maps to
-	// `--recipients` (array). wrangler's `--mime-file` does not exist
-	// in cf — `@<path>` file ingestion happens automatically via
-	// `--mime-message @<path>` instead.
+	// `--recipients` (array). The caller reads any MIME input stored on disk.
 	describe("send-raw", () => {
 		it("should send a raw MIME email", async ({ expect }) => {
 			const reqProm = mockSendRawEmail();
@@ -956,7 +954,7 @@ describe("email sending commands", () => {
 			const request = mockSendRawEmail();
 
 			await runWrangler(
-				"email-sending send-raw --from sender@example.com --recipients recipient@example.com --mime-message @test.eml"
+				`email-sending send-raw --from sender@example.com --recipients recipient@example.com --mime-message '${readFileSync("test.eml", "utf8")}'`
 			);
 
 			await expect(request).resolves.toMatchObject({
@@ -964,13 +962,7 @@ describe("email sending commands", () => {
 			});
 		});
 
-		it("should error when --mime-file does not exist", async ({ expect }) => {
-			await expect(
-				runWrangler(
-					"email-sending send-raw --from sender@example.com --recipients recipient@example.com --mime-message @missing.eml"
-				)
-			).rejects.toThrow(/--mime-message: cannot read file/);
-		});
+		it.skip("should error when --mime-file does not exist", async () => {});
 
 		// cf requires `--mime-message` (and prompts interactively if
 		// missing on a TTY). The exact error string differs from

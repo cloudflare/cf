@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -70,7 +69,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("updates-raw-data", {
 			type: "string",
 			description:
-				'The updates.raw.data field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'The updates.raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("updates-raw-source", {
 			type: "string",
@@ -150,86 +149,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											datasetId: resolveFileToken(
-												argv["dataset-id"] as string | undefined,
-												"dataset-id",
-												"text"
-											),
+											datasetId: argv["dataset-id"],
 											eventIds: argv["event-ids"],
 											updates: {
-												attacker: resolveFileToken(
-													argv["updates-attacker"] as string | undefined,
-													"updates-attacker",
-													"text"
-												),
-												attackerCountry: resolveFileToken(
-													argv["updates-attacker-country"] as
-														| string
-														| undefined,
-													"updates-attacker-country",
-													"text"
-												),
-												category: resolveFileToken(
-													argv["updates-category"] as string | undefined,
-													"updates-category",
-													"text"
-												),
-												createdAt: resolveFileToken(
-													argv["updates-created-at"] as string | undefined,
-													"updates-created-at",
-													"text"
-												),
-												event: resolveFileToken(
-													argv["updates-event"] as string | undefined,
-													"updates-event",
-													"text"
-												),
-												indicator: resolveFileToken(
-													argv["updates-indicator"] as string | undefined,
-													"updates-indicator",
-													"text"
-												),
-												indicatorType: resolveFileToken(
-													argv["updates-indicator-type"] as string | undefined,
-													"updates-indicator-type",
-													"text"
-												),
-												insight: resolveFileToken(
-													argv["updates-insight"] as string | undefined,
-													"updates-insight",
-													"text"
-												),
+												attacker: argv["updates-attacker"],
+												attackerCountry: argv["updates-attacker-country"],
+												category: argv["updates-category"],
+												createdAt: argv["updates-created-at"],
+												event: argv["updates-event"],
+												indicator: argv["updates-indicator"],
+												indicatorType: argv["updates-indicator-type"],
+												insight: argv["updates-insight"],
 												raw: {
 													data: parseJsonMap(
 														argv["updates-raw-data"],
 														"updates-raw-data"
 													),
-													source: resolveFileToken(
-														argv["updates-raw-source"] as string | undefined,
-														"updates-raw-source",
-														"text"
-													),
-													tlp: resolveFileToken(
-														argv["updates-raw-tlp"] as string | undefined,
-														"updates-raw-tlp",
-														"text"
-													),
+													source: argv["updates-raw-source"],
+													tlp: argv["updates-raw-tlp"],
 												},
-												targetCountry: resolveFileToken(
-													argv["updates-target-country"] as string | undefined,
-													"updates-target-country",
-													"text"
-												),
-												targetIndustry: resolveFileToken(
-													argv["updates-target-industry"] as string | undefined,
-													"updates-target-industry",
-													"text"
-												),
-												tlp: resolveFileToken(
-													argv["updates-tlp"] as string | undefined,
-													"updates-tlp",
-													"text"
-												),
+												targetCountry: argv["updates-target-country"],
+												targetIndustry: argv["updates-target-industry"],
+												tlp: argv["updates-tlp"],
 											},
 										},
 										[["updates", "raw", "data"]]
@@ -256,84 +197,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						datasetId: resolveFileToken(
-							argv["dataset-id"] as string | undefined,
-							"dataset-id",
-							"text"
-						),
+						datasetId: argv["dataset-id"],
 						eventIds: argv["event-ids"],
 						updates: {
-							attacker: resolveFileToken(
-								argv["updates-attacker"] as string | undefined,
-								"updates-attacker",
-								"text"
-							),
-							attackerCountry: resolveFileToken(
-								argv["updates-attacker-country"] as string | undefined,
-								"updates-attacker-country",
-								"text"
-							),
-							category: resolveFileToken(
-								argv["updates-category"] as string | undefined,
-								"updates-category",
-								"text"
-							),
-							createdAt: resolveFileToken(
-								argv["updates-created-at"] as string | undefined,
-								"updates-created-at",
-								"text"
-							),
-							event: resolveFileToken(
-								argv["updates-event"] as string | undefined,
-								"updates-event",
-								"text"
-							),
-							indicator: resolveFileToken(
-								argv["updates-indicator"] as string | undefined,
-								"updates-indicator",
-								"text"
-							),
-							indicatorType: resolveFileToken(
-								argv["updates-indicator-type"] as string | undefined,
-								"updates-indicator-type",
-								"text"
-							),
-							insight: resolveFileToken(
-								argv["updates-insight"] as string | undefined,
-								"updates-insight",
-								"text"
-							),
+							attacker: argv["updates-attacker"],
+							attackerCountry: argv["updates-attacker-country"],
+							category: argv["updates-category"],
+							createdAt: argv["updates-created-at"],
+							event: argv["updates-event"],
+							indicator: argv["updates-indicator"],
+							indicatorType: argv["updates-indicator-type"],
+							insight: argv["updates-insight"],
 							raw: {
 								data: parseJsonMap(
 									argv["updates-raw-data"],
 									"updates-raw-data"
 								),
-								source: resolveFileToken(
-									argv["updates-raw-source"] as string | undefined,
-									"updates-raw-source",
-									"text"
-								),
-								tlp: resolveFileToken(
-									argv["updates-raw-tlp"] as string | undefined,
-									"updates-raw-tlp",
-									"text"
-								),
+								source: argv["updates-raw-source"],
+								tlp: argv["updates-raw-tlp"],
 							},
-							targetCountry: resolveFileToken(
-								argv["updates-target-country"] as string | undefined,
-								"updates-target-country",
-								"text"
-							),
-							targetIndustry: resolveFileToken(
-								argv["updates-target-industry"] as string | undefined,
-								"updates-target-industry",
-								"text"
-							),
-							tlp: resolveFileToken(
-								argv["updates-tlp"] as string | undefined,
-								"updates-tlp",
-								"text"
-							),
+							targetCountry: argv["updates-target-country"],
+							targetIndustry: argv["updates-target-industry"],
+							tlp: argv["updates-tlp"],
 						},
 					},
 					[["updates", "raw", "data"]]

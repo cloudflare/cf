@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -71,11 +70,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										hold_after: resolveFileToken(
-											argv["hold-after"] as string | undefined,
-											"hold-after",
-											"text"
-										),
+										hold_after: argv["hold-after"],
 										include_subdomains: argv["include-subdomains"],
 									}),
 					});
@@ -100,11 +95,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					hold_after: resolveFileToken(
-						argv["hold-after"] as string | undefined,
-						"hold-after",
-						"text"
-					),
+					hold_after: argv["hold-after"],
 					include_subdomains: argv["include-subdomains"],
 				});
 				const result = await withProgress(`Updating`, async () =>

@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -106,16 +105,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										custom_certificate: resolveFileToken(
-											argv["custom-certificate"] as string | undefined,
-											"custom-certificate",
-											"text"
-										),
-										custom_key: resolveFileToken(
-											argv["custom-key"] as string | undefined,
-											"custom-key",
-											"text"
-										),
+										custom_certificate: argv["custom-certificate"],
+										custom_key: argv["custom-key"],
 									}),
 						sensitiveBodyPaths: [["custom_key"]],
 					});
@@ -147,16 +138,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					custom_certificate: resolveFileToken(
-						argv["custom-certificate"] as string | undefined,
-						"custom-certificate",
-						"text"
-					),
-					custom_key: resolveFileToken(
-						argv["custom-key"] as string | undefined,
-						"custom-key",
-						"text"
-					),
+					custom_certificate: argv["custom-certificate"],
+					custom_key: argv["custom-key"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

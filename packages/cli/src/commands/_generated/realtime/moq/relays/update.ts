@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,7 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("relay-config-upstreams-upstreams", {
 			type: "string",
 			description:
-				'Ordered list of upstream MOQT server publishers. Each entry is an\nobject (not a bare string) so per-upstream configuration can be\nadded in the future without another breaking change. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"url": string}].',
+				'Ordered list of upstream MOQT server publishers. Each entry is an\nobject (not a bare string) so per-upstream configuration can be\nadded in the future without another breaking change. Provide as a JSON array of objects. Shape: [{"url": string}].',
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("dry-run", {
@@ -89,11 +88,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												),
 											},
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -128,11 +123,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							),
 						},
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

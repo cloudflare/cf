@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -47,9 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `windows`, `linux`, `mac`: Operating system.\n- `android`, `ios`, `chromeos`, `windows`, `mac`, `linux`: Operating System.",
 			choices: ["windows", "linux", "mac", "android", "ios", "chromeos"],
 		})
-		.coerce("input-operating-system", (value) =>
-			resolveFileToken(value, "input-operating-system", "text")
-		)
 		.option("input-path", {
 			type: "string",
 			description:
@@ -71,9 +68,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `<`, `<=`, `>`, `>=`, `==`: Operator.\n- `<`, `<=`, `>`, `>=`, `==`: Operator to evaluate risk_level or eid_last_seen.",
 			choices: ["<", "<=", ">", ">=", "=="],
 		})
-		.coerce("input-operator", (value) =>
-			resolveFileToken(value, "input-operator", "text")
-		)
 		.option("input-os-distro-name", {
 			type: "string",
 			description: "Operating System Distribution Name (linux only).",
@@ -141,6 +135,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of days that the antivirus should be updated within.",
 		})
+		.coerce(
+			"input-update-window-days",
+			finiteNumber("--input-update-window-days")
+		)
 		.option("input-compliance-status", {
 			type: "string",
 			description: "Compliance Status.",
@@ -155,9 +153,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"configmanager",
 			],
 		})
-		.coerce("input-compliance-status", (value) =>
-			resolveFileToken(value, "input-compliance-status", "text")
-		)
 		.option("input-connection-id", {
 			type: "string",
 			description: "Posture Integration ID.",
@@ -179,17 +174,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"For more details on state, please refer to the Crowdstrike documentation.",
 			choices: ["online", "offline", "unknown"],
 		})
-		.coerce("input-state", (value) =>
-			resolveFileToken(value, "input-state", "text")
-		)
 		.option("input-version-operator", {
 			type: "string",
 			description: "Version Operator.",
 			choices: ["<", "<=", ">", ">=", "=="],
 		})
-		.coerce("input-version-operator", (value) =>
-			resolveFileToken(value, "input-version-operator", "text")
-		)
 		.option("input-auth-state", {
 			type: "string",
 			array: true,
@@ -201,9 +190,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Count Operator.",
 			choices: ["<", "<=", ">", ">=", "=="],
 		})
-		.coerce("input-count-operator", (value) =>
-			resolveFileToken(value, "input-count-operator", "text")
-		)
 		.option("input-issue-count", {
 			type: "string",
 			description: "The Number of Issues.",
@@ -219,26 +205,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"For more details on risk level, refer to the Tanium documentation.",
 			choices: ["low", "medium", "high", "critical"],
 		})
-		.coerce("input-risk-level", (value) =>
-			resolveFileToken(value, "input-risk-level", "text")
-		)
 		.option("input-score-operator", {
 			type: "string",
 			description: "Score Operator.",
 			choices: ["<", "<=", ">", ">=", "=="],
 		})
-		.coerce("input-score-operator", (value) =>
-			resolveFileToken(value, "input-score-operator", "text")
-		)
 		.option("input-total-score", {
 			type: "number",
 			description:
 				"For more details on total score, refer to the Tanium documentation.",
 		})
+		.coerce("input-total-score", finiteNumber("--input-total-score"))
 		.option("input-active-threats", {
 			type: "number",
 			description: "The Number of active threats.",
 		})
+		.coerce("input-active-threats", finiteNumber("--input-active-threats"))
 		.option("input-infected", {
 			type: "boolean",
 			description: "Whether device is infected.",
@@ -252,9 +234,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Network status of device.",
 			choices: ["connected", "disconnected", "disconnecting", "connecting"],
 		})
-		.coerce("input-network-status", (value) =>
-			resolveFileToken(value, "input-network-status", "text")
-		)
 		.option("input-operational-state", {
 			type: "string",
 			description: "Agent operational state.",
@@ -268,18 +247,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"db_corruption",
 			],
 		})
-		.coerce("input-operational-state", (value) =>
-			resolveFileToken(value, "input-operational-state", "text")
-		)
 		.option("input-score", {
 			type: "number",
 			description:
 				"A value between 0-100 assigned to devices set by the 3rd party posture provider.",
 		})
+		.coerce("input-score", finiteNumber("--input-score"))
 		.option("match", {
 			type: "string",
 			description:
-				'The conditions that the client must match to run the rule. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"platform"?: "windows" | "mac" | "linux" | ...more}]. ? marks optional keys.',
+				'The conditions that the client must match to run the rule. Provide as a JSON array of objects. Shape: [{"platform"?: "windows" | "mac" | "linux" | ...more}]. ? marks optional keys.',
 		})
 		.option("name", {
 			type: "string",
@@ -319,7 +296,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"custom_s2s",
 			],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -2198,78 +2174,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										expiration: resolveFileToken(
-											argv["expiration"] as string | undefined,
-											"expiration",
-											"text"
-										),
+										description: argv["description"],
+										expiration: argv["expiration"],
 										input: {
 											exists: argv["input-exists"],
 											operating_system: argv["input-operating-system"],
-											path: resolveFileToken(
-												argv["input-path"] as string | undefined,
-												"input-path",
-												"text"
-											),
-											sha256: resolveFileToken(
-												argv["input-sha256"] as string | undefined,
-												"input-sha256",
-												"text"
-											),
-											thumbprint: resolveFileToken(
-												argv["input-thumbprint"] as string | undefined,
-												"input-thumbprint",
-												"text"
-											),
-											id: resolveFileToken(
-												argv["input-id"] as string | undefined,
-												"input-id",
-												"text"
-											),
-											domain: resolveFileToken(
-												argv["input-domain"] as string | undefined,
-												"input-domain",
-												"text"
-											),
+											path: argv["input-path"],
+											sha256: argv["input-sha256"],
+											thumbprint: argv["input-thumbprint"],
+											id: argv["input-id"],
+											domain: argv["input-domain"],
 											operator: argv["input-operator"],
-											os_distro_name: resolveFileToken(
-												argv["input-os-distro-name"] as string | undefined,
-												"input-os-distro-name",
-												"text"
-											),
-											os_distro_revision: resolveFileToken(
-												argv["input-os-distro-revision"] as string | undefined,
-												"input-os-distro-revision",
-												"text"
-											),
-											os_version_extra: resolveFileToken(
-												argv["input-os-version-extra"] as string | undefined,
-												"input-os-version-extra",
-												"text"
-											),
-											version: resolveFileToken(
-												argv["input-version"] as string | undefined,
-												"input-version",
-												"text"
-											),
+											os_distro_name: argv["input-os-distro-name"],
+											os_distro_revision: argv["input-os-distro-revision"],
+											os_version_extra: argv["input-os-version-extra"],
+											version: argv["input-version"],
 											enabled: argv["input-enabled"],
 											checkDisks: argv["input-check-disks"],
 											requireAll: argv["input-require-all"],
-											certificate_id: resolveFileToken(
-												argv["input-certificate-id"] as string | undefined,
-												"input-certificate-id",
-												"text"
-											),
-											cn: resolveFileToken(
-												argv["input-cn"] as string | undefined,
-												"input-cn",
-												"text"
-											),
+											certificate_id: argv["input-certificate-id"],
+											cn: argv["input-cn"],
 											check_private_key: argv["input-check-private-key"],
 											extended_key_usage: argv["input-extended-key-usage"],
 											locations: {
@@ -2280,45 +2204,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["input-subject-alternative-names"],
 											update_window_days: argv["input-update-window-days"],
 											compliance_status: argv["input-compliance-status"],
-											connection_id: resolveFileToken(
-												argv["input-connection-id"] as string | undefined,
-												"input-connection-id",
-												"text"
-											),
-											last_seen: resolveFileToken(
-												argv["input-last-seen"] as string | undefined,
-												"input-last-seen",
-												"text"
-											),
-											os: resolveFileToken(
-												argv["input-os"] as string | undefined,
-												"input-os",
-												"text"
-											),
-											overall: resolveFileToken(
-												argv["input-overall"] as string | undefined,
-												"input-overall",
-												"text"
-											),
-											sensor_config: resolveFileToken(
-												argv["input-sensor-config"] as string | undefined,
-												"input-sensor-config",
-												"text"
-											),
+											connection_id: argv["input-connection-id"],
+											last_seen: argv["input-last-seen"],
+											os: argv["input-os"],
+											overall: argv["input-overall"],
+											sensor_config: argv["input-sensor-config"],
 											state: argv["input-state"],
 											versionOperator: argv["input-version-operator"],
 											auth_state: argv["input-auth-state"],
 											countOperator: argv["input-count-operator"],
-											issue_count: resolveFileToken(
-												argv["input-issue-count"] as string | undefined,
-												"input-issue-count",
-												"text"
-											),
-											eid_last_seen: resolveFileToken(
-												argv["input-eid-last-seen"] as string | undefined,
-												"input-eid-last-seen",
-												"text"
-											),
+											issue_count: argv["input-issue-count"],
+											eid_last_seen: argv["input-eid-last-seen"],
 											risk_level: argv["input-risk-level"],
 											scoreOperator: argv["input-score-operator"],
 											total_score: argv["input-total-score"],
@@ -2330,16 +2226,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											score: argv["input-score"],
 										},
 										match: parseObjectArray(argv["match"], "match"),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										schedule: resolveFileToken(
-											argv["schedule"] as string | undefined,
-											"schedule",
-											"text"
-										),
+										name: argv["name"],
+										schedule: argv["schedule"],
 										type: argv["type"],
 									}),
 					});
@@ -2363,78 +2251,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					expiration: resolveFileToken(
-						argv["expiration"] as string | undefined,
-						"expiration",
-						"text"
-					),
+					description: argv["description"],
+					expiration: argv["expiration"],
 					input: {
 						exists: argv["input-exists"],
 						operating_system: argv["input-operating-system"],
-						path: resolveFileToken(
-							argv["input-path"] as string | undefined,
-							"input-path",
-							"text"
-						),
-						sha256: resolveFileToken(
-							argv["input-sha256"] as string | undefined,
-							"input-sha256",
-							"text"
-						),
-						thumbprint: resolveFileToken(
-							argv["input-thumbprint"] as string | undefined,
-							"input-thumbprint",
-							"text"
-						),
-						id: resolveFileToken(
-							argv["input-id"] as string | undefined,
-							"input-id",
-							"text"
-						),
-						domain: resolveFileToken(
-							argv["input-domain"] as string | undefined,
-							"input-domain",
-							"text"
-						),
+						path: argv["input-path"],
+						sha256: argv["input-sha256"],
+						thumbprint: argv["input-thumbprint"],
+						id: argv["input-id"],
+						domain: argv["input-domain"],
 						operator: argv["input-operator"],
-						os_distro_name: resolveFileToken(
-							argv["input-os-distro-name"] as string | undefined,
-							"input-os-distro-name",
-							"text"
-						),
-						os_distro_revision: resolveFileToken(
-							argv["input-os-distro-revision"] as string | undefined,
-							"input-os-distro-revision",
-							"text"
-						),
-						os_version_extra: resolveFileToken(
-							argv["input-os-version-extra"] as string | undefined,
-							"input-os-version-extra",
-							"text"
-						),
-						version: resolveFileToken(
-							argv["input-version"] as string | undefined,
-							"input-version",
-							"text"
-						),
+						os_distro_name: argv["input-os-distro-name"],
+						os_distro_revision: argv["input-os-distro-revision"],
+						os_version_extra: argv["input-os-version-extra"],
+						version: argv["input-version"],
 						enabled: argv["input-enabled"],
 						checkDisks: argv["input-check-disks"],
 						requireAll: argv["input-require-all"],
-						certificate_id: resolveFileToken(
-							argv["input-certificate-id"] as string | undefined,
-							"input-certificate-id",
-							"text"
-						),
-						cn: resolveFileToken(
-							argv["input-cn"] as string | undefined,
-							"input-cn",
-							"text"
-						),
+						certificate_id: argv["input-certificate-id"],
+						cn: argv["input-cn"],
 						check_private_key: argv["input-check-private-key"],
 						extended_key_usage: argv["input-extended-key-usage"],
 						locations: {
@@ -2444,45 +2280,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						subject_alternative_names: argv["input-subject-alternative-names"],
 						update_window_days: argv["input-update-window-days"],
 						compliance_status: argv["input-compliance-status"],
-						connection_id: resolveFileToken(
-							argv["input-connection-id"] as string | undefined,
-							"input-connection-id",
-							"text"
-						),
-						last_seen: resolveFileToken(
-							argv["input-last-seen"] as string | undefined,
-							"input-last-seen",
-							"text"
-						),
-						os: resolveFileToken(
-							argv["input-os"] as string | undefined,
-							"input-os",
-							"text"
-						),
-						overall: resolveFileToken(
-							argv["input-overall"] as string | undefined,
-							"input-overall",
-							"text"
-						),
-						sensor_config: resolveFileToken(
-							argv["input-sensor-config"] as string | undefined,
-							"input-sensor-config",
-							"text"
-						),
+						connection_id: argv["input-connection-id"],
+						last_seen: argv["input-last-seen"],
+						os: argv["input-os"],
+						overall: argv["input-overall"],
+						sensor_config: argv["input-sensor-config"],
 						state: argv["input-state"],
 						versionOperator: argv["input-version-operator"],
 						auth_state: argv["input-auth-state"],
 						countOperator: argv["input-count-operator"],
-						issue_count: resolveFileToken(
-							argv["input-issue-count"] as string | undefined,
-							"input-issue-count",
-							"text"
-						),
-						eid_last_seen: resolveFileToken(
-							argv["input-eid-last-seen"] as string | undefined,
-							"input-eid-last-seen",
-							"text"
-						),
+						issue_count: argv["input-issue-count"],
+						eid_last_seen: argv["input-eid-last-seen"],
 						risk_level: argv["input-risk-level"],
 						scoreOperator: argv["input-score-operator"],
 						total_score: argv["input-total-score"],
@@ -2494,16 +2302,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						score: argv["input-score"],
 					},
 					match: parseObjectArray(argv["match"], "match"),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					schedule: resolveFileToken(
-						argv["schedule"] as string | undefined,
-						"schedule",
-						"text"
-					),
+					name: argv["name"],
+					schedule: argv["schedule"],
 					type: argv["type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

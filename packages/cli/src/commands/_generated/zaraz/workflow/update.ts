@@ -7,7 +7,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -67,10 +67,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					});
 					return;
 				}
-				const parsedBody =
-					argv.file !== undefined
-						? undefined
-						: resolveFileToken(argv.body, "body", "binary");
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
@@ -92,7 +88,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					const bodyData = parsedBody;
+					const bodyData = argv.body;
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,

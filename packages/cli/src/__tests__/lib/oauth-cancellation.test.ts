@@ -7,11 +7,13 @@ interface CapturedAuthContext {
 		text: string,
 		options: { choices: { title: string; value: string }[] }
 	) => Promise<string>;
+	isNoDefaultValueProvidedError: (error: unknown) => boolean;
 }
 
 const testState = vi.hoisted(() => ({
 	cancelResult: Symbol("test oauth cancellation"),
 	context: undefined as CapturedAuthContext | undefined,
+	isNonInteractive: vi.fn(() => false),
 }));
 
 vi.mock("@clack/core", () => ({
@@ -33,7 +35,7 @@ vi.mock("@cloudflare/workers-auth/cf", () => ({
 }));
 
 vi.mock("../../lib/interactive.js", () => ({
-	isNonInteractiveOrCI: () => false,
+	isNonInteractiveOrCI: testState.isNonInteractive,
 }));
 
 await import("../../lib/oauth/index.js");
@@ -63,5 +65,14 @@ describe("OAuth prompt cancellation", () => {
 				choices: [{ title: "Example", value: "account-id" }],
 			})
 		).rejects.toMatchObject(cancellation);
+	});
+
+	it("keeps the non-interactive selection error recognizable to workers-auth", async () => {
+		testState.isNonInteractive.mockReturnValueOnce(true);
+		await expect(
+			context().select("Choose an account", {
+				choices: [{ title: "Example", value: "account-id" }],
+			})
+		).rejects.toSatisfy(context().isNoDefaultValueProvidedError);
 	});
 });

@@ -68,9 +68,9 @@ describe("multipart binary fields beyond the payload", () => {
 				"--branch",
 				"main",
 				"--worker-js",
-				"@_worker.js",
+				"_worker.js",
 				"--routes-json",
-				"@_routes.json",
+				"_routes.json",
 				"--quiet",
 			],
 			ENV
@@ -91,43 +91,7 @@ describe("multipart binary fields beyond the payload", () => {
 		expect(form.has("_headers")).toBe(false);
 	});
 
-	it.each([
-		["worker-js", "_worker.js", WORKER],
-		["worker-js", "_worker.js", "_worker.js"],
-		["worker-js", "_worker.js", ""],
-		["routes-json", "_routes.json", ROUTES],
-		["redirects", "_redirects", "/old /new 301\n"],
-		["worker-bundle", "_worker.bundle", "--boundary\r\n// λ\n--boundary--\r\n"],
-		[
-			"functions-filepath-routing-config-json",
-			"functions-filepath-routing-config.json",
-			'{"routes":[]}\n',
-		],
-	])(
-		"uploads inline --%s content as a file named %s (%j)",
-		async (flag, field, content) => {
-			let form: FormData | undefined;
-			server.use(
-				http.post(DEPLOYMENTS_URL, async ({ request }) => {
-					form = await request.formData();
-					return HttpResponse.json({ success: true, result: { id: "d1" } });
-				})
-			);
-			const { exitCode } = await runCf(
-				["pages", "deployments", "create", "site", `--${flag}=${content}`],
-				ENV
-			);
-			expect(exitCode).toBe(0);
-			const file = form?.get(field) as File;
-			expect(file).toBeInstanceOf(File);
-			expect(file.name).toBe(field);
-			expect(Buffer.from(await file.arrayBuffer())).toEqual(
-				Buffer.from(content)
-			);
-		}
-	);
-
-	it("uploads an empty file token consistently with other body flags", async () => {
+	it("uploads an empty file from its path", async () => {
 		writeFileSync("empty.js", "");
 		let form: FormData | undefined;
 		server.use(
@@ -137,7 +101,7 @@ describe("multipart binary fields beyond the payload", () => {
 			})
 		);
 		await runCf(
-			["pages", "deployments", "create", "site", "--worker-js", "@empty.js"],
+			["pages", "deployments", "create", "site", "--worker-js", "empty.js"],
 			ENV
 		);
 		const worker = form?.get("_worker.js") as File;
@@ -165,7 +129,7 @@ describe("multipart binary fields beyond the payload", () => {
 				"--manifest",
 				"{}",
 				`--${flag}`,
-				`@${filename}`,
+				filename,
 				"--dry-run",
 			],
 			ENV
@@ -177,17 +141,17 @@ describe("multipart binary fields beyond the payload", () => {
 			body: Record<string, unknown>;
 		};
 		expect(preview.bodyKind).toBe("multipart");
-		expect(preview.body[flag]).toBe(`@${filename}`);
+		expect(preview.body[flag]).toBe(filename);
 		expect(preview.body.manifest).toBe("{}");
 	});
 
 	it.each([
-		["@", "must be followed by a file path"],
-		["@missing.js", "--worker-js: cannot read file"],
-		["@directory", "--worker-js: cannot read file"],
+		["", "--worker-js: cannot read file"],
+		["missing.js", "--worker-js: cannot read file"],
+		["directory", "--worker-js: cannot read file"],
 	])(
-		"rejects invalid file token %s before sending the request",
-		async (token, message) => {
+		"rejects invalid file path %j before sending the request",
+		async (path, message) => {
 			mkdirSync("directory");
 			let called = false;
 			server.use(
@@ -207,7 +171,7 @@ describe("multipart binary fields beyond the payload", () => {
 						"--manifest",
 						"{}",
 						"--worker-js",
-						token,
+						path,
 						"--quiet",
 					],
 					ENV
@@ -242,7 +206,7 @@ describe("multipart binary fields beyond the payload", () => {
 				"--manifest",
 				"{}",
 				`--${flag}`,
-				"@input.bin",
+				"input.bin",
 			],
 			ENV
 		);
@@ -281,7 +245,7 @@ describe("multipart binary fields beyond the payload", () => {
 				"--file",
 				"headers.txt",
 				"--worker-js",
-				`@${path}`,
+				path,
 			],
 			ENV
 		);
@@ -296,51 +260,43 @@ describe("multipart binary fields beyond the payload", () => {
 		);
 	});
 
-	it.each([
-		["@_worker.js", "_worker.js"],
-		[WORKER, "source"],
-	])(
-		"uploads source %j as a file named %s without a primary file",
-		async (source, filename) => {
-			let form: FormData | undefined;
-			server.use(
-				http.post(
-					`${TEST_BASE_URL}/accounts/test-account/cloudforce-one/v2/requests/threat-intelligence/rfi-id/assets/upload`,
-					async ({ request }) => {
-						form = await request.formData();
-						return HttpResponse.json({
-							success: true,
-							result: { id: "asset-id" },
-						});
-					}
-				)
-			);
-			await runCf(
-				[
-					"cloudforce-one",
-					"requests",
-					"assets",
-					"upload",
-					"rfi-id",
-					"--project-type",
-					"threat-intelligence",
-					"--source",
-					source,
-				],
-				ENV
-			);
-			if (!form) {
-				throw new Error("No asset upload request was sent");
-			}
-			const file = form.get("source") as File;
-			expect(file).toBeInstanceOf(File);
-			expect(file.name).toBe(filename);
-			expect(Buffer.from(await file.arrayBuffer())).toEqual(
-				Buffer.from(WORKER)
-			);
-			expect(form.has("file")).toBe(false);
+	it("uploads a source file without a primary file", async () => {
+		let form: FormData | undefined;
+		server.use(
+			http.post(
+				`${TEST_BASE_URL}/accounts/test-account/cloudforce-one/v2/requests/threat-intelligence/rfi-id/assets/upload`,
+				async ({ request }) => {
+					form = await request.formData();
+					return HttpResponse.json({
+						success: true,
+						result: { id: "asset-id" },
+					});
+				}
+			)
+		);
+		await runCf(
+			[
+				"cloudforce-one",
+				"requests",
+				"assets",
+				"upload",
+				"rfi-id",
+				"--project-type",
+				"threat-intelligence",
+				"--source",
+				"_worker.js",
+			],
+			ENV
+		);
+		if (!form) {
+			throw new Error("No asset upload request was sent");
 		}
-	);
+		const file = form.get("source") as File;
+		expect(file).toBeInstanceOf(File);
+		expect(file.name).toBe("_worker.js");
+		expect(Buffer.from(await file.arrayBuffer())).toEqual(Buffer.from(WORKER));
+		expect(form.has("file")).toBe(false);
+	});
 
 	it("publishes the new flags in the command catalog", () => {
 		const metadata = JSON.parse(

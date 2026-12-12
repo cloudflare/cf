@@ -48,6 +48,9 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 					describe:
 						"Experimental: write the usage as JSON to this path when the dev server stops",
 				})
+				// The global middleware rejects both flags for cf dev.
+				.hide("local")
+				.hide("persist-to")
 				.positional("implArgs", {
 					type: "string",
 					array: true,

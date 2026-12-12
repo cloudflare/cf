@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,11 +21,11 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 tunnels list\n\nLists and filters all types of Tunnels in an account."
+			"$0 tunnels list\n\nLists and filters Cloudflare Tunnels in an account."
 		)
 		.option("name", {
 			type: "string",
-			description: "A user-friendly name for the tunnel.",
+			description: "A user-friendly name for a tunnel.",
 		})
 		.option("is-deleted", {
 			type: "boolean",
@@ -44,23 +45,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("include-prefix", { type: "string", description: "Include prefix" })
 		.option("exclude-prefix", { type: "string", description: "Exclude prefix" })
-		.option("tun-types", {
-			type: "string",
-			array: true,
-			description: "The types of tunnels to filter by, separated by commas.",
-			choices: [
-				"cfd_tunnel",
-				"warp_connector",
-				"warp",
-				"magic",
-				"ip_sec",
-				"gre",
-				"cni",
-			],
-		})
-		.coerce("tun-types", (values: string[]) =>
-			values.flatMap((value) => value.split(","))
-		)
 		.option("status", {
 			type: "string",
 			description:
@@ -71,10 +55,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Number of results to display.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -86,7 +72,7 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "list",
-	describe: "List All Tunnels",
+	describe: "List Cloudflare Tunnels",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
@@ -107,7 +93,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					was_inactive_at: argv["was-inactive-at"],
 					include_prefix: argv["include-prefix"],
 					exclude_prefix: argv["exclude-prefix"],
-					tun_types: argv["tun-types"],
 					status: argv["status"],
 					per_page: argv["per-page"],
 					page: argv["page"],
@@ -119,7 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/tunnels`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cfd_tunnel`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "none",

@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -64,11 +65,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Filters CVEs whose lead CVSS score is at least this, from 0 to 10. Leaves out unscored CVEs.",
 		})
+		.coerce("score-min", finiteNumber("--score-min"))
 		.option("score-max", {
 			type: "number",
 			description:
 				"Filters CVEs whose lead CVSS score is at most this, from 0 to 10. Leaves out unscored CVEs.",
 		})
+		.coerce("score-max", finiteNumber("--score-max"))
 		.option("date-range", {
 			type: "string",
 			description:
@@ -97,10 +100,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Limits the number of CVEs returned, up to 100.",
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", {
 			type: "number",
 			description: "Skips the specified number of CVEs, up to 1,000,000.",
 		})
+		.coerce("offset", finiteNumber("--offset"))
 		.option("format", {
 			type: "string",
 			description: "Format in which results will be returned.",

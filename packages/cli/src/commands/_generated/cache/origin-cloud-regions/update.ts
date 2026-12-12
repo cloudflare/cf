@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -39,7 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Cloud vendor hosting the origin. Must be one of the supported vendors.",
 			choices: ["aws", "azure", "gcp", "oci"],
 		})
-		.coerce("vendor", (value) => resolveFileToken(value, "vendor", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -102,11 +100,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										region: resolveFileToken(
-											argv["region"] as string | undefined,
-											"region",
-											"text"
-										),
+										region: argv["region"],
 										vendor: argv["vendor"],
 									}),
 					});
@@ -136,11 +130,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					region: resolveFileToken(
-						argv["region"] as string | undefined,
-						"region",
-						"text"
-					),
+					region: argv["region"],
 					vendor: argv["vendor"],
 				});
 				const result = await withProgress(`Updating`, async () =>

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,16 +32,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("matches", {
 			type: "string",
 			description:
-				'Up to 100 matches to set the triage state on. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"dataset_id": string, "event_id": string}].',
+				'Up to 100 matches to set the triage state on. Provide as a JSON array of objects. Shape: [{"dataset_id": string, "event_id": string}].',
 		})
 		.option("triage-state", {
 			type: "string",
 			description: "The triage_state field",
 			choices: ["new", "relevant", "not_relevant"],
 		})
-		.coerce("triage-state", (value) =>
-			resolveFileToken(value, "triage-state", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

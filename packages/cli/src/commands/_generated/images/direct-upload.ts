@@ -13,7 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -126,43 +126,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("file", argv.body);
 					}
 					if (argv["creator"] !== undefined)
-						formData.append(
-							"creator",
-							String(
-								resolveFileToken(
-									argv["creator"] as string | undefined,
-									"creator",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("creator", String(argv["creator"]));
 					if (argv["expiry"] !== undefined)
-						formData.append(
-							"expiry",
-							String(
-								resolveFileToken(
-									argv["expiry"] as string | undefined,
-									"expiry",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("expiry", String(argv["expiry"]));
 					if (argv["id"] !== undefined)
-						formData.append(
-							"id",
-							String(
-								resolveFileToken(
-									argv["id"] as string | undefined,
-									"id",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("id", String(argv["id"]));
 					if (argv["metadata"] !== undefined) {
-						const v =
-							typeof argv["metadata"] === "string"
-								? resolveFileToken(argv["metadata"], "metadata", "text")
-								: argv["metadata"];
+						const v = argv["metadata"];
 						formData.append(
 							"metadata",
 							typeof v === "string" ? v : JSON.stringify(v)
@@ -186,9 +156,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

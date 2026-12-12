@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The allowed_match_count field",
 		})
+		.coerce("allowed-match-count", finiteNumber("--allowed-match-count"))
 		.option("confidence-threshold", {
 			type: "string",
 			description: "The confidence_threshold field",
@@ -71,7 +72,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("entries", {
 			type: "string",
 			description:
-				'Custom entries from this profile.\nIf this field is omitted, entries owned by this profile will not be changed. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [(({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} & {"entry_id": string}) | {"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)})]. ? marks optional keys.',
+				'Custom entries from this profile.\nIf this field is omitted, entries owned by this profile will not be changed. Provide as a JSON array of objects or null. Shape: [(({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} & {"entry_id": string}) | {"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)})]. ? marks optional keys.',
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("ocr-enabled", {
@@ -81,12 +82,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("sensitivity-levels", {
 			type: "string",
 			description:
-				'Sensitivity levels to associate with the profile. If omitted, existing associations are unchanged. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"group_id": string, "level_id": string}].',
+				'Sensitivity levels to associate with the profile. If omitted, existing associations are unchanged. Provide as a JSON array of objects or null. Shape: [{"group_id": string, "level_id": string}].',
 		})
 		.option("shared-entries", {
 			type: "string",
 			description:
-				'Other entries, e.g. predefined or integration. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"enabled": boolean, "entry_id": string}].',
+				'Other entries, e.g. predefined or integration. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "entry_id": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -167,11 +168,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										ai_context_enabled: argv["ai-context-enabled"],
 										allowed_match_count: argv["allowed-match-count"],
-										confidence_threshold: resolveFileToken(
-											argv["confidence-threshold"] as string | undefined,
-											"confidence-threshold",
-											"text"
-										),
+										confidence_threshold: argv["confidence-threshold"],
 										context_awareness: {
 											enabled: argv["context-awareness-enabled"],
 											skip: {
@@ -180,17 +177,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										data_classes: argv["data-classes"],
 										data_tags: argv["data-tags"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										entries: parseObjectArray(argv["entries"], "entries", true),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										ocr_enabled: argv["ocr-enabled"],
 										sensitivity_levels: parseObjectArray(
 											argv["sensitivity-levels"],
@@ -229,11 +218,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					ai_context_enabled: argv["ai-context-enabled"],
 					allowed_match_count: argv["allowed-match-count"],
-					confidence_threshold: resolveFileToken(
-						argv["confidence-threshold"] as string | undefined,
-						"confidence-threshold",
-						"text"
-					),
+					confidence_threshold: argv["confidence-threshold"],
 					context_awareness: {
 						enabled: argv["context-awareness-enabled"],
 						skip: {
@@ -242,17 +227,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					data_classes: argv["data-classes"],
 					data_tags: argv["data-tags"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					entries: parseObjectArray(argv["entries"], "entries", true),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					ocr_enabled: argv["ocr-enabled"],
 					sensitivity_levels: parseObjectArray(
 						argv["sensitivity-levels"],

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,21 +45,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["full_auto", "full_manual"],
 			default: "full_auto",
 		})
-		.coerce("kind", (value) => resolveFileToken(value, "kind", "text"))
 		.option("percentage", {
 			type: "number",
 			description:
 				'Initial target version percentage (0-100). Version sync actively replaces instances to match.\nRequired when strategy is "new_instances" and kind is "full_manual". When strategy is "new_instances" and kind is "full_auto", omitted percentage starts at 10% or the smallest percentage that targets at least one instance. Unused for "rolling".\n',
 		})
+		.coerce("percentage", finiteNumber("--percentage"))
 		.option("step-percentage", {
 			type: "number",
 			description:
 				'Percentage of rollout to increase in each step when "steps" is absent. Applicable values: 5, 10, 20, 25, 50, 100.\nThese create rollouts with 20, 10, 5, 4, 2, 1 steps respectively.\nOnly valid for "rolling" strategy.\n',
 		})
+		.coerce("step-percentage", finiteNumber("--step-percentage"))
 		.option("steps", {
 			type: "string",
 			description:
-				'Steps defining the rollout process, used when "step_percentage" is absent.\nSpecify only one of "step_percentage" or "steps" when creating a rollout.\n"steps" allow granular control over each step.\nOnly valid for "rolling" strategy. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"description": string, "step_size": {...}}].',
+				'Steps defining the rollout process, used when "step_percentage" is absent.\nSpecify only one of "step_percentage" or "steps" when creating a rollout.\n"steps" allow granular control over each step.\nOnly valid for "rolling" strategy. Provide as a JSON array of objects. Shape: [{"description": string, "step_size": {...}}].',
 		})
 		.option("strategy", {
 			type: "string",
@@ -67,11 +68,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				'Strategy used for the rollout.\n- "rolling": Step-based rollout with health gates. Actively replaces instances to reach each step\'s target percentage.\n- "new_instances": Percentage control over version distribution. Version sync actively replaces instances to match the configured percentage. The "full_auto" kind advances through fixed percentage targets after target-version health is observed.\n',
 			choices: ["rolling", "new_instances"],
 		})
-		.coerce("strategy", (value) => resolveFileToken(value, "strategy", "text"))
 		.option("target-configuration-authorized-keys", {
 			type: "string",
 			description:
-				'The target_configuration.authorized_keys field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
+				'The target_configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
 		})
 		.option("target-configuration-command", {
 			type: "string",
@@ -88,7 +88,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("target-configuration-environment-variables", {
 			type: "string",
 			description:
-				'Container environment variables. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"name": string, "value": string}].',
+				'Container environment variables. Provide as a JSON array of objects. Shape: [{"name": string, "value": string}].',
 		})
 		.option("target-configuration-image", {
 			type: "string",
@@ -108,9 +108,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			],
 			default: "lite",
 		})
-		.coerce("target-configuration-instance-type", (value) =>
-			resolveFileToken(value, "target-configuration-instance-type", "text")
-		)
 		.option("target-configuration-observability-logs-enabled", {
 			type: "boolean",
 			description: "The target_configuration.observability.logs.enabled field",
@@ -183,11 +180,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										kind: argv["kind"],
 										percentage: argv["percentage"],
 										step_percentage: argv["step-percentage"],
@@ -204,13 +197,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["target-configuration-environment-variables"],
 												"target-configuration-environment-variables"
 											),
-											image: resolveFileToken(
-												argv["target-configuration-image"] as
-													| string
-													| undefined,
-												"target-configuration-image",
-												"text"
-											),
+											image: argv["target-configuration-image"],
 											instance_type: argv["target-configuration-instance-type"],
 											observability: {
 												logs: {
@@ -247,11 +234,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					kind: argv["kind"],
 					percentage: argv["percentage"],
 					step_percentage: argv["step-percentage"],
@@ -268,11 +251,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["target-configuration-environment-variables"],
 							"target-configuration-environment-variables"
 						),
-						image: resolveFileToken(
-							argv["target-configuration-image"] as string | undefined,
-							"target-configuration-image",
-							"text"
-						),
+						image: argv["target-configuration-image"],
 						instance_type: argv["target-configuration-instance-type"],
 						observability: {
 							logs: {

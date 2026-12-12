@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Platform this structure models. Must match the existing value.",
 			choices: ["aws", "cloudflare"],
 		})
-		.coerce("application", (value) =>
-			resolveFileToken(value, "application", "text")
-		)
 		.option("import-path", {
 			type: "string",
 			description:
@@ -111,16 +107,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										application: argv["application"],
-										import_path: resolveFileToken(
-											argv["import-path"] as string | undefined,
-											"import-path",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										import_path: argv["import-path"],
+										name: argv["name"],
 									}),
 					});
 					return;
@@ -148,16 +136,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					application: argv["application"],
-					import_path: resolveFileToken(
-						argv["import-path"] as string | undefined,
-						"import-path",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					import_path: argv["import-path"],
+					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

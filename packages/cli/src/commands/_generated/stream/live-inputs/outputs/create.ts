@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -110,16 +109,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										enabled: argv["enabled"],
-										streamKey: resolveFileToken(
-											argv["stream-key"] as string | undefined,
-											"stream-key",
-											"text"
-										),
-										url: resolveFileToken(
-											argv["url"] as string | undefined,
-											"url",
-											"text"
-										),
+										streamKey: argv["stream-key"],
+										url: argv["url"],
 									}),
 						sensitiveBodyPaths: [["streamKey"], ["url"]],
 					});
@@ -148,16 +139,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					enabled: argv["enabled"],
-					streamKey: resolveFileToken(
-						argv["stream-key"] as string | undefined,
-						"stream-key",
-						"text"
-					),
-					url: resolveFileToken(
-						argv["url"] as string | undefined,
-						"url",
-						"text"
-					),
+					streamKey: argv["stream-key"],
+					url: argv["url"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

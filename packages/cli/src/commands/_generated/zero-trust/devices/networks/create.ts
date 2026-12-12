@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -48,7 +47,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The type of device managed network.",
 			choices: ["tls"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -115,24 +113,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										config: {
-											sha256: resolveFileToken(
-												argv["network-config-sha256"] as string | undefined,
-												"network-config-sha256",
-												"text"
-											),
-											tls_sockaddr: resolveFileToken(
-												argv["network-config-tls-sockaddr"] as
-													| string
-													| undefined,
-												"network-config-tls-sockaddr",
-												"text"
-											),
+											sha256: argv["network-config-sha256"],
+											tls_sockaddr: argv["network-config-tls-sockaddr"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										type: argv["type"],
 									}),
 					});
@@ -157,22 +141,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					config: {
-						sha256: resolveFileToken(
-							argv["network-config-sha256"] as string | undefined,
-							"network-config-sha256",
-							"text"
-						),
-						tls_sockaddr: resolveFileToken(
-							argv["network-config-tls-sockaddr"] as string | undefined,
-							"network-config-tls-sockaddr",
-							"text"
-						),
+						sha256: argv["network-config-sha256"],
+						tls_sockaddr: argv["network-config-tls-sockaddr"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					type: argv["type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

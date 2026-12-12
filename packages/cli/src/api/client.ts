@@ -41,8 +41,7 @@ export interface ClientOptions {
 	 */
 	timeoutInSeconds?: number;
 	/**
-	 * How many times to retry a request that failed with a status worth
-	 * retrying; 2 by default.
+	 * How many times to retry an eligible request after HTTP 429; 2 by default.
 	 */
 	maxRetries?: number;
 	/**

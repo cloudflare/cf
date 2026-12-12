@@ -14,6 +14,7 @@ import {
 	multipartFileFlagDescription,
 	optionDefaults,
 	options as optionArgs,
+	ownMultipartFlagFields,
 	positionals,
 	scalar,
 	WORKER_ALIASES,
@@ -352,11 +353,8 @@ class Walk {
 				])
 			);
 		}
-		for (const { field, flag } of derived.multipartFlagFields) {
-			// A form field that shares a body field's flag is already listed.
-			if ([...options, ...positional].some((a) => kebab(a.name) === flag)) {
-				continue;
-			}
+		// A form field that shares a body field's flag is already listed.
+		for (const { field, flag } of ownMultipartFlagFields(derived)) {
 			optionMetas.push(
 				obj([
 					["name", flag],

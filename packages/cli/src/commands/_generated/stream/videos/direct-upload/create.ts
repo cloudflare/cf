@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,9 +50,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["default", "previewFirst"],
 			default: "default",
 		})
-		.coerce("encoding-mode", (value) =>
-			resolveFileToken(value, "encoding-mode", "text")
-		)
 		.option("expiry", {
 			type: "string",
 			description:
@@ -64,10 +61,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The maximum duration in seconds for a video upload. Can be set for a video that is not yet uploaded to limit its duration. Uploads that exceed the specified duration will fail during processing. A value of `-1` means the value is unknown.",
 		})
+		.coerce("max-duration-seconds", finiteNumber("--max-duration-seconds"))
 		.option("meta", {
 			type: "string",
 			description:
-				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("require-signed-urls", {
 			type: "boolean",
@@ -86,6 +84,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
 			default: 0,
 		})
+		.coerce(
+			"thumbnail-timestamp-pct",
+			finiteNumber("--thumbnail-timestamp-pct")
+		)
 		.option("watermark-uid", {
 			type: "string",
 			description: "The unique identifier for the watermark profile.",
@@ -146,32 +148,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											allowedOrigins: argv["allowed-origins"],
-											creator: resolveFileToken(
-												argv["creator"] as string | undefined,
-												"creator",
-												"text"
-											),
+											creator: argv["creator"],
 											encodingMode: argv["encoding-mode"],
-											expiry: resolveFileToken(
-												argv["expiry"] as string | undefined,
-												"expiry",
-												"text"
-											),
+											expiry: argv["expiry"],
 											maxDurationSeconds: argv["max-duration-seconds"],
 											meta: parseJsonMap(argv["meta"], "meta"),
 											requireSignedURLs: argv["require-signed-urls"],
-											scheduledDeletion: resolveFileToken(
-												argv["scheduled-deletion"] as string | undefined,
-												"scheduled-deletion",
-												"text"
-											),
+											scheduledDeletion: argv["scheduled-deletion"],
 											thumbnailTimestampPct: argv["thumbnail-timestamp-pct"],
 											watermark: {
-												uid: resolveFileToken(
-													argv["watermark-uid"] as string | undefined,
-													"watermark-uid",
-													"text"
-												),
+												uid: argv["watermark-uid"],
 											},
 										},
 										[["meta"]]
@@ -208,27 +194,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["allowed-origins"] !== undefined)
 					setNestedValue(bodyData, ["allowedOrigins"], argv["allowed-origins"]);
 				if (argv["creator"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["creator"],
-						resolveFileToken(
-							argv["creator"] as string | undefined,
-							"creator",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["creator"], argv["creator"]);
 				if (argv["encoding-mode"] !== undefined)
 					setNestedValue(bodyData, ["encodingMode"], argv["encoding-mode"]);
 				if (argv["expiry"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["expiry"],
-						resolveFileToken(
-							argv["expiry"] as string | undefined,
-							"expiry",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["expiry"], argv["expiry"]);
 				if (argv["max-duration-seconds"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -251,11 +221,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["scheduledDeletion"],
-						resolveFileToken(
-							argv["scheduled-deletion"] as string | undefined,
-							"scheduled-deletion",
-							"text"
-						)
+						argv["scheduled-deletion"]
 					);
 				if (argv["thumbnail-timestamp-pct"] !== undefined)
 					setNestedValue(
@@ -264,15 +230,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["thumbnail-timestamp-pct"]
 					);
 				if (argv["watermark-uid"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["watermark", "uid"],
-						resolveFileToken(
-							argv["watermark-uid"] as string | undefined,
-							"watermark-uid",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["watermark", "uid"], argv["watermark-uid"]);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

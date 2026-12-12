@@ -11,7 +11,7 @@ import {
 	vi,
 } from "vite-plus/test";
 import { handleError, MissingCredentialsError } from "../../lib/errors.js";
-import { ApiError } from "#api";
+import { ApiError, rawResponse } from "#api";
 
 /**
  * Unit tests for `lib/errors.ts` — the central `handleError` funnel that
@@ -101,6 +101,119 @@ describe("handleError", () => {
 	});
 
 	describe("APIError", () => {
+		it.each([
+			["12", 12000],
+			["0", 0],
+			["12 seconds", undefined],
+			[null, undefined],
+		])(
+			"emits a JSON/NDJSON 429 record for Retry-After %s",
+			(retryAfter, retryAfterMs) => {
+				const headers = new Headers({
+					"cf-ray": "ray-id",
+					"x-request-id": "request-id",
+					Ratelimit: '"default";r=0;t=12',
+					"Ratelimit-Policy": '"default";q=100;w=60',
+				});
+				if (retryAfter !== null) {
+					headers.set("Retry-After", retryAfter);
+				}
+				const error = new ApiError({
+					statusCode: 429,
+					body: {
+						errors: [{ code: 10000, message: "Limited" }],
+						messages: ["Try again"],
+					},
+					rawResponse: {
+						status: 429,
+						statusText: "",
+						url: "",
+						headers,
+						redirected: false,
+						type: "basic",
+						attempts: 3,
+					},
+				});
+				expect(handleError(error)).toBe(error);
+				expect(errSpy).toHaveBeenCalledTimes(1);
+				expect(JSON.parse(stderr())).toStrictEqual({
+					type: "rate_limit_error",
+					status: 429,
+					errors: [{ code: 10000, message: "Limited" }],
+					messages: [{ message: "Try again" }],
+					...(retryAfter !== null ? { retryAfter } : {}),
+					...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+					rateLimit: '"default";r=0;t=12',
+					rateLimitPolicy: '"default";q=100;w=60',
+					requestId: "request-id",
+					cfRay: "ray-id",
+					attempts: 3,
+				});
+			}
+		);
+
+		it("keeps a bounded, redacted text diagnostic in the 429 record", () => {
+			const text = "Over quota. ".repeat(50);
+			const token = "a".repeat(40);
+			const error = new ApiError({
+				statusCode: 429,
+				body: `  Limit for ${token}.\n${text}  `,
+			});
+			expect(handleError(error)).toBe(error);
+			expect(errSpy).toHaveBeenCalledTimes(1);
+			expect(JSON.parse(stderr())).toStrictEqual({
+				type: "rate_limit_error",
+				status: 429,
+				errors: [],
+				messages: [],
+				message: `Limit for [REDACTED].\n${text}`.slice(0, 512),
+			});
+		});
+
+		it("falls back to the ApiError message when no body is available", () => {
+			const error = new ApiError({ statusCode: 429 });
+			handleError(error);
+			expect(JSON.parse(stderr())).toMatchObject({
+				message: "Status code: 429",
+			});
+		});
+
+		it.each([
+			[
+				new ApiError({
+					statusCode: 429,
+					rawResponse: rawResponse(
+						new Response(null, { status: 429, headers: { "Retry-After": "1" } })
+					),
+				}),
+				"Retry after 1 second.",
+			],
+			[
+				new WorkersUtilsAPIError({
+					text: "Limited",
+					telemetryMessage: "Rate limited",
+					status: 429,
+					retryAfterMs: 1200,
+				}),
+				"Retry after 2 seconds.",
+			],
+		])("shows an interactive 429 hint for %s", (error, expected) => {
+			const tty = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
+			Object.defineProperty(process.stderr, "isTTY", {
+				configurable: true,
+				value: true,
+			});
+			try {
+				handleError(error);
+				expect(stderr()).toContain(expected);
+			} finally {
+				if (tty) {
+					Object.defineProperty(process.stderr, "isTTY", tty);
+				} else {
+					Reflect.deleteProperty(process.stderr, "isTTY");
+				}
+			}
+		});
 		it("renders code, message, status text, and a path-only request line", () => {
 			const err = new ApiError({
 				message: "Bad Request",

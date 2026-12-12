@@ -53,8 +53,8 @@ describe("hand-written command metadata", () => {
 				"cf migrate",
 				"cf previews deploy",
 				"cf schema",
+				"cf self-update",
 				"cf tools",
-				"cf update",
 			])
 		);
 	});
@@ -66,8 +66,8 @@ describe("hand-written command metadata", () => {
 			"cf dev",
 			"cf docs search",
 			"cf schema",
+			"cf self-update",
 			"cf tools",
-			"cf update",
 		]) {
 			const command = commands.get(commandName);
 			expect(command).toBeDefined();
@@ -83,7 +83,7 @@ describe("hand-written command metadata", () => {
 		expect(commands.get("cf cli telemetry status")?.hideCommand).not.toBe(true);
 	});
 
-	it.each(["login", "whoami"])(
+	it.each(["login", "whoami", "self-upgrade", "update"])(
 		"keeps the cf %s alias out of command metadata",
 		(alias) => {
 			expect(
@@ -139,7 +139,11 @@ describe("hand-written command metadata", () => {
 
 		expect(deploy?.telemetry).toMatchObject({
 			classification: {
-				safeFlags: expect.arrayContaining(["containers-rollout", "provision"]),
+				safeFlags: expect.arrayContaining([
+					"containers-rollout",
+					"durable-objects-code-update-mode",
+					"provision",
+				]),
 			},
 		});
 	});
@@ -236,10 +240,10 @@ describe("hand-written-only command metadata", () => {
 
 	it("contains only hand-written commands", () => {
 		expect(commands.size).toBe(54);
-		expect(commands.get("cf update")?.handWritten).toEqual({
+		expect(commands.get("cf self-update")?.handWritten).toEqual({
 			kind: "root",
 			overrides: false,
-			dir: "update",
+			dir: "self-update",
 		});
 		expect(commands.has("cf pages deploy")).toBe(true);
 		expect(commands.has("cf tunnels diag")).toBe(true);
@@ -308,6 +312,22 @@ describe("hand-written-only command metadata", () => {
 				"Rollout strategy for Container changes. Immediate rolls out to all instances in one step; none leaves deployed Containers unchanged.",
 			enum: ["immediate", "gradual", "none"],
 		});
+	});
+
+	it("matches deploy Durable Object code update flags to workers deployments create", () => {
+		const flags = [
+			"durable-objects-code-update-mode",
+			"durable-objects-code-update-max-delay",
+		];
+		const optionsFor = (command: string) =>
+			allCommands
+				.get(command)
+				?.options?.filter((option) => flags.includes(option.name));
+
+		expect(optionsFor("cf deploy")).toHaveLength(flags.length);
+		expect(optionsFor("cf deploy")).toEqual(
+			optionsFor("cf workers deployments create")
+		);
 	});
 
 	it("includes deploy provisioning metadata", () => {

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,7 +41,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The status field",
 			choices: ["pause", "resume", "terminate", "restart"],
 		})
-		.coerce("status", (value) => resolveFileToken(value, "status", "text"))
 		.option("rollback", {
 			type: "boolean",
 			description: "Run rollback before terminating.",
@@ -50,15 +49,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The from.count field",
 		})
+		.coerce("from-count", finiteNumber("--from-count"))
 		.option("from-name", { type: "string", description: "The from.name field" })
 		.option("from-type", {
 			type: "string",
 			description: "The from.type field",
 			choices: ["do", "sleep", "waitForEvent"],
 		})
-		.coerce("from-type", (value) =>
-			resolveFileToken(value, "from-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -132,11 +129,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										rollback: argv["rollback"],
 										from: {
 											count: argv["from-count"],
-											name: resolveFileToken(
-												argv["from-name"] as string | undefined,
-												"from-name",
-												"text"
-											),
+											name: argv["from-name"],
 											type: argv["from-type"],
 										},
 									}),
@@ -179,11 +172,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					rollback: argv["rollback"],
 					from: {
 						count: argv["from-count"],
-						name: resolveFileToken(
-							argv["from-name"] as string | undefined,
-							"from-name",
-							"text"
-						),
+						name: argv["from-name"],
 						type: argv["from-type"],
 					},
 				});

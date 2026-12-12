@@ -4,6 +4,7 @@ import $get from "./get.js";
 import $list from "./list.js";
 import $lookup from "./lookup.js";
 import $references from "./references.js";
+import $tags from "./tags/index.js";
 import $update from "./update.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
@@ -26,6 +27,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($lookup)
 			.command($references)
 			.command($update)
+			.command($tags)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

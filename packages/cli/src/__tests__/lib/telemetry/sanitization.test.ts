@@ -51,6 +51,7 @@ describe("sanitizeArgs", () => {
 			sanitizedArgs: { "dry-run": REDACTED, zone: REDACTED },
 			argsUsed: ["dry-run", "zone"],
 			argsCombination: "dry-run, zone",
+			fileBackedArgs: [],
 		});
 	});
 
@@ -127,6 +128,7 @@ describe("sanitizeArgs", () => {
 			sanitizedArgs: {},
 			argsUsed: [],
 			argsCombination: "",
+			fileBackedArgs: [],
 		});
 	});
 });

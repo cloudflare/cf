@@ -104,7 +104,7 @@ describe(":file options", () => {
 			.map(([, properties]) => properties);
 		expect(finished).toMatchObject([
 			{
-				usedFileOption: true,
+				fileBackedArgs: ["name", "type"],
 				argsUsed: ["dry-run", "name", "type"],
 				argsCombination: "dry-run, name, type",
 				sanitizedArgs: {
@@ -114,12 +114,12 @@ describe(":file options", () => {
 				},
 			},
 			{
-				usedFileOption: false,
 				argsUsed: ["dry-run", "name", "type"],
 				argsCombination: "dry-run, name, type",
 				sanitizedArgs: { "dry-run": true, name: "<REDACTED>", type: "partial" },
 			},
 		]);
+		expect(finished[1]).not.toHaveProperty("fileBackedArgs");
 		const serialized = JSON.stringify(events);
 		expect(serialized).not.toContain(":file");
 		expect(serialized).not.toContain("input.txt");
@@ -153,7 +153,10 @@ describe(":file options", () => {
 		).rejects.toThrow("not a regular file");
 		expect(sendCommandEvent).toHaveBeenLastCalledWith(
 			"cf command finished",
-			expect.objectContaining({ usedFileOption: false, outcome: "error" })
+			expect.objectContaining({ outcome: "error" })
+		);
+		expect(sendCommandEvent.mock.lastCall?.[1]).not.toHaveProperty(
+			"fileBackedArgs"
 		);
 	});
 

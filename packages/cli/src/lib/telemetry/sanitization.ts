@@ -1,4 +1,5 @@
 import { fileOptionToken } from "../file-options.js";
+import { wasFileOptionLoaded } from "./lifecycle.js";
 import type { CommonYargsOptions } from "../cli-types.js";
 
 export const REDACTED = "<REDACTED>";
@@ -105,6 +106,7 @@ export interface SanitizedArgs {
 	sanitizedArgs: Record<string, unknown>;
 	argsUsed: string[];
 	argsCombination: string;
+	fileBackedArgs: string[];
 }
 
 export function sanitizeArgs<Args extends Record<string, unknown>>(
@@ -139,5 +141,8 @@ export function sanitizeArgs<Args extends Record<string, unknown>>(
 		sanitizedArgs,
 		argsUsed,
 		argsCombination: argsUsed.join(", "),
+		fileBackedArgs: argsUsed.filter(
+			(flag) => fileBackedFlags.has(flag) && wasFileOptionLoaded(flag)
+		),
 	};
 }

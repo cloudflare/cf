@@ -88,20 +88,42 @@ describe(":file options", () => {
 		});
 	});
 
-	it("reports only a boolean for file options and resets it for each command", async () => {
+	it("reports file option usage without logging file paths or values", async () => {
 		captureOutput();
 		const path = file("private-file-contents");
-		await runCf([...zoneCreate, `--name:file=${path}`]);
-		await runCf([...zoneCreate, "--name", "example.com"]);
+		await runCf([
+			...zoneCreate,
+			`--name:file=${path}`,
+			"--type:file",
+			file("partial", "type.txt"),
+		]);
+		await runCf([...zoneCreate, "--name", "example.com", "--type", "partial"]);
 		const events = sendCommandEvent.mock.calls;
-		expect(
-			events
-				.filter(([name]) => name === "cf command finished")
-				.map(([, properties]) => properties.usedFileOption)
-		).toEqual([true, false]);
+		const finished = events
+			.filter(([name]) => name === "cf command finished")
+			.map(([, properties]) => properties);
+		expect(finished).toMatchObject([
+			{
+				usedFileOption: true,
+				argsUsed: ["dry-run", "name", "type"],
+				argsCombination: "dry-run, name, type",
+				sanitizedArgs: {
+					"dry-run": true,
+					name: "<REDACTED>",
+					type: "<REDACTED>",
+				},
+			},
+			{
+				usedFileOption: false,
+				argsUsed: ["dry-run", "name", "type"],
+				argsCombination: "dry-run, name, type",
+				sanitizedArgs: { "dry-run": true, name: "<REDACTED>", type: "partial" },
+			},
+		]);
 		const serialized = JSON.stringify(events);
-		expect(serialized).not.toContain("name:file");
+		expect(serialized).not.toContain(":file");
 		expect(serialized).not.toContain("input.txt");
+		expect(serialized).not.toContain("type.txt");
 		expect(serialized).not.toContain("private-file-contents");
 	});
 

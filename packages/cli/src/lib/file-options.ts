@@ -5,6 +5,8 @@ import type { Argv } from "yargs";
 
 const SUFFIX = ":file";
 
+// These options already take a path as their value. Applying `:file` would
+// replace that path with the file's contents before the command could use it.
 const pathOptions = new WeakMap<object, Set<string>>();
 
 export function markFilePathOptions(yargs: object, ...names: string[]): void {

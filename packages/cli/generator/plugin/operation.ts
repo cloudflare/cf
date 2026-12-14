@@ -74,7 +74,6 @@ export interface BodyParamInfo {
 /** A field of a `multipart/form-data` body. */
 export interface MultipartField {
 	name: string;
-	deprecated?: boolean;
 	type: "number" | "boolean" | "array" | "object" | "string";
 	isBinary: boolean;
 	readOnly: boolean;
@@ -670,7 +669,6 @@ function multipart(body: Body): MultipartInfo | undefined {
 				: field.description;
 		fields.push({
 			name,
-			deprecated: field.deprecated,
 			type,
 			isBinary,
 			readOnly: field.readOnly,

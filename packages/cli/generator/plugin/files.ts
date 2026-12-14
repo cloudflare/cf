@@ -7,7 +7,6 @@
  */
 import {
 	type Arg,
-	deprecatedFileUpload,
 	derive,
 	downgradeOptionalParents,
 	isBody,
@@ -357,9 +356,6 @@ class Walk {
 					["type", "string"],
 					["required", false],
 					["description", "Path to a file to upload as the request body"],
-					...(deprecatedFileUpload(derived)
-						? [["deprecated", true] as const]
-						: []),
 				])
 			);
 		}
@@ -376,7 +372,6 @@ class Walk {
 					],
 					["required", false],
 					["description", field.description],
-					...(field.deprecated ? [["deprecated", true] as const] : []),
 				])
 			);
 		}
@@ -388,7 +383,6 @@ class Walk {
 					...(field.type === "array" ? [["array", true] as const] : []),
 					["required", false],
 					["description", multipartFileFlagDescription(field)],
-					...(field.deprecated ? [["deprecated", true] as const] : []),
 				])
 			);
 		}

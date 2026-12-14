@@ -133,14 +133,6 @@ export function multipartFileFlagDescription(field: MultipartField): string {
 	return `File path for the \`${field.name}\` form field.${repeat} ${field.description}`;
 }
 
-export function deprecatedFileUpload(d: Derived): boolean {
-	return (
-		d.multipart?.fields.some(
-			(field) => field.name === d.multipart?.payloadField && field.deprecated
-		) ?? false
-	);
-}
-
 export const positionals = (d: Derived): Arg[] =>
 	d.args.filter((a) => a.positional);
 export const options = (d: Derived): Arg[] =>

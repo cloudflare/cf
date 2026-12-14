@@ -98,29 +98,6 @@ const cases = [
 		current: ["legacy-id", "scope-current", "current", "body", "dry-run"],
 	},
 	{
-		name: "upload",
-		path: "/upload",
-		operation: {
-			requestBody: {
-				content: {
-					"multipart/form-data": {
-						schema: {
-							type: "object",
-							properties: {
-								file: { ...legacy, format: "binary" },
-								attachment: { ...legacy, format: "binary" },
-								label: legacy,
-								current: live,
-							},
-						},
-					},
-				},
-			},
-		},
-		deprecated: ["file", "attachment", "label"],
-		current: ["current", "body", "dry-run"],
-	},
-	{
 		name: "variants",
 		path: "/variants",
 		operation: {

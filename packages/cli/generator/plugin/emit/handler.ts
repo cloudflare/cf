@@ -236,7 +236,7 @@ export function dryRun(ctx: Ctx): string[] {
 	const op = ctx.op;
 	const positional = positionals(d);
 	const sensitive =
-		op.arrayBodySensitivePaths ??
+		op.bodySensitivePaths ??
 		op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath]);
 	const param = (name: string) => {
 		const q = quote(name);

@@ -12,7 +12,7 @@
  *
  * Some of what they read is not in forge's model, and is read as near as it
  * can be: an exclusive union is read as a `oneOf`, and one that is not as an
- * `anyOf`, which the resolver left alone; an intersection as an `allOf`,
+ * `anyOf`; an intersection as an `allOf`,
  * though properties next to a `oneOf` make one too; an enum's `type` from
  * its values; and a union with null as the schema without `nullable`.
  *
@@ -20,6 +20,7 @@
  * ones.
  */
 
+import { objectAnyOfMembers } from "./body-unions.js";
 import {
 	dedup,
 	isArrayIndex,
@@ -56,12 +57,7 @@ interface Schema {
 	readonly required: readonly string[];
 	/** The members of an exclusive union, from `oneOf`. */
 	readonly oneOf?: readonly Schema[];
-	/**
-	 * The members of a union that is not exclusive, from `anyOf`, which gives
-	 * no flags. It is only read to tell whether its values are objects, which
-	 * the resolver read from the `type: object` that forge leaves out next to
-	 * `anyOf`.
-	 */
+	/** The members of a non-exclusive union, from `anyOf`. */
 	readonly anyOf?: readonly Schema[];
 	/** The members of an intersection, from `allOf`, or `properties` next to a `oneOf`. */
 	readonly allOf?: readonly Schema[];
@@ -866,11 +862,79 @@ export function requiredEmptyObjectFields(
 	});
 }
 
+function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
+	const members = variants.map(objectSchema);
+	if (!members.every(isObjectKind)) return [];
+
+	const byFlag = new Map<string, BodyParamInfo>();
+	const byPath = new Map<string, BodyParamInfo>();
+	for (const member of members) {
+		for (const param of propertiesFromSchema(
+			member,
+			"",
+			[],
+			member.required,
+			null,
+			0
+		)) {
+			const flag = kebab(param.name.replace(/[_.]/g, "-"));
+			if (param.apiFieldPath.includes("__proto__")) continue;
+			const path = JSON.stringify(param.apiFieldPath);
+			const previous = byPath.get(path);
+			if (previous === undefined) {
+				if (byFlag.has(flag)) return [];
+				const merged = {
+					...param,
+					required: false,
+					optionalParentPath: null,
+					default: undefined,
+					conflicts: undefined,
+					implies: undefined,
+				};
+				byFlag.set(flag, merged);
+				byPath.set(path, merged);
+				continue;
+			}
+			if (
+				byFlag.get(flag) !== previous ||
+				previous.type !== param.type ||
+				previous.itemType !== param.itemType
+			) {
+				return [];
+			}
+			previous.enumValues =
+				previous.enumValues && param.enumValues
+					? dedup([...previous.enumValues, ...param.enumValues])
+					: undefined;
+			previous.sensitive ||= param.sensitive;
+			previous.nullable ||= param.nullable;
+			previous.description ??= param.description;
+			if (previous.jsonShape?.text !== param.jsonShape?.text) {
+				previous.jsonShape = undefined;
+			}
+		}
+	}
+	for (const param of byPath.values()) {
+		if (
+			param.apiFieldPath.some(
+				(_, index, path) =>
+					index > 0 && byPath.has(JSON.stringify(path.slice(0, index)))
+			)
+		) {
+			return [];
+		}
+	}
+	return [...byPath.values()];
+}
+
 /** `extractBodyProperties`: the flags of a JSON body of type `type`. */
 export function bodyProperties(type: Type): BodyParamInfo[] {
 	const resolved = flattenObjectSchema(view(type));
 	if (resolved.oneOf !== undefined && resolved.properties === undefined) {
 		return oneOfConstraints(resolved.oneOf, "", [], null, 0);
+	}
+	if (resolved.anyOf !== undefined && objectAnyOfMembers(type)) {
+		return anyOfProperties(resolved.anyOf);
 	}
 	const required = resolved.required;
 	const results: BodyParamInfo[] = [];

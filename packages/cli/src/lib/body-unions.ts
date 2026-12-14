@@ -11,9 +11,16 @@ type BodyUnion = {
 			}[];
 	  }
 	| { readonly schema: JsonSchema }
+	| {
+			readonly alternatives: readonly JsonSchema[];
+			readonly flags: readonly {
+				readonly path: readonly string[];
+				readonly name: string;
+			}[];
+	  }
 );
 
-/** Validate tagged unions after flags have been assembled into their wire shape. */
+/** Validate unions after flags have been assembled into their wire shape. */
 export function validateBodyUnions<T>(
 	body: T,
 	unions: readonly BodyUnion[]
@@ -28,6 +35,35 @@ export function validateBodyUnions<T>(
 		}
 		if (value === undefined) {
 			continue;
+		}
+		if ("alternatives" in union) {
+			const results = union.alternatives.map((branch) =>
+				validateJsonSchema(branch, value)
+			);
+			if (results.some((errors) => errors.length === 0)) {
+				continue;
+			}
+			const fewest = Math.min(...results.map((errors) => errors.length));
+			const details = new Set(
+				results
+					.filter((errors) => errors.length === fewest)
+					.map((errors) =>
+						errors
+							.map((error) => {
+								for (const { path, name } of union.flags) {
+									const pointer = `\`/${path.map((segment) => segment.replaceAll("~", "~0").replaceAll("/", "~1")).join("/")}\``;
+									if (error.startsWith(`${pointer} `)) {
+										return `${name}${error.slice(pointer.length)}`;
+									}
+								}
+								return error;
+							})
+							.join("; ")
+					)
+			);
+			throw new Error(
+				`Invalid request body: flags must match at least one allowed shape (${[...details].join(" or ")}). Pass --body with a complete request body if it cannot be supplied as flags.`
+			);
 		}
 		let constraint: JsonSchema;
 		if ("schema" in union) {

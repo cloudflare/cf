@@ -144,6 +144,8 @@ function renderBinding(binding: WorkerMetadataBinding, worker: string): string {
 			return bindingCall("browser");
 		case "analytics":
 			return bindingCall("analyticsSql");
+		case "otlp":
+			return bindingCall("otlp");
 		case "analytics_engine":
 			return bindingCall("analyticsEngineDataset", { name: binding.dataset });
 		case "ai":
@@ -232,6 +234,15 @@ function renderBinding(binding: WorkerMetadataBinding, worker: string): string {
 		case "worker_loader":
 			return bindingCall("workerLoader");
 		case "ratelimit":
+			if (
+				"scope" in binding &&
+				binding.scope !== undefined &&
+				binding.scope !== "local"
+			) {
+				throw new Error(
+					`Cannot import rate-limit binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve scope ${JSON.stringify(binding.scope)}.`
+				);
+			}
 			return bindingCall("rateLimit", {
 				namespace: binding.namespace_id,
 				simple: binding.simple,

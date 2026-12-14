@@ -176,6 +176,7 @@ describe("cf init", () => {
 					result([
 						{ type: "plain_text", name: "GREETING", text: "from dashboard" },
 						{ type: "secret_text", name: "HIDDEN", text: "not-for-disk" },
+						{ type: "otlp", name: "TRACES" },
 						{
 							type: "kv_namespace",
 							name: "WORKER_KV",
@@ -285,6 +286,7 @@ describe("cf init", () => {
 				env: {
 					GREETING: { type: "text", value: "from dashboard" },
 					HIDDEN: { type: "secret" },
+					TRACES: { type: "otlp" },
 					WORKER_KV: { type: "kv", id: "b".repeat(32) },
 					OPTIONS: {
 						type: "json",
@@ -372,6 +374,24 @@ describe("cf init", () => {
 					authEnv
 				)
 			).rejects.toThrow('Cannot import binding "UNSUPPORTED"');
+			expect(existsSync("dashboard-worker")).toBe(false);
+		});
+
+		it("does not silently downgrade a rate limit with an unsupported scope", async () => {
+			const scopedBinding = {
+				type: "ratelimit",
+				name: "LIMITER",
+				namespace_id: "123",
+				simple: { limit: 100, period: 60 },
+				scope: "global",
+			} as const;
+			mockDownload({ additionalBindings: [scopedBinding] });
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow('cannot preserve scope "global"');
 			expect(existsSync("dashboard-worker")).toBe(false);
 		});
 

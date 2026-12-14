@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { detect } from "package-manager-detector/detect";
-import { valid, validRange } from "semver";
+import { satisfies, valid, validRange } from "semver";
 import { normalizeSpawnCommand, x } from "tinyexec";
 import { CliExit } from "../../lib/cli-exit.js";
 import { resolveNpmLauncher } from "../../lib/npm-launcher.js";
@@ -227,6 +227,82 @@ async function planGlobalPnpmUpdate(
 		: ["pnpm", "add", "--global", `cf@${target}`];
 }
 
+type Release = { version: string; node?: string };
+
+async function resolveRelease(
+	target: string,
+	cwd: string
+): Promise<Release | undefined> {
+	try {
+		const [file, ...args] = resolveNpmLauncher(
+			[
+				"npm",
+				"view",
+				`cf@${target}`,
+				"version",
+				"engines",
+				"--json",
+				"--global",
+				"--prefer-online",
+			],
+			cwd
+		);
+		const result = await x(file, args, {
+			timeout: 5_000,
+			nodePath: false,
+			nodeOptions: { cwd, stdio: ["ignore", "pipe", "pipe"] },
+		});
+		if (result.exitCode !== 0) {
+			return undefined;
+		}
+		const data: unknown = JSON.parse(result.stdout);
+		const { version, engines } = (
+			typeof data === "string" ? { version: data } : (data ?? {})
+		) as { version?: unknown; engines?: { node?: unknown } };
+		if (typeof version !== "string" || valid(version) !== version) {
+			return undefined;
+		}
+		const node = engines?.node;
+		return { version, node: typeof node === "string" ? node : undefined };
+	} catch {
+		return undefined;
+	}
+}
+
+// Vite+ picks a release whose `engines.node` fits the Node.js it installs
+// with, so `vp update --latest` can fall back to an older cf. Resolve the
+// target here instead and pass vp the exact version, refusing one that
+// does not support the running Node.js.
+async function planGlobalVpUpdate(
+	target: string,
+	cwd: string
+): Promise<UpdatePlan["command"]> {
+	const release = await resolveRelease(target, cwd);
+	if (!release) {
+		if (valid(target)) {
+			return ["vp", "add", "--global", `cf@${target}`];
+		}
+		log.warn(
+			`Could not resolve cf@${target} from the npm registry, so vp will choose the version. It may install an older release if the newest one does not support Node.js ${process.versions.node}.`
+		);
+		// `vp update -g cf` stays within the version spec recorded at install
+		// time, so only `--latest` moves a pinned install to the latest release.
+		return target === "latest"
+			? ["vp", "update", "--global", "--latest", "cf"]
+			: ["vp", "add", "--global", `cf@${target}`];
+	}
+	if (
+		release.node !== undefined &&
+		validRange(release.node) !== null &&
+		!satisfies(process.versions.node, release.node)
+	) {
+		throw new Error(
+			`cf ${release.version} requires Node.js ${release.node}, but this installation runs on Node.js ${process.versions.node}. Upgrade Node.js to a supported version, then run cf self-update again.`
+		);
+	}
+	return ["vp", "add", "--global", `cf@${release.version}`];
+}
+
 export async function planUpdate(
 	cwd: string,
 	runningManifest: string,
@@ -312,21 +388,20 @@ export async function planUpdate(
 				: "More than one package manager owns this cf installation. Update it manually."
 		);
 	}
-	const commands: Record<Exclude<Manager, "pnpm">, UpdatePlan["command"]> = {
+	const commands: Record<
+		Exclude<Manager, "pnpm" | "vp">,
+		UpdatePlan["command"]
+	> = {
 		npm: ["npm", "install", "--global", pkg],
 		yarn: ["yarn", "global", "add", pkg],
 		bun: ["bun", "add", "--global", pkg],
-		// `vp update -g cf` stays within the version spec recorded at install
-		// time, so only `--latest` moves a pinned install to the latest release.
-		vp:
-			target === "latest"
-				? ["vp", "update", "--global", "--latest", "cf"]
-				: ["vp", "add", "--global", pkg],
 	};
 	const command =
 		owner.manager === "pnpm"
 			? await planGlobalPnpmUpdate(owner.manifest, target)
-			: commands[owner.manager];
+			: owner.manager === "vp"
+				? await planGlobalVpUpdate(target, globalCwd)
+				: commands[owner.manager];
 	return {
 		scope: "global",
 		cwd: globalCwd,

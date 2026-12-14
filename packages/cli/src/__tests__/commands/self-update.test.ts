@@ -409,6 +409,42 @@ describe("cf self-update", () => {
 		});
 	});
 
+	describe("when the latest release does not support the running Node.js", () => {
+		// Issue #1031: `vp update --global --latest cf` falls back to an older
+		// release whose `engines.node` fits, so cf must not delegate the choice.
+		beforeEach(async () => {
+			await mockVpInstall(
+				join("vp", "packages", "cf", vpInstallId, "lib", "node_modules"),
+				vpInstallId
+			);
+			const vpProbe = vi.mocked(x).getMockImplementation();
+			vi.mocked(x).mockImplementation((name, args, options) =>
+				args?.includes("view")
+					? probeResult(
+							JSON.stringify({
+								version: "1.3.0",
+								engines: { node: ">=999.0.0" },
+							}),
+							0
+						)
+					: vpProbe!(name, args, options)
+			);
+			mockUpdateExit(0, null);
+		});
+
+		it("does not run a Vite+ update that could install an older release", async () => {
+			await expect(runCf(["self-update"])).rejects.toThrow(/Node\.js/);
+
+			expect(spawn).not.toHaveBeenCalled();
+		});
+
+		it("reports the incompatibility on a dry run", async () => {
+			await expect(runCf(["self-update", "--dry-run"])).rejects.toThrow(
+				/Node\.js/
+			);
+		});
+	});
+
 	it("does not update a Vite+ install that vp does not report", async () => {
 		await mockVpInstall(
 			join("vp", "packages", "cf", vpInstallId, "lib", "node_modules"),

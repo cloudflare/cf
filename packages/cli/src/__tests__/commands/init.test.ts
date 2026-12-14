@@ -118,11 +118,13 @@ describe("cf init", () => {
 			content,
 			hasAssets = false,
 			additionalBindings = [],
+			migrationTag,
 		}: {
 			worker?: string;
 			content?: () => Response;
 			hasAssets?: boolean;
 			additionalBindings?: WorkerMetadataBinding[];
+			migrationTag?: string;
 		} = {}) {
 			const account = `${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}`;
 			const service = `${account}/workers/services/${worker}`;
@@ -160,6 +162,8 @@ describe("cf init", () => {
 						script: {
 							compatibility_date: "2026-01-01",
 							compatibility_flags: ["nodejs_compat"],
+							tags: ["deployed-script-tag"],
+							migration_tag: migrationTag,
 							limits: { cpu_ms: 50 },
 							observability: {
 								enabled: true,
@@ -264,6 +268,7 @@ describe("cf init", () => {
 				expect(config).toContain(expected);
 			}
 			expect(config).not.toContain("not-for-disk");
+			expect(config).not.toContain("deployed-script-tag");
 			expect(config).toContain('["__proto__"]: {');
 			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
 				name: "dashboard-worker",
@@ -310,8 +315,9 @@ describe("cf init", () => {
 			expect(stdout()).toBe("");
 		});
 
-		it("uses the deployed storage backend for a local Durable Object export", async () => {
+		it("uses the deployed storage backend instead of a legacy migration tag", async () => {
 			mockDownload({
+				migrationTag: "legacy-migration-tag",
 				additionalBindings: [
 					{
 						type: "durable_object_namespace",
@@ -351,6 +357,9 @@ describe("cf init", () => {
 				},
 				exports: { Counter: { type: "durable-object", storage: "sqlite" } },
 			});
+			expect(
+				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
+			).not.toContain("legacy-migration-tag");
 		});
 
 		it("does not leave a Wrangler config when a binding cannot be imported", async () => {

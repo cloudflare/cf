@@ -397,6 +397,23 @@ describe("cf init", () => {
 			expect(existsSync("dashboard-worker")).toBe(false);
 		});
 
+		it("does not reinterpret a legacy pipeline reference as a stream ID", async () => {
+			mockDownload({
+				additionalBindings: [
+					{ type: "pipelines", name: "INGEST", pipeline: "legacy-pipeline" },
+				],
+			});
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow(
+				'Cannot import Pipelines binding "INGEST": cloudflare.config.ts requires a stream ID'
+			);
+			expect(existsSync("dashboard-worker")).toBe(false);
+		});
+
 		it("does not silently import a staging Workers AI binding as production", async () => {
 			mockDownload({
 				additionalBindings: [{ type: "ai", name: "AI", staging: true }],

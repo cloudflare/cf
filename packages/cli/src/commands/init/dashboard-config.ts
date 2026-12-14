@@ -302,9 +302,15 @@ function renderBinding(
 		case "mtls_certificate":
 			return bindingCall("mtlsCertificate", { id: binding.certificate_id });
 		case "pipelines":
-			return binding.stream
-				? bindingCall("pipeline", { streamId: binding.stream })
-				: unsupportedBinding(binding);
+			if (binding.stream) {
+				return bindingCall("pipeline", { streamId: binding.stream });
+			}
+			if (binding.pipeline) {
+				throw new Error(
+					`Cannot import Pipelines binding ${JSON.stringify(binding.name)}: cloudflare.config.ts requires a stream ID and cannot preserve a legacy pipeline reference.`
+				);
+			}
+			return unsupportedBinding(binding);
 		case "k2":
 			return bindingCall("k2", { id: binding.stream });
 		case "workflow":

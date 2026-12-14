@@ -7,6 +7,7 @@ import {
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
+	requiredUnlessFile,
 	WORKER_ALIASES,
 } from "../args.js";
 import { kebab, obj, quote, stringify, type Value } from "../js.js";
@@ -61,7 +62,12 @@ export function builderLines(ctx: Ctx): string[] {
 		const base = escapeSingle(arg.description);
 		const desc = arg.isZone ? `${base} (or use --zone flag)` : base;
 		lines.push(`        description: '${desc}',`);
-		if (arg.required && !arg.isZone && !arg.isWorkerName) {
+		if (
+			arg.required &&
+			!arg.isZone &&
+			!arg.isWorkerName &&
+			!requiredUnlessFile(d, arg)
+		) {
 			lines.push("        demandOption: true,");
 		}
 		lines.push("      })");
@@ -146,6 +152,22 @@ export function builderLines(ctx: Ctx): string[] {
 		lines.push(
 			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
 		);
+	}
+	const unlessFile = positional
+		.filter((arg) => requiredUnlessFile(d, arg))
+		.map((arg) => kebab(arg.name));
+	if (unlessFile.length > 0) {
+		lines.push("      .check((argv) => {");
+		lines.push(
+			`        const missing = ${stringify(unlessFile)}.filter((k) => argv[k] === undefined);`
+		);
+		lines.push("        if (argv.file === undefined && missing.length > 0) {");
+		lines.push(
+			"          throw new Error(`${missing.map((m) => '<' + m + '>').join(', ')} ${missing.length === 1 ? 'is' : 'are'} required unless --file is set`);"
+		);
+		lines.push("        }");
+		lines.push("        return true;");
+		lines.push("      })");
 	}
 	for (const { field, flag } of ownMultipartFlagFields(d)) {
 		const type =

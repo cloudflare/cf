@@ -16,6 +16,7 @@ import {
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
+	requiredUnlessFile,
 	scalar,
 	WORKER_ALIASES,
 } from "./args.js";
@@ -254,10 +255,12 @@ class Walk {
 		}
 		fullPath.push(method.name);
 		const command = `cf ${fullPath.join(" ")}`;
+		const demanded = (a: Arg) =>
+			a.required && !a.isWorkerName && !requiredUnlessFile(derived, a);
 		const positionalUsage = positional
 			.map((a) => {
 				const name = a.type === "array" ? `${a.name}...` : a.name;
-				return a.required && !a.isWorkerName ? `<${name}>` : `[${name}]`;
+				return demanded(a) ? `<${name}>` : `[${name}]`;
 			})
 			.join(" ");
 		const suffix = options.length === 0 ? "" : " [options]";
@@ -270,7 +273,7 @@ class Walk {
 			m["name"] = a.name;
 			m["position"] = i;
 			m["type"] = scalar(a.type);
-			m["required"] = a.required && !a.isWorkerName;
+			m["required"] = demanded(a);
 			m["description"] = a.description;
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;

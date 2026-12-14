@@ -114,6 +114,8 @@ export interface Derived {
 	hasEmptyBody: boolean;
 	hasBodyParams: boolean;
 	hasFileUpload: boolean;
+	/** `--file` sends the file as the whole request body. */
+	fileReplacesBody: boolean;
 	multipart?: MultipartInfo;
 	/** Form fields besides the payload that take a value. */
 	multipartFlagFields: MultipartFieldFlag[];
@@ -134,6 +136,13 @@ export function multipartFileFlagDescription(field: MultipartField): string {
 
 export const positionals = (d: Derived): Arg[] =>
 	d.args.filter((a) => a.positional);
+
+/**
+ * A required body positional that `--file` makes moot, since the file
+ * replaces the whole body: it is required only without `--file`.
+ */
+export const requiredUnlessFile = (d: Derived, arg: Arg): boolean =>
+	d.fileReplacesBody && arg.positional && isBody(arg) && arg.required;
 export const options = (d: Derived): Arg[] =>
 	d.args.filter((a) => !a.positional || (isPath(a) && a.isWorkerName));
 export const bodyOptions = (d: Derived): Arg[] =>
@@ -561,6 +570,10 @@ export function derive(
 		hasEmptyBody,
 		hasBodyParams,
 		hasFileUpload,
+		fileReplacesBody:
+			hasFileUpload &&
+			(multipart === undefined ||
+				op.requestContentTypes.includes("application/octet-stream")),
 		multipart,
 		multipartFlagFields,
 		multipartFileFields,

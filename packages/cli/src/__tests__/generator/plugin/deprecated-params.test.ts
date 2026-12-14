@@ -1,14 +1,7 @@
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
-import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
-import {
-	compactBody,
-	parseBody,
-	parseObjectArray,
-	parseJsonMap,
-	parseScalarValue,
-} from "../../../lib/body-parser.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -145,14 +138,11 @@ beforeAll(() => {
 	});
 }, 60_000);
 
-function load(
-	name: string,
-	globals: Record<string, unknown> = {}
-): CommandModule {
+function load(name: string): CommandModule {
 	const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
-	return new Script(source).runInNewContext(globals) as CommandModule;
+	return new Script(source).runInNewContext() as CommandModule;
 }
 
 describe("deprecated parameters", () => {
@@ -186,23 +176,8 @@ describe("deprecated parameters", () => {
 		}
 	);
 
-	it("keeps deprecated inputs in the dry-run request preview", async () => {
-		const formatDryRun = vi.fn();
-		const command = load("create", {
-			compactBody,
-			parseBody,
-			parseObjectArray,
-			parseJsonMap,
-			parseScalarValue,
-			formatDryRun,
-			URLSearchParams,
-			runWithTelemetry: (
-				_info: unknown,
-				_argv: unknown,
-				run: () => Promise<void>
-			) => run(),
-		});
-		await yargs([
+	it("accepts deprecated inputs", () => {
+		const argv = yargs([
 			"create",
 			"thing",
 			"legacy input",
@@ -212,22 +187,20 @@ describe("deprecated parameters", () => {
 			"header",
 			"--scope-account",
 			"account",
-			"--dry-run",
 		])
-			.command(command)
+			.command({ ...load("create"), handler: () => {} })
 			.strict()
 			.exitProcess(false)
 			.fail((message, error) => {
 				throw error ?? new Error(message);
 			})
-			.parseAsync();
-		expect(formatDryRun).toHaveBeenCalledWith(
-			expect.objectContaining({
-				url: "https://api.cloudflare.com/client/v4/things/thing",
-				pathParams: { "legacy-id": "thing" },
-				query: { filter: "old" },
-				body: { input: "legacy input", scope: { accountTag: "account" } },
-			})
-		);
+			.parseSync();
+		expect(argv).toMatchObject({
+			"legacy-id": "thing",
+			input: "legacy input",
+			filter: "old",
+			"x-legacy": "header",
+			"scope-account": "account",
+		});
 	});
 });

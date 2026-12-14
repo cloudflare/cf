@@ -861,7 +861,9 @@ flag supplies that object. Omitting the object leaves those nested fields
 optional. Because yargs performs this validation before the handler, missing
 fields in a supplied optional object are rejected rather than prompted for.
 
-For other required body fields, when stdin is a TTY and the field is not supplied:
+For other missing required body fields, cf prompts only humans with terminals
+on stdin and stderr outside CI. Detected agents do not get prompts, even with
+both terminals attached. Interactive prompts depend on the field type:
 
 - **Plain string fields** → `clack.text` via `promptForRequiredField`.
 - **Fields marked `x-sensitive: true` by OpenAPI** →
@@ -869,12 +871,11 @@ For other required body fields, when stdin is a TTY and the field is not supplie
   flag-name heuristics are not used.
 - **Enum-typed fields** → `clack.select` via
   `promptForRequiredEnumField`, with the allowed choices as options.
-- **Piped stdin for a sensitive field** → consumed verbatim as the value
-  (so `echo "hunter2" | cf workers secrets update X` works). Non-sensitive
-  required fields do not consume stdin implicitly.
-- **Non-TTY without a usable sensitive-field stdin value** → throws the standard
-  `--<flag> is required` error (with enum errors listing the
-  choices).
+
+When prompting is disabled, a sensitive field can still read its value from
+piped stdin (for example, `echo "hunter2" | cf workers secrets update X`).
+Non-sensitive fields do not consume stdin implicitly. If no usable value is
+available, cf reports `--<flag> is required`, listing the choices for enums.
 
 Fields required only by a selected nested union branch fail body validation
 when missing, including on a TTY; they do not trigger interactive prompts.

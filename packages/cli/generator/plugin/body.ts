@@ -661,10 +661,9 @@ function propertyDescriptions(prop: Prop): readonly VariantDescription[] {
 	return text ? [{ text, values: resolve(prop.schema).values }] : [];
 }
 
-function mergeProperties(a: Prop, b: Prop): Prop {
-	const merged = deepMergeObjects(a, b) ?? mergeEnumSchemas(a, b) ?? a;
+function mergeVariantDescriptions(parts: readonly VariantDescription[]) {
 	const descriptions: VariantDescription[] = [];
-	for (const part of [...propertyDescriptions(a), ...propertyDescriptions(b)]) {
+	for (const part of parts) {
 		const i = descriptions.findIndex((d) => d.text === part.text);
 		const previous = descriptions[i];
 		if (previous === undefined) {
@@ -679,20 +678,42 @@ function mergeProperties(a: Prop, b: Prop): Prop {
 			};
 		}
 	}
+	return descriptions;
+}
+
+function formatVariantDescriptions(
+	descriptions: readonly VariantDescription[],
+	choices: Schema["values"]
+): string | undefined {
 	const first = descriptions[0];
 	const partialEnumDescription =
 		first?.values !== undefined &&
-		resolve(merged.schema).values?.some((v) => !first.values?.includes(v));
-	const description =
-		descriptions.length < 2 && !partialEnumDescription
-			? first?.text
-			: `Variant descriptions:\n${descriptions
-					.map(({ text, values }) => {
-						const label = values?.map((v) => `\`${v}\``).join(", ");
-						return `- ${label ? `${label}: ` : ""}${text}`;
-					})
-					.join("\n")}`;
-	return { ...merged, description, variantDescriptions: descriptions };
+		(choices === undefined ||
+			choices.some((value) => !first.values?.includes(value)));
+	return descriptions.length < 2 && !partialEnumDescription
+		? first?.text
+		: `Variant descriptions:\n${descriptions
+				.map(({ text, values }) => {
+					const label = values?.map((v) => `\`${v}\``).join(", ");
+					return `- ${label ? `${label}: ` : ""}${text}`;
+				})
+				.join("\n")}`;
+}
+
+function mergeProperties(a: Prop, b: Prop): Prop {
+	const merged = deepMergeObjects(a, b) ?? mergeEnumSchemas(a, b) ?? a;
+	const descriptions = mergeVariantDescriptions([
+		...propertyDescriptions(a),
+		...propertyDescriptions(b),
+	]);
+	return {
+		...merged,
+		description: formatVariantDescriptions(
+			descriptions,
+			resolve(merged.schema).values
+		),
+		variantDescriptions: descriptions,
+	};
 }
 
 function deepMergeObjects(a: Prop, b: Prop): Prop | undefined {
@@ -868,6 +889,7 @@ function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
 
 	const byFlag = new Map<string, BodyParamInfo>();
 	const byPath = new Map<string, BodyParamInfo>();
+	const descriptionsByPath = new Map<string, VariantDescription[]>();
 	for (const member of members) {
 		for (const param of propertiesFromSchema(
 			member,
@@ -880,6 +902,12 @@ function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
 			const flag = kebab(param.name.replace(/[_.]/g, "-"));
 			if (param.apiFieldPath.includes("__proto__")) continue;
 			const path = JSON.stringify(param.apiFieldPath);
+			const description = param.description?.trim();
+			if (description) {
+				const descriptions = descriptionsByPath.get(path) ?? [];
+				descriptions.push({ text: description, values: param.enumValues });
+				descriptionsByPath.set(path, descriptions);
+			}
 			const previous = byPath.get(path);
 			if (previous === undefined) {
 				if (byFlag.has(flag)) return [];
@@ -908,13 +936,12 @@ function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
 					: undefined;
 			previous.sensitive ||= param.sensitive;
 			previous.nullable ||= param.nullable;
-			previous.description ??= param.description;
 			if (previous.jsonShape?.text !== param.jsonShape?.text) {
 				previous.jsonShape = undefined;
 			}
 		}
 	}
-	for (const param of byPath.values()) {
+	for (const [path, param] of byPath) {
 		if (
 			param.apiFieldPath.some(
 				(_, index, path) =>
@@ -923,6 +950,10 @@ function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
 		) {
 			return [];
 		}
+		param.description = formatVariantDescriptions(
+			mergeVariantDescriptions(descriptionsByPath.get(path) ?? []),
+			param.enumValues
+		);
 	}
 	return [...byPath.values()];
 }

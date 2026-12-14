@@ -95,7 +95,7 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 			throw new CliExit(result.exitCode, { signal: result.signal });
 		}
 
-		const picked = resolveProjectImpl(cwd);
+		const picked = resolveProjectImpl(cwd, details?.nodeModulesPaths);
 
 		// Spawn and propagate the impl's exit code and termination signal.
 		// CliExit flows up to main() which lets bin/cf map to process.exit(code).

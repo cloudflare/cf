@@ -187,6 +187,34 @@ describe("cf dev", () => {
 		}
 	);
 
+	it("runs a Wrangler delegate hoisted to the workspace root", async () => {
+		await seed({
+			"package.json": JSON.stringify({
+				name: "workspace",
+				workspaces: ["apps/*"],
+			}),
+			"apps/worker/package.json": JSON.stringify({
+				name: "worker",
+				devDependencies: { wrangler: "^4.163.0" },
+			}),
+			"apps/worker/cloudflare.config.ts": "export default {};",
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.163.0",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js": nodeScript(
+				'require("node:fs").writeFileSync("argv.json", JSON.stringify(process.argv.slice(2)));'
+			),
+		});
+		makeExecutable("node_modules/wrangler/bin/cf-wrangler.js");
+		process.chdir(resolve("apps/worker"));
+
+		const result = await runCf(["dev"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(JSON.parse(readFileSync("argv.json", "utf8"))).toEqual(["dev"]);
+	});
+
 	describe("no impl declared", () => {
 		it("errors with install hints and exits 1 when no manifest exists", async () => {
 			const result = await runCf(["dev"]);

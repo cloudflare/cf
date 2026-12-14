@@ -41,9 +41,18 @@ export interface DiscoveredImpl {
  * to surface "multiple impls configured" or to pick one when the user
  * has been explicit (none of which exists today; for v1 we always hard
  * error on >1).
+ *
+ * `nodeModulesPaths` lists the directories searched for installed
+ * packages, nearest first. Callers pass autoconfig's list, which runs
+ * from the project through its validated workspace root. Without it only
+ * `cwd`'s own `node_modules` is searched, so a parent installation outside
+ * any workspace is ignored.
  */
-export function discoverImpls(cwd: string): DiscoveredImpl[] {
-	const results = discoverNpm(cwd);
+export function discoverImpls(
+	cwd: string,
+	nodeModulesPaths: readonly string[] = [join(cwd, "node_modules")]
+): DiscoveredImpl[] {
+	const results = discoverNpm(cwd, nodeModulesPaths);
 
 	const primary = results.filter((result) => !result.impl.fallback);
 	return primary.length > 0 ? primary : results;
@@ -80,7 +89,10 @@ export function readDeclaredNpmDependencies(cwd: string): Set<string> {
 	return collectDepNames(parsed);
 }
 
-function discoverNpm(cwd: string): DiscoveredImpl[] {
+function discoverNpm(
+	cwd: string,
+	nodeModulesPaths: readonly string[]
+): DiscoveredImpl[] {
 	const manifestPath = join(cwd, "package.json");
 	const declared = readDeclaredNpmDependencies(cwd);
 	const out: DiscoveredImpl[] = [];
@@ -91,12 +103,9 @@ function discoverNpm(cwd: string): DiscoveredImpl[] {
 			continue;
 		}
 
-		// Resolve the package's installed root inside cwd's node_modules.
-		// We deliberately do NOT use require.resolve(`${name}/package.json`)
-		// because that walks up the directory tree and can pick up a
-		// hoisted version from a workspace ancestor. cf must use the
-		// package the user is actually working on (per AGENTS.md).
-		const pkgRoot = resolveLocalNpmPackage(cwd, name);
+		// Not require.resolve(): it would walk past the workspace root into
+		// unrelated parent installations.
+		const pkgRoot = resolveNpmPackage(nodeModulesPaths, name);
 		const binary = pkgRoot ? impl.binary({ cwd, pkgRoot }) : null;
 		const installedVersion = pkgRoot
 			? readInstalledNpmVersion(pkgRoot)
@@ -137,18 +146,20 @@ function collectDepNames(pkg: PackageJsonShape): Set<string> {
 }
 
 /**
- * Look up a package's installed root in cwd's local `node_modules`,
- * not walking up the directory tree. Returns null if not present
- * (e.g. user hasn't run `npm install`).
- *
- * Workspace caveat: in pnpm/npm workspaces the package may live in a
- * hoisted location two directories up. cf prefers the local one — if
- * it isn't installed locally that's a real "not installed" signal.
+ * Look up a package's installed root in the first of `nodeModulesPaths`
+ * that contains it, so a project's own copy wins over one hoisted to its
+ * workspace root. Returns undefined if none does (e.g. the user hasn't
+ * run `npm install`).
  */
-function resolveLocalNpmPackage(cwd: string, pkg: string): string | undefined {
-	const candidate = join(cwd, "node_modules", pkg, "package.json");
-	if (existsSync(candidate)) {
-		return join(cwd, "node_modules", pkg);
+function resolveNpmPackage(
+	nodeModulesPaths: readonly string[],
+	pkg: string
+): string | undefined {
+	for (const directory of nodeModulesPaths) {
+		const pkgRoot = join(directory, pkg);
+		if (existsSync(join(pkgRoot, "package.json"))) {
+			return pkgRoot;
+		}
 	}
 	return undefined;
 }

@@ -18,6 +18,7 @@ import { discoverImpls } from "../../../commands/dev/discover.js";
  *   - npm: declared + installed → DiscoveredImpl with binary set
  *   - npm: declared but not installed → binary === null
  *   - npm: not declared → no result
+ *   - npm: installed in a listed ancestor node_modules (workspace root)
  *   - No manifest: returns empty array
  */
 describe("discoverImpls", () => {
@@ -86,6 +87,59 @@ describe("discoverImpls", () => {
 			expect(discoverImpls(resolve("child"))[0]).toMatchObject({
 				installed: false,
 				binary: null,
+			});
+		});
+
+		it("finds an installation hoisted to a listed workspace root", async () => {
+			await seed({
+				"node_modules/wrangler/package.json": JSON.stringify({
+					name: "wrangler",
+					version: "4.163.0",
+				}),
+				"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+				"apps/worker/package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.163.0" },
+				}),
+			});
+			const results = discoverImpls(resolve("apps/worker"), [
+				resolve("apps/worker/node_modules"),
+				resolve("apps/node_modules"),
+				resolve("node_modules"),
+			]);
+			expect(results).toHaveLength(1);
+			expect(results[0]).toMatchObject({
+				installed: true,
+				installedVersion: "4.163.0",
+				binary: resolve("node_modules/wrangler/bin/cf-wrangler.js"),
+				manifestPath: resolve("apps/worker/package.json"),
+			});
+		});
+
+		it("prefers the nearest listed installation", async () => {
+			await seed({
+				"node_modules/wrangler/package.json": JSON.stringify({
+					name: "wrangler",
+					version: "4.163.0",
+				}),
+				"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+				"apps/worker/package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.170.0" },
+				}),
+				"apps/worker/node_modules/wrangler/package.json": JSON.stringify({
+					name: "wrangler",
+					version: "4.170.0",
+				}),
+				"apps/worker/node_modules/wrangler/bin/cf-wrangler.js":
+					"#!/usr/bin/env node\n",
+			});
+			expect(
+				discoverImpls(resolve("apps/worker"), [
+					resolve("apps/worker/node_modules"),
+					resolve("node_modules"),
+				])[0]
+			).toMatchObject({
+				installedVersion: "4.170.0",
+				binary: resolve("apps/worker/node_modules/wrangler/bin/cf-wrangler.js"),
 			});
 		});
 

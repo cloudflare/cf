@@ -71,6 +71,12 @@ export default defineConfig({
 		name: ${JSON.stringify(options.name)},
 		compatibilityDate: ${JSON.stringify(options.compatibilityDate)},
 		entrypoint,
+		observability: {
+			enabled: true,
+			logs: { enabled: true },
+			traces: { enabled: true, headSamplingRate: 0.05 },
+			issues: { enabled: true },
+		},
 		env: {
 			WORLD: bindings.text("World"),
 		},

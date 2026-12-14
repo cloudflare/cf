@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { detect } from "package-manager-detector/detect";
-import { lt, satisfies, valid, validRange } from "semver";
+import { eq, lt, satisfies, valid, validRange } from "semver";
 import { normalizeSpawnCommand, x } from "tinyexec";
 import { CliExit } from "../../lib/cli-exit.js";
 import { resolveNpmLauncher } from "../../lib/npm-launcher.js";
@@ -29,6 +29,8 @@ type UpdatePlan = {
 	cwd: string;
 	command: [Manager, ...string[]];
 	npmManifest?: string;
+	// Set when the target release is already installed.
+	installedVersion?: string;
 };
 
 export function isReleaseTag(target: string): boolean {
@@ -231,12 +233,13 @@ type Release = { version: string; node?: string };
 
 async function probeJson(
 	command: [string, ...string[]],
-	cwd: string
+	cwd: string,
+	timeout = 5_000
 ): Promise<unknown> {
 	try {
 		const [file, ...args] = resolveNpmLauncher(command, cwd);
 		const result = await x(file, args, {
-			timeout: 5_000,
+			timeout,
 			nodePath: false,
 			nodeOptions: { cwd, stdio: ["ignore", "pipe", "pipe"] },
 		});
@@ -261,7 +264,9 @@ async function resolveRelease(
 			"--global",
 			"--prefer-online",
 		],
-		cwd
+		cwd,
+		// The update depends on this lookup, so allow for a slow registry.
+		30_000
 	);
 	const { version, engines } = (
 		typeof data === "string" ? { version: data } : (data ?? {})
@@ -307,21 +312,28 @@ async function planGlobalVpUpdate(
 	target: string,
 	cwd: string,
 	manifest: string
-): Promise<UpdatePlan["command"]> {
+): Promise<Pick<UpdatePlan, "command" | "installedVersion">> {
 	if (valid(target)) {
-		return ["vp", "add", "--global", `cf@${target}`];
+		return { command: ["vp", "add", "--global", `cf@${target}`] };
 	}
 	const release = await resolveRelease(target, cwd);
 	if (!release) {
 		throw new Error(
-			`Could not look up cf@${target} in the npm registry to check that it supports your Node.js version. Check your network and npm registry settings, then try again.`
+			`Could not look up cf@${target} in the npm registry to check that it supports your Node.js version. Check that npm view cf@${target} works, then try again.`
 		);
 	}
+	const command: UpdatePlan["command"] = ["vp", "add", "--global"];
 	const current = await installedVersion(manifest);
 	if (current !== undefined && lt(release.version, current)) {
 		throw new Error(
 			`cf@${target} is ${release.version}, which is older than the installed cf ${current}. To install it anyway, run cf self-update ${release.version}.`
 		);
+	}
+	if (current !== undefined && eq(release.version, current)) {
+		return {
+			command: [...command, `cf@${target}`],
+			installedVersion: current,
+		};
 	}
 	const node = (await vpNodeVersion(cwd)) ?? process.versions.node;
 	if (
@@ -333,7 +345,7 @@ async function planGlobalVpUpdate(
 			`cf ${release.version} requires Node.js ${release.node}, but Vite+ would install it with Node.js ${node}. Switch Vite+ to a supported Node.js version, for example with vp env default, then run cf self-update again.`
 		);
 	}
-	return ["vp", "add", "--global", "--node", node, `cf@${target}`];
+	return { command: [...command, "--node", node, `cf@${target}`] };
 }
 
 export async function planUpdate(
@@ -429,12 +441,17 @@ export async function planUpdate(
 		yarn: ["yarn", "global", "add", pkg],
 		bun: ["bun", "add", "--global", pkg],
 	};
+	if (owner.manager === "vp") {
+		return {
+			scope: "global",
+			cwd: globalCwd,
+			...(await planGlobalVpUpdate(target, globalCwd, owner.manifest)),
+		};
+	}
 	const command =
 		owner.manager === "pnpm"
 			? await planGlobalPnpmUpdate(owner.manifest, target)
-			: owner.manager === "vp"
-				? await planGlobalVpUpdate(target, globalCwd, owner.manifest)
-				: commands[owner.manager];
+			: commands[owner.manager];
 	return {
 		scope: "global",
 		cwd: globalCwd,

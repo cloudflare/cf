@@ -62,10 +62,9 @@ const selfUpdateCommand: CommandModule<
 			});
 			return;
 		}
-		const currentVersion = await currentNpmVersion(
-			plan,
-			version ?? args.target
-		);
+		const currentVersion =
+			plan.installedVersion ??
+			(await currentNpmVersion(plan, version ?? args.target));
 		if (currentVersion) {
 			log.info(`cf ${currentVersion} is already installed`);
 			return;

@@ -28,7 +28,7 @@ function preview(): unknown {
 
 describe("cf self-update with a global Vite+ install", () => {
 	runInTempDir();
-	mockOutputStreams();
+	const std = mockOutputStreams();
 	let registry: unknown;
 	let vpNode: string | undefined;
 
@@ -151,6 +151,16 @@ describe("cf self-update with a global Vite+ install", () => {
 			"cf@latest is 1.2.0, which is older than the installed cf 1.2.3. To install it anyway, run cf self-update 1.2.0."
 		);
 		expect(spawn).not.toHaveBeenCalled();
+	});
+
+	it("leaves an installation that is already up to date unchanged", async () => {
+		registry = { version: "1.2.3", engines: { node: ">=999.0.0" } };
+		vpNode = "24.22.1";
+
+		await expect(runCf(["self-update"])).resolves.toEqual({ exitCode: 0 });
+
+		expect(spawn).not.toHaveBeenCalled();
+		expect(std.err).toContain("cf 1.2.3 is already installed");
 	});
 
 	it("installs an exact version without looking it up", async () => {

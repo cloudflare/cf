@@ -129365,7 +129365,7 @@
 					"position": 0,
 					"type": "string",
 					"required": false,
-					"description": "SQL query to execute. A trailing FORMAT selects JSON, JSONEachRow, TabSeparated, or TSV output on any dataset.\n"
+					"description": "SQL query to execute. A trailing FORMAT selects JSON, JSONEachRow, TabSeparated, or TSV output on any dataset. Required unless --file is set."
 				}
 			],
 			"options": [

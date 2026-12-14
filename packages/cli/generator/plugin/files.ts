@@ -15,6 +15,7 @@ import {
 	optionDefaults,
 	options as optionArgs,
 	ownMultipartFlagFields,
+	positionalDescription,
 	positionals,
 	requiredUnlessFile,
 	scalar,
@@ -274,7 +275,7 @@ class Walk {
 			m["position"] = i;
 			m["type"] = scalar(a.type);
 			m["required"] = demanded(a);
-			m["description"] = a.description;
+			m["description"] = positionalDescription(derived, a);
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;
 			}

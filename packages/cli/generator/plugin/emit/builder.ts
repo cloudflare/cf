@@ -6,6 +6,7 @@ import {
 	optionDefaults,
 	options as optionArgs,
 	ownMultipartFlagFields,
+	positionalDescription,
 	positionals,
 	requiredUnlessFile,
 	WORKER_ALIASES,
@@ -59,7 +60,7 @@ export function builderLines(ctx: Ctx): string[] {
 		if (arg.type === "array") {
 			lines.push("        array: true,");
 		}
-		const base = escapeSingle(arg.description);
+		const base = escapeSingle(positionalDescription(d, arg));
 		const desc = arg.isZone ? `${base} (or use --zone flag)` : base;
 		lines.push(`        description: '${desc}',`);
 		if (

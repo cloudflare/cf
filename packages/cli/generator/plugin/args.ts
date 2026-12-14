@@ -139,10 +139,24 @@ export const positionals = (d: Derived): Arg[] =>
 
 /**
  * A required body positional that `--file` makes moot, since the file
- * replaces the whole body: it is required only without `--file`.
+ * replaces the whole body: it is required only without `--file`. A
+ * multipart operation can send the file as one part beside form fields, so
+ * its positionals stay required.
  */
 export const requiredUnlessFile = (d: Derived, arg: Arg): boolean =>
-	d.fileReplacesBody && arg.positional && isBody(arg) && arg.required;
+	d.fileReplacesBody &&
+	d.multipart === undefined &&
+	arg.positional &&
+	isBody(arg) &&
+	arg.required;
+
+/** A positional's description, saying when `--file` waives it. */
+export const positionalDescription = (d: Derived, arg: Arg): string =>
+	requiredUnlessFile(d, arg)
+		? [arg.description.trim(), "Required unless --file is set."]
+				.filter((part) => part !== "")
+				.join(" ")
+		: arg.description;
 export const options = (d: Derived): Arg[] =>
 	d.args.filter((a) => !a.positional || (isPath(a) && a.isWorkerName));
 export const bodyOptions = (d: Derived): Arg[] =>

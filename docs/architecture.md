@@ -603,6 +603,8 @@ to know before editing `generator/plugin/`.
   preview.
 - Where `--file` sends the file as the whole request body, required body
   positionals are optional (`[name]`) and required only without `--file`.
+  Multipart operations keep them required, since the file can be one part
+  beside form fields.
 - Array-typed body and query params (e.g. KV bulk-get's `--keys`) emit
   `type: "string", array: true` so users can do `--keys k1 k2` or repeat
   the flag. Query serialization follows the operation's `explode` setting.

@@ -125,7 +125,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											tags: parseJsonMap(argv["tags"], "tags"),
 										},
-										[["tags"]]
+										[["tags"]],
+										["ip"]
 									),
 					});
 					return;
@@ -166,7 +167,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						tags: parseJsonMap(argv["tags"], "tags"),
 					},
-					[["tags"]]
+					[["tags"]],
+					["ip"]
 				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

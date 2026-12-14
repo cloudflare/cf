@@ -44,7 +44,8 @@ export function setNestedValue(
 
 export function compactBody<T>(
 	value: unknown,
-	preservePaths: readonly (readonly string[])[] = []
+	preservePaths: readonly (readonly string[])[] = [],
+	preserveEmptyRootFields: readonly string[] = []
 ): T {
 	const compact = (item: unknown, path: readonly string[]): unknown => {
 		if (Array.isArray(item)) {
@@ -66,6 +67,7 @@ export function compactBody<T>(
 			}
 			if (
 				!preserve &&
+				!(path.length === 0 && preserveEmptyRootFields.includes(key)) &&
 				typeof compacted === "object" &&
 				compacted !== null &&
 				!Array.isArray(compacted) &&

@@ -179,36 +179,41 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										kind: argv["kind"],
-										percentage: argv["percentage"],
-										step_percentage: argv["step-percentage"],
-										steps: parseObjectArray(argv["steps"], "steps"),
-										strategy: argv["strategy"],
-										target_configuration: {
-											authorized_keys: parseObjectArray(
-												argv["target-configuration-authorized-keys"],
-												"target-configuration-authorized-keys"
-											),
-											command: argv["target-configuration-command"],
-											entrypoint: argv["target-configuration-entrypoint"],
-											environment_variables: parseObjectArray(
-												argv["target-configuration-environment-variables"],
-												"target-configuration-environment-variables"
-											),
-											image: argv["target-configuration-image"],
-											instance_type: argv["target-configuration-instance-type"],
-											observability: {
-												logs: {
-													enabled:
-														argv[
-															"target-configuration-observability-logs-enabled"
-														],
+								: compactBody(
+										{
+											description: argv["description"],
+											kind: argv["kind"],
+											percentage: argv["percentage"],
+											step_percentage: argv["step-percentage"],
+											steps: parseObjectArray(argv["steps"], "steps"),
+											strategy: argv["strategy"],
+											target_configuration: {
+												authorized_keys: parseObjectArray(
+													argv["target-configuration-authorized-keys"],
+													"target-configuration-authorized-keys"
+												),
+												command: argv["target-configuration-command"],
+												entrypoint: argv["target-configuration-entrypoint"],
+												environment_variables: parseObjectArray(
+													argv["target-configuration-environment-variables"],
+													"target-configuration-environment-variables"
+												),
+												image: argv["target-configuration-image"],
+												instance_type:
+													argv["target-configuration-instance-type"],
+												observability: {
+													logs: {
+														enabled:
+															argv[
+																"target-configuration-observability-logs-enabled"
+															],
+													},
 												},
 											},
 										},
-									}),
+										[],
+										["target_configuration"]
+									),
 					});
 					return;
 				}
@@ -233,34 +238,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					description: argv["description"],
-					kind: argv["kind"],
-					percentage: argv["percentage"],
-					step_percentage: argv["step-percentage"],
-					steps: parseObjectArray(argv["steps"], "steps"),
-					strategy: argv["strategy"],
-					target_configuration: {
-						authorized_keys: parseObjectArray(
-							argv["target-configuration-authorized-keys"],
-							"target-configuration-authorized-keys"
-						),
-						command: argv["target-configuration-command"],
-						entrypoint: argv["target-configuration-entrypoint"],
-						environment_variables: parseObjectArray(
-							argv["target-configuration-environment-variables"],
-							"target-configuration-environment-variables"
-						),
-						image: argv["target-configuration-image"],
-						instance_type: argv["target-configuration-instance-type"],
-						observability: {
-							logs: {
-								enabled:
-									argv["target-configuration-observability-logs-enabled"],
+				const bodyData = compactBody(
+					{
+						description: argv["description"],
+						kind: argv["kind"],
+						percentage: argv["percentage"],
+						step_percentage: argv["step-percentage"],
+						steps: parseObjectArray(argv["steps"], "steps"),
+						strategy: argv["strategy"],
+						target_configuration: {
+							authorized_keys: parseObjectArray(
+								argv["target-configuration-authorized-keys"],
+								"target-configuration-authorized-keys"
+							),
+							command: argv["target-configuration-command"],
+							entrypoint: argv["target-configuration-entrypoint"],
+							environment_variables: parseObjectArray(
+								argv["target-configuration-environment-variables"],
+								"target-configuration-environment-variables"
+							),
+							image: argv["target-configuration-image"],
+							instance_type: argv["target-configuration-instance-type"],
+							observability: {
+								logs: {
+									enabled:
+										argv["target-configuration-observability-logs-enabled"],
+								},
 							},
 						},
 					},
-				});
+					[],
+					["target_configuration"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

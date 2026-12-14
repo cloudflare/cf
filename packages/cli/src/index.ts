@@ -1020,18 +1020,10 @@ export async function main(): Promise<void> {
 		}
 	}
 
-	// Central error handling: command handlers and validation alike
-	// throw uncaught; yargs `.fail()` rethrows; we render once here.
-	// `handleError` is responsible for both rendering and producing the
-	// value to rethrow — today that's the input unchanged so tests can
-	// assert on the original shape (status, code, message), but routing
-	// it through `handleError` lets future versions wrap, normalise, or
-	// chain the error in a single place without `main()` needing to
-	// change. The binary entry maps any rethrow that isn't a `CliExit`
-	// to `process.exit(1)` without re-rendering — `bin/cf` never writes
-	// to stderr itself; this catch is the sole render site. `CliExit`
-	// flows through unchanged so explicit exit codes (e.g. from
-	// `--help` early-exits) survive.
+	// Command handlers and yargs rethrow failures here. Render pretty errors
+	// in the catch; in JSON mode, write the record in finally after cleanup
+	// so it remains the last line on stderr. The binary entry maps rethrows
+	// to exit codes without re-rendering, preserving explicit CliExit codes.
 	let jsonFailure: { error: unknown; usage?: boolean } | undefined;
 	try {
 		const parse = async () => {

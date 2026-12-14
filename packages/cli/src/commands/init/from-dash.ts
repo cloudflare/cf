@@ -1,35 +1,103 @@
-import {
-	cp,
-	mkdir,
-	mkdtemp,
-	readdir,
-	rm,
-	unlink,
-	writeFile,
-} from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { migrateBundler, migrateWranglerConfig } from "@cloudflare/autoconfig";
-import { constructWranglerConfig } from "@cloudflare/workers-utils/config";
 import {
 	createCommandClient,
 	getAccountId,
 	requestApi,
 } from "../../lib/auth.js";
 import { withCloudflareDotEnv } from "../../lib/dotenv.js";
+import { CLOUDFLARE_CONFIG_FILENAME } from "../../lib/project-settings.js";
 import { fetchRawResponse } from "../../lib/raw-fetch.js";
 import { log } from "../../lib/ui/log.js";
+import {
+	isLocalDurableObject,
+	renderDashboardConfig,
+} from "./dashboard-config.js";
 import { writeWorkerFiles } from "./template.js";
 import type { Client } from "#api";
-import type { ServiceMetadataRes } from "@cloudflare/workers-utils";
+import type {
+	DashboardDomain,
+	DashboardRoute,
+	DashboardSubdomain,
+} from "./dashboard-config.js";
+import type {
+	ServiceMetadataRes,
+	WorkerMetadataBinding,
+} from "@cloudflare/workers-utils";
 import { path } from "#api";
+import listNamespaces from "#operations/durable-objects/namespaces/list.js";
 
-type WorkerConfigInputs = Parameters<typeof constructWranglerConfig>[0];
-type DashboardDomain = {
-	hostname: string;
-	enabled?: boolean;
-	previews_enabled?: boolean;
+type DurableObjectNamespace = {
+	id?: string;
+	class?: string;
+	script?: string;
+	use_sqlite?: boolean;
+	preview?: unknown;
+	dispatch_namespace?: string;
 };
+
+async function downloadDurableObjectStorage(
+	client: Client,
+	account: string,
+	worker: string,
+	bindings: WorkerMetadataBinding[]
+) {
+	const localBindings = bindings.flatMap((binding) =>
+		isLocalDurableObject(binding, worker) ? [binding] : []
+	);
+	const storage = new Map<string, "sqlite" | "legacy-kv">();
+	if (localBindings.length === 0) {
+		return storage;
+	}
+	const perPage = 1000;
+	for (let page = 1; ; page++) {
+		const response = (await client.send(listNamespaces, {
+			account_id: account,
+			page,
+			per_page: perPage,
+		})) as
+			| DurableObjectNamespace[]
+			| {
+					result: DurableObjectNamespace[];
+					result_info?: {
+						total_pages?: number;
+						total_count?: number;
+						per_page?: number;
+					};
+			  };
+		const namespaces = Array.isArray(response) ? response : response.result;
+		for (const namespace of namespaces) {
+			if (
+				namespace.class &&
+				namespace.script === worker &&
+				namespace.preview === undefined &&
+				namespace.dispatch_namespace === undefined &&
+				typeof namespace.use_sqlite === "boolean" &&
+				localBindings.some(
+					(binding) =>
+						binding.class_name === namespace.class &&
+						(!binding.namespace_id || binding.namespace_id === namespace.id)
+				)
+			) {
+				storage.set(
+					namespace.class,
+					namespace.use_sqlite ? "sqlite" : "legacy-kv"
+				);
+			}
+		}
+		const info = Array.isArray(response) ? undefined : response.result_info;
+		const totalPages =
+			info?.total_pages ??
+			Math.ceil((info?.total_count ?? 0) / (info?.per_page || perPage));
+		if (
+			localBindings.every((binding) => storage.has(binding.class_name)) ||
+			page >= totalPages
+		) {
+			return storage;
+		}
+	}
+}
 
 async function downloadDashboardDomains(
 	client: Client,
@@ -82,31 +150,18 @@ async function downloadDashboardWorker(worker: string) {
 	const envPath = `${servicePath}${path`/environments/${environment}`}`;
 	const [bindings, routes, domains, subdomain, metadata, schedules] =
 		await Promise.all([
-			requestApi<WorkerConfigInputs["bindings"]>(
-				client,
-				"GET",
-				`${envPath}/bindings`
-			),
-			requestApi<WorkerConfigInputs["routes"]>(
-				client,
-				"GET",
-				`${envPath}/routes`,
-				{
-					query: { show_zonename: true },
-				}
-			),
+			requestApi<WorkerMetadataBinding[]>(client, "GET", `${envPath}/bindings`),
+			requestApi<DashboardRoute[]>(client, "GET", `${envPath}/routes`, {
+				query: { show_zonename: true },
+			}),
 			downloadDashboardDomains(client, account, worker, environment),
-			requestApi<WorkerConfigInputs["subdomain"]>(
-				client,
-				"GET",
-				`${envPath}/subdomain`
-			),
+			requestApi<DashboardSubdomain>(client, "GET", `${envPath}/subdomain`),
 			requestApi<ServiceMetadataRes["default_environment"]>(
 				client,
 				"GET",
 				envPath
 			),
-			requestApi<{ schedules: WorkerConfigInputs["schedules"] }>(
+			requestApi<{ schedules: { cron: string }[] }>(
 				client,
 				"GET",
 				path`/accounts/${account}/workers/scripts/${worker}/schedules`
@@ -123,40 +178,25 @@ async function downloadDashboardWorker(worker: string) {
 			`Worker ${worker} has no uploaded script. Deploy the Worker before importing it.`
 		);
 	}
+	const storage = await downloadDurableObjectStorage(
+		client,
+		account,
+		worker,
+		bindings
+	);
 	const response = await fetchRawResponse(`${envPath}/content/v2`);
 	const { entrypoint, modules } = await readWorkerModules(response);
-	const config = constructWranglerConfig({
-		name: worker,
-		entrypoint: `src/${entrypoint}`,
-		compatibility_date: script.compatibility_date,
-		compatibility_flags: script.compatibility_flags,
-		tags: script.tags,
-		migration_tag: script.migration_tag,
-		tail_consumers: script.tail_consumers,
-		observability: script.observability,
-		limits: script.limits,
-		placement: script.placement_mode
-			? { mode: script.placement_mode }
-			: undefined,
-		logpush: undefined,
+	const config = renderDashboardConfig({
+		worker,
+		entrypoint: `./src/${entrypoint}`,
+		script,
 		bindings,
 		routes,
-		domains: [],
+		domains,
 		subdomain,
-		schedules: schedules.schedules,
+		crons: schedules.schedules.map(({ cron }) => cron),
+		storage,
 	});
-	if (domains.length > 0) {
-		config.routes = [
-			...(config.routes ?? []),
-			...domains.map(({ hostname, enabled, previews_enabled }) => ({
-				pattern: hostname,
-				custom_domain: true,
-				...(enabled === false || previews_enabled === true
-					? { enabled, previews_enabled }
-					: {}),
-			})),
-		];
-	}
 	return { config, modules };
 }
 
@@ -234,29 +274,16 @@ export async function importDashboardWorker(
 				flag: "wx",
 			});
 		}
-		const configPath = join(project, "wrangler.jsonc");
-		await writeFile(configPath, JSON.stringify(config, null, 2), {
-			flag: "wx",
-		});
 		const {
-			"cloudflare.config.ts": _config,
+			[CLOUDFLARE_CONFIG_FILENAME]: _config,
 			"src/index.ts": _entrypoint,
 			"test/index.test.ts": _test,
 			...files
 		} = template;
-		await writeWorkerFiles(project, files);
-
-		const settings = await migrateWranglerConfig(configPath);
-		const build = await migrateBundler(configPath, {
-			bundler: "vite",
-			installDependencies: false,
+		await writeWorkerFiles(project, {
+			...files,
+			[CLOUDFLARE_CONFIG_FILENAME]: config,
 		});
-		const needsIntervention =
-			settings.status === "needs-intervention" ||
-			build.status === "needs-intervention";
-		if (!needsIntervention) {
-			await unlink(configPath);
-		}
 		await mkdir(target, { recursive: true });
 		for (const entry of await readdir(project)) {
 			await cp(join(project, entry), join(target, entry), {
@@ -264,14 +291,6 @@ export async function importDashboardWorker(
 				force: false,
 				errorOnExist: true,
 			});
-		}
-		for (const followUp of [...settings.followUps, ...build.followUps]) {
-			log.warn(followUp.message);
-		}
-		if (needsIntervention) {
-			throw new Error(
-				`Imported the Worker into ${target}, but its configuration requires manual changes. A Wrangler-format configuration was kept for reference.`
-			);
 		}
 	} finally {
 		await rm(project, { recursive: true, force: true });

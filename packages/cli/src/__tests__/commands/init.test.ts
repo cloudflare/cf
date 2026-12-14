@@ -36,6 +36,7 @@ import type {
 	AutoConfigDetails,
 	AutoConfigSummary,
 } from "@cloudflare/autoconfig";
+import type { WorkerMetadataBinding } from "@cloudflare/workers-utils";
 
 vi.mock("../../lib/autoconfig.js", { spy: true });
 vi.mock("../../lib/auth-token.js", { spy: true });
@@ -116,10 +117,12 @@ describe("cf init", () => {
 			worker = "dashboard-worker",
 			content,
 			hasAssets = false,
+			additionalBindings = [],
 		}: {
 			worker?: string;
 			content?: () => Response;
 			hasAssets?: boolean;
+			additionalBindings?: WorkerMetadataBinding[];
 		} = {}) {
 			const account = `${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}`;
 			const service = `${account}/workers/services/${worker}`;
@@ -153,12 +156,35 @@ describe("cf init", () => {
 					return result({ default_environment: { environment: "live" } });
 				}),
 				http.get(environment, () =>
-					result({ script: { compatibility_date: "2026-01-01" } })
+					result({
+						script: {
+							compatibility_date: "2026-01-01",
+							compatibility_flags: ["nodejs_compat"],
+							limits: { cpu_ms: 50 },
+							observability: {
+								enabled: true,
+								logs: { invocation_logs: false, head_sampling_rate: 0.5 },
+							},
+						},
+					})
 				),
 				http.get(`${environment}/bindings`, () =>
 					result([
 						{ type: "plain_text", name: "GREETING", text: "from dashboard" },
-						{ type: "secret_text", name: "HIDDEN" },
+						{ type: "secret_text", name: "HIDDEN", text: "not-for-disk" },
+						{
+							type: "kv_namespace",
+							name: "WORKER_KV",
+							namespace_id: "b".repeat(32),
+						},
+						{
+							type: "json",
+							name: "OPTIONS",
+							json: JSON.parse(
+								'{"__proto__":{"enabled":true},"quoted-key":42}'
+							),
+						},
+						...additionalBindings,
 						...(hasAssets ? [{ type: "assets", name: "ASSETS" }] : []),
 					])
 				),
@@ -185,8 +211,8 @@ describe("cf init", () => {
 						hosts.map((host) => ({
 							hostname: `${host}.example.com`,
 							zone_name: "example.com",
-							enabled: true,
-							previews_enabled: false,
+							enabled: host !== "sixth",
+							previews_enabled: host === "sixth",
 						}))
 					);
 				}),
@@ -204,7 +230,7 @@ describe("cf init", () => {
 			return fetchContent;
 		}
 
-		it("imports the source and migrated configuration, defaulting to the Worker name", async () => {
+		it("imports the source and a native configuration, defaulting to the Worker name", async () => {
 			mockDownload();
 			const result = await runCf(
 				["init", "--from-dash", "dashboard-worker", "--no-install"],
@@ -237,7 +263,42 @@ describe("cf init", () => {
 			]) {
 				expect(config).toContain(expected);
 			}
-			expect(config).not.toContain("HIDDEN");
+			expect(config).not.toContain("not-for-disk");
+			expect(config).toContain('["__proto__"]: {');
+			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+				name: "dashboard-worker",
+				entrypoint: "./src/worker.js",
+				compatibilityDate: "2026-01-01",
+				compatibilityFlags: ["nodejs_compat"],
+				workersDev: false,
+				previewUrls: false,
+				limits: { cpuMs: 50 },
+				observability: {
+					enabled: true,
+					logs: { invocationLogs: false, headSamplingRate: 0.5 },
+				},
+				env: {
+					GREETING: { type: "text", value: "from dashboard" },
+					HIDDEN: { type: "secret" },
+					WORKER_KV: { type: "kv", id: "b".repeat(32) },
+					OPTIONS: {
+						type: "json",
+						value: { "quoted-key": 42 },
+					},
+				},
+				domains: [
+					"worker.example.com",
+					"second.example.com",
+					"third.example.com",
+					"fourth.example.com",
+					"fifth.example.com",
+					{ hostname: "sixth.example.com", production: false, previews: true },
+				],
+				triggers: [
+					{ type: "fetch", pattern: "example.com/*", zone: "example.com" },
+					{ type: "scheduled", schedule: "0 * * * *" },
+				],
+			});
 			expect(existsSync("dashboard-worker/src/index.ts")).toBe(false);
 			expect(existsSync("dashboard-worker/test/index.test.ts")).toBe(false);
 			expect(existsSync("dashboard-worker/wrangler.jsonc")).toBe(false);
@@ -247,6 +308,62 @@ describe("cf init", () => {
 			});
 			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(stdout()).toBe("");
+		});
+
+		it("uses the deployed storage backend for a local Durable Object export", async () => {
+			mockDownload({
+				additionalBindings: [
+					{
+						type: "durable_object_namespace",
+						name: "COUNTER",
+						class_name: "Counter",
+						namespace_id: "counter-id",
+					},
+				],
+			});
+			server.use(
+				http.get(
+					`${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}/workers/durable_objects/namespaces`,
+					() =>
+						HttpResponse.json(
+							createFetchResult([
+								{
+									id: "counter-id",
+									class: "Counter",
+									script: "dashboard-worker",
+									use_sqlite: true,
+								},
+							])
+						)
+				)
+			);
+			await runCf(
+				["init", "--from-dash", "dashboard-worker", "--no-install"],
+				authEnv
+			);
+			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+				env: {
+					COUNTER: {
+						type: "durable-object",
+						worker: "dashboard-worker",
+						exportName: "Counter",
+					},
+				},
+				exports: { Counter: { type: "durable-object", storage: "sqlite" } },
+			});
+		});
+
+		it("does not leave a Wrangler config when a binding cannot be imported", async () => {
+			mockDownload({
+				additionalBindings: [{ type: "inherit", name: "UNSUPPORTED" }],
+			});
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow('Cannot import binding "UNSUPPORTED"');
+			expect(existsSync("dashboard-worker")).toBe(false);
 		});
 
 		it("preserves deployed Worker names that are not valid DNS labels", async () => {
@@ -642,24 +759,7 @@ describe("cf init", () => {
 
 		it("generates a config that @cloudflare/config loads", async () => {
 			await runCf(["init", "my-app", "--no-install"]);
-			const publicEntry = resolveCloudflareConfigPublicEntry();
-			await seed({
-				"my-app/node_modules/cf/package.json": JSON.stringify({
-					name: "cf",
-					type: "module",
-					exports: { "./config": "./config.mjs" },
-				}),
-				"my-app/node_modules/cf/config.mjs": `export * from ${JSON.stringify(
-					pathToFileURL(publicEntry).href
-				)};\n`,
-			});
-
-			const { config } = await loadAndParseConfig(
-				resolve("my-app/cloudflare.config.ts"),
-				{ isPreview: false, mode: undefined }
-			);
-
-			expect(config.worker).toMatchObject({
+			expect(await loadScaffoldWorker("my-app")).toMatchObject({
 				name: "my-app",
 				compatibilityDate: DEFAULT_COMPAT_DATE,
 				entrypoint: resolve("my-app/src/index.ts"),
@@ -963,6 +1063,26 @@ describe("cf init", () => {
 		});
 	});
 });
+
+async function loadScaffoldWorker(project: string) {
+	const publicEntry = resolveCloudflareConfigPublicEntry();
+	await seed({
+		[`${project}/node_modules/cf/package.json`]: JSON.stringify({
+			name: "cf",
+			type: "module",
+			exports: { "./config": "./config.mjs" },
+		}),
+		[`${project}/node_modules/cf/config.mjs`]: `export * from ${JSON.stringify(pathToFileURL(publicEntry).href)};\n`,
+	});
+	const { config } = await loadAndParseConfig(
+		resolve(project, "cloudflare.config.ts"),
+		{
+			isPreview: false,
+			mode: undefined,
+		}
+	);
+	return config.worker;
+}
 
 function resolveCloudflareConfigPublicEntry(): string {
 	const packageRoot = resolve(

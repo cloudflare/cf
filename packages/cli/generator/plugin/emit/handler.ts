@@ -12,6 +12,7 @@ import {
 	pathParamReadKey,
 	positionals,
 	queryArgs,
+	requiredBooleanBodyLiteral,
 	ZONE_PATH_PARAMS,
 } from "../args.js";
 import {
@@ -162,13 +163,23 @@ function parseBodyExpression(ctx: Ctx): string {
 	const parsed = `parseBody(${args.join(", ")})`;
 	const positional = bodyFieldArgs(ctx);
 	if (positional.length === 0) {
-		return parsed;
+		return validateBooleanBodyLiterals(ctx, parsed);
 	}
 	const values = positional.map(
 		([arg, field]) =>
 			`{ name: ${quote(arg.name)}, field: ${quote(field)}, value: ${bodyArgValue(arg, argvKey(arg.name))} }`
 	);
-	return `mergeBodyPositionals(${parsed}, [${values.join(", ")}])`;
+	return validateBooleanBodyLiterals(
+		ctx,
+		`mergeBodyPositionals(${parsed}, [${values.join(", ")}])`
+	);
+}
+
+function validateBooleanBodyLiterals(ctx: Ctx, body: string): string {
+	const literals = ctx.op.requiredBooleanBodyLiterals;
+	return literals && Object.keys(literals).length > 0
+		? `requireBooleanBodyLiterals(${body}, ${stringify(literals)})`
+		: body;
 }
 
 /** A multipart-only operation appends `--body` to its form as given. */
@@ -730,6 +741,15 @@ export function bodyPrompts(ctx: Ctx): string[] {
 			}
 			const desc = escapeSingle(arg.description);
 			const read = argvKey(arg.name);
+			const literal = requiredBooleanBodyLiteral(arg, ctx.op);
+			if (literal !== undefined) {
+				lines.push(`      if (${read} !== ${literal}) {`);
+				lines.push(
+					`        throw new Error(${quote(`--${arg.name} must be explicitly set to ${literal} (or passed in --body).`)});`
+				);
+				lines.push("      }");
+				continue;
+			}
 			lines.push(`      if (${read} === undefined) {`);
 			if (arg.choices !== undefined && arg.choices.length > 0) {
 				const list = arg.choices.map((c) => `'${escapeSingle(c)}'`).join(", ");
@@ -1205,6 +1225,12 @@ export function imports(ctx: Ctx): Imports {
 		const names: string[] = [];
 		if (d.hasBody && acceptsJson(ctx)) {
 			names.push("parseBody");
+			if (
+				ctx.op.requiredBooleanBodyLiterals &&
+				Object.keys(ctx.op.requiredBooleanBodyLiterals).length > 0
+			) {
+				names.push("requireBooleanBodyLiterals");
+			}
 			if (bodyFieldArgs(ctx).length > 0) {
 				names.push("mergeBodyPositionals");
 			}

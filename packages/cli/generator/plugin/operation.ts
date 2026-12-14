@@ -140,7 +140,7 @@ export interface OperationInfo {
 	queryParams: ParameterInfo[];
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
-	arrayBodySensitivePaths?: string[][];
+	bodySensitivePaths?: string[][];
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -248,15 +248,19 @@ export function resolve(method: Method): OperationInfo {
 	const isArray =
 		jsonResolved !== undefined && unwrapNull(jsonResolved).kind === "array";
 	const unwrapped = jsonResolved && unwrapNull(jsonResolved);
+	const bodyParams = json ? bodyProperties(json) : [];
 	const info: Omit<OperationInfo, "wire"> = {
 		path: method.path,
 		method: method.httpMethod.toLowerCase(),
 		pathParams,
 		queryParams,
 		headerParams,
-		bodyParams: json ? bodyProperties(json) : [],
-		arrayBodySensitivePaths:
-			unwrapped?.kind === "array" ? sensitivePaths(unwrapped.elem) : undefined,
+		bodyParams,
+		bodySensitivePaths:
+			unwrapped?.kind === "array" ||
+			(unwrapped?.kind === "union" && bodyParams.length === 0)
+				? sensitivePaths(unwrapped)
+				: undefined,
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:
@@ -265,8 +269,9 @@ export function resolve(method: Method): OperationInfo {
 				: undefined,
 		requestBodyMandatory:
 			body !== undefined &&
-			body.required &&
-			(jsonResolved === undefined || isObject(jsonResolved)),
+			((body.required &&
+				(jsonResolved === undefined || isObject(jsonResolved))) ||
+				isRawObjectUnion(unwrapped)),
 		requestBodyRequired:
 			jsonResolved && !isArray ? requiredNames(jsonResolved) : [],
 		requestBodyDescription: body && requestBodyDescription(body),
@@ -721,6 +726,16 @@ function isObject(type: Type): boolean {
 	const t = unwrapNull(type);
 	return (
 		t.kind === "intersection" || (t.kind === "object" && t.fields.length > 0)
+	);
+}
+
+function isRawObjectUnion(type: Type | undefined): boolean {
+	return (
+		type?.kind === "union" &&
+		!type.exclusive &&
+		type.members.every(
+			(member) => isObject(deref(member)) && requiredNames(member).length > 0
+		)
 	);
 }
 

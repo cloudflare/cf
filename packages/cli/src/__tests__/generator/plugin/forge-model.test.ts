@@ -1215,6 +1215,35 @@ describe("the forge model", () => {
 		expect(code).toContain(".option('body'");
 	});
 
+	it("requires a raw body and redacts annotated secrets for an object anyOf with required fields", () => {
+		const code = file(
+			create(
+				{
+					anyOf: [
+						{
+							type: "object",
+							required: ["label"],
+							properties: {
+								label: { type: "string" },
+								token: { type: "string", "x-forge-sensitive": true },
+							},
+						},
+						{
+							type: "object",
+							required: ["role"],
+							properties: { role: { type: "string" } },
+						},
+					],
+				},
+				{},
+				false
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain("--body is required for this command");
+		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
+	});
+
 	it("still sends an object body without properties", () => {
 		const code = file(
 			create({ type: "object", required: ["id"] }),

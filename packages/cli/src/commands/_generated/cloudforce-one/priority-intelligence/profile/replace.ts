@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
-	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
@@ -51,6 +50,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				if (argv.body === undefined) {
+					throw new Error(
+						"--body is required for this command. Pass --body '<json>'."
+					);
+				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
@@ -79,15 +83,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Updated` });
 					return;
 				}
-
-				const result = await withProgress(`Updating`, async () =>
-					requestApi<unknown>(
-						client,
-						"PUT",
-						`/accounts/${accountId}/cloudforce-one/v2/priority-intelligence/profile`
-					)
-				);
-				formatOutput(result, { successLabel: `Updated` });
 			}
 		),
 };

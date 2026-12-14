@@ -153,17 +153,27 @@ export function builderLines(ctx: Ctx): string[] {
 			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
 		);
 	}
-	const unlessFile = positional
-		.filter((arg) => requiredUnlessFile(d, arg))
-		.map((arg) => kebab(arg.name));
+	const unlessFile = positional.filter((arg) => requiredUnlessFile(d, arg));
 	if (unlessFile.length > 0) {
+		// yargs also fills a positional from `--<name>` or `--no-<name>`, and
+		// an omitted variadic one with [], so check for a value of its type.
 		lines.push("      .check((argv) => {");
 		lines.push(
-			`        const missing = ${stringify(unlessFile)}.filter((k) => argv[k] === undefined);`
+			"        if (typeof argv.file === 'string' && argv.file !== '') return true;"
 		);
-		lines.push("        if (argv.file === undefined && missing.length > 0) {");
+		lines.push("        const missing: string[] = [];");
+		for (const arg of unlessFile) {
+			const name = kebab(arg.name);
+			const read = `argv[${quote(name)}]`;
+			const absent =
+				arg.type === "array"
+					? `!Array.isArray(${read}) || ${read}.length === 0`
+					: `typeof ${read} !== '${arg.type === "number" || arg.type === "boolean" ? arg.type : "string"}'`;
+			lines.push(`        if (${absent}) missing.push('<${name}>');`);
+		}
+		lines.push("        if (missing.length > 0) {");
 		lines.push(
-			"          throw new Error(`${missing.map((m) => '<' + m + '>').join(', ')} ${missing.length === 1 ? 'is' : 'are'} required unless --file is set`);"
+			"          throw new Error(`${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} required unless --file is set`);"
 		);
 		lines.push("        }");
 		lines.push("        return true;");

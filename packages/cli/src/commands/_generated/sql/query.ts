@@ -60,10 +60,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Path to a file to upload as the request body",
 		})
 		.check((argv) => {
-			const missing = ["query"].filter((k) => argv[k] === undefined);
-			if (argv.file === undefined && missing.length > 0) {
+			if (typeof argv.file === "string" && argv.file !== "") return true;
+			const missing: string[] = [];
+			if (typeof argv["query"] !== "string") missing.push("<query>");
+			if (missing.length > 0) {
 				throw new Error(
-					`${missing.map((m) => "<" + m + ">").join(", ")} ${missing.length === 1 ? "is" : "are"} required unless --file is set`
+					`${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} required unless --file is set`
 				);
 			}
 			return true;

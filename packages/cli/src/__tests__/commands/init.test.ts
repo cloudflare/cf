@@ -95,6 +95,9 @@ describe("cf init", () => {
 			expect(std.out).toContain("cf init [directory]");
 			expect(std.out).toContain("--package-manager");
 			expect(std.out).toContain("--from-dash");
+			expect(std.out.replace(/\s+/g, " ")).toContain(
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-dash; otherwise prompts."
+			);
 		});
 	});
 

@@ -28,7 +28,7 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 		.positional("directory", {
 			type: "string",
 			describe:
-				"Directory to initialize (defaults to the Worker name with --from-dash; otherwise prompts when omitted)",
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-dash; otherwise prompts.",
 		})
 		.option("from-dash", {
 			type: "string",

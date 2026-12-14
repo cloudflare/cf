@@ -15,7 +15,7 @@ export default [
 				type: "string",
 				required: false,
 				description:
-					"Directory to initialize (defaults to the Worker name with --from-dash; otherwise prompts when omitted)",
+					"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-dash; otherwise prompts.",
 			},
 		],
 		options: [

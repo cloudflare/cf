@@ -14,42 +14,43 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 security-insights scans start\n\nInitiates an on-demand security scan for the entire account or zone, scanning all zones associated with the account or zone. Rate limited to 5 scans per account or zone per 24-hour window.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("issue-type", {
-			type: "string",
-			description: "The issue_type field",
-			choices: [
-				"compliance_violation",
-				"email_security",
-				"exposed_infrastructure",
-				"insecure_configuration",
-				"weak_authentication",
-				"configuration_suggestion",
-			],
-		})
-		.option("issue-class", {
-			type: "string",
-			description: "The issue_class field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for starting an on-demand scan. Specify issue_type or issue_class to scope the scan, or provide an empty object to scan all issue types.",
-		})
+		),
+		{
+			"issue-type": {
+				type: "string",
+				description: "The issue_type field",
+				choices: [
+					"compliance_violation",
+					"email_security",
+					"exposed_infrastructure",
+					"insecure_configuration",
+					"weak_authentication",
+					"configuration_suggestion",
+				],
+			},
+			"issue-class": { type: "string", description: "The issue_class field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for starting an on-demand scan. Specify issue_type or issue_class to scope the scan, or provide an empty object to scan all issue types.",
+			},
+		}
+	)
 		.conflicts("issue-type", ["issue-class"])
 		.conflicts("issue-class", ["issue-type"]);
 }

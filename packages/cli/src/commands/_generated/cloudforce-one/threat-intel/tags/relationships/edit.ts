@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,48 +21,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel tags relationships edit <rel-uuid>\n\nUpdates the given fields of a tag relationship and leaves the other fields unchanged. `datasetId` is required."
-		)
-		.positional("rel-uuid", {
-			type: "string",
-			description: "Relationship UUID.",
-			demandOption: true,
-		})
-		.option("tag-uuid", {
-			type: "string",
-			description: "Tag UUID.",
-			demandOption: true,
-		})
-		.option("dataset-id", {
-			type: "string",
-			description: "Dataset UUID containing the relationship.",
-			demandOption: true,
-		})
-		.option("confidence", {
-			type: "number",
-			description: "Updated confidence. null clears it.",
-		})
-		.coerce("confidence", finiteNumber("--confidence"))
-		.option("metadata", {
-			type: "string",
-			description:
-				'Updated metadata. null clears it. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("type", {
-			type: "string",
-			description: "Updated relationship type.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel tags relationships edit <rel-uuid>\n\nUpdates the given fields of a tag relationship and leaves the other fields unchanged. `datasetId` is required."
+			)
+			.positional("rel-uuid", {
+				type: "string",
+				description: "Relationship UUID.",
+				demandOption: true,
+			}),
+		{
+			"tag-uuid": {
+				type: "string",
+				description: "Tag UUID.",
+				demandOption: true,
+			},
+			"dataset-id": {
+				type: "string",
+				description: "Dataset UUID containing the relationship.",
+				demandOption: true,
+			},
+			confidence: {
+				type: "number",
+				description: "Updated confidence. null clears it.",
+			},
+			metadata: {
+				type: "string",
+				description:
+					'Updated metadata. null clears it. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			type: { type: "string", description: "Updated relationship type." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("confidence", finiteNumber("--confidence"));
 }
 
 type Args = InferArgs<typeof builder>;

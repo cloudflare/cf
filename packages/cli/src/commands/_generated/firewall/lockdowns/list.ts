@@ -8,73 +8,78 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 firewall lockdowns list\n\nFetches Zone Lockdown rules. You can filter the results using several optional parameters."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			description: {
+				type: "string",
+				description:
+					"A string to search for in the description of existing rules.",
+			},
+			"modified-on": {
+				type: "string",
+				description: "The timestamp of when the rule was last modified.",
+			},
+			ip: {
+				type: "string",
+				description: "A single IP address to search for in existing rules.",
+			},
+			priority: {
+				type: "number",
+				description:
+					"The priority of the rule to control the processing order. A lower number indicates higher priority. If not provided, any rules with a configured priority will be processed before rules without a priority.",
+			},
+			"uri-search": {
+				type: "string",
+				description:
+					"A single URI to search for in the list of URLs of existing rules.",
+			},
+			"ip-range-search": {
+				type: "string",
+				description:
+					"A single IP address range to search for in existing rules.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
+			},
+			"created-on": {
+				type: "string",
+				description: "The timestamp of when the rule was created.",
+			},
+			"description-search": {
+				type: "string",
+				description:
+					"A string to search for in the description of existing rules.",
+			},
+			"ip-search": {
+				type: "string",
+				description: "A single IP address to search for in existing rules.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("description", {
-			type: "string",
-			description:
-				"A string to search for in the description of existing rules.",
-		})
-		.option("modified-on", {
-			type: "string",
-			description: "The timestamp of when the rule was last modified.",
-		})
-		.option("ip", {
-			type: "string",
-			description: "A single IP address to search for in existing rules.",
-		})
-		.option("priority", {
-			type: "number",
-			description:
-				"The priority of the rule to control the processing order. A lower number indicates higher priority. If not provided, any rules with a configured priority will be processed before rules without a priority.",
-		})
 		.coerce("priority", finiteNumber("--priority"))
-		.option("uri-search", {
-			type: "string",
-			description:
-				"A single URI to search for in the list of URLs of existing rules.",
-		})
-		.option("ip-range-search", {
-			type: "string",
-			description: "A single IP address range to search for in existing rules.",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("created-on", {
-			type: "string",
-			description: "The timestamp of when the rule was created.",
-		})
-		.option("description-search", {
-			type: "string",
-			description:
-				"A string to search for in the description of existing rules.",
-		})
-		.option("ip-search", {
-			type: "string",
-			description: "A single IP address to search for in existing rules.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

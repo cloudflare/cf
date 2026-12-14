@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,31 +21,35 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 resource-sharing update <share-id>\n\nUpdates the share's display name and tags. Omitting `tags` leaves the existing tags unchanged. Recipients and resources are managed via their subresource endpoints."
-		)
-		.positional("share-id", {
-			type: "string",
-			description: "Share identifier tag.",
-			demandOption: true,
-		})
-		.option("name", { type: "string", description: "The name of the share." })
-		.option("tags", {
-			type: "string",
-			description:
-				'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for \`PUT /accounts/{account_id}/shares/{share_id}\`. The share's display \`name\` and \`tags\` can be updated via this endpoint. To modify recipients, use the \`/accounts/{account_id}/shares/{share_id}/recipients\` subresource endpoints (POST, PUT, DELETE). ",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 resource-sharing update <share-id>\n\nUpdates the share's display name and tags. Omitting `tags` leaves the existing tags unchanged. Recipients and resources are managed via their subresource endpoints."
+			)
+			.positional("share-id", {
+				type: "string",
+				description: "Share identifier tag.",
+				demandOption: true,
+			}),
+		{
+			name: { type: "string", description: "The name of the share." },
+			tags: {
+				type: "string",
+				description:
+					'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for `PUT /accounts/{account_id}/shares/{share_id}`. The share's display `name` and `tags` can be updated via this endpoint. To modify recipients, use the `/accounts/{account_id}/shares/{share_id}/recipients` subresource endpoints (POST, PUT, DELETE). ",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

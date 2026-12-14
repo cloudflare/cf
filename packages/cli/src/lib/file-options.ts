@@ -1,37 +1,32 @@
 import { readFile, stat } from "node:fs/promises";
 import { markFileOptionsLoaded } from "./telemetry/lifecycle.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
-import type { Argv } from "yargs";
+import type { FlagDescriptor } from "./schema-flags.js";
+import type { Argv, Options } from "yargs";
 
 const SUFFIX = ":file";
 
-// These options already take a path as their value. Applying `:file` would
-// replace that path with the file's contents before the command could use it.
-const pathOptions = new WeakMap<object, Set<string>>();
-
-export function markFilePathOptions(yargs: object, ...names: string[]): void {
-	const paths = pathOptions.get(yargs) ?? new Set<string>();
-	for (const name of names) {
-		paths.add(name);
-	}
-	pathOptions.set(yargs, paths);
-}
+type CommandOption = Options & {
+	/** Opt out when the option already takes a path or runs before parsing. */
+	allowFile?: false;
+};
+type ParsedOptions = Exclude<Argv["parsed"], false> & {
+	aliases: Record<string, string[] | undefined>;
+	defaulted?: Record<string, true>;
+};
 
 export function fileOptionToken(token: string): string | undefined {
-	return /^--([\w-]+):file(?:=|$)/.exec(token)?.[1];
+	return /^--([\w:-]+):file(?:=|$)/.exec(token)?.[1];
 }
 
-interface FileOptionParser {
-	getOptions(): {
-		key: Record<string, true>;
-		array: string[];
-		boolean: string[];
-		number: string[];
-	};
-	getStrictOptions(): boolean;
-	getGroups(): Record<string, string[]>;
-	parsed: Argv["parsed"] & { defaulted?: Record<string, true> };
-}
+const requestedFileOptions = new WeakMap<object, Set<string>>();
+
+const companion = {
+	type: "string",
+	array: true,
+	nargs: 1,
+	hidden: true,
+} as const;
 
 async function readValue(option: string, value: unknown): Promise<string> {
 	if (typeof value !== "string" || !value) {
@@ -60,122 +55,114 @@ async function readValue(option: string, value: unknown): Promise<string> {
 
 export function configureFileOptions(
 	yargs: Argv,
-	args: readonly string[],
-	excluded: readonly string[],
-	positionalGroup: string,
-	optionGroup: string
+	args: readonly string[]
 ): void {
+	const delimiter = args.indexOf("--");
+	const options = delimiter === -1 ? args : args.slice(0, delimiter);
 	const requested = new Set(
-		args.map(fileOptionToken).filter((name) => name !== undefined)
+		options.map(fileOptionToken).filter((name) => name !== undefined)
 	);
-	if (requested.size === 0) {
+	if (requested.size > 0) {
+		requestedFileOptions.set(yargs, requested);
+	}
+}
+
+async function loadFileOption(
+	argv: Record<string, unknown>,
+	{ aliases, defaulted }: ParsedOptions,
+	name: string,
+	{ type, array }: CommandOption
+): Promise<void> {
+	const flag = `${name}${SUFFIX}`;
+	const paths = argv[flag];
+	if (paths === undefined) {
 		return;
 	}
-	for (const name of requested) {
-		yargs.option(`${name}${SUFFIX}`, {
-			type: "string",
-			array: true,
-			nargs: 1,
-			hidden: true,
-		});
+	const names = [name, ...(aliases[name] ?? [])];
+	if (
+		!names.some((alias) => defaulted && Object.hasOwn(defaulted, alias)) &&
+		names.some((alias) => Object.hasOwn(argv, alias))
+	) {
+		throw new Error(`Use either --${name} or --${flag}, not both.`);
 	}
-	const parser = yargs as unknown as FileOptionParser;
-	yargs.middleware(async (argv) => {
-		if (argv.help || !parser.parsed || parser.parsed.error) {
-			return;
-		}
-		const { aliases, defaulted } = parser.parsed;
-		const { key, array, boolean, number } = parser.getOptions();
-		const groups = parser.getGroups();
-		const handled = new Set<string>();
-		for (const name of requested) {
-			const option = `${name}${SUFFIX}`;
-			if (!Object.hasOwn(argv, option) || handled.has(option)) {
-				continue;
-			}
-			const dashName = name.replace(
-				/[A-Z]/g,
-				(char) => `-${char.toLowerCase()}`
-			);
-			const names = [
-				...new Set([
-					name,
-					dashName,
-					...(aliases[name] ?? []),
-					...(aliases[dashName] ?? []),
-				]),
-			];
-			const registered = names.some((alias) => Object.hasOwn(key, alias));
-			if (!registered && !parser.getStrictOptions()) {
-				continue;
-			}
-			if (!registered) {
-				throw new Error(`Unknown argument: ${option}`);
-			}
-			if (
-				names.some(
-					(alias) =>
-						excluded.includes(alias) || pathOptions.get(yargs)?.has(alias)
-				) ||
-				(names.some((alias) => groups[positionalGroup]?.includes(alias)) &&
-					!names.some((alias) => groups[optionGroup]?.includes(alias)))
-			) {
-				throw new Error(
-					`--${option} is not supported; see command help for --${name}.`
-				);
-			}
-			if (
-				!names.some((alias) => defaulted && Object.hasOwn(defaulted, alias)) &&
-				names.some((alias) => Object.hasOwn(argv, alias))
-			) {
-				throw new Error(`Use either --${name} or --${option}, not both.`);
-			}
-			const paths: unknown = argv[option];
-			const isArray = names.some((alias) => array.includes(alias));
-			if (!Array.isArray(paths) || (!isArray && paths.length !== 1)) {
-				throw new Error(
-					`--${option} expects ${isArray ? "a file path" : "one file path"}.`
-				);
-			}
-			const values = await Promise.all(
-				paths.map((path: unknown) => readValue(option, path))
-			);
-			let value: unknown = isArray ? values : values[0];
-			if (names.some((alias) => boolean.includes(alias))) {
-				const text = values[0]?.trim();
-				if (text !== "true" && text !== "false") {
-					throw new Error(
-						`--${option} expects file contents of true or false.`
-					);
+	const isArray = array || type === "array";
+	if (!Array.isArray(paths) || (!isArray && paths.length !== 1)) {
+		throw new Error(
+			`--${flag} expects ${isArray ? "a file path" : "one file path"}.`
+		);
+	}
+	const values = await Promise.all(
+		paths.map(async (path: unknown) => {
+			const text = await readValue(flag, path);
+			if (type === "boolean") {
+				const value = text.trim();
+				if (value !== "true" && value !== "false") {
+					throw new Error(`--${flag} expects file contents of true or false.`);
 				}
-				value = text === "true";
-			} else if (names.some((alias) => number.includes(alias))) {
-				const numbers = values.map((text) =>
-					text.trim() === "" ? Number.NaN : Number(text)
-				);
-				if (!numbers.every(Number.isFinite)) {
-					throw new Error(`--${option} expects a finite number.`);
+				return value === "true";
+			}
+			if (type === "number") {
+				const value = text.trim() === "" ? Number.NaN : Number(text);
+				if (!Number.isFinite(value)) {
+					throw new Error(`--${flag} expects a finite number.`);
 				}
-				value = isArray ? numbers : numbers[0];
+				return value;
 			}
-			for (const alias of names) {
-				argv[alias] = value;
-			}
-			markFileOptionsLoaded(names);
-			for (const alias of [option, ...(aliases[option] ?? [])]) {
-				handled.add(alias);
-				delete argv[alias];
-			}
+			return text;
+		})
+	);
+	for (const alias of names) {
+		argv[alias] = isArray ? values : values[0];
+	}
+	markFileOptionsLoaded(names);
+	for (const alias of [flag, ...(aliases[flag] ?? [])]) {
+		delete argv[alias];
+	}
+}
+
+export function commandOptions<T, O extends Record<string, CommandOption>>(
+	yargs: Argv<T>,
+	options: O
+) {
+	if (requestedFileOptions.has(yargs)) {
+		const fileLoadable = Object.entries(options).filter(
+			([, option]) => option.allowFile !== false
+		);
+		for (const [name, { alias, global }] of fileLoadable) {
+			const aliases = typeof alias === "string" ? [alias] : (alias ?? []);
+			yargs.option(`${name}${SUFFIX}`, {
+				...companion,
+				alias: aliases.map((value) => `${value}${SUFFIX}`),
+				global,
+			});
 		}
-	}, true);
+		// Install before registering coercions so they also run on file values.
+		yargs.middleware(async (argv) => {
+			// Parsed aliases and defaults distinguish an inline value from a default.
+			const parsed = yargs.parsed as ParsedOptions | false;
+			if (argv.help || !parsed || parsed.error) {
+				return;
+			}
+			for (const [name, definition] of fileLoadable) {
+				await loadFileOption(argv, parsed, name, definition);
+			}
+		}, true);
+	}
+	return yargs.option(options);
+}
+
+export function registerSchemaFileOptions<T>(yargs: Argv<T>): void {
+	for (const name of requestedFileOptions.get(yargs) ?? []) {
+		yargs.option(`${name}${SUFFIX}`, companion);
+	}
 }
 
 export async function resolveSchemaFileOptions(
 	argv: Record<string, unknown>,
-	fields: readonly { name: string; type: string }[],
+	fields: readonly Pick<FlagDescriptor, "name" | "type" | "schema">[],
 	camelCase: (name: string) => string
 ): Promise<void> {
-	for (const { name, type } of fields) {
+	for (const { name, type, schema } of fields) {
 		const option = `${name}${SUFFIX}`;
 		const alias = camelCase(name);
 		const aliasOption = `${alias}${SUFFIX}`;
@@ -190,7 +177,13 @@ export async function resolveSchemaFileOptions(
 			throw new Error(`Use either --${name} or --${option}, not both.`);
 		}
 		const text = await readValue(option, paths[0]);
-		argv[name] = type === "boolean" ? text.trim() : text;
+		const schemaType = schema.type;
+		const nullOnly =
+			schemaType === "null" ||
+			(Array.isArray(schemaType) &&
+				schemaType.length === 1 &&
+				schemaType[0] === "null");
+		argv[name] = type === "boolean" || nullOnly ? text.trim() : text;
 		markFileOptionsLoaded([name, alias]);
 		delete argv[option];
 		delete argv[aliasOption];

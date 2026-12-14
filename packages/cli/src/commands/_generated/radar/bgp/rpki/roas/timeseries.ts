@@ -8,65 +8,69 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp rpki roas timeseries\n\nRetrieves RPKI ROA (Route Origin Authorization) validation ratios over time. Returns the selected metric as a time series. Supports filtering by ASN or location (country code) — multiple values of the same filter type produce one series per value. If no ASN or location is specified, returns the global aggregate."
-		)
-		.option("date-start", {
-			type: "string",
-			description:
-				"Start of the date range (inclusive). Alternative to `dateRange`; provide together with `dateEnd`.",
-		})
-		.option("date-end", {
-			type: "string",
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`.",
-		})
-		.option("metric", {
-			type: "string",
-			description:
-				"Which RPKI ROA validation metric to return. validPfxsRatio = ratio of RPKI-valid prefixes (IPv4+IPv6 combined). validPfxsV4Ratio / validPfxsV6Ratio = same, split by IP version. validIpsRatio = ratio of RPKI-valid address space (IPv4 /24s + IPv6 /48s). validIpsV4Ratio / validIpsV6Ratio = same, split by IP version.",
-			choices: [
-				"validPfxsRatio",
-				"validPfxsV4Ratio",
-				"validPfxsV6Ratio",
-				"validIpsRatio",
-				"validIpsV4Ratio",
-				"validIpsV6Ratio",
-			],
-		})
-		.option("asn", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by Autonomous System Number. Specify one or more ASNs. Multiple values generate one series per ASN.",
-		})
-		.option("location", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by location. Specify a comma-separated list of alpha-2 location codes.",
-		})
-		.option("name", {
-			type: "string",
-			array: true,
-			description: "Array of names used to label the series in the response.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"date-start": {
+				type: "string",
+				description:
+					"Start of the date range (inclusive). Alternative to `dateRange`; provide together with `dateEnd`.",
+			},
+			"date-end": {
+				type: "string",
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`.",
+			},
+			metric: {
+				type: "string",
+				description:
+					"Which RPKI ROA validation metric to return. validPfxsRatio = ratio of RPKI-valid prefixes (IPv4+IPv6 combined). validPfxsV4Ratio / validPfxsV6Ratio = same, split by IP version. validIpsRatio = ratio of RPKI-valid address space (IPv4 /24s + IPv6 /48s). validIpsV4Ratio / validIpsV6Ratio = same, split by IP version.",
+				choices: [
+					"validPfxsRatio",
+					"validPfxsV4Ratio",
+					"validPfxsV6Ratio",
+					"validIpsRatio",
+					"validIpsV4Ratio",
+					"validIpsV6Ratio",
+				],
+			},
+			asn: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by Autonomous System Number. Specify one or more ASNs. Multiple values generate one series per ASN.",
+			},
+			location: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by location. Specify a comma-separated list of alpha-2 location codes.",
+			},
+			name: {
+				type: "string",
+				array: true,
+				description: "Array of names used to label the series in the response.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,38 +20,38 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices client-versions list\n\nLists available WARP client versions for a specific target environment and release track. This endpoint is in Beta."
-		)
-		.option("target-environment", {
-			type: "string",
-			description:
-				"The target environment for the client version (e.g., windows, macos).",
-			demandOption: true,
-		})
-		.option("release-track", {
-			type: "string",
-			description:
-				"The release track (ga for General Availability, beta for Beta releases).",
-			choices: ["ga", "beta"],
-			demandOption: true,
-		})
-		.option("page", {
-			type: "number",
-			description: "The page number to return.",
-		})
+		),
+		{
+			"target-environment": {
+				type: "string",
+				description:
+					"The target environment for the client version (e.g., windows, macos).",
+				demandOption: true,
+			},
+			"release-track": {
+				type: "string",
+				description:
+					"The release track (ga for General Availability, beta for Beta releases).",
+				choices: ["ga", "beta"],
+				demandOption: true,
+			},
+			page: { type: "number", description: "The page number to return." },
+			"per-page": {
+				type: "number",
+				description: "The maximum number of versions to return per page.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "The maximum number of versions to return per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

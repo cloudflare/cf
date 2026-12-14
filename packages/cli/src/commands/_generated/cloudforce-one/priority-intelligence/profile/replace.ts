@@ -14,6 +14,7 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,86 +22,89 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one priority-intelligence profile replace\n\nCreates or replaces the account's organization profile: who the organization is, such as its name, brands, domains, sector, regions, key systems and suppliers. All of the account's Priority Intelligence Requirements share it. An account has at most one profile, and it does not count against the PIR quota. Send structured `organization` facts, which structured PIRs inherit and from which the profile text is generated, or free `profile` text. `revision` must match the stored profile's, or 0 when there is none; it is required with `organization`. Free `profile` text cannot replace structured facts; delete the profile first to switch back."
-		)
-		.option("organization-additional-context", {
-			type: "string",
-			description: "The organization.additional_context field",
-		})
-		.option("organization-facts-brands", {
-			type: "string",
-			array: true,
-			description: "The organization.facts.brands field",
-		})
-		.option("organization-facts-domains", {
-			type: "string",
-			array: true,
-			description: "The organization.facts.domains field",
-		})
-		.option("organization-facts-key-suppliers", {
-			type: "string",
-			description:
-				'The organization.facts.key_suppliers field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
-		})
-		.option("organization-facts-operating-countries", {
-			type: "string",
-			array: true,
-			description: "The organization.facts.operating_countries field",
-		})
-		.option("organization-facts-organization-name", {
-			type: "string",
-			description: "The organization.facts.organization_name field",
-		})
-		.option("organization-facts-peers", {
-			type: "string",
-			description:
-				'The organization.facts.peers field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
-		})
-		.option("organization-facts-protected-targets", {
-			type: "string",
-			array: true,
-			description: "The organization.facts.protected_targets field",
-		})
-		.option("organization-facts-sectors", {
-			type: "string",
-			array: true,
-			description: "The organization.facts.sectors field",
-		})
-		.option("organization-facts-technologies", {
-			type: "string",
-			array: true,
-			description: "The organization.facts.technologies field",
-		})
-		.option("organization-schema-version", {
-			type: "number",
-			description: "The organization.schema_version field",
-		})
+		),
+		{
+			"organization-additional-context": {
+				type: "string",
+				description: "The organization.additional_context field",
+			},
+			"organization-facts-brands": {
+				type: "string",
+				array: true,
+				description: "The organization.facts.brands field",
+			},
+			"organization-facts-domains": {
+				type: "string",
+				array: true,
+				description: "The organization.facts.domains field",
+			},
+			"organization-facts-key-suppliers": {
+				type: "string",
+				description:
+					'The organization.facts.key_suppliers field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+			},
+			"organization-facts-operating-countries": {
+				type: "string",
+				array: true,
+				description: "The organization.facts.operating_countries field",
+			},
+			"organization-facts-organization-name": {
+				type: "string",
+				description: "The organization.facts.organization_name field",
+			},
+			"organization-facts-peers": {
+				type: "string",
+				description:
+					'The organization.facts.peers field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+			},
+			"organization-facts-protected-targets": {
+				type: "string",
+				array: true,
+				description: "The organization.facts.protected_targets field",
+			},
+			"organization-facts-sectors": {
+				type: "string",
+				array: true,
+				description: "The organization.facts.sectors field",
+			},
+			"organization-facts-technologies": {
+				type: "string",
+				array: true,
+				description: "The organization.facts.technologies field",
+			},
+			"organization-schema-version": {
+				type: "number",
+				description: "The organization.schema_version field",
+			},
+			revision: {
+				type: "number",
+				description:
+					"The `revision` the change is based on; 0 when the account has no profile yet.",
+			},
+			"organization-profile": {
+				type: "string",
+				description:
+					"Who the organization is: its name, brands, domains, sector, regions, key systems and suppliers. Shared by all of the account's PIRs to judge how relevant intelligence is to the organization.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"organization-schema-version",
 			finiteNumber("--organization-schema-version")
 		)
-		.option("revision", {
-			type: "number",
-			description:
-				"The `revision` the change is based on; 0 when the account has no profile yet.",
-		})
-		.coerce("revision", finiteNumber("--revision"))
-		.option("organization-profile", {
-			type: "string",
-			description:
-				"Who the organization is: its name, brands, domains, sector, regions, key systems and suppliers. Shared by all of the account's PIRs to judge how relevant intelligence is to the organization.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("revision", finiteNumber("--revision"));
 }
 
 type Args = InferArgs<typeof builder>;

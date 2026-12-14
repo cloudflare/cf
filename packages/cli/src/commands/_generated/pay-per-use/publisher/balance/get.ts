@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,28 +20,30 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 pay-per-use publisher balance get\n\nReturns accumulated earnings from closed UTC months, incoming earnings from the current month, newest-first complete UTC-month statements, and the payouts linked to the current statement page. billable defaults to true; false selects the non-billable test flow. Incoming earnings trail usage statistics because daily billing processes aggregates only after a 24-hour safety window. At the start of a month the previous month's earnings are already accumulated, including before the next payout run. Statements appear only after the billing checkpoint passes the end of their month."
-		)
-		.option("billable", {
-			type: "boolean",
-			description: "Select billable earnings or the non-billable test flow.",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of monthly statements to return.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description: "Opaque cursor returned by the previous page.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			billable: {
+				type: "boolean",
+				description: "Select billable earnings or the non-billable test flow.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of monthly statements to return.",
+			},
+			cursor: {
+				type: "string",
+				description: "Opaque cursor returned by the previous page.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -8,49 +8,53 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 web-assets schemas list\n\nReturns tracked web and API operations and their feature configuration rendered as OpenAPI schemas."
-		)
-		.option("host", {
-			type: "string",
-			array: true,
-			description: "Receive schema only for the given host(s).",
-		})
-		.option("feature", {
-			type: "string",
-			array: true,
-			description:
-				"Add feature(s) to the results. The feature name that is given here corresponds to the resulting feature object. Have a look at the top-level object description for more details on the specific meaning.",
-			choices: [
-				"thresholds",
-				"parameter_schemas",
-				"schema_info",
-				"confidence_intervals",
-			],
-		})
+		),
+		{
+			host: {
+				type: "string",
+				array: true,
+				description: "Receive schema only for the given host(s).",
+			},
+			feature: {
+				type: "string",
+				array: true,
+				description:
+					"Add feature(s) to the results. The feature name that is given here corresponds to the resulting feature object. Have a look at the top-level object description for more details on the specific meaning.",
+				choices: [
+					"thresholds",
+					"parameter_schemas",
+					"schema_info",
+					"confidence_intervals",
+				],
+			},
+			"include-schema-kind": {
+				type: "string",
+				array: true,
+				description: "Schema kinds to include in exported OpenAPI schemas.",
+				choices: ["learned"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("feature", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("include-schema-kind", {
-			type: "string",
-			array: true,
-			description: "Schema kinds to include in exported OpenAPI schemas.",
-			choices: ["learned"],
-		})
 		.coerce("include-schema-kind", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

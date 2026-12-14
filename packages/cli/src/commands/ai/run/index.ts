@@ -30,6 +30,10 @@ import {
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import {
+	registerSchemaFileOptions,
+	commandOptions,
+} from "#lib/file-options.js";
 import { NO_LOCAL_EQUIVALENT } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -73,37 +77,40 @@ let commandYargs: Argv | undefined;
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	commandYargs = yargs;
-	return (
-		yargs
-			.positional("model-name", {
-				type: "string",
-				description: "Model ID, e.g. @cf/meta/llama-3.1-8b-instruct",
-			})
-			.option("body", {
+	const command = commandOptions(
+		yargs.positional("model-name", {
+			type: "string",
+			description: "Model ID, e.g. @cf/meta/llama-3.1-8b-instruct",
+		}),
+		{
+			body: {
 				type: "string",
 				description: "Inline JSON request body",
-			})
-			.option("dry-run", {
+			},
+			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",
 				default: false,
-			})
-			// The model's schema is the allowlist for input flags, so strict
-			// option validation is disabled — the fields aren't known at
-			// registration time. See `#lib/schema-flags.js`.
-			.strictOptions(false)
-			// Yargs renders help before the handler runs, so its built-in help
-			// can't include per-model flags. Handled below instead.
-			.help(false)
-			.option("help", {
-				type: "boolean",
-				alias: "h",
-				description: "Show help, including this model's input flags",
-			})
-			.epilogue(
-				`Input flags depend on the model: run \`cf ai run <model> --help\`.\n${MODELS_HINT}`
-			)
-	);
+			},
+		}
+	)
+		// The model's schema is the allowlist for input flags, so strict
+		// option validation is disabled — the fields aren't known at
+		// registration time. See `#lib/schema-flags.js`.
+		.strictOptions(false)
+		// Yargs renders help before the handler runs, so its built-in help
+		// can't include per-model flags. Handled below instead.
+		.help(false)
+		.option("help", {
+			type: "boolean",
+			alias: "h",
+			description: "Show help, including this model's input flags",
+		})
+		.epilogue(
+			`Input flags depend on the model: run \`cf ai run <model> --help\`.\n${MODELS_HINT}`
+		);
+	registerSchemaFileOptions(command);
+	return command;
 }
 
 type Args = InferArgs<typeof builder>;

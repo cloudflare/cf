@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,84 +22,87 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dlp profiles custom create\n\nCreates a DLP custom profile."
-		)
-		.option("ai-context-enabled", {
-			type: "boolean",
-			description: "The ai_context_enabled field",
-			default: false,
-		})
-		.option("allowed-match-count", {
-			type: "number",
-			description:
-				"Related DLP policies will trigger when the match count exceeds the number set.",
-			default: 0,
-		})
+		),
+		{
+			"ai-context-enabled": {
+				type: "boolean",
+				description: "The ai_context_enabled field",
+				default: false,
+			},
+			"allowed-match-count": {
+				type: "number",
+				description:
+					"Related DLP policies will trigger when the match count exceeds the number set.",
+				default: 0,
+			},
+			"confidence-threshold": {
+				type: "string",
+				description: "The confidence_threshold field",
+				default: "low",
+			},
+			"context-awareness-enabled": {
+				type: "boolean",
+				description:
+					"If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+				deprecated: true,
+			},
+			"context-awareness-skip-files": {
+				type: "boolean",
+				description:
+					"If the content type is a file, skip context analysis and return all matches.",
+				deprecated: true,
+			},
+			"data-classes": {
+				type: "string",
+				array: true,
+				description: "Data class IDs to associate with the profile.",
+			},
+			"data-tags": {
+				type: "string",
+				array: true,
+				description: "Data tag IDs to associate with the profile.",
+			},
+			description: {
+				type: "string",
+				description: "The description of the profile.",
+			},
+			entries: {
+				type: "string",
+				description:
+					'The entries field. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} | {"enabled": boolean, "name": string, "words": [string]})]. ? marks optional keys.',
+			},
+			name: { type: "string", description: "The name field" },
+			"ocr-enabled": {
+				type: "boolean",
+				description: "The ocr_enabled field",
+				default: false,
+			},
+			"sensitivity-levels": {
+				type: "string",
+				description:
+					'Sensitivity levels to associate with the profile. Provide as a JSON array of objects. Shape: [{"group_id": string, "level_id": string}].',
+			},
+			"shared-entries": {
+				type: "string",
+				description:
+					'Entries from other profiles (e.g. pre-defined Cloudflare profiles, or your Microsoft Information Protection profiles). Provide as a JSON array of objects. Shape: [{"enabled": boolean, "entry_id": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A new profile to create.",
+			},
+		}
+	)
 		.coerce("allowed-match-count", finiteNumber("--allowed-match-count"))
-		.option("confidence-threshold", {
-			type: "string",
-			description: "The confidence_threshold field",
-			default: "low",
-		})
-		.option("context-awareness-enabled", {
-			type: "boolean",
-			description:
-				"If true, scan the context of predefined entries to only return matches surrounded by keywords.",
-			deprecated: true,
-		})
-		.option("context-awareness-skip-files", {
-			type: "boolean",
-			description:
-				"If the content type is a file, skip context analysis and return all matches.",
-			deprecated: true,
-		})
-		.option("data-classes", {
-			type: "string",
-			array: true,
-			description: "Data class IDs to associate with the profile.",
-		})
-		.option("data-tags", {
-			type: "string",
-			array: true,
-			description: "Data tag IDs to associate with the profile.",
-		})
-		.option("description", {
-			type: "string",
-			description: "The description of the profile.",
-		})
-		.option("entries", {
-			type: "string",
-			description:
-				'The entries field. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "name": string, "pattern": {...}, "description"?: (string | null)} | {"enabled": boolean, "name": string, "words": [string]})]. ? marks optional keys.',
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("ocr-enabled", {
-			type: "boolean",
-			description: "The ocr_enabled field",
-			default: false,
-		})
-		.option("sensitivity-levels", {
-			type: "string",
-			description:
-				'Sensitivity levels to associate with the profile. Provide as a JSON array of objects. Shape: [{"group_id": string, "level_id": string}].',
-		})
-		.option("shared-entries", {
-			type: "string",
-			description:
-				'Entries from other profiles (e.g. pre-defined Cloudflare profiles, or your Microsoft Information Protection profiles). Provide as a JSON array of objects. Shape: [{"enabled": boolean, "entry_id": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A new profile to create.",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"context-awareness-enabled",

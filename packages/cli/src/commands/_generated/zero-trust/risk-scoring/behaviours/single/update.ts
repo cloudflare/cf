@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,41 +21,44 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust risk-scoring behaviours single update <behavior-id>\n\nUpdates one risk behavior that has no additional configuration. Returns 404 when the account does not have the gates or entitlements for the behavior."
-		)
-		.positional("behavior-id", {
-			type: "string",
-			description:
-				"ID of a risk behavior that has no additional configuration.",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether the behavior counts toward the risk score.",
-		})
-		.option("points", {
-			type: "number",
-			description:
-				"Risk score points of the behavior. A null value is the same as an omitted value.",
-		})
-		.coerce("points", finiteNumber("--points"))
-		.option("risk-level", {
-			type: "string",
-			description: "Risk level of a behavior or an event.",
-			choices: ["info", "low", "medium", "high"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Settings for one risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. When you supply only one, the server derives the other. ",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust risk-scoring behaviours single update <behavior-id>\n\nUpdates one risk behavior that has no additional configuration. Returns 404 when the account does not have the gates or entitlements for the behavior."
+			)
+			.positional("behavior-id", {
+				type: "string",
+				description:
+					"ID of a risk behavior that has no additional configuration.",
+				demandOption: true,
+			}),
+		{
+			enabled: {
+				type: "boolean",
+				description: "Whether the behavior counts toward the risk score.",
+			},
+			points: {
+				type: "number",
+				description:
+					"Risk score points of the behavior. A null value is the same as an omitted value.",
+			},
+			"risk-level": {
+				type: "string",
+				description: "Risk level of a behavior or an event.",
+				choices: ["info", "low", "medium", "high"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Settings for one risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. When you supply only one, the server derives the other. ",
+			},
+		}
+	).coerce("points", finiteNumber("--points"));
 }
 
 type Args = InferArgs<typeof builder>;

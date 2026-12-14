@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -16,51 +17,53 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ssl certificate-packs create\n\nFor a given zone, order an advanced certificate pack."
-		)
-		.option("certificate-authority", {
-			type: "string",
-			description:
-				"Certificate Authority selected for the order.  For information on any certificate authority specific details or restrictions [see this page for more details](https://developers.cloudflare.com/ssl/reference/certificate-authorities).",
-			choices: ["google", "lets_encrypt", "ssl_com"],
-		})
-		.option("cloudflare-branding", {
-			type: "boolean",
-			description:
-				"Whether or not to add Cloudflare Branding for the order.  This will add a subdomain of sni.cloudflaressl.com as the Common Name if set to true.",
-		})
-		.option("hosts", {
-			type: "string",
-			array: true,
-			description:
-				"Comma separated list of valid host names for the certificate packs. Must contain the zone apex, may not contain more than 50 hosts, and may not be empty.",
-		})
-		.option("type", {
-			type: "string",
-			description: "Type of certificate pack.",
-			choices: ["advanced"],
-		})
-		.option("validation-method", {
-			type: "string",
-			description: "Validation Method selected for the order.",
-			choices: ["txt", "http", "email"],
-		})
-		.option("validity-days", {
-			type: "number",
-			description: "Validity Days selected for the order.",
-		})
-		.coerce("validity-days", finiteNumber("--validity-days"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"certificate-authority": {
+				type: "string",
+				description:
+					"Certificate Authority selected for the order.  For information on any certificate authority specific details or restrictions [see this page for more details](https://developers.cloudflare.com/ssl/reference/certificate-authorities).",
+				choices: ["google", "lets_encrypt", "ssl_com"],
+			},
+			"cloudflare-branding": {
+				type: "boolean",
+				description:
+					"Whether or not to add Cloudflare Branding for the order.  This will add a subdomain of sni.cloudflaressl.com as the Common Name if set to true.",
+			},
+			hosts: {
+				type: "string",
+				array: true,
+				description:
+					"Comma separated list of valid host names for the certificate packs. Must contain the zone apex, may not contain more than 50 hosts, and may not be empty.",
+			},
+			type: {
+				type: "string",
+				description: "Type of certificate pack.",
+				choices: ["advanced"],
+			},
+			"validation-method": {
+				type: "string",
+				description: "Validation Method selected for the order.",
+				choices: ["txt", "http", "email"],
+			},
+			"validity-days": {
+				type: "number",
+				description: "Validity Days selected for the order.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("validity-days", finiteNumber("--validity-days"));
 }
 
 type Args = InferArgs<typeof builder>;

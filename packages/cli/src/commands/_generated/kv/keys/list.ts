@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +20,38 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 kv keys list\n\nLists key names in the specified Workers KV namespace, with expiration times and metadata when present. Use `prefix` to filter names and `cursor` to request the next page. Values are not included."
-		)
-		.option("namespace-id", {
-			type: "string",
-			description: "ID of the Workers KV namespace.",
-			demandOption: true,
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Maximum number of keys to return in one response. Pass `result_info.cursor` from the response as `cursor` to request the next page.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("prefix", {
-			type: "string",
-			description:
-				"Filters returned keys by a name prefix. Exact matches and any key names that begin with the prefix will be returned.",
-		})
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque pagination token from `result_info.cursor` in the previous response. Pass it unchanged to request the next page of keys.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"namespace-id": {
+				type: "string",
+				description: "ID of the Workers KV namespace.",
+				demandOption: true,
+			},
+			limit: {
+				type: "number",
+				description:
+					"Maximum number of keys to return in one response. Pass `result_info.cursor` from the response as `cursor` to request the next page.",
+			},
+			prefix: {
+				type: "string",
+				description:
+					"Filters returned keys by a name prefix. Exact matches and any key names that begin with the prefix will be returned.",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque pagination token from `result_info.cursor` in the previous response. Pass it unchanged to request the next page of keys.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

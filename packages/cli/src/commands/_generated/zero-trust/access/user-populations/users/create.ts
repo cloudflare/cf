@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { markFilePathOptions } from "#lib/file-options.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,94 +26,86 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "file");
-	return yargs
-		.usage(
-			"$0 zero-trust access user-populations users create <user-population-id>\n\nCreates a SCIM user in a user population."
-		)
-		.positional("user-population-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("active", { type: "boolean", description: "The active field" })
-		.option("display-name", {
-			type: "string",
-			description: "The displayName field",
-		})
-		.option("emails", {
-			type: "string",
-			description:
-				'The emails field. Provide as a JSON array of objects. Shape: [{"primary"?: boolean, "type"?: string, "value"?: string}]. ? marks optional keys.',
-		})
-		.option("external-id", {
-			type: "string",
-			description: "The externalId field",
-		})
-		.option("meta-created", {
-			type: "string",
-			description: "The meta.created field",
-		})
-		.option("meta-last-modified", {
-			type: "string",
-			description: "The meta.lastModified field",
-		})
-		.option("meta-location", {
-			type: "string",
-			description: "The meta.location field",
-		})
-		.option("meta-resource-type", {
-			type: "string",
-			description: "The meta.resourceType field",
-		})
-		.option("meta-version", {
-			type: "string",
-			description: "The meta.version field",
-		})
-		.option("name-family-name", {
-			type: "string",
-			description: "The name.familyName field",
-		})
-		.option("name-formatted", {
-			type: "string",
-			description: "The name.formatted field",
-		})
-		.option("name-given-name", {
-			type: "string",
-			description: "The name.givenName field",
-		})
-		.option("name-honorific-prefix", {
-			type: "string",
-			description: "The name.honorificPrefix field",
-		})
-		.option("name-honorific-suffix", {
-			type: "string",
-			description: "The name.honorificSuffix field",
-		})
-		.option("name-middle-name", {
-			type: "string",
-			description: "The name.middleName field",
-		})
-		.option("schemas", {
-			type: "string",
-			array: true,
-			description: "The SCIM schemas that apply to this resource.",
-		})
-		.option("user-name", { type: "string", description: "The userName field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A SCIM User resource. Additional SCIM extension attributes are supported.",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust access user-populations users create <user-population-id>\n\nCreates a SCIM user in a user population."
+			)
+			.positional("user-population-id", {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			}),
+		{
+			active: { type: "boolean", description: "The active field" },
+			"display-name": { type: "string", description: "The displayName field" },
+			emails: {
+				type: "string",
+				description:
+					'The emails field. Provide as a JSON array of objects. Shape: [{"primary"?: boolean, "type"?: string, "value"?: string}]. ? marks optional keys.',
+			},
+			"external-id": { type: "string", description: "The externalId field" },
+			"meta-created": { type: "string", description: "The meta.created field" },
+			"meta-last-modified": {
+				type: "string",
+				description: "The meta.lastModified field",
+			},
+			"meta-location": {
+				type: "string",
+				description: "The meta.location field",
+			},
+			"meta-resource-type": {
+				type: "string",
+				description: "The meta.resourceType field",
+			},
+			"meta-version": { type: "string", description: "The meta.version field" },
+			"name-family-name": {
+				type: "string",
+				description: "The name.familyName field",
+			},
+			"name-formatted": {
+				type: "string",
+				description: "The name.formatted field",
+			},
+			"name-given-name": {
+				type: "string",
+				description: "The name.givenName field",
+			},
+			"name-honorific-prefix": {
+				type: "string",
+				description: "The name.honorificPrefix field",
+			},
+			"name-honorific-suffix": {
+				type: "string",
+				description: "The name.honorificSuffix field",
+			},
+			"name-middle-name": {
+				type: "string",
+				description: "The name.middleName field",
+			},
+			schemas: {
+				type: "string",
+				array: true,
+				description: "The SCIM schemas that apply to this resource.",
+			},
+			"user-name": { type: "string", description: "The userName field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A SCIM User resource. Additional SCIM extension attributes are supported.",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

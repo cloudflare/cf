@@ -47,6 +47,8 @@ describe("sanitizeArgs", () => {
 			["--dryRun:file=boolean.txt", "--dry-run", "--z:file", "zone.txt"],
 			{ safeFlags: ["dry-run", "zone"] }
 		);
+		// The suffix triggers redaction, but fileBackedArgs records only successful
+		// loads. Calling sanitizeArgs directly skips the file loader.
 		expect(result).toEqual({
 			sanitizedArgs: { "dry-run": REDACTED, zone: REDACTED },
 			argsUsed: ["dry-run", "zone"],

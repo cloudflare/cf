@@ -13,36 +13,40 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb webhooks jobs create\n\nCreates webhook jobs to send a finding instance to one or more configured webhooks."
-		)
-		.option("finding-instance-ids", {
-			type: "string",
-			array: true,
-			description: "Array of finding instance IDs to send to the webhooks.",
-		})
-		.option("webhook-ids", {
-			type: "string",
-			array: true,
-			description: "Array of webhook IDs to trigger jobs for.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating up to 100 webhook jobs. The number of jobs is the product of webhook_ids and finding_instance_ids.",
-		});
+		),
+		{
+			"finding-instance-ids": {
+				type: "string",
+				array: true,
+				description: "Array of finding instance IDs to send to the webhooks.",
+			},
+			"webhook-ids": {
+				type: "string",
+				array: true,
+				description: "Array of webhook IDs to trigger jobs for.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating up to 100 webhook jobs. The number of jobs is the product of webhook_ids and finding_instance_ids.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

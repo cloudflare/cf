@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,33 +24,37 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust cws tenant-structures create\n\nCreates an empty tenant hierarchy for the selected cloud application."
-		)
-		.option("application", {
-			type: "string",
-			description: "Platform this structure models. Immutable after creation.",
-			choices: ["aws", "cloudflare"],
-		})
-		.option("import-path", {
-			type: "string",
-			description:
-				"Optional unique Rego mount path in the form tenant.<application>.<name>; application must match. Omit to leave unmounted.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Human-readable name; unique per account",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			application: {
+				type: "string",
+				description:
+					"Platform this structure models. Immutable after creation.",
+				choices: ["aws", "cloudflare"],
+			},
+			"import-path": {
+				type: "string",
+				description:
+					"Optional unique Rego mount path in the form tenant.<application>.<name>; application must match. Omit to leave unmounted.",
+			},
+			name: {
+				type: "string",
+				description: "Human-readable name; unique per account",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

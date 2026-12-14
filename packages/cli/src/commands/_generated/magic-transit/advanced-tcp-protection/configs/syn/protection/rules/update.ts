@@ -13,51 +13,56 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit advanced-tcp-protection configs syn protection rules update <rule-id>\n\nUpdate a SYN Protection rule specified by the given UUID."
-		)
-		.positional("rule-id", {
-			type: "string",
-			description: "The UUID of the SYN Protection rule to update.",
-			demandOption: true,
-		})
-		.option("burst-sensitivity", {
-			type: "string",
-			description:
-				"The new burst sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("mitigation-type", {
-			type: "string",
-			description:
-				"The new mitigation type. Optional. Must be one of 'challenge' or 'retransmit'.",
-		})
-		.option("protection-mode", {
-			type: "string",
-			description:
-				"The new mode for SYN Protection. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("rate-sensitivity", {
-			type: "string",
-			description:
-				"The new rate sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The fields to update on the SYN Protection rule.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit advanced-tcp-protection configs syn protection rules update <rule-id>\n\nUpdate a SYN Protection rule specified by the given UUID."
+			)
+			.positional("rule-id", {
+				type: "string",
+				description: "The UUID of the SYN Protection rule to update.",
+				demandOption: true,
+			}),
+		{
+			"burst-sensitivity": {
+				type: "string",
+				description:
+					"The new burst sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
+			},
+			"mitigation-type": {
+				type: "string",
+				description:
+					"The new mitigation type. Optional. Must be one of 'challenge' or 'retransmit'.",
+			},
+			"protection-mode": {
+				type: "string",
+				description:
+					"The new mode for SYN Protection. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			"rate-sensitivity": {
+				type: "string",
+				description:
+					"The new rate sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The fields to update on the SYN Protection rule.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

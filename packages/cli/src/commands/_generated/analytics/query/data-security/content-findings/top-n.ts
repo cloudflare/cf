@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,38 +22,40 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 analytics query data-security content-findings top-n\n\nReturns the top N integrations ranked by total content findings."
-		)
-		.option("filters", {
-			type: "string",
-			description:
-				'Filters to apply. `findingType = content` is applied automatically for CASB data. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
-		})
-		.option("from", {
-			type: "string",
-			description: "Start of the query time range (inclusive). RFC3339.",
-		})
-		.option("limit", {
-			type: "number",
-			description: "Maximum number of integrations to return.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("to", {
-			type: "string",
-			description: "End of the query time range (exclusive). RFC3339.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Returns the top N integrations for content findings.",
-		});
+		),
+		{
+			filters: {
+				type: "string",
+				description:
+					'Filters to apply. `findingType = content` is applied automatically for CASB data. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
+			},
+			from: {
+				type: "string",
+				description: "Start of the query time range (inclusive). RFC3339.",
+			},
+			limit: {
+				type: "number",
+				description: "Maximum number of integrations to return.",
+			},
+			to: {
+				type: "string",
+				description: "End of the query time range (exclusive). RFC3339.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Returns the top N integrations for content findings.",
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

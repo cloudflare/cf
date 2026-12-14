@@ -13,40 +13,44 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one rules exemptions update\n\nReplace existing exemption patterns with new values. Each key maps to an array of {old_pattern, new_pattern} entries. Missing keys leave that type untouched. Fails if any old pattern is not found or any new pattern already exists."
-		)
-		.option("namespace", {
-			type: "string",
-			description:
-				'The namespace field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
-		})
-		.option("tag-match", {
-			type: "string",
-			description:
-				'The tag_match field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
-		})
-		.option("worker-name", {
-			type: "string",
-			description:
-				'The worker_name field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			namespace: {
+				type: "string",
+				description:
+					'The namespace field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
+			},
+			"tag-match": {
+				type: "string",
+				description:
+					'The tag_match field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
+			},
+			"worker-name": {
+				type: "string",
+				description:
+					'The worker_name field. Provide as a JSON array of objects. Shape: [{"new_pattern": string, "old_pattern": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

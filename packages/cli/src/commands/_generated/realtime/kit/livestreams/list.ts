@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,55 +20,58 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 realtime kit livestreams list\n\nReturns details of livestreams associated with the given App ID. It includes livestreams created by your App and RealtimeKit meetings that are livestreamed by your App. If you only want details of livestreams created by your App and not RealtimeKit meetings, you can use the `exclude_meetings` query parameter."
-		)
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("exclude-meetings", {
-			type: "boolean",
-			description: "Exclude the RealtimeKit meetings that are livestreamed.",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
+		),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"exclude-meetings": {
+				type: "boolean",
+				description: "Exclude the RealtimeKit meetings that are livestreamed.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			"page-no": {
+				type: "number",
+				description:
+					"The page number from which you want your page search results to be displayed.",
+			},
+			status: {
+				type: "string",
+				description: "Specifies the status of the operation.",
+				choices: ["LIVE", "IDLE", "ERRORED", "INVOKED"],
+			},
+			"start-time": {
+				type: "string",
+				description:
+					"Specify the start time range in ISO format to access the live stream.",
+			},
+			"end-time": {
+				type: "string",
+				description:
+					"Specify the end time range in ISO format to access the live stream.",
+			},
+			"sort-order": {
+				type: "string",
+				description: "Specifies the sorting order for the results.",
+				choices: ["ASC", "DSC"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page-no", {
-			type: "number",
-			description:
-				"The page number from which you want your page search results to be displayed.",
-		})
-		.coerce("page-no", finiteNumber("--page-no"))
-		.option("status", {
-			type: "string",
-			description: "Specifies the status of the operation.",
-			choices: ["LIVE", "IDLE", "ERRORED", "INVOKED"],
-		})
-		.option("start-time", {
-			type: "string",
-			description:
-				"Specify the start time range in ISO format to access the live stream.",
-		})
-		.option("end-time", {
-			type: "string",
-			description:
-				"Specify the end time range in ISO format to access the live stream.",
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "Specifies the sorting order for the results.",
-			choices: ["ASC", "DSC"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page-no", finiteNumber("--page-no"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,30 +21,33 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security url-ignore-patterns create\n\nCreates a new URL rewrite ignore pattern. URLs matching this pattern will not be rewritten."
-		)
-		.option("comments", {
-			type: "string",
-			description:
-				"Optional note describing the reason for the ignore pattern.",
-		})
-		.option("pattern", {
-			type: "string",
-			description:
-				"Regular expression identifying URLs to exempt from rewriting.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Creates a URL ignore pattern that exempts matching URLs from rewriting.",
-		});
+		),
+		{
+			comments: {
+				type: "string",
+				description:
+					"Optional note describing the reason for the ignore pattern.",
+			},
+			pattern: {
+				type: "string",
+				description:
+					"Regular expression identifying URLs to exempt from rewriting.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Creates a URL ignore pattern that exempts matching URLs from rewriting.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

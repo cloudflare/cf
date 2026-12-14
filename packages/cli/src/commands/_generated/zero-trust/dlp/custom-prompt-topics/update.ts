@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,32 +21,33 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp custom-prompt-topics update <entry-id>\n\nUpdates a DLP custom prompt topic entry."
-		)
-		.positional("entry-id", {
-			type: "string",
-			description: "Entry ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("topic", { type: "string", description: "The topic field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Update to be applied to the custom prompt topic.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp custom-prompt-topics update <entry-id>\n\nUpdates a DLP custom prompt topic entry."
+			)
+			.positional("entry-id", {
+				type: "string",
+				description: "Entry ID",
+				demandOption: true,
+			}),
+		{
+			description: { type: "string", description: "The description field" },
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			topic: { type: "string", description: "The topic field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Update to be applied to the custom prompt topic.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

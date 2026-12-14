@@ -13,36 +13,40 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 vectorize vectors bulk-get\n\nGet a set of vectors from an index by their vector identifiers."
-		)
-		.option("index-name", {
-			type: "string",
-			description: "Index name",
-			demandOption: true,
-		})
-		.option("ids", {
-			type: "string",
-			array: true,
-			description:
-				"A list of vector identifiers to retrieve from the index indicated by the path.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"index-name": {
+				type: "string",
+				description: "Index name",
+				demandOption: true,
+			},
+			ids: {
+				type: "string",
+				array: true,
+				description:
+					"A list of vector identifiers to retrieve from the index indicated by the path.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

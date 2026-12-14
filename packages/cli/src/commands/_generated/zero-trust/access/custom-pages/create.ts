@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,44 +25,43 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 zero-trust access custom-pages create\n\nCreate a custom page")
-		.option("app-count", {
-			type: "number",
-			description: "Number of apps the custom page is assigned to.",
-		})
+	return commandOptions(
+		yargs.usage(
+			"$0 zero-trust access custom-pages create\n\nCreate a custom page"
+		),
+		{
+			"app-count": {
+				type: "number",
+				description: "Number of apps the custom page is assigned to.",
+			},
+			"contract-version": {
+				type: "number",
+				description:
+					"Contract version of the page's Liquid template. Present (>= 1) marks a sanitized template; absent or 0 marks a legacy page served verbatim.",
+			},
+			"created-at": { type: "string", description: "The created_at field" },
+			"custom-html": { type: "string", description: "Custom page HTML." },
+			name: { type: "string", description: "Custom page name." },
+			type: {
+				type: "string",
+				description: "Custom page type.",
+				choices: ["identity_denied", "forbidden", "login", "interstitial"],
+			},
+			uid: { type: "string", description: "UUID." },
+			"updated-at": { type: "string", description: "The updated_at field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("app-count", finiteNumber("--app-count"))
-		.option("contract-version", {
-			type: "number",
-			description:
-				"Contract version of the page's Liquid template. Present (>= 1) marks a sanitized template; absent or 0 marks a legacy page served verbatim.",
-		})
-		.coerce("contract-version", finiteNumber("--contract-version"))
-		.option("created-at", {
-			type: "string",
-			description: "The created_at field",
-		})
-		.option("custom-html", { type: "string", description: "Custom page HTML." })
-		.option("name", { type: "string", description: "Custom page name." })
-		.option("type", {
-			type: "string",
-			description: "Custom page type.",
-			choices: ["identity_denied", "forbidden", "login", "interstitial"],
-		})
-		.option("uid", { type: "string", description: "UUID." })
-		.option("updated-at", {
-			type: "string",
-			description: "The updated_at field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("contract-version", finiteNumber("--contract-version"));
 }
 
 type Args = InferArgs<typeof builder>;

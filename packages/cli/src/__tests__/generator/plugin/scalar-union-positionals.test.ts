@@ -12,6 +12,7 @@ import {
 	parseBody,
 	parseScalarValue,
 } from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	bodyParam,
 	method,
@@ -38,8 +39,8 @@ describe.each([true, false])(
 			"./"
 		);
 		const builder = new Script(
-			`(yargs) => yargs\n${builderLines(ctx).join("\n")}`
-		).runInNewContext() as (args: Argv) => Argv;
+			`(yargs) => ${builderLines(ctx).join("\n")}`
+		).runInNewContext({ commandOptions }) as (args: Argv) => Argv;
 		const source = stripTypeScriptTypes(
 			`(async (argv) => {\n${handler(ctx).join("\n")}\n})`
 		);

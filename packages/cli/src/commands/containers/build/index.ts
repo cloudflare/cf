@@ -9,33 +9,36 @@ import type { Argv, CommandModule } from "yargs";
 import { getAuthToken } from "#lib/auth-token.js";
 import { getAccountId, getComplianceRegion } from "#lib/context.js";
 import { createDeployContext } from "#lib/deploy-context.js";
-import { markFilePathOptions } from "#lib/file-options.js";
+import { commandOptions } from "#lib/file-options.js";
 import { withTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "path-to-docker");
-	return yargs
-		.positional("path", {
+	return commandOptions(
+		yargs.positional("path", {
 			type: "string",
 			demandOption: true,
 			description: "Directory containing the Dockerfile to build",
-		})
-		.option("tag", {
-			alias: "t",
-			type: "string",
-			demandOption: true,
-			description: "Name and optional tag for the built image",
-		})
-		.option("push", {
-			alias: "p",
-			type: "boolean",
-			default: false,
-			description: "Push the built image to Cloudflare's managed registry",
-		})
-		.option("path-to-docker", {
-			type: "string",
-			description: "Path to the Docker binary if it is not on PATH",
-		});
+		}),
+		{
+			tag: {
+				alias: "t",
+				type: "string",
+				demandOption: true,
+				description: "Name and optional tag for the built image",
+			},
+			push: {
+				alias: "p",
+				type: "boolean",
+				default: false,
+				description: "Push the built image to Cloudflare's managed registry",
+			},
+			"path-to-docker": {
+				type: "string",
+				description: "Path to the Docker binary if it is not on PATH",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

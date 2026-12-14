@@ -12,32 +12,37 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 email-security investigate get <investigate-id>\n\nRetrieves comprehensive details for a specific email message including headers, recipients, sender information, and current quarantine status. Use the investigate_id from search results to fetch detailed information."
-		)
-		.positional("investigate-id", {
-			type: "string",
-			description:
-				"Unique identifier for a message retrieved from investigation.",
-			demandOption: true,
-		})
-		.option("submission", {
-			type: "boolean",
-			description:
-				"When true, search the submissions datastore only. When false or omitted, search the\nregular datastore only.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 email-security investigate get <investigate-id>\n\nRetrieves comprehensive details for a specific email message including headers, recipients, sender information, and current quarantine status. Use the investigate_id from search results to fetch detailed information."
+			)
+			.positional("investigate-id", {
+				type: "string",
+				description:
+					"Unique identifier for a message retrieved from investigation.",
+				demandOption: true,
+			}),
+		{
+			submission: {
+				type: "boolean",
+				description:
+					"When true, search the submissions datastore only. When false or omitted, search the\nregular datastore only.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

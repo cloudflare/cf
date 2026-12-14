@@ -13,34 +13,38 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-signals articles bulk-edit\n\nMarks up to 50 Threat Signals articles as read or unread."
-		)
-		.option("article-ids", {
-			type: "string",
-			array: true,
-			description: "Array of article UUIDs to mark (1-50).",
-		})
-		.option("read", {
-			type: "boolean",
-			description: "True to mark read, false to mark unread.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"article-ids": {
+				type: "string",
+				array: true,
+				description: "Array of article UUIDs to mark (1-50).",
+			},
+			read: {
+				type: "boolean",
+				description: "True to mark read, false to mark unread.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

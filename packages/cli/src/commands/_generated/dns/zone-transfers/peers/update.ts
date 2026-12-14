@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,44 +22,47 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 dns zone-transfers peers update <peer-id>\n\nModify Peer.")
-		.positional("peer-id", {
-			type: "string",
-			description: "Peer ID",
-			demandOption: true,
-		})
-		.option("ip", {
-			type: "string",
-			description:
-				"IPv4/IPv6 address of primary or secondary nameserver, depending on what zone this peer is linked to. For primary zones this IP defines the IP of the secondary nameserver Cloudflare will NOTIFY upon zone changes. For secondary zones this IP defines the IP of the primary nameserver Cloudflare will send AXFR/IXFR requests to.",
-		})
-		.option("ixfr-enable", {
-			type: "boolean",
-			description:
-				"Enable IXFR transfer protocol, default is AXFR. Only applicable to secondary zones.",
-		})
-		.option("name", { type: "string", description: "The name of the peer." })
-		.option("port", {
-			type: "number",
-			description:
-				"DNS port of primary or secondary nameserver, depending on what zone this peer is linked to.",
-		})
-		.coerce("port", finiteNumber("--port"))
-		.option("tsig-id", {
-			type: "string",
-			description:
-				"TSIG authentication will be used for zone transfer if configured.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage("$0 dns zone-transfers peers update <peer-id>\n\nModify Peer.")
+			.positional("peer-id", {
+				type: "string",
+				description: "Peer ID",
+				demandOption: true,
+			}),
+		{
+			ip: {
+				type: "string",
+				description:
+					"IPv4/IPv6 address of primary or secondary nameserver, depending on what zone this peer is linked to. For primary zones this IP defines the IP of the secondary nameserver Cloudflare will NOTIFY upon zone changes. For secondary zones this IP defines the IP of the primary nameserver Cloudflare will send AXFR/IXFR requests to.",
+			},
+			"ixfr-enable": {
+				type: "boolean",
+				description:
+					"Enable IXFR transfer protocol, default is AXFR. Only applicable to secondary zones.",
+			},
+			name: { type: "string", description: "The name of the peer." },
+			port: {
+				type: "number",
+				description:
+					"DNS port of primary or secondary nameserver, depending on what zone this peer is linked to.",
+			},
+			"tsig-id": {
+				type: "string",
+				description:
+					"TSIG authentication will be used for zone transfer if configured.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("port", finiteNumber("--port"));
 }
 
 type Args = InferArgs<typeof builder>;

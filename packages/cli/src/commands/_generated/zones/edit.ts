@@ -9,42 +9,46 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zones edit\n\nEdits a zone. Only one zone property can be changed at a time."
-		)
-		.option("paused", {
-			type: "boolean",
-			description:
-				"Indicates whether the zone is only using Cloudflare DNS services. A\ntrue value means the zone will not receive security or performance\nbenefits.\n",
-		})
-		.option("plan-id", { type: "string", description: "Identifier" })
-		.option("type", {
-			type: "string",
-			description:
-				"A full zone implies that DNS is hosted with Cloudflare. A partial\nzone is typically a partner-hosted zone or a CNAME setup. This\nparameter is only available to Enterprise customers or if it has\nbeen explicitly enabled on a zone.\n",
-			choices: ["full", "partial", "secondary", "internal"],
-		})
-		.option("vanity-name-servers", {
-			type: "string",
-			array: true,
-			description:
-				"An array of domains used for custom name servers. This is only\navailable for Business and Enterprise plans.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			paused: {
+				type: "boolean",
+				description:
+					"Indicates whether the zone is only using Cloudflare DNS services. A\ntrue value means the zone will not receive security or performance\nbenefits.\n",
+			},
+			"plan-id": { type: "string", description: "Identifier" },
+			type: {
+				type: "string",
+				description:
+					"A full zone implies that DNS is hosted with Cloudflare. A partial\nzone is typically a partner-hosted zone or a CNAME setup. This\nparameter is only available to Enterprise customers or if it has\nbeen explicitly enabled on a zone.\n",
+				choices: ["full", "partial", "secondary", "internal"],
+			},
+			"vanity-name-servers": {
+				type: "string",
+				array: true,
+				description:
+					"An array of domains used for custom name servers. This is only\navailable for Business and Enterprise plans.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

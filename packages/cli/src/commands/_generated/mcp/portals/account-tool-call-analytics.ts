@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,37 +20,39 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 mcp portals account-tool-call-analytics\n\nReturns daily or monthly tool-call counts across the account."
-		)
-		.option("granularity", {
-			type: "string",
-			description: "Granularity",
-			choices: ["daily", "monthly"],
-		})
-		.option("aggregate", {
-			type: "string",
-			description: "Aggregate",
-			choices: ["true", "false"],
-		})
-		.option("tz", { type: "string", description: "Tz" })
-		.option("days", {
-			type: "number",
-			description:
-				"Daily trailing-window size; defaults to 7 and is ignored for monthly",
-		})
-		.coerce("days", finiteNumber("--days"))
-		.option("response-status", {
-			type: "string",
-			description: "Response status to count; 'all' counts every status",
-			choices: ["success", "error", "cached", "all"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			granularity: {
+				type: "string",
+				description: "Granularity",
+				choices: ["daily", "monthly"],
+			},
+			aggregate: {
+				type: "string",
+				description: "Aggregate",
+				choices: ["true", "false"],
+			},
+			tz: { type: "string", description: "Tz" },
+			days: {
+				type: "number",
+				description:
+					"Daily trailing-window size; defaults to 7 and is ignored for monthly",
+			},
+			"response-status": {
+				type: "string",
+				description: "Response status to count; 'all' counts every status",
+				choices: ["success", "error", "cached", "all"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("days", finiteNumber("--days"));
 }
 
 type Args = InferArgs<typeof builder>;

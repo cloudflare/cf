@@ -18,46 +18,51 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 r2 buckets event-notifications create <queue-id>\n\nCreates rules that send notifications for matching R2 object events to the specified Cloudflare Queue. Rules can filter objects by key prefix and suffix. New rules are added to any existing rules for the queue; a rule that overlaps an existing rule is rejected."
-		)
-		.positional("queue-id", {
-			type: "string",
-			description:
-				"ID of the Cloudflare Queue that receives notifications for matching R2 object events.",
-			demandOption: true,
-		})
-		.option("bucket-name", {
-			type: "string",
-			description: "Name of the bucket.",
-			demandOption: true,
-		})
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("rules", {
-			type: "string",
-			description:
-				'Array of rules to drive notifications. Provide as a JSON array of objects. Shape: [{"actions": ["PutObject" | "CopyObject" | "DeleteObject" | ...more], "description"?: string, "prefix"?: string, "suffix"?: string}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 r2 buckets event-notifications create <queue-id>\n\nCreates rules that send notifications for matching R2 object events to the specified Cloudflare Queue. Rules can filter objects by key prefix and suffix. New rules are added to any existing rules for the queue; a rule that overlaps an existing rule is rejected."
+			)
+			.positional("queue-id", {
+				type: "string",
+				description:
+					"ID of the Cloudflare Queue that receives notifications for matching R2 object events.",
+				demandOption: true,
+			}),
+		{
+			"bucket-name": {
+				type: "string",
+				description: "Name of the bucket.",
+				demandOption: true,
+			},
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			},
+			rules: {
+				type: "string",
+				description:
+					'Array of rules to drive notifications. Provide as a JSON array of objects. Shape: [{"actions": ["PutObject" | "CopyObject" | "DeleteObject" | ...more], "description"?: string, "prefix"?: string, "suffix"?: string}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,46 +22,52 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 vectorize create\n\nCreates and returns a new Vectorize Index.")
-		.option("index-config-dimensions", {
-			type: "number",
-			description: "Specifies the number of dimensions for the index",
-		})
+	return commandOptions(
+		yargs.usage(
+			"$0 vectorize create\n\nCreates and returns a new Vectorize Index."
+		),
+		{
+			"index-config-dimensions": {
+				type: "number",
+				description: "Specifies the number of dimensions for the index",
+			},
+			"index-config-metric": {
+				type: "string",
+				description:
+					"Specifies the type of metric to use calculating distance.",
+				choices: ["cosine", "euclidean", "dot-product"],
+			},
+			"index-config-preset": {
+				type: "string",
+				description: "Specifies the preset to use for the index.",
+				choices: [
+					"@cf/baai/bge-small-en-v1.5",
+					"@cf/baai/bge-base-en-v1.5",
+					"@cf/baai/bge-large-en-v1.5",
+					"openai/text-embedding-ada-002",
+					"cohere/embed-multilingual-v2.0",
+				],
+			},
+			description: {
+				type: "string",
+				description: "Specifies the description of the index.",
+			},
+			name: { type: "string", description: "The name field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"index-config-dimensions",
 			finiteNumber("--index-config-dimensions")
 		)
-		.option("index-config-metric", {
-			type: "string",
-			description: "Specifies the type of metric to use calculating distance.",
-			choices: ["cosine", "euclidean", "dot-product"],
-		})
-		.option("index-config-preset", {
-			type: "string",
-			description: "Specifies the preset to use for the index.",
-			choices: [
-				"@cf/baai/bge-small-en-v1.5",
-				"@cf/baai/bge-base-en-v1.5",
-				"@cf/baai/bge-large-en-v1.5",
-				"openai/text-embedding-ada-002",
-				"cohere/embed-multilingual-v2.0",
-			],
-		})
-		.option("description", {
-			type: "string",
-			description: "Specifies the description of the index.",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("index-config-dimensions", ["index-config-preset"])
 		.implies("index-config-dimensions", ["index-config-metric"])
 		.conflicts("index-config-metric", ["index-config-preset"])

@@ -12,32 +12,37 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-gateway dynamic-routing versions get <version-id>\n\nRetrieves a saved version of a dynamic route, including its routing elements."
-		)
-		.positional("version-id", {
-			type: "string",
-			description: "Version ID",
-			demandOption: true,
-		})
-		.option("gateway-id", {
-			type: "string",
-			description: "Gateway ID",
-			demandOption: true,
-		})
-		.option("id", { type: "string", description: "ID", demandOption: true })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway dynamic-routing versions get <version-id>\n\nRetrieves a saved version of a dynamic route, including its routing elements."
+			)
+			.positional("version-id", {
+				type: "string",
+				description: "Version ID",
+				demandOption: true,
+			}),
+		{
+			"gateway-id": {
+				type: "string",
+				description: "Gateway ID",
+				demandOption: true,
+			},
+			id: { type: "string", description: "ID", demandOption: true },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

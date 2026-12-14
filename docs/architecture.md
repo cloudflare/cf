@@ -651,7 +651,16 @@ option. Positional arguments, options that already take a file or directory
 path, and early startup flags (`--help`, `--version`, `--quiet`) do not support
 the suffix.
 Commands that forward unknown options (`cf dev` and `cf containers ssh`) do not
-interpret `:file` and forward it verbatim.
+interpret `:file` and forward it verbatim. The exception is `cf dev --local:file`,
+which is rejected because `cf dev` does not support `--local`.
+
+Generated and hand-written builders declare options with `commandOptions`.
+Ordinary options support `:file` automatically. Set `allowFile: false` for
+options that already take paths or must be read before command parsing.
+The helper registers hidden companions when the invocation uses the suffix.
+Yargs parses the companions and supplies aliases and defaults, so an explicit
+inline value conflicts with `:file` but a parser default does not. A
+pre-validation step loads the values before the normal coercions and checks.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept

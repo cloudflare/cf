@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,30 +20,34 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 images import logs <migration-id>\n\nList log entries for a CF Images import."
-		)
-		.positional("migration-id", {
-			type: "string",
-			description: "Sourcing kit resource identifier.",
-			demandOption: true,
-		})
-		.option("offset", {
-			type: "number",
-			description: "Number of items to skip before returning results.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 images import logs <migration-id>\n\nList log entries for a CF Images import."
+			)
+			.positional("migration-id", {
+				type: "string",
+				description: "Sourcing kit resource identifier.",
+				demandOption: true,
+			}),
+		{
+			offset: {
+				type: "number",
+				description: "Number of items to skip before returning results.",
+			},
+			limit: {
+				type: "number",
+				description: "Maximum number of items to return.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("offset", finiteNumber("--offset"))
-		.option("limit", {
-			type: "number",
-			description: "Maximum number of items to return.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,43 +13,48 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 connector-interrupts create <connector-id>\n\nCreates an interrupt for a Magic WAN Connector."
-		)
-		.positional("connector-id", {
-			type: "string",
-			description: "Connector ID",
-			demandOption: true,
-		})
-		.option("reboot-purge", {
-			type: "boolean",
-			description: "Purge connector state.",
-		})
-		.option("restart-purge", {
-			type: "boolean",
-			description: "Purge connector state.",
-		})
-		.option("shutdown-purge", {
-			type: "boolean",
-			description: "Purge connector state.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Interrupt action for a connector.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 connector-interrupts create <connector-id>\n\nCreates an interrupt for a Magic WAN Connector."
+			)
+			.positional("connector-id", {
+				type: "string",
+				description: "Connector ID",
+				demandOption: true,
+			}),
+		{
+			"reboot-purge": {
+				type: "boolean",
+				description: "Purge connector state.",
+			},
+			"restart-purge": {
+				type: "boolean",
+				description: "Purge connector state.",
+			},
+			"shutdown-purge": {
+				type: "boolean",
+				description: "Purge connector state.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Interrupt action for a connector.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,53 +20,53 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security block-senders list\n\nReturns a paginated list of blocked email sender patterns. These patterns prevent emails from matching senders from being delivered. Supports filtering by pattern type and searching across patterns."
-		)
-		.option("page", {
-			type: "number",
-			description: "Current page within paginated list of results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Current page within paginated list of results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "The number of results per page. Maximum value is 1000.",
+			},
+			search: {
+				type: "string",
+				description: "Search term for filtering records. Behavior may change.",
+			},
+			order: {
+				type: "string",
+				description: "Field to sort by.",
+				choices: ["pattern", "created_at"],
+			},
+			direction: {
+				type: "string",
+				description: "The sorting direction.",
+				choices: ["asc", "desc"],
+			},
+			"pattern-type": {
+				type: "string",
+				description: "Filter by pattern type.",
+				choices: ["EMAIL", "DOMAIN", "IP", "UNKNOWN"],
+			},
+			pattern: { type: "string", description: "Filter by pattern value." },
+			expired: {
+				type: "boolean",
+				description:
+					"Filter to return only expired patterns (`true`) or only patterns that still apply (`false`). Omit to return both.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "The number of results per page. Maximum value is 1000.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", {
-			type: "string",
-			description: "Search term for filtering records. Behavior may change.",
-		})
-		.option("order", {
-			type: "string",
-			description: "Field to sort by.",
-			choices: ["pattern", "created_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "The sorting direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("pattern-type", {
-			type: "string",
-			description: "Filter by pattern type.",
-			choices: ["EMAIL", "DOMAIN", "IP", "UNKNOWN"],
-		})
-		.option("pattern", {
-			type: "string",
-			description: "Filter by pattern value.",
-		})
-		.option("expired", {
-			type: "boolean",
-			description:
-				"Filter to return only expired patterns (`true`) or only patterns that still apply (`false`). Omit to return both.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

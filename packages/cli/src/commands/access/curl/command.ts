@@ -4,6 +4,7 @@ import { withCloudflareDotEnv } from "../../../lib/dotenv.js";
 import { runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface AccessCurlArgs extends CommonYargsOptions {
 	url: string;
@@ -16,22 +17,24 @@ const command: CommandModule<CommonYargsOptions, AccessCurlArgs> = {
 	describe:
 		"Run curl against an Access-protected application with its JWT injected by cloudflared.",
 	builder: (yargs: Argv<CommonYargsOptions>): Argv<AccessCurlArgs> =>
-		yargs
-			.parserConfiguration({
+		commandOptions(
+			yargs.parserConfiguration({
 				"populate--": true,
 				"parse-positional-numbers": false,
 				"short-option-groups": false,
-			})
-			.option("allow-request", {
-				alias: "ar",
-				type: "boolean",
-				description: "Continue the request when no Access token is available",
-			})
-			.positional("url", {
-				type: "string",
-				description: "URL of the Access application",
-				demandOption: true,
-			}) as Argv<AccessCurlArgs>,
+			}),
+			{
+				"allow-request": {
+					alias: "ar",
+					type: "boolean",
+					description: "Continue the request when no Access token is available",
+				},
+			}
+		).positional("url", {
+			type: "string",
+			description: "URL of the Access application",
+			demandOption: true,
+		}) as Argv<AccessCurlArgs>,
 	handler: async (argv: ArgumentsCamelCase<AccessCurlArgs>): Promise<void> => {
 		if (argv.local) {
 			throw new Error("--local is not supported by cf access curl.");

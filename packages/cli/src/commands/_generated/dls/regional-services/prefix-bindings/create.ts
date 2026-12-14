@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,31 +21,34 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 dls regional-services prefix-bindings create\n\nBind a CIDR from a BYOIP prefix to a region. This requires the **IP Prefixes Write** permission in addition to **DLS Write**, because the binding is created against a BYOIP prefix in Addressing."
-		)
-		.option("cidr", {
-			type: "string",
-			description: "IP prefix in CIDR notation to bind.",
-		})
-		.option("prefix-id", {
-			type: "string",
-			description: "The ID of the parent IP prefix that contains the CIDR.",
-		})
-		.option("region-key", {
-			type: "string",
-			description: 'Region key from managed regions (e.g., "us", "eu").',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			cidr: {
+				type: "string",
+				description: "IP prefix in CIDR notation to bind.",
+			},
+			"prefix-id": {
+				type: "string",
+				description: "The ID of the parent IP prefix that contains the CIDR.",
+			},
+			"region-key": {
+				type: "string",
+				description: 'Region key from managed regions (e.g., "us", "eu").',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

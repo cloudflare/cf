@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,40 +20,43 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit advanced-tcp-protection configs tcp flow protection filters list\n\nList all TCP Flow Protection filters for an account."
-		)
-		.option("filter-mode", {
-			type: "string",
-			description:
-				"The mode of the filters to get. Optional. Valid values: 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("page", {
-			type: "number",
-			description: "The page number for pagination. Defaults to 1.",
-		})
+		),
+		{
+			"filter-mode": {
+				type: "string",
+				description:
+					"The mode of the filters to get. Optional. Valid values: 'enabled', 'disabled', 'monitoring'.",
+			},
+			page: {
+				type: "number",
+				description: "The page number for pagination. Defaults to 1.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"The number of items per page. Must be between 10 and 1000. Defaults to 25.",
+			},
+			order: {
+				type: "string",
+				description: "The field to order by. Defaults to 'prefix'.",
+			},
+			direction: {
+				type: "string",
+				description:
+					"The direction of ordering (ASC or DESC). Defaults to 'ASC'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description:
-				"The number of items per page. Must be between 10 and 1000. Defaults to 25.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "The field to order by. Defaults to 'prefix'.",
-		})
-		.option("direction", {
-			type: "string",
-			description:
-				"The direction of ordering (ASC or DESC). Defaults to 'ASC'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

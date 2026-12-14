@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,33 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel indicators types create <dataset-id>\n\nCreates an indicator type in a dataset."
-		)
-		.positional("dataset-id", {
-			type: "string",
-			description: "Dataset ID.",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional description for the indicator type",
-		})
-		.option("indicator-type", {
-			type: "string",
-			description:
-				"The indicator type to create (e.g., 'DOMAIN', 'IP', 'URL', 'HASH', 'EMAIL')",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel indicators types create <dataset-id>\n\nCreates an indicator type in a dataset."
+			)
+			.positional("dataset-id", {
+				type: "string",
+				description: "Dataset ID.",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "Optional description for the indicator type",
+			},
+			"indicator-type": {
+				type: "string",
+				description:
+					"The indicator type to create (e.g., 'DOMAIN', 'IP', 'URL', 'HASH', 'EMAIL')",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

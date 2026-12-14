@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,30 +20,33 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 browser-run devtools browser targets create <session-id>\n\nOpens a new tab in the browser. Optionally specify a URL to navigate to."
-		)
-		.positional("session-id", {
-			type: "string",
-			description: "Browser session ID.",
-			demandOption: true,
-		})
-		.option("url", { type: "string", description: "Url" })
-		.option("live-view-url-expires-in-ms", {
-			type: "number",
-			description:
-				"How long the live view URL remains valid, in milliseconds (max 60 minutes)",
-		})
-		.coerce(
-			"live-view-url-expires-in-ms",
-			finiteNumber("--live-view-url-expires-in-ms")
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 browser-run devtools browser targets create <session-id>\n\nOpens a new tab in the browser. Optionally specify a URL to navigate to."
+			)
+			.positional("session-id", {
+				type: "string",
+				description: "Browser session ID.",
+				demandOption: true,
+			}),
+		{
+			url: { type: "string", description: "Url" },
+			"live-view-url-expires-in-ms": {
+				type: "number",
+				description:
+					"How long the live view URL remains valid, in milliseconds (max 60 minutes)",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce(
+		"live-view-url-expires-in-ms",
+		finiteNumber("--live-view-url-expires-in-ms")
+	);
 }
 
 type Args = InferArgs<typeof builder>;

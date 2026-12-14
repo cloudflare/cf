@@ -21,6 +21,10 @@ import {
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import {
+	registerSchemaFileOptions,
+	commandOptions,
+} from "#lib/file-options.js";
 import { NO_LOCAL_EQUIVALENT } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -579,57 +583,60 @@ let commandYargs: Argv | undefined;
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	commandYargs = yargs;
-	return (
-		yargs
-			.positional("domain-name", {
-				type: "string",
-				description: "Fully qualified domain name, e.g. example.travel",
-			})
-			.option("extension", {
+	const command = commandOptions(
+		yargs.positional("domain-name", {
+			type: "string",
+			description: "Fully qualified domain name, e.g. example.travel",
+		}),
+		{
+			extension: {
 				type: "string",
 				description:
 					"Extension whose registration schema to use (default: derived from the domain)",
-			})
-			.option("prefer", {
+			},
+			prefer: {
 				type: "string",
 				description:
 					"Set the Prefer header, e.g. `respond-async` to skip the synchronous wait",
-			})
-			.option("force", {
+			},
+			force: {
 				type: "boolean",
 				alias: "f",
 				description: "Skip the registration confirmation prompt",
 				default: false,
-			})
-			.option("contacts", {
+			},
+			contacts: {
 				type: "string",
 				description: "Registrant contacts as an inline JSON object",
-			})
-			.option("body", {
+			},
+			body: {
 				type: "string",
 				description: "Inline JSON request body",
-			})
-			.option("dry-run", {
+			},
+			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",
 				default: false,
-			})
-			// The extension's schema is the allowlist for input flags. Keep the
-			// inherited strict command/positional validation, though: this is a
-			// billable operation and must reject surplus positional arguments.
-			.strictOptions(false)
-			// Yargs renders help before the handler runs, so its built-in help
-			// can't include per-extension flags. Handled below instead.
-			.help(false)
-			.option("help", {
-				type: "boolean",
-				alias: "h",
-				description: "Show help, including this extension's input flags",
-			})
-			.epilogue(
-				`Input flags depend on the extension: run \`cf registrar registrations create <domain> --help\`.\n${CHECK_HINT}`
-			)
-	);
+			},
+		}
+	)
+		// The extension's schema is the allowlist for input flags. Keep the
+		// inherited strict command/positional validation, though: this is a
+		// billable operation and must reject surplus positional arguments.
+		.strictOptions(false)
+		// Yargs renders help before the handler runs, so its built-in help
+		// can't include per-extension flags. Handled below instead.
+		.help(false)
+		.option("help", {
+			type: "boolean",
+			alias: "h",
+			description: "Show help, including this extension's input flags",
+		})
+		.epilogue(
+			`Input flags depend on the extension: run \`cf registrar registrations create <domain> --help\`.\n${CHECK_HINT}`
+		);
+	registerSchemaFileOptions(command);
+	return command;
 }
 
 type Args = InferArgs<typeof builder>;

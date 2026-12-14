@@ -13,45 +13,50 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 mesh nodes hostnames edit <hostname-id>\n\nUpdates the hostname value or makes it canonical. To unset a canonical hostname, make a different hostname canonical instead."
-		)
-		.positional("hostname-id", {
-			type: "string",
-			description: "UUID of the tunnel hostname.",
-			demandOption: true,
-		})
-		.option("tunnel-id", {
-			type: "string",
-			description: "UUID of the tunnel.",
-			demandOption: true,
-		})
-		.option("canonical", {
-			type: "boolean",
-			description:
-				"Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one.",
-		})
-		.option("hostname", {
-			type: "string",
-			description:
-				"A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 mesh nodes hostnames edit <hostname-id>\n\nUpdates the hostname value or makes it canonical. To unset a canonical hostname, make a different hostname canonical instead."
+			)
+			.positional("hostname-id", {
+				type: "string",
+				description: "UUID of the tunnel hostname.",
+				demandOption: true,
+			}),
+		{
+			"tunnel-id": {
+				type: "string",
+				description: "UUID of the tunnel.",
+				demandOption: true,
+			},
+			canonical: {
+				type: "boolean",
+				description:
+					"Makes this hostname canonical. `false` is not accepted; make a different hostname canonical to unset this one.",
+			},
+			hostname: {
+				type: "string",
+				description:
+					"A single DNS label assigned to the tunnel. The value is normalized to lowercase and may contain only letters, digits, and internal hyphens.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

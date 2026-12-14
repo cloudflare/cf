@@ -11,6 +11,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -18,41 +19,41 @@ import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 artifacts namespaces repos files get <name>\n\nReturns raw bytes for a file resolved by ref and path."
-		)
-		.positional("name", {
-			type: "string",
-			description: "Repository name.",
-			demandOption: true,
-		})
-		.option("namespace", {
-			type: "string",
-			description: "Artifacts namespace name.",
-			demandOption: true,
-		})
-		.option("ref", {
-			type: "string",
-			description: "Git ref, branch, tag, or commit hash.",
-			demandOption: true,
-		})
-		.option("path", {
-			type: "string",
-			description: "File path.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("text", {
-			type: "boolean",
-			description:
-				"Decode the response body as UTF-8 text instead of writing raw bytes",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 artifacts namespaces repos files get <name>\n\nReturns raw bytes for a file resolved by ref and path."
+			)
+			.positional("name", {
+				type: "string",
+				description: "Repository name.",
+				demandOption: true,
+			}),
+		{
+			namespace: {
+				type: "string",
+				description: "Artifacts namespace name.",
+				demandOption: true,
+			},
+			ref: {
+				type: "string",
+				description: "Git ref, branch, tag, or commit hash.",
+				demandOption: true,
+			},
+			path: { type: "string", description: "File path.", demandOption: true },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			text: {
+				type: "boolean",
+				description:
+					"Decode the response body as UTF-8 text instead of writing raw bytes",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

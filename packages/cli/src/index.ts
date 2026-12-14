@@ -19,7 +19,11 @@ import {
 	shouldApplyCloudflareDotEnv,
 } from "./lib/dotenv.js";
 import { handleError, writeJsonError } from "./lib/errors.js";
-import { configureFileOptions, fileOptionToken } from "./lib/file-options.js";
+import {
+	commandOptions,
+	configureFileOptions,
+	fileOptionToken,
+} from "./lib/file-options.js";
 import {
 	BUILTIN_OPTIONS,
 	GLOBAL_OPTIONS,
@@ -711,15 +715,10 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	if (root === "dev" && localFileWasSpecified) {
 		parser.option("local:file", { type: "string", hidden: true });
 	}
-	configureFileOptions(
-		parser,
-		forwardsUnknownOptions ? [] : cfArgs,
-		["help", "version", "quiet", "persist-to"],
-		orange("Positionals"),
-		orange("Options")
-	);
-	const cli = parser
-		.options(GLOBAL_OPTIONS)
+	if (!forwardsUnknownOptions) {
+		configureFileOptions(parser, cfArgs);
+	}
+	const cli = commandOptions(parser, GLOBAL_OPTIONS)
 		// Bucket the cross-cutting flags into one block so they don't
 		// intermix with per-command options on each --help screen.
 		.group(

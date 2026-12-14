@@ -13,70 +13,74 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y destinations update <slug>\n\nUpdate an existing Workers Observability Telemetry Destination."
-		)
-		.positional("slug", {
-			type: "string",
-			description: "Slug",
-			demandOption: true,
-		})
-		.option("configuration-headers", {
-			type: "string",
-			description:
-				'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": (string | null)}.',
-		})
-		.option("configuration-replace-headers", {
-			type: "boolean",
-			description: "The configuration.replaceHeaders field",
-		})
-		.option("configuration-type", {
-			type: "string",
-			description: "The configuration.type field",
-			choices: ["logpush"],
-		})
-		.option("configuration-url", {
-			type: "string",
-			description: "The configuration.url field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.check((argv) => {
-			const groupSet = [
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y destinations update <slug>\n\nUpdate an existing Workers Observability Telemetry Destination."
+			)
+			.positional("slug", {
+				type: "string",
+				description: "Slug",
+				demandOption: true,
+			}),
+		{
+			"configuration-headers": {
+				type: "string",
+				description:
+					'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": (string | null)}.',
+			},
+			"configuration-replace-headers": {
+				type: "boolean",
+				description: "The configuration.replaceHeaders field",
+			},
+			"configuration-type": {
+				type: "string",
+				description: "The configuration.type field",
+				choices: ["logpush"],
+			},
+			"configuration-url": {
+				type: "string",
+				description: "The configuration.url field",
+			},
+			enabled: { type: "boolean", description: "The enabled field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).check((argv) => {
+		const groupSet = [
+			"configuration-headers",
+			"configuration-replace-headers",
+			"configuration-type",
+			"configuration-url",
+		].some((k) => argv[k] !== undefined);
+		if (!argv.body && groupSet) {
+			const missing = [
 				"configuration-headers",
-				"configuration-replace-headers",
 				"configuration-type",
 				"configuration-url",
-			].some((k) => argv[k] !== undefined);
-			if (!argv.body && groupSet) {
-				const missing = [
-					"configuration-headers",
-					"configuration-type",
-					"configuration-url",
-				].filter((k) => argv[k] === undefined);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --configuration-* flag is set`
-					);
-				}
+			].filter((k) => argv[k] === undefined);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --configuration-* flag is set`
+				);
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;

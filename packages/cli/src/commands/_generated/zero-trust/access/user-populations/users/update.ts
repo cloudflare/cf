@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { markFilePathOptions } from "#lib/file-options.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,44 +26,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "file");
-	return yargs
-		.usage(
-			"$0 zero-trust access user-populations users update <user-id>\n\nUpdates a SCIM user in a user population."
-		)
-		.positional("user-id", {
-			type: "string",
-			description: "The SCIM user identifier.",
-			demandOption: true,
-		})
-		.option("user-population-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("operations", {
-			type: "string",
-			description:
-				'The Operations field. Provide as a JSON array of objects. Shape: [{"op": "add" | "remove" | "replace", "path"?: string, "value"?: (string | number | boolean | ...more)}]. ? marks optional keys.',
-		})
-		.option("schemas", {
-			type: "string",
-			array: true,
-			description: "The schemas field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust access user-populations users update <user-id>\n\nUpdates a SCIM user in a user population."
+			)
+			.positional("user-id", {
+				type: "string",
+				description: "The SCIM user identifier.",
+				demandOption: true,
+			}),
+		{
+			"user-population-id": {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			},
+			operations: {
+				type: "string",
+				description:
+					'The Operations field. Provide as a JSON array of objects. Shape: [{"op": "add" | "remove" | "replace", "path"?: string, "value"?: (string | number | boolean | ...more)}]. ? marks optional keys.',
+			},
+			schemas: {
+				type: "string",
+				array: true,
+				description: "The schemas field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

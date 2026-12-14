@@ -13,50 +13,55 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 rum site-info update <site-id>\n\nUpdates an existing Web Analytics site."
-		)
-		.positional("site-id", {
-			type: "string",
-			description: "Identifier.",
-			demandOption: true,
-		})
-		.option("auto-install", {
-			type: "boolean",
-			description:
-				"If enabled, the JavaScript snippet is automatically injected for orange-clouded sites.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Enables or disables RUM. This option can be used only when auto_install is set to true.",
-		})
-		.option("host", {
-			type: "string",
-			description: "The hostname to use for gray-clouded sites.",
-		})
-		.option("lite", {
-			type: "boolean",
-			description:
-				"If enabled, the JavaScript snippet will not be injected for visitors from the EU.",
-		})
-		.option("zone-tag", { type: "string", description: "The zone identifier." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 rum site-info update <site-id>\n\nUpdates an existing Web Analytics site."
+			)
+			.positional("site-id", {
+				type: "string",
+				description: "Identifier.",
+				demandOption: true,
+			}),
+		{
+			"auto-install": {
+				type: "boolean",
+				description:
+					"If enabled, the JavaScript snippet is automatically injected for orange-clouded sites.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Enables or disables RUM. This option can be used only when auto_install is set to true.",
+			},
+			host: {
+				type: "string",
+				description: "The hostname to use for gray-clouded sites.",
+			},
+			lite: {
+				type: "boolean",
+				description:
+					"If enabled, the JavaScript snippet will not be injected for visitors from the EU.",
+			},
+			"zone-tag": { type: "string", description: "The zone identifier." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

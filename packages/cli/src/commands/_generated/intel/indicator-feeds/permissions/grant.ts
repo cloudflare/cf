@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,29 +21,31 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 intel indicator-feeds permissions grant\n\nGrants access permissions for a custom threat indicator feed to other accounts."
-		)
-		.option("account-tag", {
-			type: "string",
-			description:
-				"The Cloudflare account tag of the account to change permissions on",
-		})
-		.option("feed-id", {
-			type: "number",
-			description: "The ID of the feed to add/remove permissions on",
-		})
-		.coerce("feed-id", finiteNumber("--feed-id"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"account-tag": {
+				type: "string",
+				description:
+					"The Cloudflare account tag of the account to change permissions on",
+			},
+			"feed-id": {
+				type: "number",
+				description: "The ID of the feed to add/remove permissions on",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("feed-id", finiteNumber("--feed-id"));
 }
 
 type Args = InferArgs<typeof builder>;

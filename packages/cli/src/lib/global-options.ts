@@ -1,6 +1,7 @@
 // Kept import-free so the Forge plugin can share the runtime's flag definitions.
 export const GLOBAL_OPTIONS = {
 	quiet: {
+		allowFile: false,
 		type: "boolean",
 		alias: "q",
 		description: "Suppress non-essential output",
@@ -87,6 +88,7 @@ export const GLOBAL_OPTIONS = {
 		default: false,
 	},
 	"persist-to": {
+		allowFile: false,
 		type: "string",
 		description:
 			"Directory holding local persisted state (default: .cloudflare/state next to cloudflare.config.ts)",

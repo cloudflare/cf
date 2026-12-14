@@ -13,7 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { markFilePathOptions } from "#lib/file-options.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,48 +21,51 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "file");
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 images direct-upload\n\nDirect uploads allow users to upload images without API keys. A common use case are web apps, client-side applications, or mobile devices where users upload content directly to Cloudflare Images. This method creates a draft record for a future image. It returns an upload URL and an image identifier. To verify if the image itself has been uploaded, send an image details request (accounts/:account_identifier/images/v1/:identifier), and check that the `draft: true` property is not present."
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("creator", {
-			type: "string",
-			description: "Can set the creator field with an internal user ID.",
-		})
-		.option("expiry", {
-			type: "string",
-			description:
-				"The date after which the upload will not be accepted. Minimum: Now + 2 minutes. Maximum: Now + 6 hours.",
-		})
-		.option("id", {
-			type: "string",
-			description:
-				"Optional Image Custom ID. Up to 1024 chars. Can include any number of subpaths, and utf8 characters. Cannot start nor end with a / (forward slash). Cannot be a UUID.",
-		})
-		.option("metadata", {
-			type: "string",
-			description:
-				"User modifiable key-value store. Can be used for keeping references to another system of record, for managing images.",
-		})
-		.option("require-signed-urls", {
-			type: "boolean",
-			description:
-				"Indicates whether the image requires a signature token to be accessed.",
-		});
+		),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			creator: {
+				type: "string",
+				description: "Can set the creator field with an internal user ID.",
+			},
+			expiry: {
+				type: "string",
+				description:
+					"The date after which the upload will not be accepted. Minimum: Now + 2 minutes. Maximum: Now + 6 hours.",
+			},
+			id: {
+				type: "string",
+				description:
+					"Optional Image Custom ID. Up to 1024 chars. Can include any number of subpaths, and utf8 characters. Cannot start nor end with a / (forward slash). Cannot be a UUID.",
+			},
+			metadata: {
+				type: "string",
+				description:
+					"User modifiable key-value store. Can be used for keeping references to another system of record, for managing images.",
+			},
+			"require-signed-urls": {
+				type: "boolean",
+				description:
+					"Indicates whether the image requires a signature token to be accessed.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

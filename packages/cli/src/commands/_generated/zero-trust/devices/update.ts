@@ -13,35 +13,40 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust devices update <device-id>\n\nUpdates properties of a WARP device."
-		)
-		.positional("device-id", {
-			type: "string",
-			description: "Device ID",
-			demandOption: true,
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Replaces all tags assigned to the physical device. An empty object removes all tags. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust devices update <device-id>\n\nUpdates properties of a WARP device."
+			)
+			.positional("device-id", {
+				type: "string",
+				description: "Device ID",
+				demandOption: true,
+			}),
+		{
+			tags: {
+				type: "string",
+				description:
+					'Replaces all tags assigned to the physical device. An empty object removes all tags. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

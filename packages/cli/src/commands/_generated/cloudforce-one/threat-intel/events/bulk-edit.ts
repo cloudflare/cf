@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,86 +21,86 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events bulk-edit\n\nApplies the same field values to up to 100 events in one dataset. The `date` field can't be changed in bulk."
-		)
-		.option("dataset-id", {
-			type: "string",
-			description:
-				"Dataset ID containing the events to update. Required to prevent cross-account modifications.",
-		})
-		.option("event-ids", {
-			type: "string",
-			array: true,
-			description: "List of event UUIDs to update (1-100)",
-		})
-		.option("updates-attacker", {
-			type: "string",
-			description: "The updates.attacker field",
-		})
-		.option("updates-attacker-country", {
-			type: "string",
-			description: "The updates.attackerCountry field",
-		})
-		.option("updates-category", {
-			type: "string",
-			description: "The updates.category field",
-		})
-		.option("updates-created-at", {
-			type: "string",
-			description: "The updates.createdAt field",
-		})
-		.option("updates-event", {
-			type: "string",
-			description: "The updates.event field",
-		})
-		.option("updates-indicator", {
-			type: "string",
-			description: "The updates.indicator field",
-		})
-		.option("updates-indicator-type", {
-			type: "string",
-			description: "The updates.indicatorType field",
-		})
-		.option("updates-insight", {
-			type: "string",
-			description: "The updates.insight field",
-		})
-		.option("updates-raw-data", {
-			type: "string",
-			description:
-				'The updates.raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("updates-raw-source", {
-			type: "string",
-			description: "The updates.raw.source field",
-		})
-		.option("updates-raw-tlp", {
-			type: "string",
-			description: "The updates.raw.tlp field",
-		})
-		.option("updates-target-country", {
-			type: "string",
-			description: "The updates.targetCountry field",
-		})
-		.option("updates-target-industry", {
-			type: "string",
-			description: "The updates.targetIndustry field",
-		})
-		.option("updates-tlp", {
-			type: "string",
-			description: "The updates.tlp field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"dataset-id": {
+				type: "string",
+				description:
+					"Dataset ID containing the events to update. Required to prevent cross-account modifications.",
+			},
+			"event-ids": {
+				type: "string",
+				array: true,
+				description: "List of event UUIDs to update (1-100)",
+			},
+			"updates-attacker": {
+				type: "string",
+				description: "The updates.attacker field",
+			},
+			"updates-attacker-country": {
+				type: "string",
+				description: "The updates.attackerCountry field",
+			},
+			"updates-category": {
+				type: "string",
+				description: "The updates.category field",
+			},
+			"updates-created-at": {
+				type: "string",
+				description: "The updates.createdAt field",
+			},
+			"updates-event": {
+				type: "string",
+				description: "The updates.event field",
+			},
+			"updates-indicator": {
+				type: "string",
+				description: "The updates.indicator field",
+			},
+			"updates-indicator-type": {
+				type: "string",
+				description: "The updates.indicatorType field",
+			},
+			"updates-insight": {
+				type: "string",
+				description: "The updates.insight field",
+			},
+			"updates-raw-data": {
+				type: "string",
+				description:
+					'The updates.raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"updates-raw-source": {
+				type: "string",
+				description: "The updates.raw.source field",
+			},
+			"updates-raw-tlp": {
+				type: "string",
+				description: "The updates.raw.tlp field",
+			},
+			"updates-target-country": {
+				type: "string",
+				description: "The updates.targetCountry field",
+			},
+			"updates-target-industry": {
+				type: "string",
+				description: "The updates.targetIndustry field",
+			},
+			"updates-tlp": { type: "string", description: "The updates.tlp field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

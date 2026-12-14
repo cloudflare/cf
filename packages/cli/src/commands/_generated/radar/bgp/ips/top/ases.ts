@@ -8,45 +8,48 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp ips top ases\n\nReturns the top-N autonomous systems by announced IP space at the nearest 8-hour RIB boundary at or before the requested date. The snapped boundary is returned as `anchor_ts`."
-		)
-		.option("date", {
-			type: "string",
-			description: "Filters results by the specified datetime (ISO 8601).",
-		})
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("metric", {
-			type: "string",
-			description: "Ranking metric: IPv4 /24 count or IPv6 /48 count.",
-			choices: ["v4_24s", "v6_48s"],
-		})
-		.option("country", {
-			type: "string",
-			description:
-				"Optional ISO 3166-1 alpha-2 country filter. Omit for global top-N.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			date: {
+				type: "string",
+				description: "Filters results by the specified datetime (ISO 8601).",
+			},
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+			},
+			metric: {
+				type: "string",
+				description: "Ranking metric: IPv4 /24 count or IPv6 /48 count.",
+				choices: ["v4_24s", "v6_48s"],
+			},
+			country: {
+				type: "string",
+				description:
+					"Optional ISO 3166-1 alpha-2 country filter. Omit for global top-N.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

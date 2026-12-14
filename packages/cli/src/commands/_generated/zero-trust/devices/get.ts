@@ -12,31 +12,36 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust devices get <device-id>\n\nFetches a single WARP device."
-		)
-		.positional("device-id", {
-			type: "string",
-			description: "Device ID",
-			demandOption: true,
-		})
-		.option("include", {
-			type: "string",
-			description:
-				'Comma-separated list of additional information that should be included in the device response. Supported values are: "last_seen_registration.policy".',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust devices get <device-id>\n\nFetches a single WARP device."
+			)
+			.positional("device-id", {
+				type: "string",
+				description: "Device ID",
+				demandOption: true,
+			}),
+		{
+			include: {
+				type: "string",
+				description:
+					'Comma-separated list of additional information that should be included in the device response. Supported values are: "last_seen_registration.policy".',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,90 +20,93 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security submissions list\n\nReturns information for submissions made to reclassify emails. Shows the status, outcome, and disposition changes for reclassification requests made by users or the security team. Useful for tracking false positive/negative reports."
-		)
-		.option("start", {
-			type: "string",
-			description:
-				"The beginning of the search date range. Defaults to `now - 30 days`.",
-		})
-		.option("end", {
-			type: "string",
-			description: "The end of the search date range. Defaults to `now`.",
-		})
-		.option("type", {
-			type: "string",
-			description:
-				"Filter by who created the submission — `TEAM` for security team members or `USER` for end users.",
-			choices: ["TEAM", "USER"],
-		})
-		.option("submission-id", {
-			type: "string",
-			description: "Filter by a specific submission ID.",
-		})
-		.option("original-disposition", {
-			type: "string",
-			description: "The disposition a message is submitted to have.",
-			choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
-		})
-		.option("requested-disposition", {
-			type: "string",
-			description: "The disposition a message is submitted to have.",
-			choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
-		})
-		.option("outcome-disposition", {
-			type: "string",
-			description: "The disposition a message is submitted to have.",
-			choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Filter by review status — `escalated`, `reviewed`, or `unreviewed`.",
-		})
-		.option("query", {
-			type: "string",
-			description: "Search term for filtering submissions.",
-		})
-		.option("escalated-from-user", {
-			type: "boolean",
-			description:
-				"When true, return only submissions that were escalated by an end user (vs. by the security team). When false, return only submissions that were not escalated by an end user. When omitted, no filter is applied.",
-		})
-		.option("order", {
-			type: "string",
-			description: "Field to sort by.",
-			choices: [
-				"submission_id",
-				"subject",
-				"original_disposition",
-				"requested_disposition",
-				"outcome_disposition",
-				"requested_at",
-			],
-		})
-		.option("direction", {
-			type: "string",
-			description: "The sorting direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("page", {
-			type: "number",
-			description: "Current page within paginated list of results.",
-		})
+		),
+		{
+			start: {
+				type: "string",
+				description:
+					"The beginning of the search date range. Defaults to `now - 30 days`.",
+			},
+			end: {
+				type: "string",
+				description: "The end of the search date range. Defaults to `now`.",
+			},
+			type: {
+				type: "string",
+				description:
+					"Filter by who created the submission — `TEAM` for security team members or `USER` for end users.",
+				choices: ["TEAM", "USER"],
+			},
+			"submission-id": {
+				type: "string",
+				description: "Filter by a specific submission ID.",
+			},
+			"original-disposition": {
+				type: "string",
+				description: "The disposition a message is submitted to have.",
+				choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
+			},
+			"requested-disposition": {
+				type: "string",
+				description: "The disposition a message is submitted to have.",
+				choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
+			},
+			"outcome-disposition": {
+				type: "string",
+				description: "The disposition a message is submitted to have.",
+				choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
+			},
+			status: {
+				type: "string",
+				description:
+					"Filter by review status — `escalated`, `reviewed`, or `unreviewed`.",
+			},
+			query: {
+				type: "string",
+				description: "Search term for filtering submissions.",
+			},
+			"escalated-from-user": {
+				type: "boolean",
+				description:
+					"When true, return only submissions that were escalated by an end user (vs. by the security team). When false, return only submissions that were not escalated by an end user. When omitted, no filter is applied.",
+			},
+			order: {
+				type: "string",
+				description: "Field to sort by.",
+				choices: [
+					"submission_id",
+					"subject",
+					"original_disposition",
+					"requested_disposition",
+					"outcome_disposition",
+					"requested_at",
+				],
+			},
+			direction: {
+				type: "string",
+				description: "The sorting direction.",
+				choices: ["asc", "desc"],
+			},
+			page: {
+				type: "number",
+				description: "Current page within paginated list of results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "The number of results per page. Maximum value is 1000.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "The number of results per page. Maximum value is 1000.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

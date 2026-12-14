@@ -8,46 +8,49 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp rpki aspa changes\n\nRetrieves ASPA (Autonomous System Provider Authorization) changes over time. Returns daily aggregated changes including additions, removals, and modifications of ASPA objects."
-		)
-		.option("date-start", {
-			type: "string",
-			description:
-				"Start of the date range (inclusive). Alternative to `dateRange`; provide together with `dateEnd`.",
-		})
-		.option("date-end", {
-			type: "string",
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`.",
-		})
-		.option("asn", {
-			type: "number",
-			description:
-				"Filter changes involving this ASN (as customer or provider).",
-		})
-		.coerce("asn", finiteNumber("--asn"))
-		.option("include-asn-info", {
-			type: "boolean",
-			description: "Include ASN metadata (name, country) in response.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"date-start": {
+				type: "string",
+				description:
+					"Start of the date range (inclusive). Alternative to `dateRange`; provide together with `dateEnd`.",
+			},
+			"date-end": {
+				type: "string",
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`.",
+			},
+			asn: {
+				type: "number",
+				description:
+					"Filter changes involving this ASN (as customer or provider).",
+			},
+			"include-asn-info": {
+				type: "boolean",
+				description: "Include ASN metadata (name, country) in response.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("asn", finiteNumber("--asn"));
 }
 
 type Args = InferArgs<typeof builder>;

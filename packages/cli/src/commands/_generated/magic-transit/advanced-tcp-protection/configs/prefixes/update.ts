@@ -13,39 +13,44 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit advanced-tcp-protection configs prefixes update <prefix-id>\n\nUpdate a prefix specified by the given UUID."
-		)
-		.positional("prefix-id", {
-			type: "string",
-			description: "The UUID of the prefix to update.",
-			demandOption: true,
-		})
-		.option("comment", {
-			type: "string",
-			description: "A new comment for the prefix. Optional.",
-		})
-		.option("excluded", {
-			type: "boolean",
-			description: "Whether to exclude the prefix from protection. Optional.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The updates to apply to the prefix.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit advanced-tcp-protection configs prefixes update <prefix-id>\n\nUpdate a prefix specified by the given UUID."
+			)
+			.positional("prefix-id", {
+				type: "string",
+				description: "The UUID of the prefix to update.",
+				demandOption: true,
+			}),
+		{
+			comment: {
+				type: "string",
+				description: "A new comment for the prefix. Optional.",
+			},
+			excluded: {
+				type: "boolean",
+				description: "Whether to exclude the prefix from protection. Optional.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The updates to apply to the prefix.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

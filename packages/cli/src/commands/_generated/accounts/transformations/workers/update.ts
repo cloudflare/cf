@@ -13,42 +13,47 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 accounts transformations workers update <script-name>\n\nSets the `/cdn-cgi/image/` URL transformations setting for requests served by a Worker. This overrides the zone-level Image Transformations and Allowed Origins settings for requests handled by the Worker."
-		)
-		.positional("script-name", {
-			type: "string",
-			description: "Name of the Worker script.",
-			demandOption: true,
-		})
-		.option("allowed-origins", {
-			type: "string",
-			array: true,
-			description:
-				"Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. To allow any origin, set a single `*` entry. Ignored when `enabled` is\n`false`.\n",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether URL transformations are enabled for the Worker. Set to `false` to disable them,\noverriding the zone-level setting.\n",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Controls \`/cdn-cgi/image/\` URL transformations for requests served by a Worker.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 accounts transformations workers update <script-name>\n\nSets the `/cdn-cgi/image/` URL transformations setting for requests served by a Worker. This overrides the zone-level Image Transformations and Allowed Origins settings for requests handled by the Worker."
+			)
+			.positional("script-name", {
+				type: "string",
+				description: "Name of the Worker script.",
+				demandOption: true,
+			}),
+		{
+			"allowed-origins": {
+				type: "string",
+				array: true,
+				description:
+					"Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. To allow any origin, set a single `*` entry. Ignored when `enabled` is\n`false`.\n",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether URL transformations are enabled for the Worker. Set to `false` to disable them,\noverriding the zone-level setting.\n",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Controls `/cdn-cgi/image/` URL transformations for requests served by a Worker.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

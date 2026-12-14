@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { constants, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import { detect } from "package-manager-detector/detect";
-import { satisfies, valid, validRange } from "semver";
+import { lt, satisfies, valid, validRange } from "semver";
 import { normalizeSpawnCommand, x } from "tinyexec";
 import { CliExit } from "../../lib/cli-exit.js";
 import { resolveNpmLauncher } from "../../lib/npm-launcher.js";
@@ -229,78 +229,111 @@ async function planGlobalPnpmUpdate(
 
 type Release = { version: string; node?: string };
 
-async function resolveRelease(
-	target: string,
+async function probeJson(
+	command: [string, ...string[]],
 	cwd: string
-): Promise<Release | undefined> {
+): Promise<unknown> {
 	try {
-		const [file, ...args] = resolveNpmLauncher(
-			[
-				"npm",
-				"view",
-				`cf@${target}`,
-				"version",
-				"engines",
-				"--json",
-				"--global",
-				"--prefer-online",
-			],
-			cwd
-		);
+		const [file, ...args] = resolveNpmLauncher(command, cwd);
 		const result = await x(file, args, {
 			timeout: 5_000,
 			nodePath: false,
 			nodeOptions: { cwd, stdio: ["ignore", "pipe", "pipe"] },
 		});
-		if (result.exitCode !== 0) {
-			return undefined;
-		}
-		const data: unknown = JSON.parse(result.stdout);
-		const { version, engines } = (
-			typeof data === "string" ? { version: data } : (data ?? {})
-		) as { version?: unknown; engines?: { node?: unknown } };
-		if (typeof version !== "string" || valid(version) !== version) {
-			return undefined;
-		}
-		const node = engines?.node;
-		return { version, node: typeof node === "string" ? node : undefined };
+		return result.exitCode === 0 ? JSON.parse(result.stdout) : undefined;
 	} catch {
 		return undefined;
 	}
 }
 
-// Vite+ picks a release whose `engines.node` fits the Node.js it installs
-// with, so `vp update --latest` can fall back to an older cf. Resolve the
-// target here instead and pass vp the exact version, refusing one that
-// does not support the running Node.js.
-async function planGlobalVpUpdate(
+async function resolveRelease(
 	target: string,
 	cwd: string
+): Promise<Release | undefined> {
+	const data = await probeJson(
+		[
+			"npm",
+			"view",
+			`cf@${target}`,
+			"version",
+			"engines",
+			"--json",
+			"--global",
+			"--prefer-online",
+		],
+		cwd
+	);
+	const { version, engines } = (
+		typeof data === "string" ? { version: data } : (data ?? {})
+	) as { version?: unknown; engines?: { node?: unknown } };
+	if (typeof version !== "string" || valid(version) !== version) {
+		return undefined;
+	}
+	const node = engines?.node;
+	return { version, node: typeof node === "string" ? node : undefined };
+}
+
+// The Node.js version Vite+ installs global packages with. It can differ
+// from the one running cf, which Vite+ recorded when cf was installed.
+async function vpNodeVersion(cwd: string): Promise<string | undefined> {
+	const data = await probeJson(["vp", "env", "current", "node", "--json"], cwd);
+	const version = (data as { node?: { version?: unknown } } | undefined)?.node
+		?.version;
+	return typeof version === "string" && valid(version) !== null
+		? version
+		: undefined;
+}
+
+async function installedVersion(manifest: string): Promise<string | undefined> {
+	try {
+		const { version } = JSON.parse(await readFile(manifest, "utf8")) as {
+			version?: unknown;
+		};
+		return typeof version === "string" && valid(version) !== null
+			? version
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+// `vp update --global --latest cf` picks the newest release whose
+// `engines.node` fits the Node.js it installs with, so it can silently
+// install an older cf. Resolve a release tag here instead: refuse a release
+// that is older than the running cf or does not support that Node.js, then
+// install the tag with that Node.js. `vp add` installs a tag as published
+// and, like `--latest`, clears any version pinned at install time.
+async function planGlobalVpUpdate(
+	target: string,
+	cwd: string,
+	manifest: string
 ): Promise<UpdatePlan["command"]> {
+	if (valid(target)) {
+		return ["vp", "add", "--global", `cf@${target}`];
+	}
 	const release = await resolveRelease(target, cwd);
 	if (!release) {
-		if (valid(target)) {
-			return ["vp", "add", "--global", `cf@${target}`];
-		}
-		log.warn(
-			`Could not resolve cf@${target} from the npm registry, so vp will choose the version. It may install an older release if the newest one does not support Node.js ${process.versions.node}.`
+		throw new Error(
+			`Could not look up cf@${target} in the npm registry to check that it supports your Node.js version. Check your network and npm registry settings, then try again.`
 		);
-		// `vp update -g cf` stays within the version spec recorded at install
-		// time, so only `--latest` moves a pinned install to the latest release.
-		return target === "latest"
-			? ["vp", "update", "--global", "--latest", "cf"]
-			: ["vp", "add", "--global", `cf@${target}`];
 	}
+	const current = await installedVersion(manifest);
+	if (current !== undefined && lt(release.version, current)) {
+		throw new Error(
+			`cf@${target} is ${release.version}, which is older than the installed cf ${current}. To install it anyway, run cf self-update ${release.version}.`
+		);
+	}
+	const node = (await vpNodeVersion(cwd)) ?? process.versions.node;
 	if (
 		release.node !== undefined &&
 		validRange(release.node) !== null &&
-		!satisfies(process.versions.node, release.node)
+		!satisfies(node, release.node)
 	) {
 		throw new Error(
-			`cf ${release.version} requires Node.js ${release.node}, but this installation runs on Node.js ${process.versions.node}. Upgrade Node.js to a supported version, then run cf self-update again.`
+			`cf ${release.version} requires Node.js ${release.node}, but Vite+ would install it with Node.js ${node}. Switch Vite+ to a supported Node.js version, for example with vp env default, then run cf self-update again.`
 		);
 	}
-	return ["vp", "add", "--global", `cf@${release.version}`];
+	return ["vp", "add", "--global", "--node", node, `cf@${target}`];
 }
 
 export async function planUpdate(
@@ -400,7 +433,7 @@ export async function planUpdate(
 		owner.manager === "pnpm"
 			? await planGlobalPnpmUpdate(owner.manifest, target)
 			: owner.manager === "vp"
-				? await planGlobalVpUpdate(target, globalCwd)
+				? await planGlobalVpUpdate(target, globalCwd, owner.manifest)
 				: commands[owner.manager];
 	return {
 		scope: "global",

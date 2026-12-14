@@ -401,11 +401,22 @@ describe("cf self-update", () => {
 			join("vp", "packages", "cf", vpInstallId, "lib", "node_modules"),
 			vpInstallId
 		);
+		const vpProbe = vi.mocked(x).getMockImplementation();
+		vi.mocked(x).mockImplementation((name, args, options) => {
+			if (args?.includes("view")) {
+				return probeResult(JSON.stringify({ version: "1.2.4" }), 0);
+			}
+			if (name === "vp" && args?.[0] === "env") {
+				return probeResult(JSON.stringify({ node: { version: "24.22.1" } }), 0);
+			}
+			return vpProbe!(name, args, options);
+		});
 
 		await runCf(["self-update", "--dry-run"]);
 
+		// Like `vp update --latest`, adding a release tag clears the pin.
 		expect(preview()).toMatchObject({
-			command: ["vp", "update", "--global", "--latest", "cf"],
+			command: ["vp", "add", "--global", "--node", "24.22.1", "cf@latest"],
 		});
 	});
 

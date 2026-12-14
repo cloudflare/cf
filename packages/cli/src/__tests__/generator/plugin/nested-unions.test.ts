@@ -182,6 +182,31 @@ describe("root object anyOf flags", () => {
 		"example-arn",
 	];
 
+	it("names the owning flag for nested JSON errors without matching neighboring keys", () => {
+		expect(() =>
+			validateBodyUnions({ "cookie/list": [{}], "cookie/list-extra": {} }, [
+				{
+					path: [],
+					alternatives: [
+						{
+							type: "object",
+							properties: {
+								"cookie/list": {
+									type: "array",
+									items: { type: "object", required: ["name"] },
+								},
+								"cookie/list-extra": { type: "object", required: ["name"] },
+							},
+						},
+					],
+					flags: [{ path: ["cookie/list"], name: "--cookies" }],
+				},
+			])
+		).toThrow(
+			"--cookies (`/0/name`) is required; `/cookie~1list-extra/name` is required"
+		);
+	});
+
 	it("sends stored-key flags, preserving explicit false without injecting defaults", async () => {
 		const fixture = command(code);
 		await fixture.run([

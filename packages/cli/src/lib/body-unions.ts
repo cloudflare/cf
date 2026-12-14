@@ -1,4 +1,8 @@
-import { validateJsonSchema, type JsonSchema } from "./schema-flags.js";
+import {
+	jsonPointer,
+	validateJsonSchema,
+	type JsonSchema,
+} from "./schema-flags.js";
 
 type BodyUnion = {
 	readonly path: readonly string[];
@@ -51,9 +55,16 @@ export function validateBodyUnions<T>(
 						errors
 							.map((error) => {
 								for (const { path, name } of union.flags) {
-									const pointer = `\`/${path.map((segment) => segment.replaceAll("~", "~0").replaceAll("/", "~1")).join("/")}\``;
+									const pointer = jsonPointer(path);
 									if (error.startsWith(`${pointer} `)) {
 										return `${name}${error.slice(pointer.length)}`;
+									}
+									const prefix = pointer.slice(0, -1);
+									if (error.startsWith(`${prefix}/`)) {
+										const end = error.indexOf("` ", prefix.length);
+										if (end !== -1) {
+											return `${name} (\`${error.slice(prefix.length, end + 1)})${error.slice(end + 1)}`;
+										}
 									}
 								}
 								return error;

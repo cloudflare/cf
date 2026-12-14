@@ -311,6 +311,7 @@ describe("cf init", () => {
 			expect(existsSync("dashboard-worker/wrangler.jsonc")).toBe(false);
 			expect(readJson("dashboard-worker/package.json")).toMatchObject({
 				name: "dashboard-worker",
+				scripts: { test: "vp test --passWithNoTests" },
 				devDependencies: { cf: `^${VERSION}` },
 			});
 			expect(runProjectCommand).not.toHaveBeenCalled();
@@ -325,6 +326,7 @@ describe("cf init", () => {
 						type: "durable_object_namespace",
 						name: "COUNTER",
 						class_name: "Counter",
+						environment: "live",
 						namespace_id: "counter-id",
 					},
 				],
@@ -395,24 +397,68 @@ describe("cf init", () => {
 			expect(existsSync("dashboard-worker")).toBe(false);
 		});
 
-		it("preserves deployed Worker names that are not valid DNS labels", async () => {
-			const worker = `--${"Custom-Worker".repeat(6)}-`;
-			mockDownload({
-				worker,
-				content: () => HttpResponse.text(downloadedSource),
-			});
-			const result = await runCf(
-				["init", "imported-worker", `--from-dash=${worker}`, "--no-install"],
-				authEnv
-			);
-			expect(result.exitCode).toBe(0);
-			expect(
-				readFileSync("imported-worker/cloudflare.config.ts", "utf8")
-			).toContain(`name: "${worker}"`);
-			expect(readFileSync("imported-worker/src/index.js", "utf8")).toBe(
-				downloadedSource
-			);
-		});
+		it.each([`--${"Custom-Worker".repeat(6)}-`, "my_worker"])(
+			"preserves deployed Worker name %s",
+			async (worker) => {
+				mockDownload({
+					worker,
+					content: () => HttpResponse.text(downloadedSource),
+				});
+				const result = await runCf(
+					["init", `--from-dash=${worker}`, "--no-install"],
+					authEnv
+				);
+				expect(result.exitCode).toBe(0);
+				expect(
+					readFileSync(`${worker}/cloudflare.config.ts`, "utf8")
+				).toContain(`name: "${worker}"`);
+				expect(readFileSync(`${worker}/src/index.js`, "utf8")).toBe(
+					downloadedSource
+				);
+			}
+		);
+
+		it.each(["production", "staging"])(
+			"imports a service reference to %s only if it is the default",
+			async (environment) => {
+				mockDownload({
+					additionalBindings: [
+						{
+							type: "service",
+							name: "API",
+							service: "api-worker",
+							environment,
+						},
+					],
+				});
+				server.use(
+					http.get(
+						`${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}/workers/services/api-worker`,
+						() =>
+							HttpResponse.json(
+								createFetchResult({
+									default_environment: { environment: "production" },
+								})
+							)
+					)
+				);
+				const result = runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				);
+				if (environment === "staging") {
+					await expect(result).rejects.toThrow(
+						'Cannot import a reference to environment "staging" of Worker "api-worker"'
+					);
+					expect(existsSync("dashboard-worker")).toBe(false);
+				} else {
+					await result;
+					expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+						env: { API: { type: "worker", worker: "api-worker" } },
+					});
+				}
+			}
+		);
 
 		it("uses a different destination and honors the install options", async () => {
 			mockDownload();

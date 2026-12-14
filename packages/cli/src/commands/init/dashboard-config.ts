@@ -34,11 +34,13 @@ type DashboardConfig = {
 	subdomain: DashboardSubdomain;
 	crons: string[];
 	storage: ReadonlyMap<string, "sqlite" | "legacy-kv">;
+	environments: ReadonlyMap<string, string>;
 };
 
 export function isLocalDurableObject(
 	binding: WorkerMetadataBinding,
-	worker: string
+	worker: string,
+	environment: string | undefined
 ): binding is Extract<
 	WorkerMetadataBinding,
 	{ type: "durable_object_namespace" }
@@ -46,7 +48,7 @@ export function isLocalDurableObject(
 	return (
 		binding.type === "durable_object_namespace" &&
 		(!binding.script_name || binding.script_name === worker) &&
-		!binding.environment
+		(!binding.environment || binding.environment === environment)
 	);
 }
 
@@ -108,8 +110,17 @@ function triggerCall<Method extends keyof Triggers>(
 	return `triggers.${method}(${args.map((arg) => renderValue(arg, 3)).join(", ")})`;
 }
 
-function workerName(service: string, environment?: string): string {
-	return environment ? `${service}-${environment}` : service;
+function resolveWorkerName(
+	environments: ReadonlyMap<string, string>,
+	service: string,
+	environment?: string
+): string {
+	if (environment && environments.get(service) !== environment) {
+		throw new Error(
+			`Cannot import a reference to environment ${JSON.stringify(environment)} of Worker ${JSON.stringify(service)}: cloudflare.config.ts can only target the Worker's default environment by name.`
+		);
+	}
+	return service;
 }
 
 function unsupportedBinding(binding: WorkerMetadataBinding): never {
@@ -118,7 +129,11 @@ function unsupportedBinding(binding: WorkerMetadataBinding): never {
 	);
 }
 
-function renderBinding(binding: WorkerMetadataBinding, worker: string): string {
+function renderBinding(
+	binding: WorkerMetadataBinding,
+	worker: string,
+	workerName: (service: string, environment?: string) => string
+): string {
 	switch (binding.type) {
 		case "plain_text":
 			return bindingCall("text", binding.text);
@@ -310,7 +325,10 @@ export function renderDashboardConfig({
 	subdomain,
 	crons,
 	storage,
+	environments,
 }: DashboardConfig): string {
+	const workerName = (service: string, environment?: string) =>
+		resolveWorkerName(environments, service, environment);
 	const settings = {
 		name: worker,
 		compatibilityDate: script.compatibility_date ?? DEFAULT_COMPAT_DATE,
@@ -350,7 +368,7 @@ export function renderDashboardConfig({
 				"}",
 				bindings.map(
 					(binding) =>
-						`${renderKey(binding.name)}: ${renderBinding(binding, worker)}`
+						`${renderKey(binding.name)}: ${renderBinding(binding, worker, workerName)}`
 				),
 				2
 			)}`
@@ -358,7 +376,7 @@ export function renderDashboardConfig({
 	}
 	const exports = new Map<string, string>();
 	for (const binding of bindings) {
-		if (isLocalDurableObject(binding, worker)) {
+		if (isLocalDurableObject(binding, worker, environments.get(worker))) {
 			const backend = storage.get(binding.class_name);
 			if (!backend) {
 				throw new Error(

@@ -41,10 +41,11 @@ async function downloadDurableObjectStorage(
 	client: Client,
 	account: string,
 	worker: string,
+	environment: string,
 	bindings: WorkerMetadataBinding[]
 ) {
 	const localBindings = bindings.flatMap((binding) =>
-		isLocalDurableObject(binding, worker) ? [binding] : []
+		isLocalDurableObject(binding, worker, environment) ? [binding] : []
 	);
 	const storage = new Map<string, "sqlite" | "legacy-kv">();
 	if (localBindings.length === 0) {
@@ -97,6 +98,49 @@ async function downloadDurableObjectStorage(
 			return storage;
 		}
 	}
+}
+
+async function downloadReferencedDefaultEnvironments(
+	client: Client,
+	account: string,
+	worker: string,
+	environment: string,
+	bindings: WorkerMetadataBinding[],
+	script: NonNullable<ServiceMetadataRes["default_environment"]["script"]>
+): Promise<Map<string, string>> {
+	const targets = new Set<string>();
+	const addTarget = (service: string, targetEnvironment?: string) => {
+		if (targetEnvironment && service !== worker) {
+			targets.add(service);
+		}
+	};
+	for (const binding of bindings) {
+		if (binding.type === "service" && !binding.cross_account_grant) {
+			addTarget(binding.service, binding.environment);
+		} else if (binding.type === "durable_object_namespace") {
+			addTarget(binding.script_name ?? worker, binding.environment);
+		} else if (binding.type === "dispatch_namespace" && binding.outbound) {
+			addTarget(
+				binding.outbound.worker.service,
+				binding.outbound.worker.environment
+			);
+		}
+	}
+	for (const consumer of script.tail_consumers ?? []) {
+		addTarget(consumer.service, consumer.environment);
+	}
+	const defaults = new Map([[worker, environment]]);
+	for (const service of targets) {
+		const metadata = await requestApi<ServiceMetadataRes>(
+			client,
+			"GET",
+			path`/accounts/${account}/workers/services/${service}`
+		);
+		if (metadata.default_environment?.environment) {
+			defaults.set(service, metadata.default_environment.environment);
+		}
+	}
+	return defaults;
 }
 
 async function downloadDashboardDomains(
@@ -178,12 +222,23 @@ async function downloadDashboardWorker(worker: string) {
 			`Worker ${worker} has no uploaded script. Deploy the Worker before importing it.`
 		);
 	}
-	const storage = await downloadDurableObjectStorage(
-		client,
-		account,
-		worker,
-		bindings
-	);
+	const [storage, environments] = await Promise.all([
+		downloadDurableObjectStorage(
+			client,
+			account,
+			worker,
+			environment,
+			bindings
+		),
+		downloadReferencedDefaultEnvironments(
+			client,
+			account,
+			worker,
+			environment,
+			bindings,
+			script
+		),
+	]);
 	const response = await fetchRawResponse(`${envPath}/content/v2`);
 	const { entrypoint, modules } = await readWorkerModules(response);
 	const config = renderDashboardConfig({
@@ -196,6 +251,7 @@ async function downloadDashboardWorker(worker: string) {
 		subdomain,
 		crons: schedules.schedules.map(({ cron }) => cron),
 		storage,
+		environments,
 	});
 	return { config, modules };
 }
@@ -277,7 +333,6 @@ export async function importDashboardWorker(
 		const {
 			[CLOUDFLARE_CONFIG_FILENAME]: _config,
 			"src/index.ts": _entrypoint,
-			"test/index.test.ts": _test,
 			...files
 		} = template;
 		await writeWorkerFiles(project, {

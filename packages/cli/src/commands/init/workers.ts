@@ -35,9 +35,9 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 			requiresArg: true,
 			describe: "Download an existing Worker by name without deploying",
 			coerce: (name: string | string[]) => {
-				if (typeof name !== "string" || !/^[A-Za-z0-9-]{1,255}$/.test(name)) {
+				if (typeof name !== "string" || !/^[A-Za-z0-9_-]{1,255}$/.test(name)) {
 					throw new Error(
-						"--from-dash requires one Worker name of up to 255 letters, digits, and dashes."
+						"--from-dash requires one Worker name of up to 255 letters, digits, dashes, and underscores."
 					);
 				}
 				return name;
@@ -171,6 +171,7 @@ async function createWorkerProject(
 		compatibilityDate: DEFAULT_COMPAT_DATE,
 		cfVersion: VERSION,
 		packageManager,
+		fromDash: fromDash !== undefined,
 	});
 
 	if (fromDash !== undefined) {

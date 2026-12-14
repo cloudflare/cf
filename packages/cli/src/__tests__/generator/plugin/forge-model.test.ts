@@ -1105,6 +1105,36 @@ describe("the forge model", () => {
 		);
 	});
 
+	it("makes boolean header parameters boolean flags", () => {
+		const code = file(
+			doc({
+				"/accounts/{account_id}/things": {
+					get: {
+						"x-fern-sdk-group-name": "things",
+						"x-fern-sdk-method-name": "list",
+						summary: "List things",
+						parameters: [
+							account(),
+							{
+								name: "x-new-format",
+								in: "header",
+								schema: { type: "boolean" },
+							},
+						],
+						responses: ok(),
+					},
+				},
+			}),
+			"things/list.ts"
+		);
+		expect(code).toContain(
+			`.option('x-new-format', {"type":"boolean","description":"The x-new-format header"})`
+		);
+		expect(code).toContain(
+			`headers['x-new-format'] = String(argv["x-new-format"])`
+		);
+	});
+
 	it("leaves headers the client always sends to the runtime", () => {
 		const files = generateFiles(
 			doc({

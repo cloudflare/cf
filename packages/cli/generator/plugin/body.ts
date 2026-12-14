@@ -726,8 +726,11 @@ function deepMergeObjects(a: Prop, b: Prop): Prop | undefined {
 	if (!isObjectKind(ra) || !isObjectKind(rb)) {
 		return undefined;
 	}
-	const props: Prop[] = [...(ra.properties ?? [])];
-	for (const pb of rb.properties ?? []) {
+	const props = (ra.properties ?? []).map((prop) =>
+		a.deprecated ? { ...prop, deprecated: true } : prop
+	);
+	for (const prop of rb.properties ?? []) {
+		const pb = b.deprecated ? { ...prop, deprecated: true } : prop;
 		const i = props.findIndex((p) => p.name === pb.name);
 		if (i < 0) {
 			props.push(pb);

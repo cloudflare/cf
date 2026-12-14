@@ -99,16 +99,37 @@ const cases = [
 					"application/json": {
 						schema: {
 							oneOf: [
-								{ type: "object", properties: { shared: legacy, old: legacy } },
-								{ type: "object", properties: { shared: live, old: legacy } },
+								{
+									type: "object",
+									properties: {
+										shared: legacy,
+										old: legacy,
+										settings: {
+											type: "object",
+											deprecated: true,
+											properties: { inherited: live, current: live },
+										},
+									},
+								},
+								{
+									type: "object",
+									properties: {
+										shared: live,
+										old: legacy,
+										settings: {
+											type: "object",
+											properties: { inherited: legacy, current: live },
+										},
+									},
+								},
 							],
 						},
 					},
 				},
 			},
 		},
-		deprecated: ["old"],
-		current: ["shared", "body", "dry-run"],
+		deprecated: ["old", "settings-inherited"],
+		current: ["shared", "settings-current", "body", "dry-run"],
 	},
 ];
 

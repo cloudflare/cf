@@ -397,6 +397,120 @@ describe("cf init", () => {
 			expect(existsSync("dashboard-worker")).toBe(false);
 		});
 
+		it("does not silently import a staging Workers AI binding as production", async () => {
+			mockDownload({
+				additionalBindings: [{ type: "ai", name: "AI", staging: true }],
+			});
+			await expect(
+				runCf(
+					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow(
+				'Cannot import Workers AI binding "AI": cloudflare.config.ts cannot preserve the staging setting.'
+			);
+			expect(existsSync("dashboard-worker")).toBe(false);
+		});
+
+		it("maps deployed federated credential settings into native bindings", async () => {
+			const type = "federated_credential";
+			const providerPath =
+				"projects/123/locations/global/workloadIdentityPools/pool/providers/worker";
+			const serviceAccount = "worker@project.iam.gserviceaccount.com";
+			const scopes = ["https://www.googleapis.com/auth/cloud-platform"];
+			const subject = "user@example.com";
+			const targetUrl = "https://service.example.com";
+			mockDownload({
+				additionalBindings: [
+					{
+						type,
+						name: "AWS",
+						provider: "aws",
+						role_arn: "arn:aws:iam::123456789012:role/example",
+						region: "us-east-1",
+						audience: "example-audience",
+					},
+					{
+						type,
+						name: "GCP",
+						provider: "gcp",
+						workload_identity_provider: providerPath,
+						scopes,
+					},
+					{
+						type,
+						name: "GCP_DELEGATED",
+						provider: "gcp",
+						workload_identity_provider: providerPath,
+						service_account: serviceAccount,
+						scopes,
+						subject,
+					},
+					{
+						type,
+						name: "GCP_RUN",
+						provider: "gcp",
+						workload_identity_provider: providerPath,
+						service_account: serviceAccount,
+						target_url: targetUrl,
+					},
+					{
+						type,
+						name: "ANTHROPIC",
+						provider: "anthropic",
+						organization_id: "organization",
+						federation_rule_id: "fdrl_example",
+						service_account_id: "svac_example",
+						workspace_id: "wrkspc_example",
+					},
+					{
+						type,
+						name: "OPENAI",
+						provider: "openai",
+						identity_provider_id: "identity-provider",
+						service_account_id: "service-account",
+					},
+				],
+			});
+			await runCf(
+				["init", "--from-dash", "dashboard-worker", "--no-install"],
+				authEnv
+			);
+			const gcp = {
+				type: "federated-credential",
+				provider: "gcp",
+				workloadIdentityProvider: providerPath,
+			};
+			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+				env: {
+					AWS: {
+						type: "federated-credential",
+						provider: "aws",
+						roleArn: "arn:aws:iam::123456789012:role/example",
+						region: "us-east-1",
+						audience: "example-audience",
+					},
+					GCP: { ...gcp, scopes },
+					GCP_DELEGATED: { ...gcp, serviceAccount, scopes, subject },
+					GCP_RUN: { ...gcp, serviceAccount, targetUrl },
+					ANTHROPIC: {
+						type: "federated-credential",
+						provider: "anthropic",
+						organizationId: "organization",
+						federationRuleId: "fdrl_example",
+						serviceAccountId: "svac_example",
+						workspaceId: "wrkspc_example",
+					},
+					OPENAI: {
+						type: "federated-credential",
+						provider: "openai",
+						identityProviderId: "identity-provider",
+						serviceAccountId: "service-account",
+					},
+				},
+			});
+		});
+
 		it.each([`--${"Custom-Worker".repeat(6)}-`, "my_worker"])(
 			"preserves deployed Worker name %s",
 			async (worker) => {

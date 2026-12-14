@@ -129,6 +129,73 @@ function unsupportedBinding(binding: WorkerMetadataBinding): never {
 	);
 }
 
+function renderFederatedCredential(
+	binding: Extract<WorkerMetadataBinding, { type: "federated_credential" }>
+): string {
+	const { provider, audience } = binding;
+	switch (provider) {
+		case "aws":
+			return bindingCall("federatedCredential", {
+				provider,
+				audience,
+				roleArn: binding.role_arn,
+				region: binding.region,
+			});
+		case "gcp": {
+			const {
+				workload_identity_provider: workloadIdentityProvider,
+				service_account: serviceAccount,
+				target_url: targetUrl,
+				scopes,
+				subject,
+			} = binding;
+			const common = { provider, audience, workloadIdentityProvider } as const;
+			if (targetUrl !== undefined) {
+				return serviceAccount && scopes === undefined && subject === undefined
+					? bindingCall("federatedCredential", {
+							...common,
+							serviceAccount,
+							targetUrl,
+						})
+					: unsupportedBinding(binding);
+			}
+			if (subject !== undefined) {
+				return serviceAccount && scopes
+					? bindingCall("federatedCredential", {
+							...common,
+							serviceAccount,
+							scopes,
+							subject,
+						})
+					: unsupportedBinding(binding);
+			}
+			return bindingCall("federatedCredential", {
+				...common,
+				serviceAccount,
+				scopes,
+			});
+		}
+		case "anthropic":
+			return bindingCall("federatedCredential", {
+				provider,
+				audience,
+				organizationId: binding.organization_id,
+				federationRuleId: binding.federation_rule_id,
+				serviceAccountId: binding.service_account_id,
+				workspaceId: binding.workspace_id,
+			});
+		case "openai":
+			return bindingCall("federatedCredential", {
+				provider,
+				audience,
+				identityProviderId: binding.identity_provider_id,
+				serviceAccountId: binding.service_account_id,
+			});
+		default:
+			return unsupportedBinding(binding);
+	}
+}
+
 function renderBinding(
 	binding: WorkerMetadataBinding,
 	worker: string,
@@ -164,6 +231,11 @@ function renderBinding(
 		case "analytics_engine":
 			return bindingCall("analyticsEngineDataset", { name: binding.dataset });
 		case "ai":
+			if (binding.staging) {
+				throw new Error(
+					`Cannot import Workers AI binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve the staging setting.`
+				);
+			}
 			return bindingCall("ai");
 		case "ai_search":
 			return bindingCall("aiSearch", { name: binding.instance_name });
@@ -275,6 +347,8 @@ function renderBinding(
 				audience: binding.audience,
 				alg: binding.alg,
 			});
+		case "federated_credential":
+			return renderFederatedCredential(binding);
 		default:
 			return unsupportedBinding(binding);
 	}

@@ -266,11 +266,14 @@ describe("merged variant descriptions", () => {
 		);
 	});
 
-	it("leaves object anyOf alternatives to --body", () => {
+	it("exposes compatible object anyOf flags and retains --body", () => {
 		const generated = getCommand(files, "object-alternatives");
-		expect(generated.command.options.map((o) => o.name)).not.toContain(
-			"target"
+		const target = option(generated, "target");
+		expect(target.builder).toMatchObject({ choices: ["ip", "ip_range"] });
+		expect(target.metadata?.required).toBe(false);
+		expect(option(generated, "value").metadata?.required).toBe(false);
+		expect(generated.command.options).toContainEqual(
+			expect.objectContaining({ name: "body" })
 		);
-		expect(generated.command.options.map((o) => o.name)).not.toContain("value");
 	});
 });

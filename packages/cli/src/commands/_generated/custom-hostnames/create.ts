@@ -218,7 +218,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										},
 										[["custom_metadata"]]
 									),
-						sensitiveBodyPaths: [["ssl", "custom_key"]],
+						sensitiveBodyPaths: [
+							["ssl", "custom_cert_bundle", "custom_key"],
+							["ssl", "custom_key"],
+						],
 					});
 					return;
 				}

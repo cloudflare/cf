@@ -71,6 +71,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						pathParams: { "sink-id": String(argv["sink-id"] ?? "") },
 						bodyKind: "json",
 						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
+						sensitiveBodyPaths: [
+							["config", "credentials", "secret_access_key"],
+							["config", "token"],
+						],
 					});
 					return;
 				}

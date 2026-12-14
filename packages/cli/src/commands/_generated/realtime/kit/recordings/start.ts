@@ -235,6 +235,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											width: argv["video-config-width"],
 										},
 									}),
+						sensitiveBodyPaths: [
+							["storage_config", "access_key"],
+							["storage_config", "password"],
+							["storage_config", "private_key"],
+							["storage_config", "secret"],
+						],
 					});
 					return;
 				}

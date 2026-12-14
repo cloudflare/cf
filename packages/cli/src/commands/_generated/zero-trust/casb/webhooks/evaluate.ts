@@ -124,7 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										headers: parseObjectArray(argv["headers"], "headers"),
 										signing_secret: argv["signing-secret"],
 									}),
-						sensitiveBodyPaths: [["signing_secret"]],
+						sensitiveBodyPaths: [["headers", "value"], ["signing_secret"]],
 					});
 					return;
 				}

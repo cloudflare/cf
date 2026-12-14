@@ -468,6 +468,53 @@ describe("the forge model", () => {
 		expect(code).not.toContain(".option('credentials'");
 	});
 
+	it("emits redaction paths from every branch of a raw object anyOf", () => {
+		const code = file(
+			create({
+				anyOf: [
+					{
+						type: "object",
+						properties: {
+							api_key: { type: "string", "x-forge-sensitive": true },
+						},
+					},
+					{
+						type: "object",
+						properties: {
+							role_token: { type: "string", "x-forge-sensitive": true },
+						},
+					},
+				],
+			}),
+			"things/create.ts"
+		);
+		expect(code).toContain(".option('body'");
+		expect(code).not.toContain(".option('api-key'");
+		expect(code).toContain('sensitiveBodyPaths: [["api_key"],["role_token"]]');
+	});
+
+	it("redacts sensitive fields inside an array-valued flag", () => {
+		const code = file(
+			create({
+				type: "object",
+				properties: {
+					credentials: {
+						type: "array",
+						items: {
+							type: "object",
+							properties: {
+								token: { type: "string", "x-forge-sensitive": true },
+							},
+						},
+					},
+				},
+			}),
+			"things/create.ts"
+		);
+		expect(code).toContain(".option('credentials'");
+		expect(code).toContain('sensitiveBodyPaths: [["credentials","token"]]');
+	});
+
 	it("scopes nested required fields to their optional object", () => {
 		const code = file(
 			create({

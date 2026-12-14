@@ -72,6 +72,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						query: queryParams,
 						bodyKind: "json",
 						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
+						sensitiveBodyPaths: [["authenticate", "password"]],
 					});
 					return;
 				}

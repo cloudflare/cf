@@ -90,6 +90,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										psks: parseObjectArray(argv["psks"], "psks"),
 									}),
+						sensitiveBodyPaths: [["psks", "psk"]],
 					});
 					return;
 				}

@@ -154,7 +154,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										signing_secret: argv["signing-secret"],
 										status: argv["status"],
 									}),
-						sensitiveBodyPaths: [["signing_secret"]],
+						sensitiveBodyPaths: [["headers", "value"], ["signing_secret"]],
 					});
 					return;
 				}

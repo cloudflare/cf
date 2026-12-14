@@ -126,11 +126,16 @@ function apiErrorDetails(body: unknown) {
 function jsonError(error: unknown, usage: boolean) {
 	if (error instanceof CliExit) {
 		const cancelled = error.cancelled || error.signal !== undefined;
+		if (!cancelled && error.diagnostic === undefined) {
+			return {
+				kind: "exit",
+				message: `Command exited with code ${error.code}`,
+				exitCode: error.code,
+			};
+		}
 		return {
 			kind: cancelled ? "cancelled" : "command",
-			message:
-				error.diagnostic ??
-				(cancelled ? "Command cancelled" : "Command failed"),
+			message: error.diagnostic ?? "Command cancelled",
 		};
 	}
 	const rateLimit = rateLimitError(error);

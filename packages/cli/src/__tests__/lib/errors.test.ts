@@ -18,19 +18,39 @@ import {
 } from "../../lib/errors.js";
 import { ApiError, rawResponse } from "#api";
 
-it("renders explicit cancellation as one structured failure without an HTTP status", () => {
-	const stderr = vi
-		.spyOn(process.stderr, "write")
-		.mockImplementation(() => true);
-	try {
-		writeJsonError(new CliExit(130, { cancelled: true }));
-		expect(stderr.mock.calls).toEqual([
-			['\n{"error":{"kind":"cancelled","message":"Command cancelled"}}\n'],
-		]);
-	} finally {
-		stderr.mockRestore();
+it.each([
+	{
+		exit: new CliExit(130, { cancelled: true }),
+		record: { kind: "cancelled", message: "Command cancelled" },
+	},
+	{
+		exit: new CliExit(42),
+		record: {
+			kind: "exit",
+			message: "Command exited with code 42",
+			exitCode: 42,
+		},
+	},
+	{
+		exit: new CliExit(1, { diagnostic: "Missing approval" }),
+		record: { kind: "command", message: "Missing approval" },
+	},
+])(
+	"renders a $record.kind failure without an HTTP status",
+	({ exit, record }) => {
+		const stderr = vi
+			.spyOn(process.stderr, "write")
+			.mockImplementation(() => true);
+		try {
+			writeJsonError(exit);
+			expect(stderr.mock.calls).toEqual([
+				[`\n${JSON.stringify({ error: record })}\n`],
+			]);
+		} finally {
+			stderr.mockRestore();
+		}
 	}
-});
+);
 
 /**
  * Unit tests for `lib/errors.ts` — the central `handleError` funnel that

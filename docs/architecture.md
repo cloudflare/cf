@@ -958,7 +958,9 @@ JSON errors automatically. Interactive human sessions keep pretty errors, even
 when stdout is redirected. Successful stdout and exit codes are unchanged. A
 failure handled by cf in JSON mode ends with a compact error record on stderr, for
 example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"code":10000,"message":"Forbidden"}],"messages":[]}}`.
-The `kind` is `api`, `usage`, `transport`, `cancelled`, or `command`. API errors
+The `kind` is `api`, `usage`, `transport`, `cancelled`, `command`, or `exit`.
+An `exit` record includes `exitCode` when cf has only a nonzero exit code to
+report, for example when it passes through a subprocess exit code. API errors
 include `errors` and `messages` arrays (entries contain a numeric `code`, a string
 `message`, or both), and include `status` only when the HTTP status is available.
 Other kinds have no `status`. A plain-text API error can supply a bounded,

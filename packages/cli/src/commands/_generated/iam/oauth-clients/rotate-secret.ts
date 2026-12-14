@@ -12,26 +12,31 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 iam oauth-clients rotate-secret <oauth-client-id>\n\nCreates a second client secret so you can update your client configuration before deleting the old one. The `has_rotated_secret` field on the client will be set to `true`."
-		)
-		.positional("oauth-client-id", {
-			type: "string",
-			description: "The unique identifier for an OAuth client.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 iam oauth-clients rotate-secret <oauth-client-id>\n\nCreates a second client secret so you can update your client configuration before deleting the old one. The `has_rotated_secret` field on the client will be set to `true`."
+			)
+			.positional("oauth-client-id", {
+				type: "string",
+				description: "The unique identifier for an OAuth client.",
+				demandOption: true,
+			}),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

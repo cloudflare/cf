@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,52 +21,56 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust access targets update <target-id>\n\nUpdates an existing infrastructure access target by its ID."
-		)
-		.positional("target-id", {
-			type: "string",
-			description: "Target identifier",
-			demandOption: true,
-		})
-		.option("hostname", {
-			type: "string",
-			description:
-				"A non-unique field that refers to a target. Case insensitive, maximum\nlength of 255 characters, supports the use of special characters dash\nand period, does not support spaces, and must start and end with an\nalphanumeric character.",
-		})
-		.option("ip-ipv4-ip-addr", {
-			type: "string",
-			description: "IP address of the target",
-		})
-		.option("ip-ipv4-virtual-network-id", {
-			type: "string",
-			description:
-				"(optional) Private virtual network identifier for the target. If omitted, the default virtual network ID will be used.",
-		})
-		.option("ip-ipv6-ip-addr", {
-			type: "string",
-			description: "IP address of the target",
-		})
-		.option("ip-ipv6-virtual-network-id", {
-			type: "string",
-			description:
-				"(optional) Private virtual network identifier for the target. If omitted, the default virtual network ID will be used.",
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust access targets update <target-id>\n\nUpdates an existing infrastructure access target by its ID."
+			)
+			.positional("target-id", {
+				type: "string",
+				description: "Target identifier",
+				demandOption: true,
+			}),
+		{
+			hostname: {
+				type: "string",
+				description:
+					"A non-unique field that refers to a target. Case insensitive, maximum\nlength of 255 characters, supports the use of special characters dash\nand period, does not support spaces, and must start and end with an\nalphanumeric character.",
+			},
+			"ip-ipv4-ip-addr": {
+				type: "string",
+				description: "IP address of the target",
+			},
+			"ip-ipv4-virtual-network-id": {
+				type: "string",
+				description:
+					"(optional) Private virtual network identifier for the target. If omitted, the default virtual network ID will be used.",
+			},
+			"ip-ipv6-ip-addr": {
+				type: "string",
+				description: "IP address of the target",
+			},
+			"ip-ipv6-virtual-network-id": {
+				type: "string",
+				description:
+					"(optional) Private virtual network identifier for the target. If omitted, the default virtual network ID will be used.",
+			},
+			tags: {
+				type: "string",
+				description:
+					'Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

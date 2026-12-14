@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,33 +21,36 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 analytics query data-security findings timeseries\n\nReturns merged time-bucketed CASB findings."
-		)
-		.option("filters", {
-			type: "string",
-			description:
-				'Filters to apply. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
-		})
-		.option("from", {
-			type: "string",
-			description: "Start of the query time range (inclusive). RFC3339.",
-		})
-		.option("to", {
-			type: "string",
-			description: "End of the query time range (exclusive). RFC3339.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Query for findings timeseries.",
-		});
+		),
+		{
+			filters: {
+				type: "string",
+				description:
+					'Filters to apply. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
+			},
+			from: {
+				type: "string",
+				description: "Start of the query time range (inclusive). RFC3339.",
+			},
+			to: {
+				type: "string",
+				description: "End of the query time range (exclusive). RFC3339.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Query for findings timeseries.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

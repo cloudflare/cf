@@ -19,6 +19,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,382 +27,374 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-search update <instance-id>\n\nUpdates the configuration of an AI Search instance."
-		)
-		.positional("instance-id", {
-			type: "string",
-			description: "AI Search instance ID.",
-			demandOption: true,
-		})
-		.option("namespace", {
-			type: "string",
-			description: "Namespace to use for this operation.",
-			default: "default",
-		})
-		.option("ai-gateway-id", {
-			type: "string",
-			description: "The ai_gateway_id field",
-		})
-		.option("ai-search-model", {
-			type: "string",
-			description:
-				"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
-		})
-		.option("cache", { type: "boolean", description: "The cache field" })
-		.option("cache-threshold", {
-			type: "string",
-			description: "The cache_threshold field",
-			choices: [
-				"super_strict_match",
-				"close_enough",
-				"flexible_friend",
-				"anything_goes",
-			],
-		})
-		.option("cache-ttl", {
-			type: "number",
-			description:
-				"Cache entry TTL in seconds. Allowed values: 600 (10min), 1800 (30min), 3600 (1h), 7200 (2h), 21600 (6h), 43200 (12h), 86400 (24h), 172800 (48h), 259200 (72h), 518400 (6d).",
-		})
-		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
-		.option("chunk", { type: "boolean", description: "The chunk field" })
-		.option("chunk-overlap", {
-			type: "number",
-			description: "The chunk_overlap field",
-		})
-		.coerce("chunk-overlap", finiteNumber("--chunk-overlap"))
-		.option("chunk-size", {
-			type: "number",
-			description: "The chunk_size field",
-		})
-		.coerce("chunk-size", finiteNumber("--chunk-size"))
-		.option("custom-metadata", {
-			type: "string",
-			description:
-				'The custom_metadata field. Provide as a JSON array of objects. Shape: [{"data_type": "text" | "number" | "boolean" | ...more, "field_name": string}].',
-		})
-		.option("embedding-model", {
-			type: "string",
-			description: "The embedding_model field",
-		})
-		.option("fusion-method", {
-			type: "string",
-			description: "The fusion_method field",
-			choices: ["max", "rrf"],
-		})
-		.option("index-method-keyword", {
-			type: "boolean",
-			description: "Enable keyword (BM25) storage backend.",
-		})
-		.option("index-method-vector", {
-			type: "boolean",
-			description: "Enable vector (embedding) storage backend.",
-		})
-		.option("indexing-options-file-summary", {
-			type: "boolean",
-			description:
-				"Generates a per-file summary, topics, and keywords during indexing for text files and media transcripts of at least three chunks. The summary and keywords are stored as the item's context metadata (a context you set is kept), and the topics are added to chunk context headers where they fit. Best effort: a file whose summary fails is indexed without one. The model calls are billed to your account through the instance's AI Gateway. Changing this triggers a full re-index. Defaults to false.",
-		})
-		.option("indexing-options-keyword-tokenizer", {
-			type: "string",
-			description:
-				"Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
-			choices: ["porter", "trigram"],
-		})
-		.option("indexing-options-use-ocr", {
-			type: "boolean",
-			description:
-				"Enables OCR ingestion for PDFs and images. Changing this triggers a full re-index. Defaults to false.",
-		})
-		.option("max-num-results", {
-			type: "number",
-			description: "The max_num_results field",
-		})
-		.coerce("max-num-results", finiteNumber("--max-num-results"))
-		.option("metadata-created-from-aisearch-wizard", {
-			type: "boolean",
-			description: "The metadata.created_from_aisearch_wizard field",
-		})
-		.option("metadata-created-from-emdash-plugin-type", {
-			type: "string",
-			description: "The metadata.created_from_emdash_plugin.type field",
-			choices: ["native", "rest"],
-		})
-		.option("metadata-created-from-emdash-plugin-version", {
-			type: "string",
-			description: "The metadata.created_from_emdash_plugin.version field",
-		})
-		.option("metadata-worker-domain", {
-			type: "string",
-			description: "The metadata.worker_domain field",
-		})
-		.option("paused", { type: "boolean", description: "The paused field" })
-		.option("public-endpoint-params-authorized-hosts", {
-			type: "string",
-			array: true,
-			description: "The public_endpoint_params.authorized_hosts field",
-		})
-		.option("public-endpoint-params-chat-completions-endpoint-disabled", {
-			type: "boolean",
-			description:
-				"Disable chat completions endpoint for this public endpoint.",
-		})
-		.option("public-endpoint-params-custom-domains", {
-			type: "string",
-			array: true,
-			description:
-				"Custom domain hostnames that alias this public endpoint. GET and create responses return the current set; on update (PUT) this field is only echoed back when supplied in the request body, otherwise it is null (omit it to leave domains unchanged).",
-		})
-		.option("public-endpoint-params-default-domain-enabled", {
-			type: "boolean",
-			description:
-				"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
-		})
-		.option("public-endpoint-params-enabled", {
-			type: "boolean",
-			description: "The public_endpoint_params.enabled field",
-		})
-		.option("public-endpoint-params-mcp-description", {
-			type: "string",
-			description: "The public_endpoint_params.mcp.description field",
-		})
-		.option("public-endpoint-params-mcp-disabled", {
-			type: "boolean",
-			description: "Disable MCP endpoint for this public endpoint.",
-		})
-		.option("public-endpoint-params-rate-limit-period-ms", {
-			type: "number",
-			description: "The public_endpoint_params.rate_limit.period_ms field",
-		})
-		.coerce(
-			"public-endpoint-params-rate-limit-period-ms",
-			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
-		)
-		.option("public-endpoint-params-rate-limit-requests", {
-			type: "number",
-			description: "The public_endpoint_params.rate_limit.requests field",
-		})
-		.coerce(
-			"public-endpoint-params-rate-limit-requests",
-			finiteNumber("--public-endpoint-params-rate-limit-requests")
-		)
-		.option("public-endpoint-params-rate-limit-technique", {
-			type: "string",
-			description: "The public_endpoint_params.rate_limit.technique field",
-			choices: ["fixed", "sliding"],
-		})
-		.option("public-endpoint-params-search-endpoint-disabled", {
-			type: "boolean",
-			description: "Disable search endpoint for this public endpoint.",
-		})
-		.option("reranking", {
-			type: "boolean",
-			description: "The reranking field",
-		})
-		.option("reranking-model", {
-			type: "string",
-			description: "The reranking_model field",
-		})
-		.option("retrieval-options-boost-by", {
-			type: "string",
-			description:
-				'Metadata fields to boost search results by. Each entry specifies a metadata field and an optional direction. Direction defaults to \'asc\' for numeric/datetime fields and \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
-		})
-		.option("retrieval-options-keyword-match-mode", {
-			type: "string",
-			description:
-				"Controls which documents become candidates for BM25 scoring. 'and' restricts candidates to documents containing all query terms; 'or' includes any document containing at least one term and ranks results according to BM25 relevance. When omitted on an update, the existing stored value stays unchanged; when never set, search falls back to 'and'.",
-			choices: ["and", "or"],
-		})
-		.option("rewrite-model", {
-			type: "string",
-			description:
-				"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
-		})
-		.option("rewrite-query", {
-			type: "boolean",
-			description: "The rewrite_query field",
-		})
-		.option("score-threshold", {
-			type: "number",
-			description:
-				"Minimum similarity score a chunk must reach to be returned. Defaults to 0.4.",
-		})
-		.coerce("score-threshold", finiteNumber("--score-threshold"))
-		.option("search-for-agents-hostname", {
-			type: "string",
-			description: "Canonical DNS hostname served by Search for Agents.",
-		})
-		.option("search-for-agents-zone-id", {
-			type: "string",
-			description: "Zone ID of the hostname.",
-		})
-		.option("search-for-agents-zone-name", {
-			type: "string",
-			description: "Name of the zone that owns the hostname.",
-		})
-		.option("source", {
-			type: "string",
-			description: "R2 bucket name or HTTP(S) root website URL to index.",
-		})
-		.option("source-params-d1-query", {
-			type: "string",
-			description:
-				"Read-only SELECT query run against the D1 database. It must return an `id` column that uniquely identifies each row. Columns named `title` and `content` set the document title and body, and up to 5 `meta_*` columns become filterable custom metadata; any other column is indexed as a labelled field. Every sync reads the full result, up to 100,000 rows, with the instance's token, and those reads count against your D1 usage. Leading and trailing whitespace is trimmed before the query is stored. Omit to keep the stored query.",
-		})
-		.option("source-params-d1-template", {
-			type: "string",
-			description:
-				"How each row is rendered into the indexed document: labelled renders the title, the labelled fields, then the content; content_only renders the title and content (labelled fields only when there is no content); key_value renders every column as name: value; json renders every column as a JSON object. Omit to keep the stored template.",
-			choices: ["labelled", "content_only", "key_value", "json"],
-		})
-		.option("source-params-exclude-items", {
-			type: "string",
-			array: true,
-			description:
-				"List of path patterns to exclude. Uses micromatch glob syntax: * matches within a path segment, ** matches across path segments (e.g., /admin/** matches /admin/users and /admin/settings/advanced). Most accounts have a limit of 10 rules; contact support to raise it.",
-		})
-		.option("source-params-include-items", {
-			type: "string",
-			array: true,
-			description:
-				"List of path patterns to include. Uses micromatch glob syntax: * matches within a path segment, ** matches across path segments (e.g., /blog/** matches /blog/post and /blog/2024/post). Most accounts have a limit of 10 rules; contact support to raise it.",
-		})
-		.option("source-params-prefix", {
-			type: "string",
-			description: "The source_params.prefix field",
-		})
-		.option("source-params-r2-jurisdiction", {
-			type: "string",
-			description: "The source_params.r2_jurisdiction field",
-		})
-		.option("source-params-web-crawler-discover-options-depth", {
-			type: "number",
-			description: "Maximum link-follow depth from the seed URL.",
-		})
-		.coerce(
-			"source-params-web-crawler-discover-options-depth",
-			finiteNumber("--source-params-web-crawler-discover-options-depth")
-		)
-		.option(
-			"source-params-web-crawler-discover-options-include-external-links",
-			{
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-search update <instance-id>\n\nUpdates the configuration of an AI Search instance."
+			)
+			.positional("instance-id", {
+				type: "string",
+				description: "AI Search instance ID.",
+				demandOption: true,
+			}),
+		{
+			namespace: {
+				type: "string",
+				description: "Namespace to use for this operation.",
+				default: "default",
+			},
+			"ai-gateway-id": {
+				type: "string",
+				description: "The ai_gateway_id field",
+			},
+			"ai-search-model": {
+				type: "string",
+				description:
+					"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
+			},
+			cache: { type: "boolean", description: "The cache field" },
+			"cache-threshold": {
+				type: "string",
+				description: "The cache_threshold field",
+				choices: [
+					"super_strict_match",
+					"close_enough",
+					"flexible_friend",
+					"anything_goes",
+				],
+			},
+			"cache-ttl": {
+				type: "number",
+				description:
+					"Cache entry TTL in seconds. Allowed values: 600 (10min), 1800 (30min), 3600 (1h), 7200 (2h), 21600 (6h), 43200 (12h), 86400 (24h), 172800 (48h), 259200 (72h), 518400 (6d).",
+			},
+			chunk: { type: "boolean", description: "The chunk field" },
+			"chunk-overlap": {
+				type: "number",
+				description: "The chunk_overlap field",
+			},
+			"chunk-size": { type: "number", description: "The chunk_size field" },
+			"custom-metadata": {
+				type: "string",
+				description:
+					'The custom_metadata field. Provide as a JSON array of objects. Shape: [{"data_type": "text" | "number" | "boolean" | ...more, "field_name": string}].',
+			},
+			"embedding-model": {
+				type: "string",
+				description: "The embedding_model field",
+			},
+			"fusion-method": {
+				type: "string",
+				description: "The fusion_method field",
+				choices: ["max", "rrf"],
+			},
+			"index-method-keyword": {
+				type: "boolean",
+				description: "Enable keyword (BM25) storage backend.",
+			},
+			"index-method-vector": {
+				type: "boolean",
+				description: "Enable vector (embedding) storage backend.",
+			},
+			"indexing-options-file-summary": {
+				type: "boolean",
+				description:
+					"Generates a per-file summary, topics, and keywords during indexing for text files and media transcripts of at least three chunks. The summary and keywords are stored as the item's context metadata (a context you set is kept), and the topics are added to chunk context headers where they fit. Best effort: a file whose summary fails is indexed without one. The model calls are billed to your account through the instance's AI Gateway. Changing this triggers a full re-index. Defaults to false.",
+			},
+			"indexing-options-keyword-tokenizer": {
+				type: "string",
+				description:
+					"Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
+				choices: ["porter", "trigram"],
+			},
+			"indexing-options-use-ocr": {
+				type: "boolean",
+				description:
+					"Enables OCR ingestion for PDFs and images. Changing this triggers a full re-index. Defaults to false.",
+			},
+			"max-num-results": {
+				type: "number",
+				description: "The max_num_results field",
+			},
+			"metadata-created-from-aisearch-wizard": {
+				type: "boolean",
+				description: "The metadata.created_from_aisearch_wizard field",
+			},
+			"metadata-created-from-emdash-plugin-type": {
+				type: "string",
+				description: "The metadata.created_from_emdash_plugin.type field",
+				choices: ["native", "rest"],
+			},
+			"metadata-created-from-emdash-plugin-version": {
+				type: "string",
+				description: "The metadata.created_from_emdash_plugin.version field",
+			},
+			"metadata-worker-domain": {
+				type: "string",
+				description: "The metadata.worker_domain field",
+			},
+			paused: { type: "boolean", description: "The paused field" },
+			"public-endpoint-params-authorized-hosts": {
+				type: "string",
+				array: true,
+				description: "The public_endpoint_params.authorized_hosts field",
+			},
+			"public-endpoint-params-chat-completions-endpoint-disabled": {
+				type: "boolean",
+				description:
+					"Disable chat completions endpoint for this public endpoint.",
+			},
+			"public-endpoint-params-custom-domains": {
+				type: "string",
+				array: true,
+				description:
+					"Custom domain hostnames that alias this public endpoint. GET and create responses return the current set; on update (PUT) this field is only echoed back when supplied in the request body, otherwise it is null (omit it to leave domains unchanged).",
+			},
+			"public-endpoint-params-default-domain-enabled": {
+				type: "boolean",
+				description:
+					"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
+			},
+			"public-endpoint-params-enabled": {
+				type: "boolean",
+				description: "The public_endpoint_params.enabled field",
+			},
+			"public-endpoint-params-mcp-description": {
+				type: "string",
+				description: "The public_endpoint_params.mcp.description field",
+			},
+			"public-endpoint-params-mcp-disabled": {
+				type: "boolean",
+				description: "Disable MCP endpoint for this public endpoint.",
+			},
+			"public-endpoint-params-rate-limit-period-ms": {
+				type: "number",
+				description: "The public_endpoint_params.rate_limit.period_ms field",
+			},
+			"public-endpoint-params-rate-limit-requests": {
+				type: "number",
+				description: "The public_endpoint_params.rate_limit.requests field",
+			},
+			"public-endpoint-params-rate-limit-technique": {
+				type: "string",
+				description: "The public_endpoint_params.rate_limit.technique field",
+				choices: ["fixed", "sliding"],
+			},
+			"public-endpoint-params-search-endpoint-disabled": {
+				type: "boolean",
+				description: "Disable search endpoint for this public endpoint.",
+			},
+			reranking: { type: "boolean", description: "The reranking field" },
+			"reranking-model": {
+				type: "string",
+				description: "The reranking_model field",
+			},
+			"retrieval-options-boost-by": {
+				type: "string",
+				description:
+					'Metadata fields to boost search results by. Each entry specifies a metadata field and an optional direction. Direction defaults to \'asc\' for numeric/datetime fields and \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
+			},
+			"retrieval-options-keyword-match-mode": {
+				type: "string",
+				description:
+					"Controls which documents become candidates for BM25 scoring. 'and' restricts candidates to documents containing all query terms; 'or' includes any document containing at least one term and ranks results according to BM25 relevance. When omitted on an update, the existing stored value stays unchanged; when never set, search falls back to 'and'.",
+				choices: ["and", "or"],
+			},
+			"rewrite-model": {
+				type: "string",
+				description:
+					"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
+			},
+			"rewrite-query": {
+				type: "boolean",
+				description: "The rewrite_query field",
+			},
+			"score-threshold": {
+				type: "number",
+				description:
+					"Minimum similarity score a chunk must reach to be returned. Defaults to 0.4.",
+			},
+			"search-for-agents-hostname": {
+				type: "string",
+				description: "Canonical DNS hostname served by Search for Agents.",
+			},
+			"search-for-agents-zone-id": {
+				type: "string",
+				description: "Zone ID of the hostname.",
+			},
+			"search-for-agents-zone-name": {
+				type: "string",
+				description: "Name of the zone that owns the hostname.",
+			},
+			source: {
+				type: "string",
+				description: "R2 bucket name or HTTP(S) root website URL to index.",
+			},
+			"source-params-d1-query": {
+				type: "string",
+				description:
+					"Read-only SELECT query run against the D1 database. It must return an `id` column that uniquely identifies each row. Columns named `title` and `content` set the document title and body, and up to 5 `meta_*` columns become filterable custom metadata; any other column is indexed as a labelled field. Every sync reads the full result, up to 100,000 rows, with the instance's token, and those reads count against your D1 usage. Leading and trailing whitespace is trimmed before the query is stored. Omit to keep the stored query.",
+			},
+			"source-params-d1-template": {
+				type: "string",
+				description:
+					"How each row is rendered into the indexed document: labelled renders the title, the labelled fields, then the content; content_only renders the title and content (labelled fields only when there is no content); key_value renders every column as name: value; json renders every column as a JSON object. Omit to keep the stored template.",
+				choices: ["labelled", "content_only", "key_value", "json"],
+			},
+			"source-params-exclude-items": {
+				type: "string",
+				array: true,
+				description:
+					"List of path patterns to exclude. Uses micromatch glob syntax: * matches within a path segment, ** matches across path segments (e.g., /admin/** matches /admin/users and /admin/settings/advanced). Most accounts have a limit of 10 rules; contact support to raise it.",
+			},
+			"source-params-include-items": {
+				type: "string",
+				array: true,
+				description:
+					"List of path patterns to include. Uses micromatch glob syntax: * matches within a path segment, ** matches across path segments (e.g., /blog/** matches /blog/post and /blog/2024/post). Most accounts have a limit of 10 rules; contact support to raise it.",
+			},
+			"source-params-prefix": {
+				type: "string",
+				description: "The source_params.prefix field",
+			},
+			"source-params-r2-jurisdiction": {
+				type: "string",
+				description: "The source_params.r2_jurisdiction field",
+			},
+			"source-params-web-crawler-discover-options-depth": {
+				type: "number",
+				description: "Maximum link-follow depth from the seed URL.",
+			},
+			"source-params-web-crawler-discover-options-include-external-links": {
 				type: "boolean",
 				description:
 					"Follow links that point outside the source domain. Must stay `false` because discover crawls only cover the zone you own.",
-			}
-		)
-		.option("source-params-web-crawler-discover-options-include-subdomains", {
-			type: "boolean",
-			description: "Follow links to subdomains of the source host.",
-		})
-		.option("source-params-web-crawler-discover-options-limit", {
-			type: "number",
-			description: "Maximum number of pages to crawl (1-100000).",
-		})
-		.coerce(
-			"source-params-web-crawler-discover-options-limit",
-			finiteNumber("--source-params-web-crawler-discover-options-limit")
-		)
-		.option("source-params-web-crawler-discover-options-max-age", {
-			type: "number",
-			description: "Maximum content age in seconds to accept (0–604800).",
-		})
-		.coerce(
-			"source-params-web-crawler-discover-options-max-age",
-			finiteNumber("--source-params-web-crawler-discover-options-max-age")
-		)
-		.option("source-params-web-crawler-discover-options-source", {
-			type: "string",
-			description:
-				"Where the crawler looks for URLs: 'sitemaps' reads sitemap XML only, 'links' follows page links only, 'all' does both.",
-			choices: ["all", "sitemaps", "links"],
-		})
-		.option(
-			"source-params-web-crawler-parse-options-browser-rendering-wait-until",
-			{
+			},
+			"source-params-web-crawler-discover-options-include-subdomains": {
+				type: "boolean",
+				description: "Follow links to subdomains of the source host.",
+			},
+			"source-params-web-crawler-discover-options-limit": {
+				type: "number",
+				description: "Maximum number of pages to crawl (1-100000).",
+			},
+			"source-params-web-crawler-discover-options-max-age": {
+				type: "number",
+				description: "Maximum content age in seconds to accept (0–604800).",
+			},
+			"source-params-web-crawler-discover-options-source": {
+				type: "string",
+				description:
+					"Where the crawler looks for URLs: 'sitemaps' reads sitemap XML only, 'links' follows page links only, 'all' does both.",
+				choices: ["all", "sitemaps", "links"],
+			},
+			"source-params-web-crawler-parse-options-browser-rendering-wait-until": {
 				type: "string",
 				description:
 					"Page load event Browser Rendering waits for before capturing content. New web-crawler instances created with `parse_options` default to `networkidle0` when this is omitted. When unset, per-page rendering uses `networkidle2` and discover-mode `/crawl` uses Browser Rendering's default. An update that omits `source_params` keeps the stored value, while one that replaces `source_params` without it clears it. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
 				choices: ["load", "domcontentloaded", "networkidle0", "networkidle2"],
-			}
+			},
+			"source-params-web-crawler-parse-options-content-selector": {
+				type: "string",
+				description:
+					'List of path-to-selector mappings for extracting specific content from crawled pages. Each entry pairs a URL glob pattern with a CSS selector. The first matching path wins. The crawler stores and indexes only the matched HTML fragment. Omit the field to disable content selection; the API rejects empty arrays. Provide as a JSON array of objects. Shape: [{"path": string, "selector": string}].',
+			},
+			"source-params-web-crawler-parse-options-include-headers": {
+				type: "string",
+				description:
+					'Up to 5 custom HTTP headers sent with each crawl request. Names must use RFC-7230 token characters, excluding spaces, colons, and control characters. Values must use HTAB and printable ASCII only, excluding CR and LF. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"source-params-web-crawler-parse-options-include-images": {
+				type: "boolean",
+				description:
+					"The source_params.web_crawler.parse_options.include_images field",
+			},
+			"source-params-web-crawler-parse-options-specific-sitemaps": {
+				type: "string",
+				array: true,
+				description:
+					"List of specific sitemap URLs to use for crawling. Only valid when parse_type is 'sitemap'.",
+			},
+			"source-params-web-crawler-parse-options-use-browser-rendering": {
+				type: "boolean",
+				description:
+					"The source_params.web_crawler.parse_options.use_browser_rendering field",
+			},
+			"source-params-web-crawler-parse-type": {
+				type: "string",
+				description:
+					"How the crawler finds URLs. 'sitemap' reads XML sitemaps; 'discover' follows links recursively and requires the source to belong to a Verified zone on this account.",
+				choices: ["sitemap", "discover"],
+			},
+			summarization: {
+				type: "boolean",
+				description:
+					"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
+				deprecated: true,
+			},
+			"summarization-model": {
+				type: "string",
+				description:
+					"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
+				deprecated: true,
+			},
+			"sync-interval": {
+				type: "number",
+				description:
+					"Interval between automatic syncs, in seconds. Allowed values: 900 (15min), 1800 (30min), 3600 (1h), 7200 (2h), 14400 (4h), 21600 (6h), 43200 (12h), 86400 (24h). Defaults to 86400 (24h).",
+			},
+			"system-prompt-ai-search": {
+				type: "string",
+				description: "The system_prompt_ai_search field",
+			},
+			"system-prompt-index-summarization": {
+				type: "string",
+				description:
+					"Deprecated and has no effect. Use indexing_options.file_summary instead.",
+				deprecated: true,
+			},
+			"system-prompt-rewrite-query": {
+				type: "string",
+				description: "The system_prompt_rewrite_query field",
+			},
+			"token-id": { type: "string", description: "The token_id field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
+		.coerce("chunk-overlap", finiteNumber("--chunk-overlap"))
+		.coerce("chunk-size", finiteNumber("--chunk-size"))
+		.coerce("max-num-results", finiteNumber("--max-num-results"))
+		.coerce(
+			"public-endpoint-params-rate-limit-period-ms",
+			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
 		)
-		.option("source-params-web-crawler-parse-options-content-selector", {
-			type: "string",
-			description:
-				'List of path-to-selector mappings for extracting specific content from crawled pages. Each entry pairs a URL glob pattern with a CSS selector. The first matching path wins. The crawler stores and indexes only the matched HTML fragment. Omit the field to disable content selection; the API rejects empty arrays. Provide as a JSON array of objects. Shape: [{"path": string, "selector": string}].',
-		})
-		.option("source-params-web-crawler-parse-options-include-headers", {
-			type: "string",
-			description:
-				'Up to 5 custom HTTP headers sent with each crawl request. Names must use RFC-7230 token characters, excluding spaces, colons, and control characters. Values must use HTAB and printable ASCII only, excluding CR and LF. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("source-params-web-crawler-parse-options-include-images", {
-			type: "boolean",
-			description:
-				"The source_params.web_crawler.parse_options.include_images field",
-		})
-		.option("source-params-web-crawler-parse-options-specific-sitemaps", {
-			type: "string",
-			array: true,
-			description:
-				"List of specific sitemap URLs to use for crawling. Only valid when parse_type is 'sitemap'.",
-		})
-		.option("source-params-web-crawler-parse-options-use-browser-rendering", {
-			type: "boolean",
-			description:
-				"The source_params.web_crawler.parse_options.use_browser_rendering field",
-		})
-		.option("source-params-web-crawler-parse-type", {
-			type: "string",
-			description:
-				"How the crawler finds URLs. 'sitemap' reads XML sitemaps; 'discover' follows links recursively and requires the source to belong to a Verified zone on this account.",
-			choices: ["sitemap", "discover"],
-		})
-		.option("summarization", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
-			deprecated: true,
-		})
-		.option("summarization-model", {
-			type: "string",
-			description:
-				"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
-			deprecated: true,
-		})
-		.option("sync-interval", {
-			type: "number",
-			description:
-				"Interval between automatic syncs, in seconds. Allowed values: 900 (15min), 1800 (30min), 3600 (1h), 7200 (2h), 14400 (4h), 21600 (6h), 43200 (12h), 86400 (24h). Defaults to 86400 (24h).",
-		})
+		.coerce(
+			"public-endpoint-params-rate-limit-requests",
+			finiteNumber("--public-endpoint-params-rate-limit-requests")
+		)
+		.coerce("score-threshold", finiteNumber("--score-threshold"))
+		.coerce(
+			"source-params-web-crawler-discover-options-depth",
+			finiteNumber("--source-params-web-crawler-discover-options-depth")
+		)
+		.coerce(
+			"source-params-web-crawler-discover-options-limit",
+			finiteNumber("--source-params-web-crawler-discover-options-limit")
+		)
+		.coerce(
+			"source-params-web-crawler-discover-options-max-age",
+			finiteNumber("--source-params-web-crawler-discover-options-max-age")
+		)
 		.coerce("sync-interval", finiteNumber("--sync-interval"))
-		.option("system-prompt-ai-search", {
-			type: "string",
-			description: "The system_prompt_ai_search field",
-		})
-		.option("system-prompt-index-summarization", {
-			type: "string",
-			description:
-				"Deprecated and has no effect. Use indexing_options.file_summary instead.",
-			deprecated: true,
-		})
-		.option("system-prompt-rewrite-query", {
-			type: "string",
-			description: "The system_prompt_rewrite_query field",
-		})
-		.option("token-id", { type: "string", description: "The token_id field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["index-method-keyword", "index-method-vector"].some(
 				(k) => argv[k] !== undefined

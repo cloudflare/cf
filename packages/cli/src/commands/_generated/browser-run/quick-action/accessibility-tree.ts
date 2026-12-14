@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -25,189 +26,193 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 browser-run quick-action accessibility-tree\n\nReturns the page's accessibility tree. Use `interestingOnly` to only return semantically meaningful nodes; use `root` to scope the tree to a CSS-selector-anchored subtree. Control page loading with `gotoOptions` and `waitFor*` options."
-		)
-		.option("cache-ttl", {
-			type: "number",
-			description: "Cache TTL default is 5s. Set to 0 to disable.",
-		})
+		),
+		{
+			"cache-ttl": {
+				type: "number",
+				description: "Cache TTL default is 5s. Set to 0 to disable.",
+			},
+			browser: {
+				type: "string",
+				description:
+					"Rendering backend. Set to `kitesurf` to use Kitesurf (beta).",
+				choices: ["kitesurf"],
+			},
+			"action-timeout": {
+				type: "number",
+				description:
+					"The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error.",
+			},
+			"add-script-tag": {
+				type: "string",
+				description:
+					'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
+			},
+			"add-style-tag": {
+				type: "string",
+				description:
+					'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
+			},
+			"allow-request-pattern": {
+				type: "string",
+				array: true,
+				description:
+					"Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first.",
+			},
+			"allow-resource-types": {
+				type: "string",
+				array: true,
+				description:
+					"Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first.",
+			},
+			"authenticate-password": {
+				type: "string",
+				description: "The authenticate.password field",
+			},
+			"authenticate-username": {
+				type: "string",
+				description: "The authenticate.username field",
+			},
+			"best-attempt": {
+				type: "boolean",
+				description:
+					"Attempt to proceed when 'awaited' events fail or timeout.",
+			},
+			cookies: {
+				type: "string",
+				description:
+					'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
+			},
+			"emulate-media-type": {
+				type: "string",
+				description: "The emulateMediaType field",
+			},
+			"goto-options-referer": {
+				type: "string",
+				description: "The gotoOptions.referer field",
+			},
+			"goto-options-referrer-policy": {
+				type: "string",
+				description: "The gotoOptions.referrerPolicy field",
+			},
+			"goto-options-timeout": {
+				type: "number",
+				description: "The gotoOptions.timeout field",
+			},
+			html: {
+				type: "string",
+				description:
+					"Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB.",
+			},
+			"interesting-only": {
+				type: "boolean",
+				description: "The interestingOnly field",
+			},
+			"reject-request-pattern": {
+				type: "string",
+				array: true,
+				description:
+					"Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'.",
+			},
+			"reject-resource-types": {
+				type: "string",
+				array: true,
+				description:
+					"Block undesired requests that match the provided resource types, eg. 'image' or 'script'.",
+			},
+			root: { type: "string", description: "The root field" },
+			"set-extra-httpheaders": {
+				type: "string",
+				description:
+					'The setExtraHTTPHeaders field. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"set-java-script-enabled": {
+				type: "boolean",
+				description: "The setJavaScriptEnabled field",
+			},
+			url: {
+				type: "string",
+				description: "URL to navigate to, eg. `https://example.com`.",
+			},
+			"user-agent": {
+				type: "string",
+				description: "The userAgent field",
+				default:
+					"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+			},
+			"viewport-device-scale-factor": {
+				type: "number",
+				description: "The viewport.deviceScaleFactor field",
+			},
+			"viewport-has-touch": {
+				type: "boolean",
+				description: "The viewport.hasTouch field",
+			},
+			"viewport-height": {
+				type: "number",
+				description: "The viewport.height field",
+			},
+			"viewport-is-landscape": {
+				type: "boolean",
+				description: "The viewport.isLandscape field",
+			},
+			"viewport-is-mobile": {
+				type: "boolean",
+				description: "The viewport.isMobile field",
+			},
+			"viewport-width": {
+				type: "number",
+				description: "The viewport.width field",
+			},
+			"wait-for-selector-hidden": {
+				type: "boolean",
+				description: "The waitForSelector.hidden field",
+			},
+			"wait-for-selector-selector": {
+				type: "string",
+				description: "The waitForSelector.selector field",
+			},
+			"wait-for-selector-timeout": {
+				type: "number",
+				description: "The waitForSelector.timeout field",
+			},
+			"wait-for-selector-visible": {
+				type: "boolean",
+				description: "The waitForSelector.visible field",
+			},
+			"wait-for-timeout": {
+				type: "number",
+				description:
+					"Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
-		.option("browser", {
-			type: "string",
-			description:
-				"Rendering backend. Set to `kitesurf` to use Kitesurf (beta).",
-			choices: ["kitesurf"],
-		})
-		.option("action-timeout", {
-			type: "number",
-			description:
-				"The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error.",
-		})
 		.coerce("action-timeout", finiteNumber("--action-timeout"))
-		.option("add-script-tag", {
-			type: "string",
-			description:
-				'Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{"content"?: string, "id"?: string, "type"?: string, "url"?: string}]. ? marks optional keys.',
-		})
-		.option("add-style-tag", {
-			type: "string",
-			description:
-				'Adds a `<link rel="stylesheet">` tag into the page with the desired URL or a `<style type="text/css">` tag with the content. Provide as a JSON array of objects. Shape: [{"content"?: string, "url"?: string}]. ? marks optional keys.',
-		})
-		.option("allow-request-pattern", {
-			type: "string",
-			array: true,
-			description:
-				"Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first.",
-		})
-		.option("allow-resource-types", {
-			type: "string",
-			array: true,
-			description:
-				"Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first.",
-		})
-		.option("authenticate-password", {
-			type: "string",
-			description: "The authenticate.password field",
-		})
-		.option("authenticate-username", {
-			type: "string",
-			description: "The authenticate.username field",
-		})
-		.option("best-attempt", {
-			type: "boolean",
-			description: "Attempt to proceed when 'awaited' events fail or timeout.",
-		})
-		.option("cookies", {
-			type: "string",
-			description:
-				'Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{"name": string, "value": string, "domain"?: string, "expires"?: number, "httpOnly"?: boolean, ...more}]. ? marks optional keys.',
-		})
-		.option("emulate-media-type", {
-			type: "string",
-			description: "The emulateMediaType field",
-		})
-		.option("goto-options-referer", {
-			type: "string",
-			description: "The gotoOptions.referer field",
-		})
-		.option("goto-options-referrer-policy", {
-			type: "string",
-			description: "The gotoOptions.referrerPolicy field",
-		})
-		.option("goto-options-timeout", {
-			type: "number",
-			description: "The gotoOptions.timeout field",
-		})
 		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
-		.option("html", {
-			type: "string",
-			description:
-				"Set the content of the page, eg: `<h1>Hello World!!</h1>`. Either `html` or `url` must be set. The whole request body must not exceed 32 MiB.",
-		})
-		.option("interesting-only", {
-			type: "boolean",
-			description: "The interestingOnly field",
-		})
-		.option("reject-request-pattern", {
-			type: "string",
-			array: true,
-			description:
-				"Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'.",
-		})
-		.option("reject-resource-types", {
-			type: "string",
-			array: true,
-			description:
-				"Block undesired requests that match the provided resource types, eg. 'image' or 'script'.",
-		})
-		.option("root", { type: "string", description: "The root field" })
-		.option("set-extra-httpheaders", {
-			type: "string",
-			description:
-				'The setExtraHTTPHeaders field. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("set-java-script-enabled", {
-			type: "boolean",
-			description: "The setJavaScriptEnabled field",
-		})
-		.option("url", {
-			type: "string",
-			description: "URL to navigate to, eg. `https://example.com`.",
-		})
-		.option("user-agent", {
-			type: "string",
-			description: "The userAgent field",
-			default:
-				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
-		})
-		.option("viewport-device-scale-factor", {
-			type: "number",
-			description: "The viewport.deviceScaleFactor field",
-		})
 		.coerce(
 			"viewport-device-scale-factor",
 			finiteNumber("--viewport-device-scale-factor")
 		)
-		.option("viewport-has-touch", {
-			type: "boolean",
-			description: "The viewport.hasTouch field",
-		})
-		.option("viewport-height", {
-			type: "number",
-			description: "The viewport.height field",
-		})
 		.coerce("viewport-height", finiteNumber("--viewport-height"))
-		.option("viewport-is-landscape", {
-			type: "boolean",
-			description: "The viewport.isLandscape field",
-		})
-		.option("viewport-is-mobile", {
-			type: "boolean",
-			description: "The viewport.isMobile field",
-		})
-		.option("viewport-width", {
-			type: "number",
-			description: "The viewport.width field",
-		})
 		.coerce("viewport-width", finiteNumber("--viewport-width"))
-		.option("wait-for-selector-hidden", {
-			type: "boolean",
-			description: "The waitForSelector.hidden field",
-		})
-		.option("wait-for-selector-selector", {
-			type: "string",
-			description: "The waitForSelector.selector field",
-		})
-		.option("wait-for-selector-timeout", {
-			type: "number",
-			description: "The waitForSelector.timeout field",
-		})
 		.coerce(
 			"wait-for-selector-timeout",
 			finiteNumber("--wait-for-selector-timeout")
 		)
-		.option("wait-for-selector-visible", {
-			type: "boolean",
-			description: "The waitForSelector.visible field",
-		})
-		.option("wait-for-timeout", {
-			type: "number",
-			description:
-				"Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset.",
-		})
 		.coerce("wait-for-timeout", finiteNumber("--wait-for-timeout"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["authenticate-password", "authenticate-username"].some(
 				(k) => argv[k] !== undefined

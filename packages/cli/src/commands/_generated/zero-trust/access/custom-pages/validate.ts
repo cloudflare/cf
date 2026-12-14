@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,34 +25,37 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust access custom-pages validate\n\nValidate a Liquid template and return its errors and warnings without persisting it."
-		)
-		.option("template", {
-			type: "string",
-			description: "The Liquid template to validate.",
-		})
-		.option("type", {
-			type: "string",
-			description: "Custom page type.",
-			choices: ["identity_denied", "forbidden", "login", "interstitial"],
-		})
-		.option("contract-version", {
-			type: "number",
-			description: "Contract version to validate against; omit for the latest.",
-		})
-		.coerce("contract-version", finiteNumber("--contract-version"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A template to validate without persisting it.",
-		});
+		),
+		{
+			template: {
+				type: "string",
+				description: "The Liquid template to validate.",
+			},
+			type: {
+				type: "string",
+				description: "Custom page type.",
+				choices: ["identity_denied", "forbidden", "login", "interstitial"],
+			},
+			"contract-version": {
+				type: "number",
+				description:
+					"Contract version to validate against; omit for the latest.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A template to validate without persisting it.",
+			},
+		}
+	).coerce("contract-version", finiteNumber("--contract-version"));
 }
 
 type Args = InferArgs<typeof builder>;

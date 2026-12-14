@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,80 +21,85 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 hyperdrive edit <hyperdrive-id>\n\nUpdates and returns the specified fields of the Hyperdrive configuration. Custom caching settings are not kept if caching is disabled. For an integration-backed configuration, the integration association is preserved but cannot be changed; omit the integration field."
-		)
-		.positional("hyperdrive-id", {
-			type: "string",
-			description: "The unique identifier of the Hyperdrive configuration.",
-			demandOption: true,
-		})
-		.option("caching-disabled", {
-			type: "boolean",
-			description:
-				"Set to true to disable caching of SQL responses. Default is false.",
-		})
-		.option("caching-max-age", {
-			type: "number",
-			description:
-				"Specify the maximum duration (in seconds) items should persist in the cache. Defaults to 60 seconds if not specified.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 hyperdrive edit <hyperdrive-id>\n\nUpdates and returns the specified fields of the Hyperdrive configuration. Custom caching settings are not kept if caching is disabled. For an integration-backed configuration, the integration association is preserved but cannot be changed; omit the integration field."
+			)
+			.positional("hyperdrive-id", {
+				type: "string",
+				description: "The unique identifier of the Hyperdrive configuration.",
+				demandOption: true,
+			}),
+		{
+			"caching-disabled": {
+				type: "boolean",
+				description:
+					"Set to true to disable caching of SQL responses. Default is false.",
+			},
+			"caching-max-age": {
+				type: "number",
+				description:
+					"Specify the maximum duration (in seconds) items should persist in the cache. Defaults to 60 seconds if not specified.",
+			},
+			"caching-stale-while-revalidate": {
+				type: "number",
+				description:
+					"Specify the number of seconds the cache may serve a stale response. Defaults to 15 seconds if not specified.",
+			},
+			"mtls-ca-certificate-id": {
+				type: "string",
+				description:
+					"Define CA certificate ID obtained after uploading CA cert.",
+			},
+			"mtls-certificate-id": {
+				type: "string",
+				description:
+					"Define mTLS certificate ID obtained after uploading client cert.",
+			},
+			"mtls-sslmode": {
+				type: "string",
+				description:
+					"PostgreSQL accepts `require`, `verify-ca`, and `verify-full`. MySQL accepts `REQUIRED`, `VERIFY_CA`, and `VERIFY_IDENTITY`. The verify modes require a CA certificate; the require modes cannot be used with a CA certificate.",
+				choices: [
+					"require",
+					"verify-ca",
+					"verify-full",
+					"REQUIRED",
+					"VERIFY_CA",
+					"VERIFY_IDENTITY",
+				],
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the Hyperdrive configuration. Used to identify the configuration in the Cloudflare dashboard and API. An empty value leaves the name unchanged.",
+			},
+			"origin-connection-limit": {
+				type: "number",
+				description:
+					"The (soft) maximum number of connections the Hyperdrive is allowed to make to the origin database.\n\nMaximum allowed: 20 for free tier accounts, 100 for paid tier accounts.\nIf not specified, defaults to 20 for free tier and 60 for paid tier.\nCertain Cloudflare-managed origins may be permitted a higher limit.\nContact Cloudflare if you need a higher limit.\n",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("caching-max-age", finiteNumber("--caching-max-age"))
-		.option("caching-stale-while-revalidate", {
-			type: "number",
-			description:
-				"Specify the number of seconds the cache may serve a stale response. Defaults to 15 seconds if not specified.",
-		})
 		.coerce(
 			"caching-stale-while-revalidate",
 			finiteNumber("--caching-stale-while-revalidate")
 		)
-		.option("mtls-ca-certificate-id", {
-			type: "string",
-			description: "Define CA certificate ID obtained after uploading CA cert.",
-		})
-		.option("mtls-certificate-id", {
-			type: "string",
-			description:
-				"Define mTLS certificate ID obtained after uploading client cert.",
-		})
-		.option("mtls-sslmode", {
-			type: "string",
-			description:
-				"PostgreSQL accepts `require`, `verify-ca`, and `verify-full`. MySQL accepts `REQUIRED`, `VERIFY_CA`, and `VERIFY_IDENTITY`. The verify modes require a CA certificate; the require modes cannot be used with a CA certificate.",
-			choices: [
-				"require",
-				"verify-ca",
-				"verify-full",
-				"REQUIRED",
-				"VERIFY_CA",
-				"VERIFY_IDENTITY",
-			],
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the Hyperdrive configuration. Used to identify the configuration in the Cloudflare dashboard and API. An empty value leaves the name unchanged.",
-		})
-		.option("origin-connection-limit", {
-			type: "number",
-			description:
-				"The (soft) maximum number of connections the Hyperdrive is allowed to make to the origin database.\n\nMaximum allowed: 20 for free tier accounts, 100 for paid tier accounts.\nIf not specified, defaults to 20 for free tier and 60 for paid tier.\nCertain Cloudflare-managed origins may be permitted a higher limit.\nContact Cloudflare if you need a higher limit.\n",
-		})
 		.coerce(
 			"origin-connection-limit",
 			finiteNumber("--origin-connection-limit")
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

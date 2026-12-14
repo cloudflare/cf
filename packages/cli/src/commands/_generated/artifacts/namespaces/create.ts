@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,26 +21,29 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 artifacts namespaces create\n\nCreates an empty Artifacts namespace for an account."
-		)
-		.option("jurisdiction", {
-			type: "string",
-			description: "The jurisdiction field",
-			choices: ["unrestricted", "us", "eu", "fedramp"],
-			default: "unrestricted",
-		})
-		.option("namespace", { type: "string", description: "The namespace field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			jurisdiction: {
+				type: "string",
+				description: "The jurisdiction field",
+				choices: ["unrestricted", "us", "eu", "fedramp"],
+				default: "unrestricted",
+			},
+			namespace: { type: "string", description: "The namespace field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -24,7 +24,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { markFilePathOptions } from "#lib/file-options.js";
+import { commandOptions } from "#lib/file-options.js";
 import { NO_LOCAL_EQUIVALENT } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,58 +39,59 @@ interface Namespace {
 }
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "output");
-	return yargs
-		.option("worker", {
+	return commandOptions(yargs, {
+		worker: {
 			type: "string",
 			description:
 				"The Worker that defines the Durable Object class. Required without --namespace-id.",
-		})
-		.option("class", {
+		},
+		class: {
 			type: "string",
 			description: "The Durable Object class. Required without --namespace-id.",
-		})
-		.option("name", {
+		},
+		name: {
 			type: "string",
 			description:
 				"The name the object was created with. Required without --id.",
-		})
-		.option("id", {
+		},
+		id: {
 			type: "string",
 			description: "The object's 64-character hex ID, instead of its name.",
-		})
-		.option("jurisdiction", {
+		},
+		jurisdiction: {
 			type: "string",
 			description:
 				"The jurisdiction of an object selected by name: eu, fedramp, us or none (default).",
 			choices: ["fedramp", "eu", "us", "none"],
-		})
-		.option("namespace-id", {
+		},
+		"namespace-id": {
 			type: "string",
 			description:
 				"The namespace ID, instead of the Worker and class, when they are ambiguous.",
-		})
-		.option("bookmark", {
+		},
+		bookmark: {
 			type: "string",
 			description:
 				"Export the database at a bookmark from ctx.storage.getCurrentBookmark() or ctx.storage.getBookmarkForTime().",
-		})
-		.option("timestamp", {
+		},
+		timestamp: {
 			type: "string",
 			description:
 				"Export the database at a Unix timestamp in seconds or an RFC 3339 time, such as 2026-12-07T08:00:00Z.",
-		})
-		.option("output", {
+		},
+		output: {
 			alias: "o",
 			type: "string",
 			description:
 				"File to write. Defaults to <name or id>.sqlite in the current directory.",
-		})
-		.option("dry-run", {
+			allowFile: false,
+		},
+		"dry-run": {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
 			default: false,
-		})
+		},
+	})
 		.conflicts("namespace-id", ["worker", "class"])
 		.conflicts("id", ["name", "jurisdiction"])
 		.conflicts("bookmark", "timestamp");

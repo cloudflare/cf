@@ -12,31 +12,35 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 brand-protection logos get\n\nLists the account's saved logo queries. Set `id` to return a single query object instead of an array. Set `download=true` to include each logo image as base64 data."
-		)
-		.option("id", {
-			type: "string",
-			description:
-				"ID of a logo query. When set, `result` is that single query object instead of an array.",
-		})
-		.option("download", {
-			type: "string",
-			description:
-				"Set to `true` to include each logo image as base64 data in `image_data`, with its MIME type in `content_type`.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			id: {
+				type: "string",
+				description:
+					"ID of a logo query. When set, `result` is that single query object instead of an array.",
+			},
+			download: {
+				type: "string",
+				description:
+					"Set to `true` to include each logo image as base64 data in `image_data`, with its MIME type in `content_type`.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

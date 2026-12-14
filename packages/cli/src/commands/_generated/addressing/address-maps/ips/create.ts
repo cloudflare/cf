@@ -12,31 +12,36 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 addressing address-maps ips create <ip-address>\n\nAdd an IP from a prefix owned by the account to a particular address map."
-		)
-		.positional("ip-address", {
-			type: "string",
-			description: "An IPv4 or IPv6 address.",
-			demandOption: true,
-		})
-		.option("address-map-id", {
-			type: "string",
-			description: "Identifier of an Address Map.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 addressing address-maps ips create <ip-address>\n\nAdd an IP from a prefix owned by the account to a particular address map."
+			)
+			.positional("ip-address", {
+				type: "string",
+				description: "An IPv4 or IPv6 address.",
+				demandOption: true,
+			}),
+		{
+			"address-map-id": {
+				type: "string",
+				description: "Identifier of an Address Map.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

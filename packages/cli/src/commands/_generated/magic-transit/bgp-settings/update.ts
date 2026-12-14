@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,31 +21,33 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit bgp-settings update\n\nModifies the BGP settings for an account, including the default ASN and redistribution configuration."
-		)
-		.option("cloudflare-asn", {
-			type: "number",
-			description:
-				"The ASN Cloudflare uses for BGP sessions with all of the account's BGP-enabled GRE tunnels, IPsec tunnels, and interconnects. Route advertisements from Cloudflare to these on-ramps use this ASN. Defaults to 13335 if never set. It must not equal the customer ASN of any BGP-enabled tunnel or interconnect in the account, and cannot be 23456 (AS_TRANS), 65535, or 4294967295.",
-		})
-		.coerce("cloudflare-asn", finiteNumber("--cloudflare-asn"))
-		.option("redistribute-static:wan", {
-			type: "boolean",
-			description:
-				"Whether the account's static WAN routes are redistributed into BGP and advertised to BGP peers. Defaults to true if never set.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Fields that are omitted or null keep their current values.",
-		});
+		),
+		{
+			"cloudflare-asn": {
+				type: "number",
+				description:
+					"The ASN Cloudflare uses for BGP sessions with all of the account's BGP-enabled GRE tunnels, IPsec tunnels, and interconnects. Route advertisements from Cloudflare to these on-ramps use this ASN. Defaults to 13335 if never set. It must not equal the customer ASN of any BGP-enabled tunnel or interconnect in the account, and cannot be 23456 (AS_TRANS), 65535, or 4294967295.",
+			},
+			"redistribute-static:wan": {
+				type: "boolean",
+				description:
+					"Whether the account's static WAN routes are redistributed into BGP and advertised to BGP peers. Defaults to true if never set.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Fields that are omitted or null keep their current values.",
+			},
+		}
+	).coerce("cloudflare-asn", finiteNumber("--cloudflare-asn"));
 }
 
 type Args = InferArgs<typeof builder>;

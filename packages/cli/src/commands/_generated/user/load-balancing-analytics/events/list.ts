@@ -8,49 +8,53 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 user load-balancing-analytics events list\n\nList origin health changes."
-		)
-		.option("until", {
-			type: "string",
-			description:
-				"End date and time of requesting data period in the ISO8601 format.",
-		})
-		.option("pool-name", {
-			type: "string",
-			description: "The name for the pool to filter.",
-		})
-		.option("origin-healthy", {
-			type: "boolean",
-			description:
-				"If true, filter events where the origin status is healthy. If false, filter events where the origin status is unhealthy.",
-		})
-		.option("pool-id", { type: "string", description: "Pool ID" })
-		.option("since", {
-			type: "string",
-			description:
-				"Start date and time of requesting data period in the ISO8601 format.",
-		})
-		.option("origin-name", {
-			type: "string",
-			description: "The name for the origin to filter.",
-		})
-		.option("pool-healthy", {
-			type: "boolean",
-			description:
-				"If true, filter events where the pool status is healthy. If false, filter events where the pool status is unhealthy.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			until: {
+				type: "string",
+				description:
+					"End date and time of requesting data period in the ISO8601 format.",
+			},
+			"pool-name": {
+				type: "string",
+				description: "The name for the pool to filter.",
+			},
+			"origin-healthy": {
+				type: "boolean",
+				description:
+					"If true, filter events where the origin status is healthy. If false, filter events where the origin status is unhealthy.",
+			},
+			"pool-id": { type: "string", description: "Pool ID" },
+			since: {
+				type: "string",
+				description:
+					"Start date and time of requesting data period in the ISO8601 format.",
+			},
+			"origin-name": {
+				type: "string",
+				description: "The name for the origin to filter.",
+			},
+			"pool-healthy": {
+				type: "boolean",
+				description:
+					"If true, filter events where the pool status is healthy. If false, filter events where the pool status is unhealthy.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

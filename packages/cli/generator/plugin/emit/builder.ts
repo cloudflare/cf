@@ -12,14 +12,14 @@ import {
 import { kebab, obj, quote, stringify, type Value } from "../js.js";
 import { type Ctx, escapeSingle } from "./index.js";
 
-function option(name: string, fields: [string, Value | undefined][]): string {
+function option(fields: [string, Value | undefined][]) {
 	const map = obj();
 	for (const [k, v] of fields) {
 		if (v !== undefined) {
 			map[k] = v;
 		}
 	}
-	return `.option('${name}', ${stringify(map)})`;
+	return map;
 }
 
 /** Rejects a number input's non-finite value, naming the input `label`. */
@@ -27,6 +27,9 @@ const coerceFiniteNumber = (name: string, label: string) =>
 	`.coerce(${quote(name)}, finiteNumber(${quote(label)}))`;
 
 const quoted = (v: readonly string[]) => v.map((c) => `'${c}'`).join(", ");
+
+const singleLineDescription = (description: string) =>
+	description.replace(/[\r\n\u2028\u2029]/g, " ");
 
 /** Matches the plain-text body classification in `wire()`. */
 const isPlainTextBody = (op: Ctx["op"]) =>
@@ -43,34 +46,36 @@ export function bodyOptionDescription(op: Ctx["op"]): string {
 }
 
 /** `generateBuilderLines`. */
-export function builderLines(ctx: Ctx): string[] {
+export function builderLines(ctx: Ctx, parser = "yargs"): string[] {
 	const d = ctx.derived;
 	const op = ctx.op;
 	const positional = positionals(d);
 	const options = optionArgs(d);
 	const defaults = optionDefaults(d, op);
+	const declarations = obj();
+	const positionLines = [parser];
 	const lines: string[] = [];
 	for (const arg of positional) {
-		lines.push(`      .positional('${kebab(arg.name)}', {`);
-		lines.push(
+		positionLines.push(`      .positional('${kebab(arg.name)}', {`);
+		positionLines.push(
 			`        type: '${arg.type === "number" || arg.type === "boolean" ? arg.type : "string"}',`
 		);
 		if (arg.type === "array") {
-			lines.push("        array: true,");
+			positionLines.push("        array: true,");
 		}
 		const base = escapeSingle(arg.description);
 		const desc = arg.isZone ? `${base} (or use --zone flag)` : base;
-		lines.push(`        description: '${desc}',`);
+		positionLines.push(`        description: '${desc}',`);
 		if (arg.required && !arg.isZone && !arg.isWorkerName) {
-			lines.push("        demandOption: true,");
+			positionLines.push("        demandOption: true,");
 		}
-		lines.push("      })");
+		positionLines.push("      })");
 		if (arg.deprecated) {
-			lines.push(`.deprecateOption('${kebab(arg.name)}')`);
+			positionLines.push(`.deprecateOption('${kebab(arg.name)}')`);
 		}
 		if (arg.type === "number") {
 			const name = kebab(arg.name);
-			lines.push(coerceFiniteNumber(name, `<${name}>`));
+			positionLines.push(coerceFiniteNumber(name, `<${name}>`));
 		}
 	}
 	for (const arg of options) {
@@ -89,18 +94,16 @@ export function builderLines(ctx: Ctx): string[] {
 					: "string";
 		const demand =
 			arg.required && !arg.isZone && !arg.isWorkerName && !skipDemand;
-		lines.push(
-			option(name, [
-				["type", type],
-				["array", scalarArray ? true : undefined],
-				["alias", arg.isWorkerName ? WORKER_ALIASES : undefined],
-				["description", arg.description],
-				["deprecated", arg.deprecated || undefined],
-				["choices", arg.choices],
-				["default", defaults.get(arg.name)],
-				["demandOption", demand ? true : undefined],
-			])
-		);
+		declarations[name] = option([
+			["type", type],
+			["array", scalarArray ? true : undefined],
+			["alias", arg.isWorkerName ? WORKER_ALIASES : undefined],
+			["description", arg.description],
+			["deprecated", arg.deprecated || undefined],
+			["choices", arg.choices],
+			["default", defaults.get(arg.name)],
+			["demandOption", demand ? true : undefined],
+		]);
 		if (type === "number") {
 			lines.push(coerceFiniteNumber(name, `--${name}`));
 		}
@@ -119,13 +122,18 @@ export function builderLines(ctx: Ctx): string[] {
 			lines.push(`.group(${stringify(name)}, theme.brand('Options'))`);
 		}
 	}
-	lines.push(
-		`.option("dry-run", {"type":"boolean","description":"Validate and show what would happen without executing","default":false})`
-	);
+	declarations["dry-run"] = {
+		type: "boolean",
+		description: "Validate and show what would happen without executing",
+		default: false,
+	};
 	if (ctx.isDelete) {
-		lines.push(
-			`.option("force", {"type":"boolean","alias":"f","description":"Skip confirmation (useful in scripts and CI)","default":false})`
-		);
+		declarations.force = {
+			type: "boolean",
+			alias: "f",
+			description: "Skip confirmation (useful in scripts and CI)",
+			default: false,
+		};
 	}
 	if (d.hasBody) {
 		const baseDescription = bodyOptionDescription(op);
@@ -136,20 +144,25 @@ export function builderLines(ctx: Ctx): string[] {
 				: op.requestContentTypes.includes("application/json")
 					? `${baseDescription}. ${apiDescription}`
 					: apiDescription;
-		lines.push("      .option('body', {");
-		lines.push("        type: 'string',");
-		lines.push(`        description: '${escapeSingle(desc)}',`);
-		lines.push("      })");
+		declarations.body = {
+			type: "string",
+			description: singleLineDescription(desc),
+		};
 	}
 	if (ctx.outputKind === "binary") {
-		lines.push(
-			`.option("text", {"type":"boolean","description":"Decode the response body as UTF-8 text instead of writing raw bytes","default":false})`
-		);
+		declarations.text = {
+			type: "boolean",
+			description:
+				"Decode the response body as UTF-8 text instead of writing raw bytes",
+			default: false,
+		};
 	}
 	if (d.hasFileUpload) {
-		lines.push(
-			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
-		);
+		declarations.file = {
+			type: "string",
+			description: "Path to a file to upload as the request body",
+			allowFile: false,
+		};
 	}
 	for (const { field, flag } of ownMultipartFlagFields(d)) {
 		const type =
@@ -158,23 +171,22 @@ export function builderLines(ctx: Ctx): string[] {
 				: field.type === "boolean"
 					? "boolean"
 					: "string";
-		lines.push(`      .option('${flag}', {`);
-		lines.push(`        type: '${type}',`);
-		lines.push(`        description: '${escapeSingle(field.description)}',`);
-		lines.push("      })");
+		declarations[flag] = {
+			type,
+			description: singleLineDescription(field.description),
+		};
 		if (type === "number") {
 			lines.push(coerceFiniteNumber(flag, `--${flag}`));
 		}
 	}
 	for (const { field, flag } of d.multipartFileFields) {
-		lines.push(
-			option(flag, [
-				["type", "string"],
-				["array", field.type === "array" ? true : undefined],
-				["requiresArg", true],
-				["description", multipartFileFlagDescription(field)],
-			])
-		);
+		declarations[flag] = option([
+			["type", "string"],
+			["array", field.type === "array" ? true : undefined],
+			["requiresArg", true],
+			["description", multipartFileFlagDescription(field)],
+			["allowFile", false],
+		]);
 	}
 	for (const arg of d.args) {
 		if (!isBody(arg) || arg.positional) {
@@ -258,5 +270,12 @@ export function builderLines(ctx: Ctx): string[] {
 		lines.push("        return true;");
 		lines.push("      })");
 	}
-	return lines;
+	return [
+		`commandOptions(${positionLines.join("\n")}, {`,
+		...Object.entries(declarations).map(
+			([name, definition]) => `${quote(name)}:${stringify(definition)},`
+		),
+		"})",
+		...lines,
+	];
 }

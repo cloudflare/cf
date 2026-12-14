@@ -8,87 +8,90 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 client-side-security scripts list\n\nLists scripts detected on webpages in the zone, with filtering and pagination."
-		)
-		.option("exclude-urls", {
-			type: "string",
-			description:
-				"Excludes scripts whose URL contains one of the URL-encoded URLs separated by commas.",
-		})
-		.option("urls", {
-			type: "string",
-			description:
-				"Includes scripts whose URL contain one or more URL-encoded URLs separated by commas.",
-		})
-		.option("hosts", {
-			type: "string",
-			description:
-				"Includes scripts that match one or more URL-encoded hostnames separated by commas.\n\nWildcards are supported at the start and end of each hostname to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
-		})
-		.option("page", {
-			type: "string",
-			description:
-				'The current page number of the paginated results.\n\nWe additionally support a special value "all". When "all" is used, the API will return all the scripts\nwith the applied filters in a single page. This feature is best-effort and it may only work for zones with\na low number of scripts',
-		})
-		.option("per-page", {
-			type: "number",
-			description: "The number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order-by", {
-			type: "string",
-			description: "The field used to sort returned scripts.",
-			choices: ["first_seen_at", "last_seen_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "The direction used to sort returned scripts.",
-			choices: ["asc", "desc"],
-		})
-		.option("prioritize-malicious", {
-			type: "boolean",
-			description:
-				"When true, malicious scripts appear first in the returned scripts.",
-		})
-		.option("exclude-cdn-cgi", {
-			type: "boolean",
-			description:
-				"When true, excludes scripts seen in a `/cdn-cgi` path from the returned scripts. The default value is true.",
-		})
-		.option("exclude-duplicates", {
-			type: "boolean",
-			description:
-				"When true, excludes duplicate scripts. We consider a script duplicate of another if their javascript\ncontent matches and they share the same url host and zone hostname. In such case, we return the most\nrecent script for the URL host and zone hostname combination.",
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Filters the returned scripts using a comma-separated list of scripts statuses. Accepted values: `active`, `infrequent`, and `inactive`. The default value is `active`.",
-		})
-		.option("page-url", {
-			type: "string",
-			description:
-				"Includes scripts that match one or more page URLs (separated by commas) where they were last seen\n\nWildcards are supported at the start and end of each page URL to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
-		})
-		.option("export", {
-			type: "string",
-			description:
-				"Export the list of scripts as a file, limited to 50000 entries.",
-			choices: ["csv"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"exclude-urls": {
+				type: "string",
+				description:
+					"Excludes scripts whose URL contains one of the URL-encoded URLs separated by commas.",
+			},
+			urls: {
+				type: "string",
+				description:
+					"Includes scripts whose URL contain one or more URL-encoded URLs separated by commas.",
+			},
+			hosts: {
+				type: "string",
+				description:
+					"Includes scripts that match one or more URL-encoded hostnames separated by commas.\n\nWildcards are supported at the start and end of each hostname to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
+			},
+			page: {
+				type: "string",
+				description:
+					'The current page number of the paginated results.\n\nWe additionally support a special value "all". When "all" is used, the API will return all the scripts\nwith the applied filters in a single page. This feature is best-effort and it may only work for zones with\na low number of scripts',
+			},
+			"per-page": {
+				type: "number",
+				description: "The number of results per page.",
+			},
+			"order-by": {
+				type: "string",
+				description: "The field used to sort returned scripts.",
+				choices: ["first_seen_at", "last_seen_at"],
+			},
+			direction: {
+				type: "string",
+				description: "The direction used to sort returned scripts.",
+				choices: ["asc", "desc"],
+			},
+			"prioritize-malicious": {
+				type: "boolean",
+				description:
+					"When true, malicious scripts appear first in the returned scripts.",
+			},
+			"exclude-cdn-cgi": {
+				type: "boolean",
+				description:
+					"When true, excludes scripts seen in a `/cdn-cgi` path from the returned scripts. The default value is true.",
+			},
+			"exclude-duplicates": {
+				type: "boolean",
+				description:
+					"When true, excludes duplicate scripts. We consider a script duplicate of another if their javascript\ncontent matches and they share the same url host and zone hostname. In such case, we return the most\nrecent script for the URL host and zone hostname combination.",
+			},
+			status: {
+				type: "string",
+				description:
+					"Filters the returned scripts using a comma-separated list of scripts statuses. Accepted values: `active`, `infrequent`, and `inactive`. The default value is `active`.",
+			},
+			"page-url": {
+				type: "string",
+				description:
+					"Includes scripts that match one or more page URLs (separated by commas) where they were last seen\n\nWildcards are supported at the start and end of each page URL to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
+			},
+			export: {
+				type: "string",
+				description:
+					"Export the list of scripts as a file, limited to 50000 entries.",
+				choices: ["csv"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

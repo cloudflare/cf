@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,63 +24,67 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws deployments update <deployment-id>\n\nReplaces the deployment's mutable configuration and resource attachments."
-		)
-		.positional("deployment-id", {
-			type: "string",
-			description: "ID of the deployment to update",
-			demandOption: true,
-		})
-		.option("basic-auth-credential-ids", {
-			type: "string",
-			array: true,
-			description: "Replacement set of basic-auth credential IDs",
-		})
-		.option("default-mode", {
-			type: "string",
-			description: "Default traffic mode: ALLOW or BLOCK",
-			choices: ["ALLOW", "BLOCK"],
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional free-form description.",
-		})
-		.option("domain-acl-id", {
-			type: "string",
-			description: "ID of the domain ACL to attach (omit or null to clear)",
-		})
-		.option("name", { type: "string", description: "Name of the deployment" })
-		.option("on-error-action", {
-			type: "string",
-			description: "Action for runtime Rego errors. Omit to reset to BLOCK.",
-			choices: ["BLOCK", "SKIP"],
-		})
-		.option("policy-set-ids", {
-			type: "string",
-			array: true,
-			description: "Replacement set of policy set IDs",
-		})
-		.option("rego-raise-error", {
-			type: "boolean",
-			description:
-				"Whether OPA builtin failures are raised as runtime evaluation errors. Omit to reset to true.",
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws deployments update <deployment-id>\n\nReplaces the deployment's mutable configuration and resource attachments."
+			)
+			.positional("deployment-id", {
+				type: "string",
+				description: "ID of the deployment to update",
+				demandOption: true,
+			}),
+		{
+			"basic-auth-credential-ids": {
+				type: "string",
+				array: true,
+				description: "Replacement set of basic-auth credential IDs",
+			},
+			"default-mode": {
+				type: "string",
+				description: "Default traffic mode: ALLOW or BLOCK",
+				choices: ["ALLOW", "BLOCK"],
+			},
+			description: {
+				type: "string",
+				description: "Optional free-form description.",
+			},
+			"domain-acl-id": {
+				type: "string",
+				description: "ID of the domain ACL to attach (omit or null to clear)",
+			},
+			name: { type: "string", description: "Name of the deployment" },
+			"on-error-action": {
+				type: "string",
+				description: "Action for runtime Rego errors. Omit to reset to BLOCK.",
+				choices: ["BLOCK", "SKIP"],
+			},
+			"policy-set-ids": {
+				type: "string",
+				array: true,
+				description: "Replacement set of policy set IDs",
+			},
+			"rego-raise-error": {
+				type: "boolean",
+				description:
+					"Whether OPA builtin failures are raised as runtime evaluation errors. Omit to reset to true.",
+			},
+			tags: {
+				type: "string",
+				description:
+					'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

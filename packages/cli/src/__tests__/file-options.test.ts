@@ -9,7 +9,14 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import yargs from "yargs";
 import { buildCli } from "../index.js";
+import { configureFileOptions, commandOptions } from "../lib/file-options.js";
+import {
+	assembleBody,
+	loadSchemaFlagFiles,
+	schemaToFlags,
+} from "../lib/schema-flags.js";
 import { captureOutput } from "./helpers/capture-output.js";
 import { runCf } from "./helpers/run-cf.js";
 import type { TelemetryDispatcher } from "../lib/telemetry/dispatcher.js";
@@ -70,6 +77,19 @@ describe(":file options", () => {
 		expect(output.stdout()).toMatch(/"body": \{\s*"name": "example\.com"\s*\}/);
 	});
 
+	it("loads newline-terminated null for a null-only runtime field", async () => {
+		const descriptors = schemaToFlags(
+			{ type: "object", properties: { unset: { type: "null" } } },
+			{ commandFlags: [] }
+		);
+		const argv = { "unset:file": [file("null\n")] };
+		await loadSchemaFlagFiles(descriptors, argv);
+		expect(assembleBody(descriptors, argv)).toEqual({
+			body: { unset: null },
+			errors: [],
+		});
+	});
+
 	it("loads a boolean global flag and a numeric query option", async () => {
 		const output = captureOutput();
 		await runCf([
@@ -85,6 +105,20 @@ describe(":file options", () => {
 		]);
 		expect(JSON.parse(output.stdout())).toMatchObject({
 			query: { per_page: 54 },
+		});
+	});
+
+	it("loads a generated option with a colon in its name", async () => {
+		const output = captureOutput();
+		await runCf([
+			"magic-transit",
+			"bgp-settings",
+			"update",
+			"--dry-run",
+			`--redistribute-static:wan:file=${file("false\n")}`,
+		]);
+		expect(JSON.parse(output.stdout()).body).toEqual({
+			redistribute: { "static:wan": false },
 		});
 	});
 
@@ -189,6 +223,60 @@ describe(":file options", () => {
 		).rejects.toThrow("Use either --name or --name:file");
 	});
 
+	it.each(["--dry-run=false", "--no-dry-run", "--dryRun=false"])(
+		"distinguishes explicit %s from the default",
+		async (inline) => {
+			captureOutput();
+			await expect(
+				runCf(["zones", "create", inline, "--dry-run:file", file("true")])
+			).rejects.toThrow("Use either --dry-run or --dry-run:file");
+		}
+	);
+
+	it("rejects a short inline alias mixed with a file option", async () => {
+		captureOutput();
+		await expect(
+			runCf(["-z=inline", "--zone:file", file("on disk"), ...zoneCreate])
+		).rejects.toThrow("Use either --zone or --zone:file");
+	});
+
+	it("honors a multi-character short alias when short option groups are disabled", async () => {
+		captureOutput();
+		await expect(
+			runCf([
+				"access",
+				"curl",
+				"https://example.com",
+				"-ar",
+				"--allow-request:file",
+				file("false"),
+			])
+		).rejects.toThrow("Use either --allow-request or --allow-request:file");
+	});
+
+	it.each(["--test-value:file", "--testValue:file"])(
+		"loads %s without treating tokens after -- as options",
+		async (flag) => {
+			const args = ["example", flag, file("loaded"), "--", "--testValue"];
+			const parser = yargs(args).exitProcess(false).strict();
+			configureFileOptions(parser, args);
+			parser.command(
+				"example",
+				"",
+				(builder) =>
+					commandOptions(builder, { "test-value": { type: "string" } }),
+				() => {}
+			);
+			const argv = await parser.parseAsync();
+			expect(argv).toMatchObject({
+				"test-value": "loaded",
+				testValue: "loaded",
+			});
+			expect(argv).not.toHaveProperty("test-value:file");
+			expect(argv).not.toHaveProperty("testValue:file");
+		}
+	);
+
 	it.each([
 		["binary upload", ["ai", "to-markdown", "--files:file"]],
 		["hand-written input", ["migrate", "--wrangler-config:file"]],
@@ -197,7 +285,61 @@ describe(":file options", () => {
 		captureOutput();
 		await expect(
 			runCf([...args, join(directory, "missing.txt")])
-		).rejects.toThrow("is not supported");
+		).rejects.toThrow(/Unknown arguments?: \S+:file/);
+	});
+
+	it("loads hand-written options and aliases before validation", async () => {
+		const output = captureOutput();
+		await runCf([
+			"containers",
+			"images",
+			"delete",
+			"example/image:tag",
+			"--f:file",
+			file("true"),
+			"--dry-run:file",
+			file("true", "dry-run.txt"),
+		]);
+		expect(JSON.parse(output.stdout())).toMatchObject({
+			dryRun: true,
+			executed: false,
+		});
+	});
+
+	it("rejects specifying both spellings of a scalar file option", async () => {
+		captureOutput();
+		await expect(
+			runCf([
+				"dns",
+				"records",
+				"list",
+				"--dry-run",
+				"--zone",
+				"test-zone",
+				"--per-page:file",
+				file("10"),
+				"--perPage:file",
+				file("20", "other.txt"),
+			])
+		).rejects.toThrow("expects one file path");
+	});
+
+	it("registers companions again when yargs rebuilds the same command", async () => {
+		const args = ["example", "--name:file", file("loaded")];
+		const parser = yargs(args).exitProcess(false).strict();
+		configureFileOptions(parser, args);
+		parser.command(
+			"example",
+			"",
+			(builder) => commandOptions(builder, { name: { type: "string" } }),
+			() => {}
+		);
+		await expect(parser.parseAsync()).resolves.toMatchObject({
+			name: "loaded",
+		});
+		await expect(parser.parseAsync()).resolves.toMatchObject({
+			name: "loaded",
+		});
 	});
 
 	it("explains the suffix in root help only and never reads paths for help", async () => {

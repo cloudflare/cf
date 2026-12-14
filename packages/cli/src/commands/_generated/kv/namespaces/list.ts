@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +20,39 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 kv namespaces list\n\nLists Workers KV namespaces owned by the specified account. Use `page` and `per_page` to select a page of results, and `order` and `direction` to control sorting."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of results per page.",
+			},
+			order: {
+				type: "string",
+				description: "Namespace field to sort by (`id` or `title`).",
+				choices: ["id", "title"],
+			},
+			direction: {
+				type: "string",
+				description:
+					"Sort namespaces in ascending (`asc`) or descending (`desc`) order.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Namespace field to sort by (`id` or `title`).",
-			choices: ["id", "title"],
-		})
-		.option("direction", {
-			type: "string",
-			description:
-				"Sort namespaces in ascending (`asc`) or descending (`desc`) order.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

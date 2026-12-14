@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { markFilePathOptions } from "#lib/file-options.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,45 +26,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "file");
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 workers-for-platforms dispatch-namespaces scripts secrets bulk-edit\n\nCreate, update, or delete multiple secrets on a Workers for Platforms script in a single operation using JSON Merge Patch (RFC 7396). This operation creates a single version with all changes included. Prefer this API instead of changing many secrets individually. Usage: - To create or update a secret, set its value to a secret object. - To delete a secret, set its value to `null`. - Secrets not included in the request are left unchanged."
-		)
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("secrets", {
-			type: "string",
-			description:
-				'Map of secret names to secret values:\n- Set to a secret object to create or update.\n- Set to `null` to delete.\n- Omit to leave unchanged. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("version-tags", {
-			type: "string",
-			description:
-				'Optional version tags to apply to the new script version. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+		),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			"script-name": {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			},
+			secrets: {
+				type: "string",
+				description:
+					'Map of secret names to secret values:\n- Set to a secret object to create or update.\n- Set to `null` to delete.\n- Omit to leave unchanged. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"version-tags": {
+				type: "string",
+				description:
+					'Optional version tags to apply to the new script version. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -9,38 +9,43 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 client-side-security settings update\n\nUpdates client-side security enablement and reporting behaviors for the zone."
-		)
-		.option("enabled", {
-			type: "boolean",
-			description: "When true, indicates that Client-Side Security is enabled.",
-		})
-		.option("use-cloudflare-reporting-endpoint", {
-			type: "boolean",
-			description:
-				"When true, CSP reports will be sent to https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report",
-		})
-		.option("use-connection-url-path", {
-			type: "boolean",
-			description:
-				"When true, the paths associated with connections URLs will also be analyzed.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			enabled: {
+				type: "boolean",
+				description:
+					"When true, indicates that Client-Side Security is enabled.",
+			},
+			"use-cloudflare-reporting-endpoint": {
+				type: "boolean",
+				description:
+					"When true, CSP reports will be sent to https://csp-reporting.cloudflare.com/cdn-cgi/script_monitor/report",
+			},
+			"use-connection-url-path": {
+				type: "boolean",
+				description:
+					"When true, the paths associated with connections URLs will also be analyzed.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

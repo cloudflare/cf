@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts update\n\nUpdate an existing account. Account names are limited to 65 UTF-8 bytes."
-		)
-		.option("id", { type: "string", description: "Identifier" })
-		.option("name", {
-			type: "string",
-			description:
-				"Account name. When creating or updating an account, the name is limited to 65 UTF-8 bytes.",
-		})
-		.option("settings-abuse-contact-email", {
-			type: "string",
-			description: "Sets an abuse contact email to notify for abuse reports.",
-		})
-		.option("settings-enforce-twofactor", {
-			type: "boolean",
-			description:
-				"Indicates whether membership in this account requires that\nTwo-Factor Authentication is enabled",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			id: { type: "string", description: "Identifier" },
+			name: {
+				type: "string",
+				description:
+					"Account name. When creating or updating an account, the name is limited to 65 UTF-8 bytes.",
+			},
+			"settings-abuse-contact-email": {
+				type: "string",
+				description: "Sets an abuse contact email to notify for abuse reports.",
+			},
+			"settings-enforce-twofactor": {
+				type: "boolean",
+				description:
+					"Indicates whether membership in this account requires that\nTwo-Factor Authentication is enabled",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

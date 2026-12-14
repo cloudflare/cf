@@ -18,87 +18,91 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 builds create <worker>\n\nStart a production build for a branch or commit."
-		)
-		.positional("worker", {
-			type: "string",
-			description: "Script tag of the Worker.",
-			demandOption: true,
-		})
-		.option("branch", {
-			type: "string",
-			description: "Git branch name (required if commit_hash not provided)",
-		})
-		.option("commit-hash", {
-			type: "string",
-			description: "Git commit hash (required if branch not provided)",
-		})
-		.option("seed-repo-branch", {
-			type: "string",
-			description: "Repository branch to seed.",
-		})
-		.option("seed-repo-files", {
-			type: "string",
-			description:
-				'Files to add or replace for this build. Maximum 2. Provide as a JSON array of objects. Shape: [{"content": string, "filename": string, "isBase64"?: boolean, "replace"?: string}]. ? marks optional keys.',
-		})
-		.option("seed-repo-owner", {
-			type: "string",
-			description: "Repository owner or namespace.",
-		})
-		.option("seed-repo-path", {
-			type: "string",
-			description: "Path within the repository to seed.",
-		})
-		.option("seed-repo-provider", {
-			type: "string",
-			description: "Source control provider for the seed repository.",
-			choices: ["github", "gitlab"],
-		})
-		.option("seed-repo-repository", {
-			type: "string",
-			description: "Repository name.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.check((argv) => {
-			const groupSet = [
-				"seed-repo-branch",
-				"seed-repo-files",
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 builds create <worker>\n\nStart a production build for a branch or commit."
+			)
+			.positional("worker", {
+				type: "string",
+				description: "Script tag of the Worker.",
+				demandOption: true,
+			}),
+		{
+			branch: {
+				type: "string",
+				description: "Git branch name (required if commit_hash not provided)",
+			},
+			"commit-hash": {
+				type: "string",
+				description: "Git commit hash (required if branch not provided)",
+			},
+			"seed-repo-branch": {
+				type: "string",
+				description: "Repository branch to seed.",
+			},
+			"seed-repo-files": {
+				type: "string",
+				description:
+					'Files to add or replace for this build. Maximum 2. Provide as a JSON array of objects. Shape: [{"content": string, "filename": string, "isBase64"?: boolean, "replace"?: string}]. ? marks optional keys.',
+			},
+			"seed-repo-owner": {
+				type: "string",
+				description: "Repository owner or namespace.",
+			},
+			"seed-repo-path": {
+				type: "string",
+				description: "Path within the repository to seed.",
+			},
+			"seed-repo-provider": {
+				type: "string",
+				description: "Source control provider for the seed repository.",
+				choices: ["github", "gitlab"],
+			},
+			"seed-repo-repository": {
+				type: "string",
+				description: "Repository name.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).check((argv) => {
+		const groupSet = [
+			"seed-repo-branch",
+			"seed-repo-files",
+			"seed-repo-owner",
+			"seed-repo-path",
+			"seed-repo-provider",
+			"seed-repo-repository",
+		].some((k) => argv[k] !== undefined);
+		if (!argv.body && groupSet) {
+			const missing = [
 				"seed-repo-owner",
-				"seed-repo-path",
 				"seed-repo-provider",
 				"seed-repo-repository",
-			].some((k) => argv[k] !== undefined);
-			if (!argv.body && groupSet) {
-				const missing = [
-					"seed-repo-owner",
-					"seed-repo-provider",
-					"seed-repo-repository",
-				].filter((k) => argv[k] === undefined);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --seed-repo-* flag is set`
-					);
-				}
+			].filter((k) => argv[k] === undefined);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --seed-repo-* flag is set`
+				);
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;

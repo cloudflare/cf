@@ -13,36 +13,40 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust organization trust-settings update\n\nUpdates the trust settings for your Zero Trust organization. Requires the `tenant.unit.update` permission."
-		)
-		.option("grant-trust-to-all-accounts-in-org", {
-			type: "boolean",
-			description:
-				"Whether all accounts in the organization are trusted to use this account's cross-account Access resources.",
-		})
-		.option("trusting-accounts", {
-			type: "string",
-			array: true,
-			description:
-				"Explicit account IDs trusted to use this account's cross-account Access resources. At most 100 unique valid account IDs are accepted. Omitted from responses when empty.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"grant-trust-to-all-accounts-in-org": {
+				type: "boolean",
+				description:
+					"Whether all accounts in the organization are trusted to use this account's cross-account Access resources.",
+			},
+			"trusting-accounts": {
+				type: "string",
+				array: true,
+				description:
+					"Explicit account IDs trusted to use this account's cross-account Access resources. At most 100 unique valid account IDs are accepted. Omitted from responses when empty.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

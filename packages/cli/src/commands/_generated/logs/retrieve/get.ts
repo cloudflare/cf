@@ -12,50 +12,54 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 logs retrieve get\n\nReturns logs stored in R2 that match the provided query parameters."
-		)
-		.option("start", {
-			type: "string",
-			description: "Start time in RFC3339 format.",
-			demandOption: true,
-		})
-		.option("end", {
-			type: "string",
-			description: "End time in RFC3339 format.",
-			demandOption: true,
-		})
-		.option("bucket", {
-			type: "string",
-			description: "R2 bucket name.",
-			demandOption: true,
-		})
-		.option("prefix", {
-			type: "string",
-			description: "R2 bucket prefix logs are stored under.",
-		})
-		.option("r2-access-key-id", {
-			type: "string",
-			description: "The R2-Access-Key-Id header",
-			demandOption: true,
-		})
-		.option("r2-secret-access-key", {
-			type: "string",
-			description: "The R2-Secret-Access-Key header",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			start: {
+				type: "string",
+				description: "Start time in RFC3339 format.",
+				demandOption: true,
+			},
+			end: {
+				type: "string",
+				description: "End time in RFC3339 format.",
+				demandOption: true,
+			},
+			bucket: {
+				type: "string",
+				description: "R2 bucket name.",
+				demandOption: true,
+			},
+			prefix: {
+				type: "string",
+				description: "R2 bucket prefix logs are stored under.",
+			},
+			"r2-access-key-id": {
+				type: "string",
+				description: "The R2-Access-Key-Id header",
+				demandOption: true,
+			},
+			"r2-secret-access-key": {
+				type: "string",
+				description: "The R2-Secret-Access-Key header",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

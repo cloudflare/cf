@@ -483,7 +483,6 @@ class Walk {
 		);
 		const handlerLines = handler(ctx);
 		const importSet = imports(ctx);
-		const builder = builderLines(ctx);
 		const usage = leafUsage(
 			method,
 			resource,
@@ -491,15 +490,8 @@ class Walk {
 			command,
 			ctx.hasAccountOrZoneScope
 		);
-		const filePaths = [
-			...(ctx.derived.hasFileUpload ? ["file"] : []),
-			...ctx.derived.multipartFileFields.map(({ flag }) => flag),
-		];
-		const markFilePaths =
-			filePaths.length === 0
-				? ""
-				: `markFilePathOptions(yargs, ${filePaths.map(quote).join(", ")});\n  `;
-		const builderBody = `${markFilePaths}return yargs\n      .usage(${quote(usage)})\n${builder.join("\n")};`;
+		const builder = builderLines(ctx, `yargs.usage(${quote(usage)})`);
+		const builderBody = `return ${builder.join("\n")};`;
 		const bodyUnions = op.bodyUnions?.map((union) =>
 			"alternatives" in union
 				? {

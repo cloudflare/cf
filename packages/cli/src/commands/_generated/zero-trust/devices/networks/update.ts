@@ -13,67 +13,71 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust devices networks update <network-id>\n\nUpdates a configured device managed network."
-		)
-		.positional("network-id", {
-			type: "string",
-			description: "API UUID.",
-			demandOption: true,
-		})
-		.option("network-config-sha256", {
-			type: "string",
-			description:
-				"The SHA-256 hash of the TLS certificate presented by the host found at tls_sockaddr. If absent, regular certificate verification (trusted roots, valid timestamp, etc) will be used to validate the certificate.",
-		})
-		.option("network-config-tls-sockaddr", {
-			type: "string",
-			description:
-				'A network address of the form "host:port" that the WARP client will use to detect the presence of a TLS host.',
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the device managed network. This name must be unique.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The type of device managed network.",
-			choices: ["tls"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.check((argv) => {
-			const groupSet = [
-				"network-config-sha256",
-				"network-config-tls-sockaddr",
-			].some((k) => argv[k] !== undefined);
-			if (!argv.body && groupSet) {
-				const missing = ["network-config-tls-sockaddr"].filter(
-					(k) => argv[k] === undefined
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust devices networks update <network-id>\n\nUpdates a configured device managed network."
+			)
+			.positional("network-id", {
+				type: "string",
+				description: "API UUID.",
+				demandOption: true,
+			}),
+		{
+			"network-config-sha256": {
+				type: "string",
+				description:
+					"The SHA-256 hash of the TLS certificate presented by the host found at tls_sockaddr. If absent, regular certificate verification (trusted roots, valid timestamp, etc) will be used to validate the certificate.",
+			},
+			"network-config-tls-sockaddr": {
+				type: "string",
+				description:
+					'A network address of the form "host:port" that the WARP client will use to detect the presence of a TLS host.',
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the device managed network. This name must be unique.",
+			},
+			type: {
+				type: "string",
+				description: "The type of device managed network.",
+				choices: ["tls"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).check((argv) => {
+		const groupSet = [
+			"network-config-sha256",
+			"network-config-tls-sockaddr",
+		].some((k) => argv[k] !== undefined);
+		if (!argv.body && groupSet) {
+			const missing = ["network-config-tls-sockaddr"].filter(
+				(k) => argv[k] === undefined
+			);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when one of --network-config-sha256, --network-config-tls-sockaddr is set`
 				);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when one of --network-config-sha256, --network-config-tls-sockaddr is set`
-					);
-				}
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;

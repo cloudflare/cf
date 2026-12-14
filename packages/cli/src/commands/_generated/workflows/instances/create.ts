@@ -13,66 +13,71 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workflows instances create <workflow-name>\n\nCreates a new instance of a workflow, starting its execution."
-		)
-		.positional("workflow-name", {
-			type: "string",
-			description: "Workflow name",
-			demandOption: true,
-		})
-		.option("instance-id", {
-			type: "string",
-			description:
-				"The system reserves IDs that consist of the `cf_` prefix and exactly 64 lowercase hexadecimal characters.",
-		})
-		.option("instance-retention-error", {
-			type: "string",
-			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
-		})
-		.option("instance-retention-success", {
-			type: "string",
-			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
-		})
-		.option("location-hint", {
-			type: "string",
-			description: "The location_hint field",
-			choices: [
-				"wnam",
-				"weur",
-				"enam",
-				"eeur",
-				"apac",
-				"apac-ne",
-				"apac-se",
-				"oc",
-				"sam",
-				"afr",
-				"me",
-			],
-		})
-		.option("params", {
-			type: "string",
-			description: "JSON-encoded event payload passed into the new instance.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workflows instances create <workflow-name>\n\nCreates a new instance of a workflow, starting its execution."
+			)
+			.positional("workflow-name", {
+				type: "string",
+				description: "Workflow name",
+				demandOption: true,
+			}),
+		{
+			"instance-id": {
+				type: "string",
+				description:
+					"The system reserves IDs that consist of the `cf_` prefix and exactly 64 lowercase hexadecimal characters.",
+			},
+			"instance-retention-error": {
+				type: "string",
+				description:
+					"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
+			},
+			"instance-retention-success": {
+				type: "string",
+				description:
+					"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
+			},
+			"location-hint": {
+				type: "string",
+				description: "The location_hint field",
+				choices: [
+					"wnam",
+					"weur",
+					"enam",
+					"eeur",
+					"apac",
+					"apac-ne",
+					"apac-se",
+					"oc",
+					"sam",
+					"afr",
+					"me",
+				],
+			},
+			params: {
+				type: "string",
+				description: "JSON-encoded event payload passed into the new instance.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

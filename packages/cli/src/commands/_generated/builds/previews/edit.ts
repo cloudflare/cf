@@ -18,86 +18,89 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 builds previews edit <preview>\n\nUpdate a single Preview of a Worker. Supports partial updates to the tracked branch, the automation flags, and the build settings."
-		)
-		.positional("preview", {
-			type: "string",
-			description: "ID of the Preview.",
-			demandOption: true,
-		})
-		.option("worker", {
-			type: "string",
-			description: "Script tag of the Worker.",
-			demandOption: true,
-		})
-		.option("auto-build", {
-			type: "boolean",
-			description:
-				"Whether pushes to the git branch build this Preview. Deploy hooks, manual builds, and retries run regardless of this setting.",
-		})
-		.option("auto-delete", {
-			type: "boolean",
-			description: "Whether deleting the git branch also deletes this Preview.",
-		})
-		.option("branch", {
-			type: "string",
-			description: "Git branch this Preview tracks",
-		})
-		.option("settings-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-		})
-		.option("settings-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("settings-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("settings-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("settings-environment-variables", {
-			type: "string",
-			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("settings-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("settings-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("settings-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating a Preview. At least one field must be provided, and omitted fields are left unchanged.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 builds previews edit <preview>\n\nUpdate a single Preview of a Worker. Supports partial updates to the tracked branch, the automation flags, and the build settings."
+			)
+			.positional("preview", {
+				type: "string",
+				description: "ID of the Preview.",
+				demandOption: true,
+			}),
+		{
+			worker: {
+				type: "string",
+				description: "Script tag of the Worker.",
+				demandOption: true,
+			},
+			"auto-build": {
+				type: "boolean",
+				description:
+					"Whether pushes to the git branch build this Preview. Deploy hooks, manual builds, and retries run regardless of this setting.",
+			},
+			"auto-delete": {
+				type: "boolean",
+				description:
+					"Whether deleting the git branch also deletes this Preview.",
+			},
+			branch: { type: "string", description: "Git branch this Preview tracks" },
+			"settings-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+			},
+			"settings-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"settings-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"settings-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"settings-environment-variables": {
+				type: "string",
+				description:
+					'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"settings-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"settings-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+			},
+			"settings-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating a Preview. At least one field must be provided, and omitted fields are left unchanged.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

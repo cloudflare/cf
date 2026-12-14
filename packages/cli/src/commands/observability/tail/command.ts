@@ -16,41 +16,45 @@ import {
 } from "#lib/auth.js";
 import { CliExit } from "#lib/cli-exit.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { isId, isValidDomainName } from "#lib/resolve.js";
 import { log } from "#lib/ui/log.js";
 import getWorker from "#operations/workers/get.js";
 import getZone from "#operations/zones/get.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 observability tail [options]\n\nStream live observability events. Select --all, --worker, --zone, or --filters."
-		)
-		.option("all", {
-			type: "boolean",
-			description: "Stream all observability events",
-		})
-		.option("worker", {
-			type: "string",
-			requiresArg: true,
-			description: "Deployed Worker script name",
-			coerce: (worker: unknown) => {
-				if (typeof worker !== "string" || !worker.trim()) {
-					throw new Error("Use a single, non-empty Worker name.");
-				}
-				return worker;
+		),
+		{
+			all: {
+				type: "boolean",
+				description: "Stream all observability events",
 			},
-		})
-		.option("filters", {
-			type: "string",
-			requiresArg: true,
-			description: filtersDescription,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			default: false,
-			description: "Preview the live tail request",
-		})
+			worker: {
+				type: "string",
+				requiresArg: true,
+				description: "Deployed Worker script name",
+				coerce: (worker: unknown) => {
+					if (typeof worker !== "string" || !worker.trim()) {
+						throw new Error("Use a single, non-empty Worker name.");
+					}
+					return worker;
+				},
+			},
+			filters: {
+				type: "string",
+				requiresArg: true,
+				description: filtersDescription,
+			},
+			"dry-run": {
+				type: "boolean",
+				default: false,
+				description: "Preview the live tail request",
+			},
+		}
+	)
 		.conflicts("all", "filters")
 		.check((argv) => {
 			if (

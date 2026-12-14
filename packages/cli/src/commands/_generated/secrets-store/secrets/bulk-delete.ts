@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,36 +21,39 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 secrets-store secrets bulk-delete\n\nDeletes one or more secrets."
-		)
-		.option("store-id", {
-			type: "string",
-			description: "Store identifier.",
-			demandOption: true,
-		})
-		.option("ids", {
-			type: "string",
-			array: true,
-			description: "List of secret identifier tags to delete.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for bulk deleting secrets.",
-		});
+		),
+		{
+			"store-id": {
+				type: "string",
+				description: "Store identifier.",
+				demandOption: true,
+			},
+			ids: {
+				type: "string",
+				array: true,
+				description: "List of secret identifier tags to delete.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for bulk deleting secrets.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,39 +20,41 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust cws basic-auth-credentials secrets list\n\nReturns a paginated list of secrets belonging to the credential."
-		)
-		.option("credential-id", {
-			type: "string",
-			description: "ID of the parent credential",
-			demandOption: true,
-		})
-		.option("cursor", {
-			type: "string",
-			description: "Pagination cursor from previous response",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page (1-100, default 20)",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Field to order results by (default: created_at)",
-			choices: ["created_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Sort direction (default: asc)",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"credential-id": {
+				type: "string",
+				description: "ID of the parent credential",
+				demandOption: true,
+			},
+			cursor: {
+				type: "string",
+				description: "Pagination cursor from previous response",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page (1-100, default 20)",
+			},
+			order: {
+				type: "string",
+				description: "Field to order results by (default: created_at)",
+				choices: ["created_at"],
+			},
+			direction: {
+				type: "string",
+				description: "Sort direction (default: asc)",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

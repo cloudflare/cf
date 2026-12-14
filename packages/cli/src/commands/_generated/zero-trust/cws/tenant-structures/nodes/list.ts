@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,55 +20,54 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust cws tenant-structures nodes list\n\nReturns a paginated list of nodes in the tenant structure."
-		)
-		.option("structure-id", {
-			type: "string",
-			description: "ID of the parent tenant structure",
-			demandOption: true,
-		})
-		.option("cursor", {
-			type: "string",
-			description: "Pagination cursor from previous response",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page (1-100, default 20)",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Field to order results by (default: created_at)",
-			choices: ["name", "created_at", "updated_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Sort direction (default: asc)",
-			choices: ["asc", "desc"],
-		})
-		.option("node-kind", {
-			type: "string",
-			description: "Filter by exact node kind",
-		})
-		.option("native-id", {
-			type: "string",
-			description: "Filter by exact cloud-native identifier",
-		})
-		.option("name", {
-			type: "string",
-			description: "Filter by node name (case-insensitive substring match)",
-		})
-		.option("parent", {
-			type: "string",
-			description: "Filter by exact parent native ID",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"structure-id": {
+				type: "string",
+				description: "ID of the parent tenant structure",
+				demandOption: true,
+			},
+			cursor: {
+				type: "string",
+				description: "Pagination cursor from previous response",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page (1-100, default 20)",
+			},
+			order: {
+				type: "string",
+				description: "Field to order results by (default: created_at)",
+				choices: ["name", "created_at", "updated_at"],
+			},
+			direction: {
+				type: "string",
+				description: "Sort direction (default: asc)",
+				choices: ["asc", "desc"],
+			},
+			"node-kind": { type: "string", description: "Filter by exact node kind" },
+			"native-id": {
+				type: "string",
+				description: "Filter by exact cloud-native identifier",
+			},
+			name: {
+				type: "string",
+				description: "Filter by node name (case-insensitive substring match)",
+			},
+			parent: {
+				type: "string",
+				description: "Filter by exact parent native ID",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

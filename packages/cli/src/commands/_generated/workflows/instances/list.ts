@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,61 +20,64 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 workflows instances list\n\nLists all instances of a workflow with their execution status."
-		)
-		.option("workflow-name", {
-			type: "string",
-			description: "Workflow name",
-			demandOption: true,
-		})
-		.option("page", {
-			type: "number",
-			description: "Deprecated: use `cursor` for pagination instead.",
-			deprecated: true,
-		})
+		),
+		{
+			"workflow-name": {
+				type: "string",
+				description: "Workflow name",
+				demandOption: true,
+			},
+			page: {
+				type: "number",
+				description: "Deprecated: use `cursor` for pagination instead.",
+				deprecated: true,
+			},
+			"per-page": { type: "number", description: "Per page" },
+			cursor: {
+				type: "string",
+				description:
+					"Opaque token for cursor-based pagination. Mutually exclusive with `page`.",
+			},
+			direction: {
+				type: "string",
+				description: "Defines the direction for cursor-based pagination.",
+				choices: ["asc", "desc"],
+			},
+			status: {
+				type: "string",
+				description: "Status",
+				choices: [
+					"queued",
+					"running",
+					"paused",
+					"errored",
+					"terminated",
+					"complete",
+					"waitingForPause",
+					"waiting",
+					"rollingBack",
+				],
+			},
+			start: {
+				type: "string",
+				description: "Accepts ISO 8601 with no timezone offsets and in UTC.",
+			},
+			end: {
+				type: "string",
+				description: "Accepts ISO 8601 with no timezone offsets and in UTC.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque token for cursor-based pagination. Mutually exclusive with `page`.",
-		})
-		.option("direction", {
-			type: "string",
-			description: "Defines the direction for cursor-based pagination.",
-			choices: ["asc", "desc"],
-		})
-		.option("status", {
-			type: "string",
-			description: "Status",
-			choices: [
-				"queued",
-				"running",
-				"paused",
-				"errored",
-				"terminated",
-				"complete",
-				"waitingForPause",
-				"waiting",
-				"rollingBack",
-			],
-		})
-		.option("start", {
-			type: "string",
-			description: "Accepts ISO 8601 with no timezone offsets and in UTC.",
-		})
-		.option("end", {
-			type: "string",
-			description: "Accepts ISO 8601 with no timezone offsets and in UTC.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

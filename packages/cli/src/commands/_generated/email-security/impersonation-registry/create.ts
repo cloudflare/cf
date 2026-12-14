@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,64 +22,67 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security impersonation-registry create\n\nCreates a new entry in the impersonation registry to protect against impersonation. Emails attempting to impersonate this identity will be flagged. Supports regex patterns for flexible email matching."
-		)
-		.option("comments", {
-			type: "string",
-			description: "Optional note describing the entry.",
-		})
-		.option("directory-id", {
-			type: "number",
-			description:
-				"Identifier of the directory the entry was synced from, when directory-synced.",
-		})
+		),
+		{
+			comments: {
+				type: "string",
+				description: "Optional note describing the entry.",
+			},
+			"directory-id": {
+				type: "number",
+				description:
+					"Identifier of the directory the entry was synced from, when directory-synced.",
+			},
+			"directory-node-id": {
+				type: "number",
+				description:
+					"Identifier of the directory node the entry was synced from, when directory-synced.",
+			},
+			email: {
+				type: "string",
+				description: "Email address (or pattern) of the protected identity.",
+			},
+			"external-directory-node-id": {
+				type: "string",
+				description: "Deprecated. External identifier of the directory node.",
+				deprecated: true,
+			},
+			"is-email-regex": {
+				type: "boolean",
+				description:
+					"Whether `email` is a regular expression instead of a literal address.",
+			},
+			name: {
+				type: "string",
+				description: "Display name of the protected identity.",
+			},
+			provenance: {
+				type: "string",
+				description: "Source the entry was created from.",
+				choices: [
+					"A1S_INTERNAL",
+					"SNOOPY-CASB_OFFICE_365",
+					"SNOOPY-OFFICE_365",
+					"SNOOPY-GOOGLE_DIRECTORY",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Create an impersonation registry entry.",
+			},
+		}
+	)
 		.coerce("directory-id", finiteNumber("--directory-id"))
-		.option("directory-node-id", {
-			type: "number",
-			description:
-				"Identifier of the directory node the entry was synced from, when directory-synced.",
-		})
-		.coerce("directory-node-id", finiteNumber("--directory-node-id"))
-		.option("email", {
-			type: "string",
-			description: "Email address (or pattern) of the protected identity.",
-		})
-		.option("external-directory-node-id", {
-			type: "string",
-			description: "Deprecated. External identifier of the directory node.",
-			deprecated: true,
-		})
-		.option("is-email-regex", {
-			type: "boolean",
-			description:
-				"Whether `email` is a regular expression instead of a literal address.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Display name of the protected identity.",
-		})
-		.option("provenance", {
-			type: "string",
-			description: "Source the entry was created from.",
-			choices: [
-				"A1S_INTERNAL",
-				"SNOOPY-CASB_OFFICE_365",
-				"SNOOPY-OFFICE_365",
-				"SNOOPY-GOOGLE_DIRECTORY",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Create an impersonation registry entry.",
-		});
+		.coerce("directory-node-id", finiteNumber("--directory-node-id"));
 }
 
 type Args = InferArgs<typeof builder>;

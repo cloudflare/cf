@@ -13,43 +13,48 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 network virtual-networks edit <virtual-network-id>\n\nUpdates an existing virtual network."
-		)
-		.positional("virtual-network-id", {
-			type: "string",
-			description: "UUID of the virtual network.",
-			demandOption: true,
-		})
-		.option("comment", {
-			type: "string",
-			description: "Optional remark describing the virtual network.",
-		})
-		.option("is-default-network", {
-			type: "boolean",
-			description:
-				"If `true`, this virtual network is the default for the account.",
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the virtual network.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 network virtual-networks edit <virtual-network-id>\n\nUpdates an existing virtual network."
+			)
+			.positional("virtual-network-id", {
+				type: "string",
+				description: "UUID of the virtual network.",
+				demandOption: true,
+			}),
+		{
+			comment: {
+				type: "string",
+				description: "Optional remark describing the virtual network.",
+			},
+			"is-default-network": {
+				type: "boolean",
+				description:
+					"If `true`, this virtual network is the default for the account.",
+			},
+			name: {
+				type: "string",
+				description: "A user-friendly name for the virtual network.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

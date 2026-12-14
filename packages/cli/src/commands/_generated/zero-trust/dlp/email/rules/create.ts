@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,40 +24,40 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dlp email rules create\n\nCreates a new DLP email scanning rule that defines what content patterns to detect in email messages and what actions to take."
-		)
-		.option("action-action", {
-			type: "string",
-			description: "The action.action field",
-			choices: ["Block"],
-		})
-		.option("action-message", {
-			type: "string",
-			description: "The action.message field",
-		})
-		.option("conditions", {
-			type: "string",
-			description:
-				'Triggered if all conditions match. Provide as a JSON array of objects. Shape: [{"operator": "InList" | "NotInList" | "MatchRegex" | ...more, "selector": "Recipients" | "Sender" | "DLPProfiles", "value": ([string] | string)}].',
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Rule description.",
-		});
+		),
+		{
+			"action-action": {
+				type: "string",
+				description: "The action.action field",
+				choices: ["Block"],
+			},
+			"action-message": {
+				type: "string",
+				description: "The action.message field",
+			},
+			conditions: {
+				type: "string",
+				description:
+					'Triggered if all conditions match. Provide as a JSON array of objects. Shape: [{"operator": "InList" | "NotInList" | "MatchRegex" | ...more, "selector": "Recipients" | "Sender" | "DLPProfiles", "value": ([string] | string)}].',
+			},
+			description: { type: "string", description: "The description field" },
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Rule description.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

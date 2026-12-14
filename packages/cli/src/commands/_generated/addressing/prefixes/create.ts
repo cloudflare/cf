@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,43 +22,45 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 addressing prefixes create\n\nAdd a new prefix under the account."
-		)
-		.option("asn", {
-			type: "number",
-			description:
-				"Autonomous System Number (ASN) the prefix will be advertised under. Use 13335 for Cloudflare's ASN, or your own ASN as an integer without the AS prefix. The IRR route and RPKI ROA must authorize this ASN.",
-		})
-		.coerce("asn", finiteNumber("--asn"))
-		.option("cidr", {
-			type: "string",
-			description: "IP Prefix in Classless Inter-Domain Routing format.",
-		})
-		.option("delegate-loa-creation", {
-			type: "boolean",
-			description:
-				"Whether Cloudflare is allowed to generate the LOA document on behalf of the prefix owner.",
-			default: false,
-		})
-		.option("description", {
-			type: "string",
-			description: "Description of the prefix.",
-		})
-		.option("loa-document-id", {
-			type: "string",
-			description: "Identifier for the uploaded LOA document.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			asn: {
+				type: "number",
+				description:
+					"Autonomous System Number (ASN) the prefix will be advertised under. Use 13335 for Cloudflare's ASN, or your own ASN as an integer without the AS prefix. The IRR route and RPKI ROA must authorize this ASN.",
+			},
+			cidr: {
+				type: "string",
+				description: "IP Prefix in Classless Inter-Domain Routing format.",
+			},
+			"delegate-loa-creation": {
+				type: "boolean",
+				description:
+					"Whether Cloudflare is allowed to generate the LOA document on behalf of the prefix owner.",
+				default: false,
+			},
+			description: {
+				type: "string",
+				description: "Description of the prefix.",
+			},
+			"loa-document-id": {
+				type: "string",
+				description: "Identifier for the uploaded LOA document.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("asn", finiteNumber("--asn"));
 }
 
 type Args = InferArgs<typeof builder>;

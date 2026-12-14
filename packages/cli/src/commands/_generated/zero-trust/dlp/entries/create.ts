@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,44 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 zero-trust dlp entries create\n\nCreates a DLP custom entry.")
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("pattern-regex", {
-			type: "string",
-			description: "The pattern.regex field",
-		})
-		.option("pattern-validation", {
-			type: "string",
-			description: "The pattern.validation field",
-			deprecated: true,
-			choices: ["luhn"],
-		})
-		.option("profile-id", {
-			type: "string",
-			description: "The profile_id field",
-		})
-		.option("validator-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Validators the new entry should reference, by id, at most 10.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A new entry to create.",
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 zero-trust dlp entries create\n\nCreates a DLP custom entry."
+		),
+		{
+			description: { type: "string", description: "The description field" },
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			"pattern-regex": {
+				type: "string",
+				description: "The pattern.regex field",
+			},
+			"pattern-validation": {
+				type: "string",
+				description: "The pattern.validation field",
+				deprecated: true,
+				choices: ["luhn"],
+			},
+			"profile-id": { type: "string", description: "The profile_id field" },
+			"validator-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Validators the new entry should reference, by id, at most 10.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A new entry to create.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

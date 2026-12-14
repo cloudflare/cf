@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,54 +21,57 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 vectorize vectors query <index-name>\n\nFinds vectors closest to a given vector in an index."
-		)
-		.positional("index-name", {
-			type: "string",
-			description: "Index name",
-			demandOption: true,
-		})
-		.option("filter", {
-			type: "string",
-			description:
-				'A metadata filter expression used to limit nearest neighbor results. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("return-metadata", {
-			type: "string",
-			description:
-				"Whether to return no metadata, indexed metadata or all metadata associated with the closest vectors.",
-			choices: ["none", "indexed", "all"],
-			default: "none",
-		})
-		.option("return-values", {
-			type: "boolean",
-			description:
-				"Whether to return the values associated with the closest vectors.",
-			default: false,
-		})
-		.option("top-k", {
-			type: "number",
-			description: "The number of nearest neighbors to find.",
-			default: 5,
-		})
-		.coerce("top-k", finiteNumber("--top-k"))
-		.option("vector", {
-			type: "string",
-			array: true,
-			description:
-				"The search vector that will be used to find the nearest neighbors.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 vectorize vectors query <index-name>\n\nFinds vectors closest to a given vector in an index."
+			)
+			.positional("index-name", {
+				type: "string",
+				description: "Index name",
+				demandOption: true,
+			}),
+		{
+			filter: {
+				type: "string",
+				description:
+					'A metadata filter expression used to limit nearest neighbor results. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"return-metadata": {
+				type: "string",
+				description:
+					"Whether to return no metadata, indexed metadata or all metadata associated with the closest vectors.",
+				choices: ["none", "indexed", "all"],
+				default: "none",
+			},
+			"return-values": {
+				type: "boolean",
+				description:
+					"Whether to return the values associated with the closest vectors.",
+				default: false,
+			},
+			"top-k": {
+				type: "number",
+				description: "The number of nearest neighbors to find.",
+				default: 5,
+			},
+			vector: {
+				type: "string",
+				array: true,
+				description:
+					"The search vector that will be used to find the nearest neighbors.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("top-k", finiteNumber("--top-k"));
 }
 
 type Args = InferArgs<typeof builder>;

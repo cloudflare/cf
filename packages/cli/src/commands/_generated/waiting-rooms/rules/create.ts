@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -18,44 +19,48 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 waiting-rooms rules create <waiting-room-id>\n\nOnly available for the Waiting Room Advanced subscription. Creates a rule for a waiting room."
-		)
-		.positional("waiting-room-id", {
-			type: "string",
-			description: "Waiting room ID",
-			demandOption: true,
-		})
-		.option("action", {
-			type: "string",
-			description: "The action to take when the expression matches.",
-			choices: ["bypass_waiting_room"],
-		})
-		.option("description", {
-			type: "string",
-			description: "The description of the rule.",
-			default: "",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "When set to true, the rule is enabled.",
-			default: true,
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"Criteria defining when there is a match for the current rule.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 waiting-rooms rules create <waiting-room-id>\n\nOnly available for the Waiting Room Advanced subscription. Creates a rule for a waiting room."
+			)
+			.positional("waiting-room-id", {
+				type: "string",
+				description: "Waiting room ID",
+				demandOption: true,
+			}),
+		{
+			action: {
+				type: "string",
+				description: "The action to take when the expression matches.",
+				choices: ["bypass_waiting_room"],
+			},
+			description: {
+				type: "string",
+				description: "The description of the rule.",
+				default: "",
+			},
+			enabled: {
+				type: "boolean",
+				description: "When set to true, the rule is enabled.",
+				default: true,
+			},
+			expression: {
+				type: "string",
+				description:
+					"Criteria defining when there is a match for the current rule.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

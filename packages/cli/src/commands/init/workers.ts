@@ -16,6 +16,7 @@ import { VERSION } from "../../version.js";
 import { renderWorkerTemplate, writeWorkerFiles } from "./template.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"] as const;
 
@@ -24,36 +25,43 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 const IGNORED_DIRECTORY_ENTRIES = new Set([".git"]);
 
 export function initBuilder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.positional("directory", {
+	return commandOptions(
+		yargs.positional("directory", {
 			type: "string",
 			describe:
 				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-worker; otherwise prompts.",
-		})
-		.option("from-worker", {
-			type: "string",
-			requiresArg: true,
-			describe: "Download an existing Worker by name without deploying",
-			coerce: (name: string | string[]) => {
-				if (typeof name !== "string" || !/^[A-Za-z0-9_-]{1,255}$/.test(name)) {
-					throw new Error(
-						"--from-worker requires one Worker name of up to 255 letters, digits, dashes, and underscores."
-					);
-				}
-				return name;
+		}),
+		{
+			"from-worker": {
+				type: "string",
+				requiresArg: true,
+				describe: "Download an existing Worker by name without deploying",
+				coerce: (name: string | string[]) => {
+					if (
+						typeof name !== "string" ||
+						!/^[A-Za-z0-9_-]{1,255}$/.test(name)
+					) {
+						throw new Error(
+							"--from-worker requires one Worker name of up to 255 letters, digits, dashes, and underscores."
+						);
+					}
+					return name;
+				},
 			},
-		})
-		.option("install", {
-			type: "boolean",
-			default: true,
-			describe:
-				"Install dependencies after creating a new project (use --no-install to skip)",
-		})
-		.option("package-manager", {
-			type: "string",
-			choices: PACKAGE_MANAGERS,
-			describe: "Package manager for a new project (prompts when interactive)",
-		});
+			install: {
+				type: "boolean",
+				default: true,
+				describe:
+					"Install dependencies after creating a new project (use --no-install to skip)",
+			},
+			"package-manager": {
+				type: "string",
+				choices: PACKAGE_MANAGERS,
+				describe:
+					"Package manager for a new project (prompts when interactive)",
+			},
+		}
+	);
 }
 
 export type InitArgs = InferArgs<typeof initBuilder>;

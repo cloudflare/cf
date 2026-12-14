@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,47 +21,48 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws tenant-structures nodes update <node-id>\n\nUpdates the node's display name or parent while preserving its immutable identity fields."
-		)
-		.positional("node-id", {
-			type: "string",
-			description: "ID of the node to update",
-			demandOption: true,
-		})
-		.option("structure-id", {
-			type: "string",
-			description: "ID of the parent tenant structure",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "Full replacement display name.",
-		})
-		.option("native-id", {
-			type: "string",
-			description:
-				"Cloud-native identifier. Must match the existing immutable value.",
-		})
-		.option("node-kind", {
-			type: "string",
-			description:
-				"Position in the tree. Must match the existing immutable value.",
-		})
-		.option("parent", {
-			type: "string",
-			description: "Full replacement parent native ID; omit for the root.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws tenant-structures nodes update <node-id>\n\nUpdates the node's display name or parent while preserving its immutable identity fields."
+			)
+			.positional("node-id", {
+				type: "string",
+				description: "ID of the node to update",
+				demandOption: true,
+			}),
+		{
+			"structure-id": {
+				type: "string",
+				description: "ID of the parent tenant structure",
+				demandOption: true,
+			},
+			name: { type: "string", description: "Full replacement display name." },
+			"native-id": {
+				type: "string",
+				description:
+					"Cloud-native identifier. Must match the existing immutable value.",
+			},
+			"node-kind": {
+				type: "string",
+				description:
+					"Position in the tree. Must match the existing immutable value.",
+			},
+			parent: {
+				type: "string",
+				description: "Full replacement parent native ID; omit for the root.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

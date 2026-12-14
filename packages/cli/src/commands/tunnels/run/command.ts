@@ -7,6 +7,7 @@ import { CLOUDFLARED_LOG_LEVELS, runCloudflared } from "../../cloudflared.js";
 import { getTunnelToken, resolveTunnelId } from "./client.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface TunnelRunArgs extends CommonYargsOptions {
 	tunnel?: string;
@@ -15,21 +16,24 @@ export interface TunnelRunArgs extends CommonYargsOptions {
 }
 
 function builder(yargs: Argv<CommonYargsOptions>): Argv<TunnelRunArgs> {
-	return yargs
-		.positional("tunnel", {
+	return commandOptions(
+		yargs.positional("tunnel", {
 			type: "string",
 			description: "Tunnel name or UUID; required unless --token is provided",
-		})
-		.option("token", {
-			type: "string",
-			description: "Tunnel token supplied directly to cloudflared",
-		})
-		.option("log-level", {
-			type: "string",
-			choices: CLOUDFLARED_LOG_LEVELS,
-			default: "info" as const,
-			description: "cloudflared log level",
-		}) as Argv<TunnelRunArgs>;
+		}),
+		{
+			token: {
+				type: "string",
+				description: "Tunnel token supplied directly to cloudflared",
+			},
+			"log-level": {
+				type: "string",
+				choices: CLOUDFLARED_LOG_LEVELS,
+				default: "info" as const,
+				description: "cloudflared log level",
+			},
+		}
+	) as Argv<TunnelRunArgs>;
 }
 
 const command: CommandModule<CommonYargsOptions, TunnelRunArgs> = {

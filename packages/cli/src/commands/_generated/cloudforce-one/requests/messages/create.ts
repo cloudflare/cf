@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,56 +21,57 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one requests messages create <request-id>\n\nCreates a customer dashboard message on an RFI request. Messages are always published on send. Workflow-enabled projects require Idempotency-Key and atomically record message activity and any policy transition. For token-billed project types, substantive follow-on messages consume message tokens and are subject to quarterly quota enforcement."
-		)
-		.positional("request-id", {
-			type: "string",
-			description: "Request ID",
-			demandOption: true,
-		})
-		.option("project-type", {
-			type: "string",
-			description: "Project type",
-			demandOption: true,
-		})
-		.option("idempotency-key", {
-			type: "string",
-			description:
-				"Client command key. Required when publishing a message for a workflow-enabled project; trimmed and limited to 255 characters.",
-		})
-		.option("attachment-asset-ids", {
-			type: "string",
-			array: true,
-			description: "The attachment_asset_ids field",
-		})
-		.option("author-id", { type: "string", description: "The author_id field" })
-		.option("author-name", {
-			type: "string",
-			description: "The author_name field",
-		})
-		.option("content", { type: "string", description: "The content field" })
-		.option("publish", {
-			type: "boolean",
-			description: "The publish field",
-			default: false,
-		})
-		.option("tlp", {
-			type: "string",
-			description: "The tlp field",
-			choices: ["clear", "green", "amber", "amber-strict", "red", "white"],
-			default: "red",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one requests messages create <request-id>\n\nCreates a customer dashboard message on an RFI request. Messages are always published on send. Workflow-enabled projects require Idempotency-Key and atomically record message activity and any policy transition. For token-billed project types, substantive follow-on messages consume message tokens and are subject to quarterly quota enforcement."
+			)
+			.positional("request-id", {
+				type: "string",
+				description: "Request ID",
+				demandOption: true,
+			}),
+		{
+			"project-type": {
+				type: "string",
+				description: "Project type",
+				demandOption: true,
+			},
+			"idempotency-key": {
+				type: "string",
+				description:
+					"Client command key. Required when publishing a message for a workflow-enabled project; trimmed and limited to 255 characters.",
+			},
+			"attachment-asset-ids": {
+				type: "string",
+				array: true,
+				description: "The attachment_asset_ids field",
+			},
+			"author-id": { type: "string", description: "The author_id field" },
+			"author-name": { type: "string", description: "The author_name field" },
+			content: { type: "string", description: "The content field" },
+			publish: {
+				type: "boolean",
+				description: "The publish field",
+				default: false,
+			},
+			tlp: {
+				type: "string",
+				description: "The tlp field",
+				choices: ["clear", "green", "amber", "amber-strict", "red", "white"],
+				default: "red",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

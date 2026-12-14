@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,32 +20,35 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 scim groups list\n\nLists SCIM Group resources for the account. Returns both system groups (backed by Cloudflare permission groups, prefixed `cloudflare-v1-`) and custom user groups. Supports filtering by `displayName` using SCIM filter syntax."
-		)
-		.option("start-index", {
-			type: "number",
-			description:
-				"The 1-based index of the first result in the current set of list results. Values less than 1 are treated as 1.",
-		})
+		),
+		{
+			"start-index": {
+				type: "number",
+				description:
+					"The 1-based index of the first result in the current set of list results. Values less than 1 are treated as 1.",
+			},
+			count: {
+				type: "number",
+				description:
+					"Specifies the desired maximum number of query results per page.",
+			},
+			filter: {
+				type: "string",
+				description:
+					'SCIM filter expression (RFC 7644 Section 3.4.2.2). Only `displayName eq "value"` is supported.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("start-index", finiteNumber("--start-index"))
-		.option("count", {
-			type: "number",
-			description:
-				"Specifies the desired maximum number of query results per page.",
-		})
-		.coerce("count", finiteNumber("--count"))
-		.option("filter", {
-			type: "string",
-			description:
-				'SCIM filter expression (RFC 7644 Section 3.4.2.2). Only `displayName eq "value"` is supported.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("count", finiteNumber("--count"));
 }
 
 type Args = InferArgs<typeof builder>;

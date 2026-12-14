@@ -13,45 +13,50 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 email-sending suppressions edit <suppression-id>\n\nUpdates expiry or advisory note fields. Scope cannot be changed."
-		)
-		.positional("suppression-id", {
-			type: "string",
-			description: "The suppression's identifier.",
-			demandOption: true,
-		})
-		.option("expires-at", {
-			type: "string",
-			description:
-				"New expiry. Send `null` to make the suppression permanent; omit to leave it unchanged.",
-		})
-		.option("note", {
-			type: "string",
-			description:
-				"Replacement advisory note. Send an empty string to clear it; omit to leave it unchanged.",
-		})
-		.option("scope", {
-			type: "string",
-			description:
-				'Not editable. Scope is fixed when the suppression is created; any value returns 400 with code `scope_immutable`. Delete and recreate the suppression to change it. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 email-sending suppressions edit <suppression-id>\n\nUpdates expiry or advisory note fields. Scope cannot be changed."
+			)
+			.positional("suppression-id", {
+				type: "string",
+				description: "The suppression's identifier.",
+				demandOption: true,
+			}),
+		{
+			"expires-at": {
+				type: "string",
+				description:
+					"New expiry. Send `null` to make the suppression permanent; omit to leave it unchanged.",
+			},
+			note: {
+				type: "string",
+				description:
+					"Replacement advisory note. Send an empty string to clear it; omit to leave it unchanged.",
+			},
+			scope: {
+				type: "string",
+				description:
+					'Not editable. Scope is fixed when the suppression is created; any value returns 400 with code `scope_immutable`. Delete and recreate the suppression to change it. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

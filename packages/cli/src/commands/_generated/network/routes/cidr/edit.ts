@@ -13,43 +13,48 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 network routes cidr edit <route-id>\n\nUpdates an existing private network route in an account. The fields that are meant to be updated should be provided in the body of the request."
-		)
-		.positional("route-id", {
-			type: "string",
-			description: "UUID of the route.",
-			demandOption: true,
-		})
-		.option("comment", {
-			type: "string",
-			description: "Optional remark describing the route.",
-		})
-		.option("network", {
-			type: "string",
-			description:
-				"The private IPv4 or IPv6 range connected by the route, in CIDR notation.",
-		})
-		.option("virtual-network-id", {
-			type: "string",
-			description: "UUID of the virtual network.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 network routes cidr edit <route-id>\n\nUpdates an existing private network route in an account. The fields that are meant to be updated should be provided in the body of the request."
+			)
+			.positional("route-id", {
+				type: "string",
+				description: "UUID of the route.",
+				demandOption: true,
+			}),
+		{
+			comment: {
+				type: "string",
+				description: "Optional remark describing the route.",
+			},
+			network: {
+				type: "string",
+				description:
+					"The private IPv4 or IPv6 range connected by the route, in CIDR notation.",
+			},
+			"virtual-network-id": {
+				type: "string",
+				description: "UUID of the virtual network.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

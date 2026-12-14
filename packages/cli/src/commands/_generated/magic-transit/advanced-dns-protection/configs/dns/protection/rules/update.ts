@@ -13,56 +13,61 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit advanced-dns-protection configs dns protection rules update <rule-id>\n\nUpdate a DNS Protection rule specified by the given UUID."
-		)
-		.positional("rule-id", {
-			type: "string",
-			description: "The UUID of the DNS Protection rule to update.",
-			demandOption: true,
-		})
-		.option("block-any-queries", {
-			type: "boolean",
-			description:
-				"The new value for whether to block DNS ANY queries. Optional.",
-		})
-		.option("burst-sensitivity", {
-			type: "string",
-			description:
-				"The new burst sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("protection-mode", {
-			type: "string",
-			description:
-				"The new mode for DNS Protection. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("profile-sensitivity", {
-			type: "string",
-			description:
-				"The new profile sensitivity. Optional. Recommended setting is 'low'. Must be one of 'low', 'medium', 'high', or 'very_high'.",
-		})
-		.option("rate-sensitivity", {
-			type: "string",
-			description:
-				"The new rate sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The updates to apply to the DNS Protection rule.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit advanced-dns-protection configs dns protection rules update <rule-id>\n\nUpdate a DNS Protection rule specified by the given UUID."
+			)
+			.positional("rule-id", {
+				type: "string",
+				description: "The UUID of the DNS Protection rule to update.",
+				demandOption: true,
+			}),
+		{
+			"block-any-queries": {
+				type: "boolean",
+				description:
+					"The new value for whether to block DNS ANY queries. Optional.",
+			},
+			"burst-sensitivity": {
+				type: "string",
+				description:
+					"The new burst sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
+			},
+			"protection-mode": {
+				type: "string",
+				description:
+					"The new mode for DNS Protection. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			"profile-sensitivity": {
+				type: "string",
+				description:
+					"The new profile sensitivity. Optional. Recommended setting is 'low'. Must be one of 'low', 'medium', 'high', or 'very_high'.",
+			},
+			"rate-sensitivity": {
+				type: "string",
+				description:
+					"The new rate sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The updates to apply to the DNS Protection rule.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

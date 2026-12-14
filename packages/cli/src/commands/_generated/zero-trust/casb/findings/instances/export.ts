@@ -18,52 +18,54 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb findings instances export <finding-namespace-id>\n\nCreates a CSV export for Finding instances and accepts optional filters in the payload. Identify the finding as `<integration_id>-<finding_type_id>`: join the `integration.id` and `finding.id` of the finding (from the List posture findings response) with a hyphen."
-		)
-		.positional("finding-namespace-id", {
-			type: "string",
-			description:
-				"Identifies the finding whose instances to export, in the form \`<integration_id>-<finding_type_id>\`. Take \`integration.id\` and \`finding.id\` from the finding in the List posture findings response and join them with a hyphen.",
-			demandOption: true,
-		})
-		.option("archived", {
-			type: "boolean",
-			description: "Filter for archived status.",
-		})
-		.option("max-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("min-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("orders", {
-			type: "string",
-			description:
-				'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset.name" | "affliction_date"}].',
-		})
-		.option("search", { type: "string", description: "A search term." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Filter specification for finding instance exports.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb findings instances export <finding-namespace-id>\n\nCreates a CSV export for Finding instances and accepts optional filters in the payload. Identify the finding as `<integration_id>-<finding_type_id>`: join the `integration.id` and `finding.id` of the finding (from the List posture findings response) with a hyphen."
+			)
+			.positional("finding-namespace-id", {
+				type: "string",
+				description:
+					"Identifies the finding whose instances to export, in the form \`<integration_id>-<finding_type_id>\`. Take \`integration.id\` and \`finding.id\` from the finding in the List posture findings response and join them with a hyphen.",
+				demandOption: true,
+			}),
+		{
+			archived: { type: "boolean", description: "Filter for archived status." },
+			"max-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			"min-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			orders: {
+				type: "string",
+				description:
+					'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset.name" | "affliction_date"}].',
+			},
+			search: { type: "string", description: "A search term." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Filter specification for finding instance exports.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

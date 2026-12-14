@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -25,51 +26,55 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws policy-sets update <policy-set-id>\n\nReplaces the policy set's configuration. Omit tags or use {} to clear them."
-		)
-		.positional("policy-set-id", {
-			type: "string",
-			description: "ID of the policy set to update",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional free-form description.",
-		})
-		.option("exclude-workload-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Replacement set of excluded workload IDs. Exclusions take precedence.",
-		})
-		.option("include-workload-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Replacement set of included workload IDs. Empty or omitted includes all requests before exclusions.",
-		})
-		.option("name", { type: "string", description: "Name of the policy set" })
-		.option("policies", {
-			type: "string",
-			description:
-				'Replacement set of policies with per-membership enforcement mode. Provide as a JSON array of objects or null. Shape: [{"policy_id": string, "enforce"?: boolean}]. ? marks optional keys.',
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws policy-sets update <policy-set-id>\n\nReplaces the policy set's configuration. Omit tags or use {} to clear them."
+			)
+			.positional("policy-set-id", {
+				type: "string",
+				description: "ID of the policy set to update",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "Optional free-form description.",
+			},
+			"exclude-workload-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Replacement set of excluded workload IDs. Exclusions take precedence.",
+			},
+			"include-workload-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Replacement set of included workload IDs. Empty or omitted includes all requests before exclusions.",
+			},
+			name: { type: "string", description: "Name of the policy set" },
+			policies: {
+				type: "string",
+				description:
+					'Replacement set of policies with per-membership enforcement mode. Provide as a JSON array of objects or null. Shape: [{"policy_id": string, "enforce"?: boolean}]. ? marks optional keys.',
+			},
+			tags: {
+				type: "string",
+				description:
+					'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

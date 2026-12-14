@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,31 +22,30 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ai websearch\n\nRun a web search through a configured AI Gateway."
-		)
-		.option("byok-alias", {
-			type: "string",
-			description: "The byokAlias field",
-		})
-		.option("limit", { type: "number", description: "The limit field" })
-		.coerce("limit", finiteNumber("--limit"))
-		.option("options-gateway-id", {
-			type: "string",
-			description: "The options.gateway.id field",
-		})
-		.option("provider", { type: "string", description: "The provider field" })
-		.option("query", { type: "string", description: "The query field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"byok-alias": { type: "string", description: "The byokAlias field" },
+			limit: { type: "number", description: "The limit field" },
+			"options-gateway-id": {
+				type: "string",
+				description: "The options.gateway.id field",
+			},
+			provider: { type: "string", description: "The provider field" },
+			query: { type: "string", description: "The query field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

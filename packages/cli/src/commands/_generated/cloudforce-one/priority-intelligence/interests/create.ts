@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,40 +24,43 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one priority-intelligence interests create\n\nCreates a structured account interest used by Priority Intelligence Option 2 evaluations. Interests are evaluated independently from free-form PIR requirements."
-		)
-		.option("dimension", {
-			type: "string",
-			description: "The dimension field",
-			choices: [
-				"actor",
-				"targetIndustry",
-				"category",
-				"country",
-				"attackerCountry",
-				"targetCountry",
-				"mitreAttack",
-				"killChain",
-				"mitreCapec",
-			],
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "The enabled field",
-			default: true,
-		})
-		.option("value", { type: "string", description: "The value field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			dimension: {
+				type: "string",
+				description: "The dimension field",
+				choices: [
+					"actor",
+					"targetIndustry",
+					"category",
+					"country",
+					"attackerCountry",
+					"targetCountry",
+					"mitreAttack",
+					"killChain",
+					"mitreCapec",
+				],
+			},
+			enabled: {
+				type: "boolean",
+				description: "The enabled field",
+				default: true,
+			},
+			value: { type: "string", description: "The value field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

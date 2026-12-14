@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,35 +20,35 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 alerting history list\n\nGets a list of history records for notifications sent to an account. The records are displayed for last `x` number of days based on the zone plan (free = 30, pro = 30, biz = 30, ent = 90)."
-		)
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page.",
-		})
+		),
+		{
+			"per-page": { type: "number", description: "Number of items per page." },
+			before: {
+				type: "string",
+				description:
+					"Limit the returned results to history records older than the specified date. This must be a timestamp that conforms to RFC3339.",
+			},
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			since: {
+				type: "string",
+				description:
+					"Limit the returned results to history records newer than the specified date. This must be a timestamp that conforms to RFC3339.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("before", {
-			type: "string",
-			description:
-				"Limit the returned results to history records older than the specified date. This must be a timestamp that conforms to RFC3339.",
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
-		.coerce("page", finiteNumber("--page"))
-		.option("since", {
-			type: "string",
-			description:
-				"Limit the returned results to history records newer than the specified date. This must be a timestamp that conforms to RFC3339.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;

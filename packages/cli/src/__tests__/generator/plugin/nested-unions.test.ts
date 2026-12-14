@@ -8,6 +8,7 @@ import {
 	setNestedValue,
 } from "../../../lib/body-parser.js";
 import { validateBodyUnions } from "../../../lib/body-unions.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { finiteNumber } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
@@ -87,6 +88,7 @@ function command(code: string) {
 			.replace("export default command;", "command;")
 	);
 	const module = new Script(source).runInNewContext({
+		commandOptions,
 		compactBody,
 		parseBody,
 		setNestedValue,
@@ -497,7 +499,7 @@ describe("read-only request properties", () => {
 		});
 		const code = files.get("things/create.ts") ?? "";
 		expect(code).not.toContain("server_top");
-		expect(code).not.toContain(".option('settings-scope-server-id'");
+		expect(code).not.toContain('"settings-scope-server-id":{');
 		const start = code.indexOf("const bodyUnions:");
 		const definition = code.slice(start, code.indexOf(";\n", start) + 1);
 		const constraints = new Script(
@@ -545,7 +547,7 @@ describe("read-only request properties", () => {
 		});
 		const code = files.get("things/create.ts") ?? "";
 		expect(code).not.toContain("validateBodyUnions");
-		expect(code).not.toContain(".option('settings-scope-kind'");
+		expect(code).not.toContain('"settings-scope-kind":{');
 		const c = command(code);
 		await c.run([
 			"create",

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,64 +22,66 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 r2 temporary-credentials create\n\nCreates temporary access credentials on a bucket that can be optionally scoped to prefixes or objects. The credentials grant either a permission level or an explicit list of S3 actions. Set `cf-r2-jurisdiction` to the bucket's jurisdiction; without the header the default jurisdiction is used. Credentials created for a non-default jurisdiction only work on that jurisdiction's S3 endpoint."
-		)
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("actions", {
-			type: "string",
-			array: true,
-			description:
-				'S3 actions allowed on the credentials; requests for any other action are denied. For example, `["GetObject", "HeadObject"]` allows reading objects without listing them. Exactly one of `permission` or `actions` must be provided. The parent token must have Object Read & Write permission if any action writes, and Object Read otherwise.',
-		})
-		.option("bucket", { type: "string", description: "Name of the R2 bucket." })
-		.option("objects", {
-			type: "string",
-			array: true,
-			description: "Optional object paths to scope the credentials to.",
-		})
-		.option("parent-access-key-id", {
-			type: "string",
-			description:
-				"Access key ID of the parent R2 API token. The temporary credentials cannot exceed this token's permissions.",
-		})
-		.option("permission", {
-			type: "string",
-			description:
-				"Permissions allowed on the credentials. Exactly one of `permission` or `actions` must be provided.",
-			choices: [
-				"admin-read-write",
-				"admin-read-only",
-				"object-read-write",
-				"object-read-only",
-			],
-		})
-		.option("prefixes", {
-			type: "string",
-			array: true,
-			description: "Optional prefix paths to scope the credentials to.",
-		})
-		.option("ttl-seconds", {
-			type: "number",
-			description:
-				"Lifetime of the temporary credentials in seconds, up to 604800 seconds (7 days).",
-			default: 900,
-		})
-		.coerce("ttl-seconds", finiteNumber("--ttl-seconds"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			},
+			actions: {
+				type: "string",
+				array: true,
+				description:
+					'S3 actions allowed on the credentials; requests for any other action are denied. For example, `["GetObject", "HeadObject"]` allows reading objects without listing them. Exactly one of `permission` or `actions` must be provided. The parent token must have Object Read & Write permission if any action writes, and Object Read otherwise.',
+			},
+			bucket: { type: "string", description: "Name of the R2 bucket." },
+			objects: {
+				type: "string",
+				array: true,
+				description: "Optional object paths to scope the credentials to.",
+			},
+			"parent-access-key-id": {
+				type: "string",
+				description:
+					"Access key ID of the parent R2 API token. The temporary credentials cannot exceed this token's permissions.",
+			},
+			permission: {
+				type: "string",
+				description:
+					"Permissions allowed on the credentials. Exactly one of `permission` or `actions` must be provided.",
+				choices: [
+					"admin-read-write",
+					"admin-read-only",
+					"object-read-write",
+					"object-read-only",
+				],
+			},
+			prefixes: {
+				type: "string",
+				array: true,
+				description: "Optional prefix paths to scope the credentials to.",
+			},
+			"ttl-seconds": {
+				type: "number",
+				description:
+					"Lifetime of the temporary credentials in seconds, up to 604800 seconds (7 days).",
+				default: 900,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("ttl-seconds", finiteNumber("--ttl-seconds"));
 }
 
 type Args = InferArgs<typeof builder>;

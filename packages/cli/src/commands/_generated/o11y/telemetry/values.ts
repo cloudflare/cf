@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,62 +25,58 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y telemetry values\n\nList unique values found in your events."
-		)
-		.option("datasets", {
-			type: "string",
-			array: true,
-			description: "Leave this empty to use the default datasets",
-		})
-		.option("filters", {
-			type: "string",
-			description:
-				'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
-		})
-		.option("key", { type: "string", description: "The key field" })
-		.option("limit", {
-			type: "number",
-			description: "The limit field",
-			default: 50,
-		})
+		),
+		{
+			datasets: {
+				type: "string",
+				array: true,
+				description: "Leave this empty to use the default datasets",
+			},
+			filters: {
+				type: "string",
+				description:
+					'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+			},
+			key: { type: "string", description: "The key field" },
+			limit: { type: "number", description: "The limit field", default: 50 },
+			"needle-is-regex": {
+				type: "boolean",
+				description:
+					"When true, treats the value as a regular expression (RE2 syntax).",
+			},
+			"needle-match-case": {
+				type: "boolean",
+				description:
+					"When true, performs a case-sensitive search. Defaults to case-insensitive.",
+			},
+			"timeframe-from": {
+				type: "number",
+				description: "The timeframe.from field",
+			},
+			"timeframe-to": { type: "number", description: "The timeframe.to field" },
+			type: {
+				type: "string",
+				description: "The type field",
+				choices: ["string", "boolean", "number"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Retrieve values from your telemetry events.",
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("needle-is-regex", {
-			type: "boolean",
-			description:
-				"When true, treats the value as a regular expression (RE2 syntax).",
-		})
-		.option("needle-match-case", {
-			type: "boolean",
-			description:
-				"When true, performs a case-sensitive search. Defaults to case-insensitive.",
-		})
-		.option("timeframe-from", {
-			type: "number",
-			description: "The timeframe.from field",
-		})
 		.coerce("timeframe-from", finiteNumber("--timeframe-from"))
-		.option("timeframe-to", {
-			type: "number",
-			description: "The timeframe.to field",
-		})
-		.coerce("timeframe-to", finiteNumber("--timeframe-to"))
-		.option("type", {
-			type: "string",
-			description: "The type field",
-			choices: ["string", "boolean", "number"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Retrieve values from your telemetry events.",
-		});
+		.coerce("timeframe-to", finiteNumber("--timeframe-to"));
 }
 
 type Args = InferArgs<typeof builder>;

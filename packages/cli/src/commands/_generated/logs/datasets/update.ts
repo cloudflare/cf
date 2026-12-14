@@ -14,53 +14,59 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 logs datasets update <dataset-id>\n\nUpdates the enabled state and/or field configuration of an account or zone dataset.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.positional("dataset-id", {
-			type: "string",
-			description: "Log Explorer dataset ID.",
-			demandOption: true,
-		})
-		.option("deletion-protection", {
-			type: "boolean",
-			description: "Set to `false` to allow deletion of this dataset.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether to enable or disable log ingest for this dataset.",
-		})
-		.option("fields", {
-			type: "string",
-			description:
-				'Controls which fields the API ingests after the update. Defaults\nto all available fields when absent. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "name": string}].',
-		})
-		.option("filter", {
-			type: "string",
-			description:
-				'Optional Logpush filter predicate to restrict which events are\ningested. If omitted, the existing filter is left unchanged. Set\nto an empty string (`""`) to clear the filter. Otherwise,\nreplaces the dataset\'s filter entirely.\nSee [Logpush filters](https://developers.cloudflare.com/logs/reference/filters/)\nfor syntax and examples.\n',
-		})
-		.option("filter-attack-traffic", {
-			type: "boolean",
-			description:
-				"Whether to filter attack traffic from the Logpush job. If omitted,\nthe existing setting is left unchanged. Supported datasets are\n`http_requests`, `firewall_events`, and `network_analytics_logs`.\n",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 logs datasets update <dataset-id>\n\nUpdates the enabled state and/or field configuration of an account or zone dataset.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
+			)
+			.positional("dataset-id", {
+				type: "string",
+				description: "Log Explorer dataset ID.",
+				demandOption: true,
+			}),
+		{
+			"deletion-protection": {
+				type: "boolean",
+				description: "Set to `false` to allow deletion of this dataset.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether to enable or disable log ingest for this dataset.",
+			},
+			fields: {
+				type: "string",
+				description:
+					'Controls which fields the API ingests after the update. Defaults\nto all available fields when absent. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "name": string}].',
+			},
+			filter: {
+				type: "string",
+				description:
+					'Optional Logpush filter predicate to restrict which events are\ningested. If omitted, the existing filter is left unchanged. Set\nto an empty string (`""`) to clear the filter. Otherwise,\nreplaces the dataset\'s filter entirely.\nSee [Logpush filters](https://developers.cloudflare.com/logs/reference/filters/)\nfor syntax and examples.\n',
+			},
+			"filter-attack-traffic": {
+				type: "boolean",
+				description:
+					"Whether to filter attack traffic from the Logpush job. If omitted,\nthe existing setting is left unchanged. Supported datasets are\n`http_requests`, `firewall_events`, and `network_analytics_logs`.\n",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

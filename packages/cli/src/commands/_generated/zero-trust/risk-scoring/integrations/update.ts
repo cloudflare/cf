@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust risk-scoring integrations update <integration-id>\n\nOverwrite the reference_id, tenant_url, and active values with the ones provided."
-		)
-		.positional("integration-id", {
-			type: "string",
-			description: "Integration ID",
-			demandOption: true,
-		})
-		.option("active", {
-			type: "boolean",
-			description:
-				"Whether this integration is enabled. If disabled, no risk changes will be exported to the third-party.",
-		})
-		.option("reference-id", {
-			type: "string",
-			description:
-				"A reference id that can be supplied by the client. Currently this should be set to the Access-Okta IDP ID (a UUIDv4).\nhttps://developers.cloudflare.com/api/operations/access-identity-providers-get-an-access-identity-provider",
-		})
-		.option("tenant-url", {
-			type: "string",
-			description:
-				'The base url of the tenant, e.g. "https://tenant.okta.com".',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust risk-scoring integrations update <integration-id>\n\nOverwrite the reference_id, tenant_url, and active values with the ones provided."
+			)
+			.positional("integration-id", {
+				type: "string",
+				description: "Integration ID",
+				demandOption: true,
+			}),
+		{
+			active: {
+				type: "boolean",
+				description:
+					"Whether this integration is enabled. If disabled, no risk changes will be exported to the third-party.",
+			},
+			"reference-id": {
+				type: "string",
+				description:
+					"A reference id that can be supplied by the client. Currently this should be set to the Access-Okta IDP ID (a UUIDv4).\nhttps://developers.cloudflare.com/api/operations/access-identity-providers-get-an-access-identity-provider",
+			},
+			"tenant-url": {
+				type: "string",
+				description:
+					'The base url of the tenant, e.g. "https://tenant.okta.com".',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

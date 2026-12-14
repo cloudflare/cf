@@ -9,33 +9,37 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-auth dmarc-reports edit\n\nUpdates the DMARC report configuration for a zone. At least one of `enabled` or `skip_wizard` must be provided. When enabling, the handler will ensure the DMARC RUA record exists in DNS."
-		)
-		.option("enabled", {
-			type: "boolean",
-			description: "Enable or disable DMARC reports for this zone",
-		})
-		.option("skip-wizard", {
-			type: "boolean",
-			description: "Skip the DMARC setup wizard",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for PATCH /dmarc-reports",
-		});
+		),
+		{
+			enabled: {
+				type: "boolean",
+				description: "Enable or disable DMARC reports for this zone",
+			},
+			"skip-wizard": {
+				type: "boolean",
+				description: "Skip the DMARC setup wizard",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for PATCH /dmarc-reports",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,156 +25,157 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			'$0 containers applications create\n\nCreate a Containers application. Use `scheduling_policy: "default"` for a scheduler-backed application. The Containers scheduler maintains the requested instance count and manages deployment configuration, placement, scaling, versions, and rollouts. Use `scheduling_policy: "durable_object"` for a Durable Object-managed application. Each Durable Object creates and manages the lifecycle of its container instance. Supply `name`, `scheduling_policy`, and `durable_objects`, with optional `configuration` and optional top-level `observability` settings. Deployment configuration, scaling, constraints, versions, and rollouts do not apply.'
-		)
-		.option("configuration-authorized-keys", {
-			type: "string",
-			description:
-				'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
-		})
-		.option("configuration-command", {
-			type: "string",
-			array: true,
-			description:
-				"The command that runs when the container starts, passed to the entrypoint.\nYou can override this at run-time. If you override only the command,\nit gets passed to the default entrypoint specified in the image.",
-		})
-		.option("configuration-entrypoint", {
-			type: "string",
-			array: true,
-			description:
-				"The entry point for the container, specifying the executable to run when the container starts.\nYou can override this at run-time. If you do, the default command from the image is ignored.\nSpecify both entrypoint and command at run-time to completely replace the image defaults.",
-		})
-		.option("configuration-environment-variables", {
-			type: "string",
-			description:
-				'Variant descriptions:\n- Container environment variables.\n- Container environment variables. Start options override matching application variable names. Provide as a JSON array of objects. Shape: [{"name": string, "value": string}].',
-		})
-		.option("configuration-image", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- Image url.\n- Default image for a container started without an explicit image or guest snapshot.",
-		})
-		.option("configuration-instance-type", {
-			type: "string",
-			description:
-				'Variant descriptions:\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: The instance type configures vCPU, memory, and disk.\n\n- "lite": 1/16 vCPU, 256 MiB memory, 2 GB disk\n- "basic": 1/4 vCPU, 1 GiB memory, 4 GB disk\n- "standard-1": 1/2 vCPU, 4 GiB memory, 8 GB disk\n- "standard-2": 1 vCPU, 6 GiB memory, 12 GB disk\n- "standard-3": 2 vCPU, 8 GiB memory, 16 GB disk\n- "standard-4": 4 vCPU, 12 GiB memory, 20 GB disk\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: Default resource allocation for a container started without an explicit instance.',
-			choices: [
-				"lite",
-				"basic",
-				"standard-1",
-				"standard-2",
-				"standard-3",
-				"standard-4",
-			],
-		})
-		.option("configuration-observability-logs-enabled", {
-			type: "boolean",
-			description: "The configuration.observability.logs.enabled field",
-		})
-		.option("configuration-disk-size-mb", {
-			type: "number",
-			description: "The configuration.disk.size_mb field",
-		})
+		),
+		{
+			"configuration-authorized-keys": {
+				type: "string",
+				description:
+					'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
+			},
+			"configuration-command": {
+				type: "string",
+				array: true,
+				description:
+					"The command that runs when the container starts, passed to the entrypoint.\nYou can override this at run-time. If you override only the command,\nit gets passed to the default entrypoint specified in the image.",
+			},
+			"configuration-entrypoint": {
+				type: "string",
+				array: true,
+				description:
+					"The entry point for the container, specifying the executable to run when the container starts.\nYou can override this at run-time. If you do, the default command from the image is ignored.\nSpecify both entrypoint and command at run-time to completely replace the image defaults.",
+			},
+			"configuration-environment-variables": {
+				type: "string",
+				description:
+					'Variant descriptions:\n- Container environment variables.\n- Container environment variables. Start options override matching application variable names. Provide as a JSON array of objects. Shape: [{"name": string, "value": string}].',
+			},
+			"configuration-image": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- Image url.\n- Default image for a container started without an explicit image or guest snapshot.",
+			},
+			"configuration-instance-type": {
+				type: "string",
+				description:
+					'Variant descriptions:\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: The instance type configures vCPU, memory, and disk.\n\n- "lite": 1/16 vCPU, 256 MiB memory, 2 GB disk\n- "basic": 1/4 vCPU, 1 GiB memory, 4 GB disk\n- "standard-1": 1/2 vCPU, 4 GiB memory, 8 GB disk\n- "standard-2": 1 vCPU, 6 GiB memory, 12 GB disk\n- "standard-3": 2 vCPU, 8 GiB memory, 16 GB disk\n- "standard-4": 4 vCPU, 12 GiB memory, 20 GB disk\n- `lite`, `basic`, `standard-1`, `standard-2`, `standard-3`, `standard-4`: Default resource allocation for a container started without an explicit instance.',
+				choices: [
+					"lite",
+					"basic",
+					"standard-1",
+					"standard-2",
+					"standard-3",
+					"standard-4",
+				],
+			},
+			"configuration-observability-logs-enabled": {
+				type: "boolean",
+				description: "The configuration.observability.logs.enabled field",
+			},
+			"configuration-disk-size-mb": {
+				type: "number",
+				description: "The configuration.disk.size_mb field",
+			},
+			"configuration-memory-mib": {
+				type: "number",
+				description:
+					"Default memory allocation, in MiB. Cannot be combined with instance_type.",
+			},
+			"configuration-vcpu": {
+				type: "number",
+				description:
+					"Default vCPU allocation. Cannot be combined with instance_type.",
+			},
+			"configuration-wrangler-ssh-enabled": {
+				type: "boolean",
+				description: "The configuration.wrangler_ssh.enabled field",
+			},
+			"configuration-wrangler-ssh-port": {
+				type: "number",
+				description: "The configuration.wrangler_ssh.port field",
+			},
+			"constraints-jurisdiction": {
+				type: "string",
+				description:
+					'Restricts placement to datacenters in the selected jurisdiction. Choose "eu", "fedramp", or "us". When combined with regions, EU supports EEUR and WEUR while FedRAMP and US support ENAM and WNAM.',
+			},
+			"constraints-regions": {
+				type: "string",
+				array: true,
+				description: "The constraints.regions field",
+			},
+			"durable-objects-namespace-id": {
+				type: "string",
+				description:
+					"The namespace ID of the durable object namespace to use for this application.",
+			},
+			"durable-objects-class-name": {
+				type: "string",
+				description: "The class name of the durable object.",
+			},
+			"durable-objects-script-name": {
+				type: "string",
+				description:
+					"The script name where the durable object class is defined.",
+			},
+			instances: {
+				type: "number",
+				description: "The initial number of deployments to create.",
+			},
+			"max-instances": {
+				type: "number",
+				description:
+					"Sets the maximum number of instances that the application can run.",
+			},
+			name: { type: "string", description: "The name for this application." },
+			"observability-logs-enabled": {
+				type: "boolean",
+				description: "The observability.logs.enabled field",
+			},
+			"rollout-active-grace-period": {
+				type: "number",
+				description:
+					"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
+			},
+			"scheduling-policy": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- `default`: Selects a scheduler-backed application. Use `default` when the Containers\nscheduler should maintain the requested number of instances and manage deployment\nconfiguration, placement, scaling, versions, and rollouts.\n- `durable_object`: Selects a Durable Object-managed application. Each Durable Object creates and\nmanages the lifecycle of its container instance. Configure application-wide\nobservability settings here. Deployment configuration, scaling, placement\nconstraints, versions, and rollouts do not apply.",
+				choices: ["default", "durable_object"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Create a Containers application. Set `scheduling_policy` to `default` for a scheduler-backed application with deployment configuration, instance counts, constraints, versions, and rollouts. Set it to `durable_object` for a Durable Object-managed application where each Durable Object creates and manages the lifecycle of its container instance. For `durable_object` requests, supply `name`, `scheduling_policy`, and `durable_objects`, with optional `configuration` and top-level `observability` settings. ",
+			},
+		}
+	)
 		.coerce(
 			"configuration-disk-size-mb",
 			finiteNumber("--configuration-disk-size-mb")
 		)
-		.option("configuration-memory-mib", {
-			type: "number",
-			description:
-				"Default memory allocation, in MiB. Cannot be combined with instance_type.",
-		})
 		.coerce(
 			"configuration-memory-mib",
 			finiteNumber("--configuration-memory-mib")
 		)
-		.option("configuration-vcpu", {
-			type: "number",
-			description:
-				"Default vCPU allocation. Cannot be combined with instance_type.",
-		})
 		.coerce("configuration-vcpu", finiteNumber("--configuration-vcpu"))
-		.option("configuration-wrangler-ssh-enabled", {
-			type: "boolean",
-			description: "The configuration.wrangler_ssh.enabled field",
-		})
-		.option("configuration-wrangler-ssh-port", {
-			type: "number",
-			description: "The configuration.wrangler_ssh.port field",
-		})
 		.coerce(
 			"configuration-wrangler-ssh-port",
 			finiteNumber("--configuration-wrangler-ssh-port")
 		)
-		.option("constraints-jurisdiction", {
-			type: "string",
-			description:
-				'Restricts placement to datacenters in the selected jurisdiction. Choose "eu", "fedramp", or "us". When combined with regions, EU supports EEUR and WEUR while FedRAMP and US support ENAM and WNAM.',
-		})
-		.option("constraints-regions", {
-			type: "string",
-			array: true,
-			description: "The constraints.regions field",
-		})
-		.option("durable-objects-namespace-id", {
-			type: "string",
-			description:
-				"The namespace ID of the durable object namespace to use for this application.",
-		})
-		.option("durable-objects-class-name", {
-			type: "string",
-			description: "The class name of the durable object.",
-		})
-		.option("durable-objects-script-name", {
-			type: "string",
-			description: "The script name where the durable object class is defined.",
-		})
-		.option("instances", {
-			type: "number",
-			description: "The initial number of deployments to create.",
-		})
 		.coerce("instances", finiteNumber("--instances"))
-		.option("max-instances", {
-			type: "number",
-			description:
-				"Sets the maximum number of instances that the application can run.",
-		})
 		.coerce("max-instances", finiteNumber("--max-instances"))
-		.option("name", {
-			type: "string",
-			description: "The name for this application.",
-		})
-		.option("observability-logs-enabled", {
-			type: "boolean",
-			description: "The observability.logs.enabled field",
-		})
-		.option("rollout-active-grace-period", {
-			type: "number",
-			description:
-				"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
-		})
 		.coerce(
 			"rollout-active-grace-period",
 			finiteNumber("--rollout-active-grace-period")
 		)
-		.option("scheduling-policy", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- `default`: Selects a scheduler-backed application. Use `default` when the Containers\nscheduler should maintain the requested number of instances and manage deployment\nconfiguration, placement, scaling, versions, and rollouts.\n- `durable_object`: Selects a Durable Object-managed application. Each Durable Object creates and\nmanages the lifecycle of its container instance. Configure application-wide\nobservability settings here. Deployment configuration, scaling, placement\nconstraints, versions, and rollouts do not apply.",
-			choices: ["default", "durable_object"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Create a Containers application. Set \`scheduling_policy\` to \`default\` for a scheduler-backed application with deployment configuration, instance counts, constraints, versions, and rollouts. Set it to \`durable_object\` for a Durable Object-managed application where each Durable Object creates and manages the lifecycle of its container instance. For \`durable_object\` requests, supply \`name\`, \`scheduling_policy\`, and \`durable_objects\`, with optional \`configuration\` and top-level \`observability\` settings. ",
-		})
 		.conflicts("configuration-observability-logs-enabled", [
 			"configuration-disk-size-mb",
 			"configuration-memory-mib",

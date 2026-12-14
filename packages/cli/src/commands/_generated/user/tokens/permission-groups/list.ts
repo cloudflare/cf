@@ -8,30 +8,34 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 user tokens permission-groups list\n\nFind all available permission groups for API Tokens."
-		)
-		.option("name", {
-			type: "string",
-			description:
-				"Filter by the name of the permission group.\nThe value must be URL-encoded.",
-		})
-		.option("scope", {
-			type: "string",
-			description:
-				"Filter by the scope of the permission group.\nThe value must be URL-encoded.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			name: {
+				type: "string",
+				description:
+					"Filter by the name of the permission group.\nThe value must be URL-encoded.",
+			},
+			scope: {
+				type: "string",
+				description:
+					"Filter by the scope of the permission group.\nThe value must be URL-encoded.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,52 +24,56 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 resource-sharing resources create <share-id>\n\nAdds a resource to an existing share, making it available to share recipients."
-		)
-		.positional("share-id", {
-			type: "string",
-			description: "Share identifier tag.",
-			demandOption: true,
-		})
-		.option("meta", {
-			type: "string",
-			description:
-				'Resource Metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("resource-account-id", {
-			type: "string",
-			description:
-				"The account that owns the resource. Must match the `account_id` in the path.",
-		})
-		.option("resource-id", {
-			type: "string",
-			description:
-				"Identifier assigned by the service that owns the shared resource.",
-		})
-		.option("resource-type", {
-			type: "string",
-			description: "Resource Type.",
-			choices: [
-				"custom-ruleset",
-				"gateway-policy",
-				"gateway-destination-ip",
-				"gateway-block-page-settings",
-				"gateway-extended-email-matching",
-				"idp-federation-grant",
-				"trust-grant",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 resource-sharing resources create <share-id>\n\nAdds a resource to an existing share, making it available to share recipients."
+			)
+			.positional("share-id", {
+				type: "string",
+				description: "Share identifier tag.",
+				demandOption: true,
+			}),
+		{
+			meta: {
+				type: "string",
+				description:
+					'Resource Metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"resource-account-id": {
+				type: "string",
+				description:
+					"The account that owns the resource. Must match the `account_id` in the path.",
+			},
+			"resource-id": {
+				type: "string",
+				description:
+					"Identifier assigned by the service that owns the shared resource.",
+			},
+			"resource-type": {
+				type: "string",
+				description: "Resource Type.",
+				choices: [
+					"custom-ruleset",
+					"gateway-policy",
+					"gateway-destination-ip",
+					"gateway-block-page-settings",
+					"gateway-extended-email-matching",
+					"idp-federation-grant",
+					"trust-grant",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

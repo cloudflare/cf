@@ -2,6 +2,7 @@ import * as path from "node:path";
 import { generateWorkerTypes } from "./generate.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
@@ -9,10 +10,12 @@ import {
 } from "#lib/project-settings.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs.option("include-runtime", {
-		type: "boolean",
-		description: "Include Cloudflare Workers runtime types",
-		default: true,
+	return commandOptions(yargs, {
+		"include-runtime": {
+			type: "boolean",
+			description: "Include Cloudflare Workers runtime types",
+			default: true,
+		},
 	});
 }
 

@@ -28,7 +28,7 @@ import {
 	createVersionsUploadProps,
 } from "../../lib/deploy-input.js";
 import { automationSafeDialogs } from "../../lib/dialog.js";
-import { markFilePathOptions } from "../../lib/file-options.js";
+import { commandOptions } from "../../lib/file-options.js";
 import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
@@ -46,36 +46,37 @@ import type { Argv } from "yargs";
  * (deploy triggers a deployment; versions create does not).
  */
 export function sharedUploadBuilder(yargs: Argv<CommonYargsOptions>) {
-	markFilePathOptions(yargs, "secrets-file");
-	return yargs
-		.option("prebuilt", {
+	return commandOptions(yargs, {
+		prebuilt: {
 			type: "boolean",
 			description:
 				"Deploy existing Build Output Specification files without building",
 			default: false,
-		})
-		.option("tag", {
+		},
+		tag: {
 			type: "string",
 			description: "A tag to associate with this Worker Version",
 			requiresArg: true,
-		})
-		.option("message", {
+		},
+		message: {
 			type: "string",
 			description: "A message to associate with this Worker Version",
 			requiresArg: true,
-		})
-		.option("secrets-file", {
+		},
+		"secrets-file": {
 			type: "string",
 			description: secretsFileDescription,
 			requiresArg: true,
-		})
-		.option("dry-run", {
+			allowFile: false,
+		},
+		"dry-run": {
 			describe:
 				"Build a project and run checks without actually uploading the Worker",
 			type: "boolean",
 			default: false,
-		})
-		.option("worker", buildOutputWorkerOption);
+		},
+		worker: buildOutputWorkerOption,
+	});
 }
 
 export type SharedUploadArgs = InferArgs<typeof sharedUploadBuilder>;

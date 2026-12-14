@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,33 +20,37 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y agents traces get <traceId>\n\nReturns the summary of one Trace with Agent activity, with the same fields as the Trace list. Searches the full 7-day retention unless from or to narrow it. List the Trace's Agent spans with /agents/traces/{traceId}/events."
-		)
-		.positional("trace-id", {
-			type: "string",
-			description:
-				"Trace ID: 32 hexadecimal characters, matched case-insensitively.",
-			demandOption: true,
-		})
-		.option("from", {
-			type: "number",
-			description:
-				"Optional. Narrows the search, which by default covers the full 7-day retention, so any retained Trace ID can be fetched without a window. Start as Unix epoch milliseconds; the effective value is in result_info.from.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y agents traces get <traceId>\n\nReturns the summary of one Trace with Agent activity, with the same fields as the Trace list. Searches the full 7-day retention unless from or to narrow it. List the Trace's Agent spans with /agents/traces/{traceId}/events."
+			)
+			.positional("trace-id", {
+				type: "string",
+				description:
+					"Trace ID: 32 hexadecimal characters, matched case-insensitively.",
+				demandOption: true,
+			}),
+		{
+			from: {
+				type: "number",
+				description:
+					"Optional. Narrows the search, which by default covers the full 7-day retention, so any retained Trace ID can be fetched without a window. Start as Unix epoch milliseconds; the effective value is in result_info.from.",
+			},
+			to: {
+				type: "number",
+				description:
+					"Optional. Narrows the search; end as Unix epoch milliseconds. Defaults to now.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("from", finiteNumber("--from"))
-		.option("to", {
-			type: "number",
-			description:
-				"Optional. Narrows the search; end as Unix epoch milliseconds. Defaults to now.",
-		})
-		.coerce("to", finiteNumber("--to"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("to", finiteNumber("--to"));
 }
 
 type Args = InferArgs<typeof builder>;

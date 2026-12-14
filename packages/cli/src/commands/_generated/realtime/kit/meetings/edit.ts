@@ -350,6 +350,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										title: argv["title"],
 										transcribe_on_end: argv["transcribe-on-end"],
 									}),
+						sensitiveBodyPaths: [
+							["recording_config", "storage_config", "access_key"],
+							["recording_config", "storage_config", "password"],
+							["recording_config", "storage_config", "private_key"],
+							["recording_config", "storage_config", "secret"],
+						],
 					});
 					return;
 				}

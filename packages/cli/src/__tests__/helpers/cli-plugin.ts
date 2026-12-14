@@ -84,6 +84,7 @@ export function operation(
 		queryParams: [],
 		headerParams: [],
 		bodyParams: [],
+		sensitiveBodyPaths: [],
 		hasRequestBody: false,
 		requestBodyMandatory: false,
 		requestContentTypes: [],

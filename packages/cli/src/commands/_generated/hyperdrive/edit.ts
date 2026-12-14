@@ -142,6 +142,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										name: argv["name"],
 										origin_connection_limit: argv["origin-connection-limit"],
 									}),
+						sensitiveBodyPaths: [
+							["origin", "password"],
+							["origin", "access_client_secret"],
+						],
 					});
 					return;
 				}

@@ -140,7 +140,7 @@ export interface OperationInfo {
 	queryParams: ParameterInfo[];
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
-	arrayBodySensitivePaths?: string[][];
+	sensitiveBodyPaths: string[][];
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -255,8 +255,7 @@ export function resolve(method: Method): OperationInfo {
 		queryParams,
 		headerParams,
 		bodyParams: json ? bodyProperties(json) : [],
-		arrayBodySensitivePaths:
-			unwrapped?.kind === "array" ? sensitivePaths(unwrapped.elem) : undefined,
+		sensitiveBodyPaths: json ? sensitivePaths(json) : [],
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:

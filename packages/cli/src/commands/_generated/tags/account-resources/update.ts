@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -81,9 +80,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"worker",
 			],
 		})
-		.coerce("resource-type", (value) =>
-			resolveFileToken(value, "resource-type", "text")
-		)
 		.option("worker-id", {
 			type: "string",
 			description: "Worker ID is required only for worker_version resources",
@@ -197,17 +193,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										resource_id: resolveFileToken(
-											argv["resource-id"] as string | undefined,
-											"resource-id",
-											"text"
-										),
+										resource_id: argv["resource-id"],
 										resource_type: argv["resource-type"],
-										worker_id: resolveFileToken(
-											argv["worker-id"] as string | undefined,
-											"worker-id",
-											"text"
-										),
+										worker_id: argv["worker-id"],
 									}),
 					});
 					return;
@@ -251,27 +239,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["resource-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["resource_id"],
-						resolveFileToken(
-							argv["resource-id"] as string | undefined,
-							"resource-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["resource_id"], argv["resource-id"]);
 				if (argv["resource-type"] !== undefined)
 					setNestedValue(bodyData, ["resource_type"], argv["resource-type"]);
 				if (argv["worker-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["worker_id"],
-						resolveFileToken(
-							argv["worker-id"] as string | undefined,
-							"worker-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["worker_id"], argv["worker-id"]);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -14,7 +14,7 @@ import { describe, it } from "vite-plus/test";
 //   2. Translating: wrangler `r2 object get <bucket>/<key> --file <path>`
 //      → cf `r2 objects get <key> --bucket-name <bucket>`
 //      with cf's `outputKind: 'raw-bytes'` for downloaded bodies and
-//      `--file @<path>` for uploads.
+//      `--file <path>` for uploads.
 
 describe("r2", () => {
 	describe("object", () => {
@@ -34,10 +34,7 @@ describe("r2", () => {
 			);
 			it.todo("should delete R2 object from bucket");
 
-			// Wrangler-only: `--pipe` reads stdin into the request body. cf has
-			// no equivalent flag — the closest analogue is shell pipe + cf's
-			// `--file @-` (planned) — and the mutual-exclusion error doesn't
-			// apply because there's no `--pipe` to be exclusive with.
+			// Wrangler-only: `--pipe` reads stdin into the request body.
 			it.skip("should not allow `--pipe` & `--file` to run together");
 
 			// Wrangler-only: `--env <name>` selects a wrangler.toml environment.

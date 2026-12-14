@@ -1,4 +1,4 @@
-import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
 	afterEach,
@@ -56,12 +56,17 @@ describe.each(["create", "update"])("cf priority-intelligence %s", (method) => {
 	});
 
 	it.each([false, true])(
-		"sends complete nested arrays (file input: %s)",
-		async (file) => {
-			await seed({
-				"clauses file.json": JSON.stringify(clauses),
-				"branches file.json": JSON.stringify(branches),
-			});
+		"sends complete nested arrays (using --body: %s)",
+		async (useBody) => {
+			const expected = {
+				requirement: "example",
+				intent: {
+					clauses,
+					indicators: ["example"],
+					unsupported_terms: ["example"],
+				},
+				query: { branches, version: 1 },
+			};
 			let body: unknown;
 			server.use(
 				http.all(url, async ({ request }) => {
@@ -73,32 +78,23 @@ describe.each(["create", "update"])("cf priority-intelligence %s", (method) => {
 					});
 				})
 			);
-			const { exitCode } = await runCf(
-				[
-					...args,
-					"--intent-clauses",
-					file ? "@clauses file.json" : JSON.stringify(clauses),
-					"--intent-indicators",
-					"example",
-					"--intent-unsupported-terms",
-					"example",
-					"--query-branches",
-					file ? "@branches file.json" : JSON.stringify(branches),
-					"--query-version",
-					"1",
-				],
-				env
-			);
+			const flags = useBody
+				? ["--body", JSON.stringify(expected)]
+				: [
+						"--intent-clauses",
+						JSON.stringify(clauses),
+						"--intent-indicators",
+						"example",
+						"--intent-unsupported-terms",
+						"example",
+						"--query-branches",
+						JSON.stringify(branches),
+						"--query-version",
+						"1",
+					];
+			const { exitCode } = await runCf([...args, ...flags], env);
 			expect(exitCode).toBe(0);
-			expect(body).toMatchObject({
-				requirement: "example",
-				intent: {
-					clauses,
-					indicators: ["example"],
-					unsupported_terms: ["example"],
-				},
-				query: { branches, version: 1 },
-			});
+			expect(body).toMatchObject(expected);
 		}
 	);
 

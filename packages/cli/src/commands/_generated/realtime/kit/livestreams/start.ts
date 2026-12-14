@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,10 +39,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Height of the livestreaming video in pixels",
 		})
+		.coerce("video-config-height", finiteNumber("--video-config-height"))
 		.option("video-config-width", {
 			type: "number",
 			description: "Width of the livestreaming video in pixels",
 		})
+		.coerce("video-config-width", finiteNumber("--video-config-width"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -87,11 +89,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										video_config: {
 											height: argv["video-config-height"],
 											width: argv["video-config-width"],
@@ -122,11 +120,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					video_config: {
 						height: argv["video-config-height"],
 						width: argv["video-config-width"],

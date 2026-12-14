@@ -3,7 +3,7 @@
  * through.
  */
 import assert from "node:assert/strict";
-import { describe, test } from "vite-plus/test";
+import { describe, test, vi } from "vite-plus/test";
 import {
 	ApiError,
 	ApiTimeoutError,
@@ -422,23 +422,150 @@ describe("send", () => {
 		);
 	});
 
-	test("retries", async () => {
+	test("retries on HTTP 429", async () => {
 		let calls = 0;
 		const { client: c } = client(
 			() => {
 				calls++;
 				return calls === 1
-					? new Response("", { status: 503, headers: { "retry-after": "0" } })
+					? new Response("", { status: 429, headers: { "retry-after": "0" } })
 					: json({ ok: 1 });
 			},
 			{ maxRetries: 1 }
 		);
-		const started = Date.now();
 		assert.deepEqual(await c.send({ method: "GET", path: () => "/a" }), {
 			ok: 1,
 		});
 		assert.equal(calls, 2);
-		assert.ok(Date.now() - started >= 0);
+	});
+
+	test.each([408, 502, 503, 504])("does not retry HTTP %i", async (status) => {
+		const { client: api, sent } = client(
+			() => json({}, status, { "Retry-After": "0" }),
+			{ maxRetries: 2 }
+		);
+		await assert.rejects(api.send({ method: "GET", path: () => "/a" }), {
+			statusCode: status,
+		});
+		assert.equal(sent.length, 1);
+	});
+
+	test("keeps the final 429 and bounds the number of attempts", async () => {
+		let calls = 0;
+		const { client: api } = client(
+			() => {
+				calls++;
+				return json({ errors: [{ message: `Failure ${calls}` }] }, 429, {
+					"Retry-After": "0",
+				});
+			},
+			{ maxRetries: 99 }
+		);
+		await assert.rejects(
+			api.send({ method: "GET", path: () => "/a" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(error.statusCode, 429);
+				assert.equal(error.rawResponse?.attempts, 3);
+				assert.match(error.message, /Failure 3/);
+				return true;
+			}
+		);
+		assert.equal(calls, 3);
+	});
+
+	test.each(["POST", "PATCH", "PUT", "DELETE"] as const)(
+		"never replays %s",
+		async (method) => {
+			const { client: api, sent } = client(
+				() => json({}, 429, { "Retry-After": "0" }),
+				{ maxRetries: 2 }
+			);
+			await assert.rejects(api.send({ method, path: () => "/a" }), {
+				statusCode: 429,
+			});
+			assert.equal(sent.length, 1);
+		}
+	);
+
+	const serverTimingHeaders: Record<string, string>[] = [
+		{ "Retry-After": "45", Ratelimit: '"burst";r=0;t=0' },
+		{ Ratelimit: '"sustained";t=45;r=0, "burst";r=0;t=0' },
+		{ "Retry-After": new Date(Date.now() + 60 * 60 * 1000).toUTCString() },
+	];
+	test.each(serverTimingHeaders)(
+		"does not retry ahead of server timing (%j)",
+		async (headers) => {
+			const { client: api, sent } = client(() => json({}, 429, headers), {
+				maxRetries: 2,
+			});
+			await assert.rejects(api.send({ method: "GET", path: () => "/a" }), {
+				statusCode: 429,
+			});
+			assert.equal(sent.length, 1);
+		}
+	);
+
+	test("falls back to a bounded backoff without headers", async () => {
+		const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+		try {
+			let calls = 0;
+			const { client: api } = client(
+				() => (++calls === 1 ? json({}, 429) : json({ ok: true })),
+				{ maxRetries: 1 }
+			);
+			assert.deepEqual(await api.send({ method: "GET", path: () => "/a" }), {
+				ok: true,
+			});
+			assert.equal(calls, 2);
+		} finally {
+			random.mockRestore();
+		}
+	});
+
+	test("cancels a pending retry without sending another request", async () => {
+		const controller = new AbortController();
+		const response = new Response(
+			new ReadableStream({
+				cancel: () => {
+					setImmediate(() => controller.abort());
+				},
+			}),
+			{
+				status: 429,
+				headers: { "Retry-After": "9" },
+			}
+		);
+		const { client: api, sent } = client(() => response, { maxRetries: 2 });
+		await assert.rejects(
+			api.send(
+				{ method: "GET", path: () => "/a" },
+				{},
+				{ abortSignal: controller.signal }
+			),
+			/user aborted/
+		);
+		assert.equal(sent.length, 1);
+	});
+
+	test("preserves the status, headers and attempt count on a malformed 429", async () => {
+		const { client: c } = client(
+			() =>
+				new Response("{", {
+					status: 429,
+					headers: { "Content-Type": "application/json", "Retry-After": "30" },
+				})
+		);
+		await assert.rejects(
+			c.send({ method: "GET", path: () => "/a" }),
+			(error: unknown) => {
+				assert.ok(error instanceof ApiError);
+				assert.equal(error.statusCode, 429);
+				assert.equal(error.rawResponse?.headers.get("Retry-After"), "30");
+				assert.equal(error.rawResponse?.attempts, 1);
+				return true;
+			}
+		);
 	});
 });
 

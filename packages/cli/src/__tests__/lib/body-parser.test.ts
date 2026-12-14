@@ -18,7 +18,7 @@ import {
  * cf does no value "hardening": the body is JSON-serialised by the client
  * before sending, so control bytes escape into valid JSON and the API is
  * the authority on what a field accepts. These tests therefore pin shape
- * fidelity (objects/arrays/scalars round-trip) and `@file` ingestion —
+ * fidelity (objects/arrays/scalars round-trip) —
  * NOT rejection of control chars / deep nesting / prototype keys, which
  * are intentionally not enforced.
  */
@@ -33,7 +33,7 @@ describe("parseBody", () => {
 
 	it("parses non-object JSON (arrays and scalars) for APIs that need them", () => {
 		expect(parseBody('["a","b"]')).toEqual(["a", "b"]);
-		expect(parseBody('"just-a-string"')).toBe("just-a-string");
+		expect(parseBody('"@literal"')).toBe("@literal");
 		expect(parseBody("42")).toBe(42);
 		expect(parseBody("true")).toBe(true);
 		expect(parseBody("null")).toBeNull();
@@ -61,29 +61,13 @@ describe("parseBody", () => {
 		});
 	});
 
-	describe("@file ingestion", () => {
+	describe("leading @", () => {
 		runInTempDir();
 
-		it("reads and parses JSON from `@path`", async () => {
+		it("accepts a JSON string and rejects a bare file token", async () => {
 			await seed({ "body.json": '{"from":"file"}' });
-			expect(parseBody("@body.json")).toEqual({ from: "file" });
-		});
-
-		it("errors on a bare `@` with no path", () => {
-			expect(() => parseBody("@")).toThrow(
-				"--body '@' must be followed by a file path (got empty path)"
-			);
-		});
-
-		it("wraps a missing-file read error with the path", () => {
-			expect(() => parseBody("@missing.json")).toThrow(
-				/--body: cannot read file at 'missing\.json'/
-			);
-		});
-
-		it("reports invalid JSON read from a file", async () => {
-			await seed({ "bad.json": "{nope" });
-			expect(() => parseBody("@bad.json")).toThrow(
+			expect(parseBody('"@body.json"')).toBe("@body.json");
+			expect(() => parseBody("@body.json")).toThrow(
 				"Invalid JSON in --body. Expected valid JSON."
 			);
 		});
@@ -120,20 +104,14 @@ describe("parseScalarValue", () => {
 		);
 	});
 
-	describe("@file ingestion", () => {
+	describe("leading @", () => {
 		runInTempDir();
-		it("reads numbers and strings from paths with spaces and Unicode", async () => {
-			await seed({ "fallback ü.json": "0.5", "fallback.txt": "veto" });
-			expect(parseScalarValue("@fallback ü.json", "fallback")).toBe(0.5);
-			expect(parseScalarValue("@fallback.txt", "fallback")).toBe("veto");
-		});
-		it("reports empty and missing paths", () => {
-			expect(() => parseScalarValue("@", "fallback")).toThrow(
-				"--fallback '@' must be followed by a file path"
+		it("preserves the literal input even when a file exists", async () => {
+			await seed({ "fallback ü.json": "0.5" });
+			expect(parseScalarValue("@fallback ü.json", "fallback")).toBe(
+				"@fallback ü.json"
 			);
-			expect(() => parseScalarValue("@missing", "fallback")).toThrow(
-				"--fallback: cannot read file at 'missing'"
-			);
+			expect(parseScalarValue("@", "fallback")).toBe("@");
 		});
 	});
 });
@@ -168,15 +146,12 @@ describe("parseNestedArray", () => {
 		);
 	});
 
-	describe("@file ingestion", () => {
+	describe("leading @", () => {
 		runInTempDir();
-		it("reads paths with spaces and Unicode", async () => {
+		it("rejects a file token as invalid JSON", async () => {
 			await seed({ "branches ü.json": '[[{"value":"example"}]]' });
-			expect(parseNestedArray("@branches ü.json", "branches")).toEqual([
-				[{ value: "example" }],
-			]);
-			expect(() => parseNestedArray("@missing.json", "branches")).toThrow(
-				"--branches: cannot read file at 'missing.json'"
+			expect(() => parseNestedArray("@branches ü.json", "branches")).toThrow(
+				"Invalid JSON in --branches"
 			);
 		});
 	});
@@ -238,21 +213,15 @@ describe("parseObjectArray", () => {
 		);
 	});
 
-	describe("@file ingestion", () => {
+	describe("leading @", () => {
 		runInTempDir();
 
-		it("reads and parses an object array from `@path`", async () => {
+		it("rejects a file token as invalid JSON", async () => {
 			await seed({
 				"versions.json": '[{"version_id":"v1","percentage":100}]',
 			});
-			expect(parseObjectArray("@versions.json", "versions")).toEqual([
-				{ version_id: "v1", percentage: 100 },
-			]);
-		});
-
-		it("names the flag in file errors", () => {
-			expect(() => parseObjectArray("@missing.json", "versions")).toThrow(
-				/--versions: cannot read file at 'missing\.json'/
+			expect(() => parseObjectArray("@versions.json", "versions")).toThrow(
+				"Invalid JSON in --versions"
 			);
 		});
 	});
@@ -335,11 +304,11 @@ describe("JSON maps", () => {
 		expect(parseJsonMap("{}", "tags", true)).toEqual({});
 	});
 
-	it("reads a JSON map from a file whose path contains spaces", async () => {
+	it("rejects a file token as invalid JSON", async () => {
 		await seed({ "tag inputs/tags.json": '{"env":"prod"}' });
-		expect(parseJsonMap("@tag inputs/tags.json", "tags")).toEqual({
-			env: "prod",
-		});
+		expect(() => parseJsonMap("@tag inputs/tags.json", "tags")).toThrow(
+			"Invalid JSON in --tags"
+		);
 	});
 
 	it("distinguishes an absent optional map from a required one", () => {
@@ -399,13 +368,9 @@ describe("JSON maps", () => {
 });
 
 describe("parseNestedArray", () => {
-	runInTempDir();
-
-	it("preserves nested JSON values and explicit empty arrays", async () => {
+	it("preserves nested JSON values and explicit empty arrays", () => {
 		const value = [[{ field: "x", values: [1, false, null] }], []];
-		await seed({ "nested arrays.json": JSON.stringify(value) });
 		expect(parseNestedArray(JSON.stringify(value), "groups")).toEqual(value);
-		expect(parseNestedArray("@nested arrays.json", "groups")).toEqual(value);
 		expect(parseNestedArray("[]", "groups")).toEqual([]);
 		expect(parseNestedArray(undefined, "groups")).toBeUndefined();
 	});
@@ -425,9 +390,6 @@ describe("parseNestedArray", () => {
 		);
 		expect(() => parseNestedArray(["[]", "[]"], "groups")).toThrow(
 			"--groups must be provided once as a JSON array of arrays."
-		);
-		expect(() => parseNestedArray("@missing.json", "groups")).toThrow(
-			"--groups: cannot read file"
 		);
 	});
 });

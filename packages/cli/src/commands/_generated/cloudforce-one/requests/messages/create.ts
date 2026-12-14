@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -62,7 +61,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["clear", "green", "amber", "amber-strict", "red", "white"],
 			default: "red",
 		})
-		.coerce("tlp", (value) => resolveFileToken(value, "tlp", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -122,21 +120,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										attachment_asset_ids: argv["attachment-asset-ids"],
-										author_id: resolveFileToken(
-											argv["author-id"] as string | undefined,
-											"author-id",
-											"text"
-										),
-										author_name: resolveFileToken(
-											argv["author-name"] as string | undefined,
-											"author-name",
-											"text"
-										),
-										content: resolveFileToken(
-											argv["content"] as string | undefined,
-											"content",
-											"text"
-										),
+										author_id: argv["author-id"],
+										author_name: argv["author-name"],
+										content: argv["content"],
 										publish: argv["publish"],
 										tlp: argv["tlp"],
 									}),
@@ -176,35 +162,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["attachment-asset-ids"]
 					);
 				if (argv["author-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["author_id"],
-						resolveFileToken(
-							argv["author-id"] as string | undefined,
-							"author-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["author_id"], argv["author-id"]);
 				if (argv["author-name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["author_name"],
-						resolveFileToken(
-							argv["author-name"] as string | undefined,
-							"author-name",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["author_name"], argv["author-name"]);
 				if (argv["content"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["content"],
-						resolveFileToken(
-							argv["content"] as string | undefined,
-							"content",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["content"], argv["content"]);
 				if (argv["publish"] !== undefined)
 					setNestedValue(bodyData, ["publish"], argv["publish"]);
 				if (argv["tlp"] !== undefined)

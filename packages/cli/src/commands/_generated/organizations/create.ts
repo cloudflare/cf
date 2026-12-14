@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -96,44 +95,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										parent: {
-											id: resolveFileToken(
-												argv["parent-id"] as string | undefined,
-												"parent-id",
-												"text"
-											),
+											id: argv["parent-id"],
 										},
 										profile: {
-											business_address: resolveFileToken(
-												argv["profile-business-address"] as string | undefined,
-												"profile-business-address",
-												"text"
-											),
-											business_email: resolveFileToken(
-												argv["profile-business-email"] as string | undefined,
-												"profile-business-email",
-												"text"
-											),
-											business_name: resolveFileToken(
-												argv["profile-business-name"] as string | undefined,
-												"profile-business-name",
-												"text"
-											),
-											business_phone: resolveFileToken(
-												argv["profile-business-phone"] as string | undefined,
-												"profile-business-phone",
-												"text"
-											),
-											external_metadata: resolveFileToken(
-												argv["profile-external-metadata"] as string | undefined,
-												"profile-external-metadata",
-												"text"
-											),
+											business_address: argv["profile-business-address"],
+											business_email: argv["profile-business-email"],
+											business_name: argv["profile-business-name"],
+											business_phone: argv["profile-business-phone"],
+											external_metadata: argv["profile-external-metadata"],
 										},
 									}),
 					});
@@ -155,44 +126,16 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					parent: {
-						id: resolveFileToken(
-							argv["parent-id"] as string | undefined,
-							"parent-id",
-							"text"
-						),
+						id: argv["parent-id"],
 					},
 					profile: {
-						business_address: resolveFileToken(
-							argv["profile-business-address"] as string | undefined,
-							"profile-business-address",
-							"text"
-						),
-						business_email: resolveFileToken(
-							argv["profile-business-email"] as string | undefined,
-							"profile-business-email",
-							"text"
-						),
-						business_name: resolveFileToken(
-							argv["profile-business-name"] as string | undefined,
-							"profile-business-name",
-							"text"
-						),
-						business_phone: resolveFileToken(
-							argv["profile-business-phone"] as string | undefined,
-							"profile-business-phone",
-							"text"
-						),
-						external_metadata: resolveFileToken(
-							argv["profile-external-metadata"] as string | undefined,
-							"profile-external-metadata",
-							"text"
-						),
+						business_address: argv["profile-business-address"],
+						business_email: argv["profile-business-email"],
+						business_name: argv["profile-business-name"],
+						business_phone: argv["profile-business-phone"],
+						external_metadata: argv["profile-external-metadata"],
 					},
 				});
 				const result = await withProgress(`Creating`, async () =>

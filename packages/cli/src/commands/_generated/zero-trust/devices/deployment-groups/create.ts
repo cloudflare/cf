@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("version-config", {
 			type: "string",
 			description:
-				'Contains at least one version configuration. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"target_environment": (string | null), "version": string}].',
+				'Contains at least one version configuration. Provide as a JSON array of objects. Shape: [{"target_environment": (string | null), "version": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -97,11 +96,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										policy_ids: argv["policy-ids"],
 										version_config: parseObjectArray(
 											argv["version-config"],
@@ -129,11 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					policy_ids: argv["policy-ids"],
 					version_config: parseObjectArray(
 						argv["version-config"],

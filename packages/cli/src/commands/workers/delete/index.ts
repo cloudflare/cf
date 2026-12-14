@@ -142,7 +142,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				(!argv.force &&
 					(await confirm(
 						`Delete these Container applications as well? They may continue running and billing if left in place.\n${applications.map((application) => `- ${describeApplication(application)}`).join("\n")}`,
-						{ defaultValue: false }
+						{ defaultValue: false, onNonInteractive: () => false }
 					))));
 		const result = await withProgress("Deleting", () =>
 			client.send(deleteWorker, {

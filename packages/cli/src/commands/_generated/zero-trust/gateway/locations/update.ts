@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("endpoints-doh-networks", {
 			type: "string",
 			description:
-				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"network": string}].',
+				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
 		})
 		.option("endpoints-doh-require-token", {
 			type: "boolean",
@@ -71,7 +71,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("endpoints-dot-networks", {
 			type: "string",
 			description:
-				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"network": string}].',
+				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
 		})
 		.option("endpoints-ipv4-enabled", {
 			type: "boolean",
@@ -86,7 +86,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("endpoints-ipv6-networks", {
 			type: "string",
 			description:
-				'Specify the list of allowed source IPv6 network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"network": string}].',
+				'Specify the list of allowed source IPv6 network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
 		})
 		.option("max-ttl-mode", {
 			type: "string",
@@ -94,14 +94,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"`inherit` uses the account `max_ttl_secs`. `override` uses this location's `ttl_secs`. `disabled` leaves returned TTLs unchanged.",
 			choices: ["inherit", "override", "disabled"],
 		})
-		.coerce("max-ttl-mode", (value) =>
-			resolveFileToken(value, "max-ttl-mode", "text")
-		)
 		.option("max-ttl-ttl-secs", {
 			type: "number",
 			description:
 				"Location-specific cap on DNS response TTLs, in seconds. Required when `mode` is `override`. Must be omitted when `mode` is `inherit` or `disabled`.",
 		})
+		.coerce("max-ttl-ttl-secs", finiteNumber("--max-ttl-ttl-secs"))
 		.option("name", {
 			type: "string",
 			description: "Specify the location name.",
@@ -109,7 +107,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("networks", {
 			type: "string",
 			description:
-				'Specify the list of network ranges from which requests at this location originate. The list takes effect only if it is non-empty and the IPv4 endpoint is enabled for this location. Provide as a JSON array of objects, null, or @path/to/file.json. Shape: [{"network": string}].',
+				'Specify the list of network ranges from which requests at this location originate. The list takes effect only if it is non-empty and the IPv4 endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -190,11 +188,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										client_default: argv["client-default"],
 										dns64_enabled: argv["dns64-enabled"],
-										dns_destination_ips_id: resolveFileToken(
-											argv["dns-destination-ips-id"] as string | undefined,
-											"dns-destination-ips-id",
-											"text"
-										),
+										dns_destination_ips_id: argv["dns-destination-ips-id"],
 										ecs_support: argv["ecs-support"],
 										endpoints: {
 											doh: {
@@ -230,11 +224,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											mode: argv["max-ttl-mode"],
 											ttl_secs: argv["max-ttl-ttl-secs"],
 										},
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										networks: parseObjectArray(
 											argv["networks"],
 											"networks",
@@ -268,11 +258,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					client_default: argv["client-default"],
 					dns64_enabled: argv["dns64-enabled"],
-					dns_destination_ips_id: resolveFileToken(
-						argv["dns-destination-ips-id"] as string | undefined,
-						"dns-destination-ips-id",
-						"text"
-					),
+					dns_destination_ips_id: argv["dns-destination-ips-id"],
 					ecs_support: argv["ecs-support"],
 					endpoints: {
 						doh: {
@@ -308,11 +294,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						mode: argv["max-ttl-mode"],
 						ttl_secs: argv["max-ttl-ttl-secs"],
 					},
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					networks: parseObjectArray(argv["networks"], "networks", true),
 				});
 				const result = await withProgress(`Updating`, async () =>

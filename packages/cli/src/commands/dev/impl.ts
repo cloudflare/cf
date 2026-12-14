@@ -5,8 +5,11 @@ import { GUIDE_WIDTH } from "../../lib/ui/log.js";
 import { discoverImpls, type DiscoveredImpl } from "./discover.js";
 import { KNOWN_IMPLS, type KnownImpl } from "./known-impls.js";
 
-export function resolveProjectImpl(cwd: string): DiscoveredImpl {
-	const discovered = discoverImpls(cwd);
+export function resolveProjectImpl(
+	cwd: string,
+	nodeModulesPaths?: readonly string[]
+): DiscoveredImpl {
+	const discovered = discoverImpls(cwd, nodeModulesPaths);
 
 	if (discovered.length === 0) {
 		noImplError(cwd);
@@ -75,7 +78,7 @@ function noImplError(cwd: string): void {
 	console.error("\nInstall one of these:");
 	console.error(
 		`\n${theme.bold("@cloudflare/vite-plugin")}  ${theme.muted("Vite-based dev server (recommended for JavaScript/TypeScript)")}\n` +
-			`${" ".repeat(GUIDE_WIDTH)}${theme.code("npm install --save-dev @cloudflare/vite-plugin@rc vite")}`
+			`${" ".repeat(GUIDE_WIDTH)}${theme.code("npm install --save-dev @cloudflare/vite-plugin@^2.0.0 vite")}`
 	);
 	for (const impl of KNOWN_IMPLS) {
 		console.error(

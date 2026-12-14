@@ -34,6 +34,9 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 	builder: (yargs: Argv): Argv<DevArgs> => {
 		return (
 			yargs
+				// The global middleware rejects both flags for cf dev.
+				.hide("local")
+				.hide("persist-to")
 				.positional("implArgs", {
 					type: "string",
 					array: true,
@@ -92,7 +95,7 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 			throw new CliExit(result.exitCode, { signal: result.signal });
 		}
 
-		const picked = resolveProjectImpl(cwd);
+		const picked = resolveProjectImpl(cwd, details?.nodeModulesPaths);
 
 		// Spawn and propagate the impl's exit code and termination signal.
 		// CliExit flows up to main() which lets bin/cf map to process.exit(code).

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,9 +48,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Type of relationship to create between parent and child events",
 			choices: ["related_to", "caused_by", "attributed_to"],
 		})
-		.coerce("relationship-type", (value) =>
-			resolveFileToken(value, "relationship-type", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -124,16 +120,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										childIds: argv["child-ids"],
-										datasetId: resolveFileToken(
-											argv["dataset-id"] as string | undefined,
-											"dataset-id",
-											"text"
-										),
-										parentId: resolveFileToken(
-											argv["parent-id"] as string | undefined,
-											"parent-id",
-											"text"
-										),
+										datasetId: argv["dataset-id"],
+										parentId: argv["parent-id"],
 										relationshipType: argv["relationship-type"],
 									}),
 					});
@@ -158,16 +146,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					childIds: argv["child-ids"],
-					datasetId: resolveFileToken(
-						argv["dataset-id"] as string | undefined,
-						"dataset-id",
-						"text"
-					),
-					parentId: resolveFileToken(
-						argv["parent-id"] as string | undefined,
-						"parent-id",
-						"text"
-					),
+					datasetId: argv["dataset-id"],
+					parentId: argv["parent-id"],
 					relationshipType: argv["relationship-type"],
 				});
 				const result = await withProgress(`Creating`, async () =>

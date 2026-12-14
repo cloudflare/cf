@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("prices", {
 			type: "string",
 			description:
-				'Complete ordered suggested-price list. An empty list clears all suggestions. Content type and unit pairs must be unique. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content_type": string, "price_usd_microcents": number, "unit": string, "description"?: string}]. ? marks optional keys.',
+				'Complete ordered suggested-price list. An empty list clears all suggestions. Content type and unit pairs must be unique. Provide as a JSON array of objects. Shape: [{"content_type": string, "price_usd_microcents": number, "unit": string, "description"?: string}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",

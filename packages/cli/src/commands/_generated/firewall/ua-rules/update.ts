@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
@@ -31,9 +30,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Variant descriptions:\n- `ip`: The configuration target. You must set the target to `ip` when specifying an IP address in the rule.\n- `ip6`: The configuration target. You must set the target to `ip6` when specifying an IPv6 address in the rule.\n- `ip_range`: The configuration target. You must set the target to `ip_range` when specifying an IP address range in the rule.\n- `asn`: The configuration target. You must set the target to `asn` when specifying an Autonomous System Number (ASN) in the rule.\n- `country`: The configuration target. You must set the target to `country` when specifying a country code in the rule.",
 			choices: ["ip", "ip6", "ip_range", "asn", "country"],
 		})
-		.coerce("configuration-target", (value) =>
-			resolveFileToken(value, "configuration-target", "text")
-		)
 		.option("configuration-value", {
 			type: "string",
 			description:
@@ -55,9 +51,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"managed_challenge",
 			],
 		})
-		.coerce("access-rule-mode", (value) =>
-			resolveFileToken(value, "access-rule-mode", "text")
-		)
 		.option("paused", {
 			type: "boolean",
 			description: "When true, indicates that the rule is currently paused.",
@@ -130,17 +123,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										configuration: {
 											target: argv["configuration-target"],
-											value: resolveFileToken(
-												argv["configuration-value"] as string | undefined,
-												"configuration-value",
-												"text"
-											),
+											value: argv["configuration-value"],
 										},
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										mode: argv["access-rule-mode"],
 										paused: argv["paused"],
 									}),
@@ -173,17 +158,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					configuration: {
 						target: argv["configuration-target"],
-						value: resolveFileToken(
-							argv["configuration-value"] as string | undefined,
-							"configuration-value",
-							"text"
-						),
+						value: argv["configuration-value"],
 					},
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					mode: argv["access-rule-mode"],
 					paused: argv["paused"],
 				});

@@ -1,10 +1,55 @@
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { createDeployContext } from "../../lib/deploy-context.js";
+import * as interactive from "../../lib/interactive.js";
 import { USER_AGENT } from "../../version.js";
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 
 const resource = "/accounts/test-account/workers/durable_objects/namespaces";
+
+describe("deploy context dialogs without a terminal", () => {
+	const context = createDeployContext("test-token");
+	const choices = [
+		{ title: "Existing", value: "existing" },
+		{ title: "Create new", value: "new" },
+	];
+
+	beforeEach(() => {
+		vi.spyOn(interactive, "isNonInteractiveOrCI").mockReturnValue(true);
+	});
+
+	it("uses a supplied fallback rather than the highlighted option", async () => {
+		await expect(
+			context.select("Choose a binding", {
+				choices,
+				defaultOption: 0,
+				fallbackOption: 1,
+			})
+		).resolves.toBe("new");
+	});
+
+	it.each([undefined, -1, 2])(
+		"rejects a missing or invalid fallback index (%s)",
+		async (fallbackOption) => {
+			await expect(
+				context.select("Choose a binding", {
+					choices,
+					defaultOption: 0,
+					fallbackOption,
+				})
+			).rejects.toThrow("interactive terminal");
+		}
+	);
+
+	it("requires a supplied default for text input and honors an empty one", async () => {
+		await expect(context.prompt("Name")).rejects.toThrow(
+			"interactive terminal"
+		);
+		await expect(context.prompt("Name", { defaultValue: "" })).resolves.toBe(
+			""
+		);
+	});
+});
 
 describe("deploy context pagination", () => {
 	setupMsw();

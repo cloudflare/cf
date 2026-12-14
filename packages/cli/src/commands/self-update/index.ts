@@ -4,7 +4,13 @@ import {
 	isEphemeralExecInstall,
 } from "../../lib/delegate.js";
 import { formatOutput, printSuccess } from "../../lib/output.js";
-import { isReleaseTag, planUpdate, runUpdate } from "./install.js";
+import { log } from "../../lib/ui/log.js";
+import {
+	currentNpmVersion,
+	isReleaseTag,
+	planUpdate,
+	runUpdate,
+} from "./install.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
 
@@ -48,7 +54,20 @@ const selfUpdateCommand: CommandModule<
 			version ?? args.target
 		);
 		if (args["dry-run"]) {
-			formatOutput({ dryRun: true, ...plan });
+			formatOutput({
+				dryRun: true,
+				scope: plan.scope,
+				cwd: plan.cwd,
+				command: plan.command,
+			});
+			return;
+		}
+		const currentVersion = await currentNpmVersion(
+			plan,
+			version ?? args.target
+		);
+		if (currentVersion) {
+			log.info(`cf ${currentVersion} is already installed`);
 			return;
 		}
 		await runUpdate(plan);

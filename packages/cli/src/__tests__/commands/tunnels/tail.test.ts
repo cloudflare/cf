@@ -179,13 +179,21 @@ describe("cf tunnels tail", () => {
 	});
 
 	it("rejects invalid sampling fractions before starting cloudflared", async () => {
-		for (const sample of ["0", "1.01", "Infinity"]) {
+		for (const sample of ["0", "1.01"]) {
 			await expect(
 				runCf(["tunnels", "tail", "--sample", sample])
 			).rejects.toThrow(
 				"--sample must be greater than 0.0 and no greater than 1.0."
 			);
 		}
+		for (const sample of ["50%", "0,5"]) {
+			await expect(
+				runCf(["tunnels", "tail", "--sample", sample])
+			).rejects.toThrow("--sample expects a finite number.");
+		}
+		await expect(
+			runCf(["tunnels", "tail", "--sample", "0.5", "--sample", "0.25"])
+		).rejects.toThrow("--sample must be provided once.");
 		expect(runCloudflared).not.toHaveBeenCalled();
 	});
 

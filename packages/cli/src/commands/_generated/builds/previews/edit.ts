@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -72,7 +71,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("settings-environment-variables", {
 			type: "string",
 			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": ({...} | null)}.',
+				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
 		})
 		.option("settings-path-excludes", {
 			type: "string",
@@ -142,42 +141,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										{
 											auto_build: argv["auto-build"],
 											auto_delete: argv["auto-delete"],
-											branch: resolveFileToken(
-												argv["branch"] as string | undefined,
-												"branch",
-												"text"
-											),
+											branch: argv["branch"],
 											settings: {
 												build_caching_enabled:
 													argv["settings-build-caching-enabled"],
-												build_command: resolveFileToken(
-													argv["settings-build-command"] as string | undefined,
-													"settings-build-command",
-													"text"
-												),
-												build_token_uuid: resolveFileToken(
-													argv["settings-build-token-uuid"] as
-														| string
-														| undefined,
-													"settings-build-token-uuid",
-													"text"
-												),
-												deploy_command: resolveFileToken(
-													argv["settings-deploy-command"] as string | undefined,
-													"settings-deploy-command",
-													"text"
-												),
+												build_command: argv["settings-build-command"],
+												build_token_uuid: argv["settings-build-token-uuid"],
+												deploy_command: argv["settings-deploy-command"],
 												environment_variables: parseJsonMap(
 													argv["settings-environment-variables"],
 													"settings-environment-variables"
 												),
 												path_excludes: argv["settings-path-excludes"],
 												path_includes: argv["settings-path-includes"],
-												root_directory: resolveFileToken(
-													argv["settings-root-directory"] as string | undefined,
-													"settings-root-directory",
-													"text"
-												),
+												root_directory: argv["settings-root-directory"],
 											},
 										},
 										[["settings", "environment_variables"]]
@@ -212,15 +189,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["auto-delete"] !== undefined)
 					setNestedValue(bodyData, ["auto_delete"], argv["auto-delete"]);
 				if (argv["branch"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["branch"],
-						resolveFileToken(
-							argv["branch"] as string | undefined,
-							"branch",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["branch"], argv["branch"]);
 				if (argv["settings-build-caching-enabled"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -231,31 +200,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["settings", "build_command"],
-						resolveFileToken(
-							argv["settings-build-command"] as string | undefined,
-							"settings-build-command",
-							"text"
-						)
+						argv["settings-build-command"]
 					);
 				if (argv["settings-build-token-uuid"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["settings", "build_token_uuid"],
-						resolveFileToken(
-							argv["settings-build-token-uuid"] as string | undefined,
-							"settings-build-token-uuid",
-							"text"
-						)
+						argv["settings-build-token-uuid"]
 					);
 				if (argv["settings-deploy-command"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["settings", "deploy_command"],
-						resolveFileToken(
-							argv["settings-deploy-command"] as string | undefined,
-							"settings-deploy-command",
-							"text"
-						)
+						argv["settings-deploy-command"]
 					);
 				if (argv["settings-environment-variables"] !== undefined)
 					setNestedValue(
@@ -282,11 +239,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["settings", "root_directory"],
-						resolveFileToken(
-							argv["settings-root-directory"] as string | undefined,
-							"settings-root-directory",
-							"text"
-						)
+						argv["settings-root-directory"]
 					);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(

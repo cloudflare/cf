@@ -139,7 +139,11 @@ describe("hand-written command metadata", () => {
 
 		expect(deploy?.telemetry).toMatchObject({
 			classification: {
-				safeFlags: expect.arrayContaining(["containers-rollout", "provision"]),
+				safeFlags: expect.arrayContaining([
+					"containers-rollout",
+					"durable-objects-code-update-mode",
+					"provision",
+				]),
 			},
 		});
 	});
@@ -308,6 +312,22 @@ describe("hand-written-only command metadata", () => {
 				"Rollout strategy for Container changes. Immediate rolls out to all instances in one step; none leaves deployed Containers unchanged.",
 			enum: ["immediate", "gradual", "none"],
 		});
+	});
+
+	it("matches deploy Durable Object code update flags to workers deployments create", () => {
+		const flags = [
+			"durable-objects-code-update-mode",
+			"durable-objects-code-update-max-delay",
+		];
+		const optionsFor = (command: string) =>
+			allCommands
+				.get(command)
+				?.options?.filter((option) => flags.includes(option.name));
+
+		expect(optionsFor("cf deploy")).toHaveLength(flags.length);
+		expect(optionsFor("cf deploy")).toEqual(
+			optionsFor("cf workers deployments create")
+		);
 	});
 
 	it("includes deploy provisioning metadata", () => {

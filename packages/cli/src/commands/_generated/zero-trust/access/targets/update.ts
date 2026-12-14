@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("tags", {
 			type: "string",
 			description:
-				'Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -111,39 +110,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											hostname: resolveFileToken(
-												argv["hostname"] as string | undefined,
-												"hostname",
-												"text"
-											),
+											hostname: argv["hostname"],
 											ip: {
 												ipv4: {
-													ip_addr: resolveFileToken(
-														argv["ip-ipv4-ip-addr"] as string | undefined,
-														"ip-ipv4-ip-addr",
-														"text"
-													),
-													virtual_network_id: resolveFileToken(
-														argv["ip-ipv4-virtual-network-id"] as
-															| string
-															| undefined,
-														"ip-ipv4-virtual-network-id",
-														"text"
-													),
+													ip_addr: argv["ip-ipv4-ip-addr"],
+													virtual_network_id:
+														argv["ip-ipv4-virtual-network-id"],
 												},
 												ipv6: {
-													ip_addr: resolveFileToken(
-														argv["ip-ipv6-ip-addr"] as string | undefined,
-														"ip-ipv6-ip-addr",
-														"text"
-													),
-													virtual_network_id: resolveFileToken(
-														argv["ip-ipv6-virtual-network-id"] as
-															| string
-															| undefined,
-														"ip-ipv6-virtual-network-id",
-														"text"
-													),
+													ip_addr: argv["ip-ipv6-ip-addr"],
+													virtual_network_id:
+														argv["ip-ipv6-virtual-network-id"],
 												},
 											},
 											tags: parseJsonMap(argv["tags"], "tags"),
@@ -176,35 +153,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						hostname: resolveFileToken(
-							argv["hostname"] as string | undefined,
-							"hostname",
-							"text"
-						),
+						hostname: argv["hostname"],
 						ip: {
 							ipv4: {
-								ip_addr: resolveFileToken(
-									argv["ip-ipv4-ip-addr"] as string | undefined,
-									"ip-ipv4-ip-addr",
-									"text"
-								),
-								virtual_network_id: resolveFileToken(
-									argv["ip-ipv4-virtual-network-id"] as string | undefined,
-									"ip-ipv4-virtual-network-id",
-									"text"
-								),
+								ip_addr: argv["ip-ipv4-ip-addr"],
+								virtual_network_id: argv["ip-ipv4-virtual-network-id"],
 							},
 							ipv6: {
-								ip_addr: resolveFileToken(
-									argv["ip-ipv6-ip-addr"] as string | undefined,
-									"ip-ipv6-ip-addr",
-									"text"
-								),
-								virtual_network_id: resolveFileToken(
-									argv["ip-ipv6-virtual-network-id"] as string | undefined,
-									"ip-ipv6-virtual-network-id",
-									"text"
-								),
+								ip_addr: argv["ip-ipv6-ip-addr"],
+								virtual_network_id: argv["ip-ipv6-virtual-network-id"],
 							},
 						},
 						tags: parseJsonMap(argv["tags"], "tags"),

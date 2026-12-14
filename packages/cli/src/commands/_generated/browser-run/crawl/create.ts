@@ -9,11 +9,11 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
-	requestApi,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,6 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -58,6 +59,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					cacheTTL: argv["cache-ttl"],
 				};
+				if (argv.body === undefined) {
+					throw new Error(
+						"--body is required for this command. Pass --body '<json>'."
+					);
+				}
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
@@ -70,6 +76,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						query: queryParams,
 						bodyKind: "json",
 						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
+						sensitiveBodyPaths: [["authenticate", "password"]],
 					});
 					return;
 				}
@@ -96,16 +103,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Created` });
 					return;
 				}
-
-				const result = await withProgress(`Creating`, async () =>
-					requestApi<unknown>(
-						client,
-						"POST",
-						`/accounts/${accountId}/browser-rendering/crawl`,
-						{ query: queryParams }
-					)
-				);
-				formatOutput(result, { successLabel: `Created` });
 			}
 		),
 };

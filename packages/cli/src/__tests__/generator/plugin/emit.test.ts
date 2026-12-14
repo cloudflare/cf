@@ -389,39 +389,6 @@ describe("optional joined query enums", () => {
 	});
 });
 
-describe("file-backed enum arguments", () => {
-	it("resolves enum file tokens before choices validation without reading twice", () => {
-		const ctx = context(
-			method("create", "example-create"),
-			"example",
-			operation("post", "/example", {
-				queryParams: [
-					param("sort", undefined, { enumValues: ["asc", "desc"] }),
-				],
-				bodyParams: [
-					bodyParam("selection", "string", ["selection"], {
-						enumValues: ["first", "second"],
-					}),
-					bodyParam("description", "string", ["description"]),
-				],
-				hasRequestBody: true,
-				requestContentTypes: ["application/json"],
-			})
-		);
-		const builder = builderLines(ctx).join("\n");
-		const body = bodyObject(ctx, "").join("\n");
-
-		expect(builder).toContain('"choices":["first","second"]');
-		expect(builder).toContain(
-			'.coerce("selection", (value) => resolveFileToken(value, "selection", "text"))'
-		);
-		expect(builder).not.toContain('.coerce("sort"');
-		expect(builder).not.toContain('.coerce("description"');
-		expect(body).toContain('selection: argv["selection"]');
-		expect(body).toContain('resolveFileToken(argv["description"]');
-	});
-});
-
 describe("optional body-object validation", () => {
 	it("bypasses conditional flag validation only for a non-empty raw body", async () => {
 		const ctx = context(
@@ -738,10 +705,10 @@ describe("Fern names", () => {
 		expect(builder).toContain(".conflicts('mtls-certificate-id', ['token'])");
 		expect(builder).toContain(".conflicts('token', ['mtls-certificate-id'])");
 		expect(h).toContain(
-			`setNestedValue(bodyData, ["mtls", "mtls_certificate_id"], resolveFileToken(argv["mtls-certificate-id"]`
+			`setNestedValue(bodyData, ["mtls", "mtls_certificate_id"], argv["mtls-certificate-id"]`
 		);
 		expect(h).toContain(
-			`setNestedValue(bodyData, ["access_token"], resolveFileToken(argv["token"]`
+			`setNestedValue(bodyData, ["access_token"], argv["token"]`
 		);
 	});
 });

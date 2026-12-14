@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -41,20 +41,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The last_request_seen_at field",
 		})
 		.option("requests", { type: "number", description: "The requests field" })
+		.coerce("requests", finiteNumber("--requests"))
 		.option("requests-by-attribute", {
 			type: "string",
 			description:
-				'Top attributes contributing to the feedback sample. Keys include topASNs, topCountries, topHosts, topIPs, topJA3Hashes, topJA4s, topPaths, topUserAgents. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": [{...}]}.',
+				'Top attributes contributing to the feedback sample. Keys include topASNs, topCountries, topHosts, topIPs, topJA3Hashes, topJA4s, topPaths, topUserAgents. Provide as a JSON object. Shape: {"<key>": [{...}]}.',
 		})
 		.option("requests-by-score", {
 			type: "string",
 			description:
-				'Map of bot scores (1-99) to request counts. Sum must equal `requests`. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": number}.',
+				'Map of bot scores (1-99) to request counts. Sum must equal `requests`. Provide as a JSON object. Shape: {"<key>": number}.',
 		})
 		.option("requests-by-score-src", {
 			type: "string",
 			description:
-				'Map of score source to request counts. Sum must equal `requests`. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": number}.',
+				'Map of score source to request counts. Sum must equal `requests`. Provide as a JSON object. Shape: {"<key>": number}.',
 		})
 		.option("subtype", { type: "string", description: "The subtype field" })
 		.option("type", {
@@ -62,7 +63,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Type of feedback report.",
 			choices: ["false_positive", "false_negative"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -172,26 +172,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									])
 								: compactBody(
 										{
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											expression: resolveFileToken(
-												argv["expression"] as string | undefined,
-												"expression",
-												"text"
-											),
-											first_request_seen_at: resolveFileToken(
-												argv["first-request-seen-at"] as string | undefined,
-												"first-request-seen-at",
-												"text"
-											),
-											last_request_seen_at: resolveFileToken(
-												argv["last-request-seen-at"] as string | undefined,
-												"last-request-seen-at",
-												"text"
-											),
+											description: argv["description"],
+											expression: argv["expression"],
+											first_request_seen_at: argv["first-request-seen-at"],
+											last_request_seen_at: argv["last-request-seen-at"],
 											requests: argv["requests"],
 											requests_by_attribute: parseJsonMap(
 												argv["requests-by-attribute"],
@@ -208,11 +192,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												"requests-by-score-src",
 												true
 											),
-											subtype: resolveFileToken(
-												argv["subtype"] as string | undefined,
-												"subtype",
-												"text"
-											),
+											subtype: argv["subtype"],
 											type: argv["type"],
 										},
 										[
@@ -257,26 +237,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						expression: resolveFileToken(
-							argv["expression"] as string | undefined,
-							"expression",
-							"text"
-						),
-						first_request_seen_at: resolveFileToken(
-							argv["first-request-seen-at"] as string | undefined,
-							"first-request-seen-at",
-							"text"
-						),
-						last_request_seen_at: resolveFileToken(
-							argv["last-request-seen-at"] as string | undefined,
-							"last-request-seen-at",
-							"text"
-						),
+						description: argv["description"],
+						expression: argv["expression"],
+						first_request_seen_at: argv["first-request-seen-at"],
+						last_request_seen_at: argv["last-request-seen-at"],
 						requests: argv["requests"],
 						requests_by_attribute: parseJsonMap(
 							argv["requests-by-attribute"],
@@ -293,11 +257,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"requests-by-score-src",
 							true
 						),
-						subtype: resolveFileToken(
-							argv["subtype"] as string | undefined,
-							"subtype",
-							"text"
-						),
+						subtype: argv["subtype"],
 						type: argv["type"],
 					},
 					[

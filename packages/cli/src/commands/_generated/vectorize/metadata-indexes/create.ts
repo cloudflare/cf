@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the type of metadata property to index.",
 			choices: ["string", "number", "boolean"],
 		})
-		.coerce("index-type", (value) =>
-			resolveFileToken(value, "index-type", "text")
-		)
 		.option("property-name", {
 			type: "string",
 			description: "Specifies the metadata property to index.",
@@ -105,11 +101,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										indexType: argv["index-type"],
-										propertyName: resolveFileToken(
-											argv["property-name"] as string | undefined,
-											"property-name",
-											"text"
-										),
+										propertyName: argv["property-name"],
 									}),
 					});
 					return;
@@ -137,11 +129,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					indexType: argv["index-type"],
-					propertyName: resolveFileToken(
-						argv["property-name"] as string | undefined,
-						"property-name",
-						"text"
-					),
+					propertyName: argv["property-name"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

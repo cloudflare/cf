@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,14 +27,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("messages", {
 			type: "string",
 			description:
-				'The messages field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"alert_id": string, "expected_disposition": "MALICIOUS" | "SUSPICIOUS" | "SPOOF" | ...more, "escalated_submission_id"?: string}]. ? marks optional keys.',
+				'The messages field. Provide as a JSON array of objects. Shape: [{"alert_id": string, "expected_disposition": "MALICIOUS" | "SUSPICIOUS" | "SPOOF" | ...more, "escalated_submission_id"?: string}]. ? marks optional keys.',
 		})
 		.option("type", {
 			type: "string",
 			description: "The type field",
 			choices: ["reclassification", "missed_detection"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

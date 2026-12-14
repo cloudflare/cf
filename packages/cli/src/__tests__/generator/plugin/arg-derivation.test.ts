@@ -540,8 +540,7 @@ describe("deriveArgsFromOp body flags", () => {
 		expect(find(d.args, "tags")).toMatchObject({
 			type: "objectMap",
 			required: true,
-			description:
-				"Choose tags explicitly. Provide as a JSON object or @path/to/file.json.",
+			description: "Choose tags explicitly. Provide as a JSON object.",
 		});
 	});
 
@@ -904,7 +903,7 @@ describe("deriveArgsFromOp object-array body flags", () => {
 		expect(versions.type).toBe("objectArray");
 		expect(versions.required).toBe(true);
 		expect(versions.description).toBe(
-			"Deployment versions as JSON. Provide as a JSON array of objects or @path/to/file.json."
+			"Deployment versions as JSON. Provide as a JSON array of objects."
 		);
 		expect(versions.origin).toEqual({ in: "body", path: ["versions"] });
 		expect(d.hasBody).toBe(true);

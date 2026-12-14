@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,11 +37,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Custom page type.",
 			choices: ["identity_denied", "forbidden", "login", "interstitial"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("contract-version", {
 			type: "number",
 			description: "Contract version to validate against; omit for the latest.",
 		})
+		.coerce("contract-version", finiteNumber("--contract-version"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -102,11 +102,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										template: resolveFileToken(
-											argv["template"] as string | undefined,
-											"template",
-											"text"
-										),
+										template: argv["template"],
 										type: argv["type"],
 										version: argv["contract-version"],
 									}),
@@ -131,11 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					template: resolveFileToken(
-						argv["template"] as string | undefined,
-						"template",
-						"text"
-					),
+					template: argv["template"],
 					type: argv["type"],
 					version: argv["contract-version"],
 				});

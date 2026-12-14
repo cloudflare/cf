@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("filters", {
 			type: "string",
 			description:
-				'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects or @path/to/file.json. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+				'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
 		})
 		.option("key", { type: "string", description: "The key field" })
 		.option("limit", {
@@ -44,6 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The limit field",
 			default: 50,
 		})
+		.coerce("limit", finiteNumber("--limit"))
 		.option("needle-is-regex", {
 			type: "boolean",
 			description:
@@ -58,16 +59,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The timeframe.from field",
 		})
+		.coerce("timeframe-from", finiteNumber("--timeframe-from"))
 		.option("timeframe-to", {
 			type: "number",
 			description: "The timeframe.to field",
 		})
+		.coerce("timeframe-to", finiteNumber("--timeframe-to"))
 		.option("type", {
 			type: "string",
 			description: "The type field",
 			choices: ["string", "boolean", "number"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -147,11 +149,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										datasets: argv["datasets"],
 										filters: parseObjectArray(argv["filters"], "filters"),
-										key: resolveFileToken(
-											argv["key"] as string | undefined,
-											"key",
-											"text"
-										),
+										key: argv["key"],
 										limit: argv["limit"],
 										needle: {
 											isRegex: argv["needle-is-regex"],
@@ -186,11 +184,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					datasets: argv["datasets"],
 					filters: parseObjectArray(argv["filters"], "filters"),
-					key: resolveFileToken(
-						argv["key"] as string | undefined,
-						"key",
-						"text"
-					),
+					key: argv["key"],
 					limit: argv["limit"],
 					needle: {
 						isRegex: argv["needle-is-regex"],

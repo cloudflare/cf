@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -42,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("scope", {
 			type: "string",
 			description:
-				'Not editable. Scope is fixed when the suppression is created; any value returns 400 with code `scope_immutable`. Delete and recreate the suppression to change it. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Not editable. Scope is fixed when the suppression is created; any value returns 400 with code `scope_immutable`. Delete and recreate the suppression to change it. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -88,16 +87,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											expires_at: resolveFileToken(
-												argv["expires-at"] as string | undefined,
-												"expires-at",
-												"text"
-											),
-											note: resolveFileToken(
-												argv["note"] as string | undefined,
-												"note",
-												"text"
-											),
+											expires_at: argv["expires-at"],
+											note: argv["note"],
 											scope: parseJsonMap(argv["scope"], "scope"),
 										},
 										[["scope"]]
@@ -127,16 +118,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						expires_at: resolveFileToken(
-							argv["expires-at"] as string | undefined,
-							"expires-at",
-							"text"
-						),
-						note: resolveFileToken(
-							argv["note"] as string | undefined,
-							"note",
-							"text"
-						),
+						expires_at: argv["expires-at"],
+						note: argv["note"],
 						scope: parseJsonMap(argv["scope"], "scope"),
 					},
 					[["scope"]]

@@ -1,12 +1,19 @@
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
-import { API_TIMEOUT_MS } from "./api-constants.js";
+import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
+import { logApiWarnings } from "./api-messages.js";
 import { isUploadBody } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
 import { getComplianceRegion, resolveAccountIdSilent } from "./context.js";
 import { isTemporaryAccountRequested } from "./oauth/index.js";
 import { getDefaultHeaders } from "./request-headers.js";
-import { ApiError, Client, type ClientOptions, withResultInfo } from "#api";
+import {
+	ApiError,
+	Client,
+	type ClientOptions,
+	rawResponse,
+	withResultInfo,
+} from "#api";
 import listAccounts from "#operations/accounts/list.js";
 import listMemberships from "#operations/user/memberships/list.js";
 
@@ -51,6 +58,8 @@ interface CloudflareClientOptions {
 	fetch?: typeof globalThis.fetch;
 	defaultHeaders?: Record<string, string>;
 	customApiHeaders?: boolean;
+	retryRateLimits?: boolean;
+	onSuccessMessages?: ClientOptions["onSuccessMessages"];
 }
 
 /** A list response, unwrapped from its envelope. */
@@ -208,14 +217,7 @@ export async function requestApi<T>(
 		throw new ApiError({
 			statusCode: response.status,
 			body: await parseErrorResponse(response),
-			rawResponse: {
-				status: response.status,
-				statusText: response.statusText,
-				url: response.url || url,
-				headers: response.headers,
-				redirected: response.redirected,
-				type: response.type,
-			},
+			rawResponse: rawResponse(response, url),
 		});
 	}
 	if (response.status === 204) {
@@ -248,6 +250,7 @@ export async function requestApi<T>(
 			body: data,
 		});
 	}
+	client.reportSuccessMessages(data);
 	return (
 		"result" in data ? withResultInfo(data.result, data.result_info) : data
 	) as T;
@@ -268,7 +271,8 @@ export function createCloudflareClientWithToken(
 		},
 		headers: options.defaultHeaders,
 		timeoutInSeconds: (options.timeout ?? API_TIMEOUT_MS) / 1000,
-		maxRetries: 0,
+		...(options.retryRateLimits ? {} : { maxRetries: 0 }),
+		onSuccessMessages: options.onSuccessMessages,
 		fetch:
 			options.customApiHeaders === false
 				? (options.fetch ?? globalThis.fetch)
@@ -455,6 +459,7 @@ export async function createCommandClient(
 		return createCloudflareClientWithToken({
 			apiToken: LOCAL_MODE_PLACEHOLDER_TOKEN,
 			customApiHeaders: false,
+			onSuccessMessages: logApiWarnings,
 			baseURL,
 			defaultHeaders: getDefaultHeaders(),
 			fetch: createLocalFetch({
@@ -467,7 +472,9 @@ export async function createCommandClient(
 	await getAuthToken();
 	return createCloudflareClientWithToken({
 		apiToken: getAuthToken,
+		onSuccessMessages: logApiWarnings,
 		baseURL,
 		defaultHeaders: getDefaultHeaders(),
+		retryRateLimits: rateLimitRetriesEnabled(),
 	});
 }

@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -85,16 +84,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										comments: resolveFileToken(
-											argv["comments"] as string | undefined,
-											"comments",
-											"text"
-										),
-										domain: resolveFileToken(
-											argv["domain"] as string | undefined,
-											"domain",
-											"text"
-										),
+										comments: argv["comments"],
+										domain: argv["domain"],
 										exclude: argv["exclude"],
 									}),
 					});
@@ -122,16 +113,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					comments: resolveFileToken(
-						argv["comments"] as string | undefined,
-						"comments",
-						"text"
-					),
-					domain: resolveFileToken(
-						argv["domain"] as string | undefined,
-						"domain",
-						"text"
-					),
+					comments: argv["comments"],
+					domain: argv["domain"],
 					exclude: argv["exclude"],
 				});
 				const result = await withProgress(`Updating`, async () =>

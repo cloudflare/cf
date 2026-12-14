@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,9 +37,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The pattern.validation field",
 			choices: ["luhn"],
 		})
-		.coerce("pattern-validation", (value) =>
-			resolveFileToken(value, "pattern-validation", "text")
-		)
 		.option("profile-id", {
 			type: "string",
 			description: "The profile_id field",
@@ -115,30 +111,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										enabled: argv["enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										pattern: {
-											regex: resolveFileToken(
-												argv["pattern-regex"] as string | undefined,
-												"pattern-regex",
-												"text"
-											),
+											regex: argv["pattern-regex"],
 											validation: argv["pattern-validation"],
 										},
-										profile_id: resolveFileToken(
-											argv["profile-id"] as string | undefined,
-											"profile-id",
-											"text"
-										),
+										profile_id: argv["profile-id"],
 										validator_ids: argv["validator-ids"],
 									}),
 					});
@@ -162,30 +142,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					enabled: argv["enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					pattern: {
-						regex: resolveFileToken(
-							argv["pattern-regex"] as string | undefined,
-							"pattern-regex",
-							"text"
-						),
+						regex: argv["pattern-regex"],
 						validation: argv["pattern-validation"],
 					},
-					profile_id: resolveFileToken(
-						argv["profile-id"] as string | undefined,
-						"profile-id",
-						"text"
-					),
+					profile_id: argv["profile-id"],
 					validator_ids: argv["validator-ids"],
 				});
 				const result = await withProgress(`Creating`, async () =>

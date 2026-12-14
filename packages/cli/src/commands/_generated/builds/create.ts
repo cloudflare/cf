@@ -18,7 +18,6 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("seed-repo-files", {
 			type: "string",
 			description:
-				'Files to add or replace for this build. Maximum 2. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"content": string, "filename": string, "isBase64"?: boolean, "replace"?: string}]. ? marks optional keys.',
+				'Files to add or replace for this build. Maximum 2. Provide as a JSON array of objects. Shape: [{"content": string, "filename": string, "isBase64"?: boolean, "replace"?: string}]. ? marks optional keys.',
 		})
 		.option("seed-repo-owner", {
 			type: "string",
@@ -64,9 +63,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Source control provider for the seed repository.",
 			choices: ["github", "gitlab"],
 		})
-		.coerce("seed-repo-provider", (value) =>
-			resolveFileToken(value, "seed-repo-provider", "text")
-		)
 		.option("seed-repo-repository", {
 			type: "string",
 			description: "Repository name.",
@@ -135,42 +131,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										branch: resolveFileToken(
-											argv["branch"] as string | undefined,
-											"branch",
-											"text"
-										),
-										commit_hash: resolveFileToken(
-											argv["commit-hash"] as string | undefined,
-											"commit-hash",
-											"text"
-										),
+										branch: argv["branch"],
+										commit_hash: argv["commit-hash"],
 										seed_repo: {
-											branch: resolveFileToken(
-												argv["seed-repo-branch"] as string | undefined,
-												"seed-repo-branch",
-												"text"
-											),
+											branch: argv["seed-repo-branch"],
 											files: parseObjectArray(
 												argv["seed-repo-files"],
 												"seed-repo-files"
 											),
-											owner: resolveFileToken(
-												argv["seed-repo-owner"] as string | undefined,
-												"seed-repo-owner",
-												"text"
-											),
-											path: resolveFileToken(
-												argv["seed-repo-path"] as string | undefined,
-												"seed-repo-path",
-												"text"
-											),
+											owner: argv["seed-repo-owner"],
+											path: argv["seed-repo-path"],
 											provider: argv["seed-repo-provider"],
-											repository: resolveFileToken(
-												argv["seed-repo-repository"] as string | undefined,
-												"seed-repo-repository",
-												"text"
-											),
+											repository: argv["seed-repo-repository"],
 										},
 									}),
 					});
@@ -199,34 +171,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["branch"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["branch"],
-						resolveFileToken(
-							argv["branch"] as string | undefined,
-							"branch",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["branch"], argv["branch"]);
 				if (argv["commit-hash"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["commit_hash"],
-						resolveFileToken(
-							argv["commit-hash"] as string | undefined,
-							"commit-hash",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["commit_hash"], argv["commit-hash"]);
 				if (argv["seed-repo-branch"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["seed_repo", "branch"],
-						resolveFileToken(
-							argv["seed-repo-branch"] as string | undefined,
-							"seed-repo-branch",
-							"text"
-						)
+						argv["seed-repo-branch"]
 					);
 				if (argv["seed-repo-files"] !== undefined)
 					setNestedValue(
@@ -238,21 +190,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["seed_repo", "owner"],
-						resolveFileToken(
-							argv["seed-repo-owner"] as string | undefined,
-							"seed-repo-owner",
-							"text"
-						)
+						argv["seed-repo-owner"]
 					);
 				if (argv["seed-repo-path"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["seed_repo", "path"],
-						resolveFileToken(
-							argv["seed-repo-path"] as string | undefined,
-							"seed-repo-path",
-							"text"
-						)
+						argv["seed-repo-path"]
 					);
 				if (argv["seed-repo-provider"] !== undefined)
 					setNestedValue(
@@ -264,11 +208,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["seed_repo", "repository"],
-						resolveFileToken(
-							argv["seed-repo-repository"] as string | undefined,
-							"seed-repo-repository",
-							"text"
-						)
+						argv["seed-repo-repository"]
 					);
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(

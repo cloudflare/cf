@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -103,7 +102,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"ACH_DIRECT_DEBIT",
 			],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("zipcode", { type: "string", description: "Billing zip code." })
 		.option("dry-run", {
 			type: "boolean",
@@ -148,108 +146,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										address: resolveFileToken(
-											argv["address"] as string | undefined,
-											"address",
-											"text"
-										),
-										address2: resolveFileToken(
-											argv["address2"] as string | undefined,
-											"address2",
-											"text"
-										),
-										bank_account_type: resolveFileToken(
-											argv["bank-account-type"] as string | undefined,
-											"bank-account-type",
-											"text"
-										),
-										bank_code: resolveFileToken(
-											argv["bank-code"] as string | undefined,
-											"bank-code",
-											"text"
-										),
-										bank_country: resolveFileToken(
-											argv["bank-country"] as string | undefined,
-											"bank-country",
-											"text"
-										),
-										bank_name: resolveFileToken(
-											argv["bank-name"] as string | undefined,
-											"bank-name",
-											"text"
-										),
-										bank_routing_number: resolveFileToken(
-											argv["bank-routing-number"] as string | undefined,
-											"bank-routing-number",
-											"text"
-										),
-										cashapp_cash_tag: resolveFileToken(
-											argv["cashapp-cash-tag"] as string | undefined,
-											"cashapp-cash-tag",
-											"text"
-										),
-										city: resolveFileToken(
-											argv["city"] as string | undefined,
-											"city",
-											"text"
-										),
-										country: resolveFileToken(
-											argv["country"] as string | undefined,
-											"country",
-											"text"
-										),
+										address: argv["address"],
+										address2: argv["address2"],
+										bank_account_type: argv["bank-account-type"],
+										bank_code: argv["bank-code"],
+										bank_country: argv["bank-country"],
+										bank_name: argv["bank-name"],
+										bank_routing_number: argv["bank-routing-number"],
+										cashapp_cash_tag: argv["cashapp-cash-tag"],
+										city: argv["city"],
+										country: argv["country"],
 										default: argv["default"],
-										device_data: resolveFileToken(
-											argv["device-data"] as string | undefined,
-											"device-data",
-											"text"
-										),
-										first_name: resolveFileToken(
-											argv["first-name"] as string | undefined,
-											"first-name",
-											"text"
-										),
-										last_name: resolveFileToken(
-											argv["last-name"] as string | undefined,
-											"last-name",
-											"text"
-										),
-										nick_name: resolveFileToken(
-											argv["nick-name"] as string | undefined,
-											"nick-name",
-											"text"
-										),
-										payment_account_email: resolveFileToken(
-											argv["payment-account-email"] as string | undefined,
-											"payment-account-email",
-											"text"
-										),
-										payment_email: resolveFileToken(
-											argv["payment-email"] as string | undefined,
-											"payment-email",
-											"text"
-										),
-										payment_gateway: resolveFileToken(
-											argv["payment-gateway"] as string | undefined,
-											"payment-gateway",
-											"text"
-										),
-										payment_nonce: resolveFileToken(
-											argv["payment-nonce"] as string | undefined,
-											"payment-nonce",
-											"text"
-										),
-										state: resolveFileToken(
-											argv["state"] as string | undefined,
-											"state",
-											"text"
-										),
+										device_data: argv["device-data"],
+										first_name: argv["first-name"],
+										last_name: argv["last-name"],
+										nick_name: argv["nick-name"],
+										payment_account_email: argv["payment-account-email"],
+										payment_email: argv["payment-email"],
+										payment_gateway: argv["payment-gateway"],
+										payment_nonce: argv["payment-nonce"],
+										state: argv["state"],
 										type: argv["type"],
-										zipcode: resolveFileToken(
-											argv["zipcode"] as string | undefined,
-											"zipcode",
-											"text"
-										),
+										zipcode: argv["zipcode"],
 									}),
 					});
 					return;
@@ -275,108 +193,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					address: resolveFileToken(
-						argv["address"] as string | undefined,
-						"address",
-						"text"
-					),
-					address2: resolveFileToken(
-						argv["address2"] as string | undefined,
-						"address2",
-						"text"
-					),
-					bank_account_type: resolveFileToken(
-						argv["bank-account-type"] as string | undefined,
-						"bank-account-type",
-						"text"
-					),
-					bank_code: resolveFileToken(
-						argv["bank-code"] as string | undefined,
-						"bank-code",
-						"text"
-					),
-					bank_country: resolveFileToken(
-						argv["bank-country"] as string | undefined,
-						"bank-country",
-						"text"
-					),
-					bank_name: resolveFileToken(
-						argv["bank-name"] as string | undefined,
-						"bank-name",
-						"text"
-					),
-					bank_routing_number: resolveFileToken(
-						argv["bank-routing-number"] as string | undefined,
-						"bank-routing-number",
-						"text"
-					),
-					cashapp_cash_tag: resolveFileToken(
-						argv["cashapp-cash-tag"] as string | undefined,
-						"cashapp-cash-tag",
-						"text"
-					),
-					city: resolveFileToken(
-						argv["city"] as string | undefined,
-						"city",
-						"text"
-					),
-					country: resolveFileToken(
-						argv["country"] as string | undefined,
-						"country",
-						"text"
-					),
+					address: argv["address"],
+					address2: argv["address2"],
+					bank_account_type: argv["bank-account-type"],
+					bank_code: argv["bank-code"],
+					bank_country: argv["bank-country"],
+					bank_name: argv["bank-name"],
+					bank_routing_number: argv["bank-routing-number"],
+					cashapp_cash_tag: argv["cashapp-cash-tag"],
+					city: argv["city"],
+					country: argv["country"],
 					default: argv["default"],
-					device_data: resolveFileToken(
-						argv["device-data"] as string | undefined,
-						"device-data",
-						"text"
-					),
-					first_name: resolveFileToken(
-						argv["first-name"] as string | undefined,
-						"first-name",
-						"text"
-					),
-					last_name: resolveFileToken(
-						argv["last-name"] as string | undefined,
-						"last-name",
-						"text"
-					),
-					nick_name: resolveFileToken(
-						argv["nick-name"] as string | undefined,
-						"nick-name",
-						"text"
-					),
-					payment_account_email: resolveFileToken(
-						argv["payment-account-email"] as string | undefined,
-						"payment-account-email",
-						"text"
-					),
-					payment_email: resolveFileToken(
-						argv["payment-email"] as string | undefined,
-						"payment-email",
-						"text"
-					),
-					payment_gateway: resolveFileToken(
-						argv["payment-gateway"] as string | undefined,
-						"payment-gateway",
-						"text"
-					),
-					payment_nonce: resolveFileToken(
-						argv["payment-nonce"] as string | undefined,
-						"payment-nonce",
-						"text"
-					),
-					state: resolveFileToken(
-						argv["state"] as string | undefined,
-						"state",
-						"text"
-					),
+					device_data: argv["device-data"],
+					first_name: argv["first-name"],
+					last_name: argv["last-name"],
+					nick_name: argv["nick-name"],
+					payment_account_email: argv["payment-account-email"],
+					payment_email: argv["payment-email"],
+					payment_gateway: argv["payment-gateway"],
+					payment_nonce: argv["payment-nonce"],
+					state: argv["state"],
 					type: argv["type"],
-					zipcode: resolveFileToken(
-						argv["zipcode"] as string | undefined,
-						"zipcode",
-						"text"
-					),
+					zipcode: argv["zipcode"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

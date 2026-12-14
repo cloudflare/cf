@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -72,16 +71,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										password: resolveFileToken(
-											argv["password"] as string | undefined,
-											"password",
-											"text"
-										),
-										username: resolveFileToken(
-											argv["username"] as string | undefined,
-											"username",
-											"text"
-										),
+										password: argv["password"],
+										username: argv["username"],
 									}),
 					});
 					return;
@@ -105,16 +96,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					password: resolveFileToken(
-						argv["password"] as string | undefined,
-						"password",
-						"text"
-					),
-					username: resolveFileToken(
-						argv["username"] as string | undefined,
-						"username",
-						"text"
-					),
+					password: argv["password"],
+					username: argv["username"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

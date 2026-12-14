@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Daily trailing-window size; defaults to 7 and is ignored for monthly",
 		})
+		.coerce("days", finiteNumber("--days"))
 		.option("response-status", {
 			type: "string",
 			description: "Response status to count; 'all' counts every status",

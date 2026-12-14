@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Masking level for payload logs.\n\n- `full`: The entire payload is masked.\n- `partial`: Only partial payload content is masked.\n- `clear`: No masking is applied to the payload content.\n- `default`: DLP uses its default masking behavior.",
 			choices: ["full", "partial", "clear", "default"],
 		})
-		.coerce("payload-logging-masking-level", (value) =>
-			resolveFileToken(value, "payload-logging-masking-level", "text")
-		)
 		.option("payload-logging-public-key", {
 			type: "string",
 			description:
@@ -98,13 +94,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										ocr: argv["ocr"],
 										payload_logging: {
 											masking_level: argv["payload-logging-masking-level"],
-											public_key: resolveFileToken(
-												argv["payload-logging-public-key"] as
-													| string
-													| undefined,
-												"payload-logging-public-key",
-												"text"
-											),
+											public_key: argv["payload-logging-public-key"],
 										},
 									}),
 					});
@@ -131,11 +121,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ocr: argv["ocr"],
 					payload_logging: {
 						masking_level: argv["payload-logging-masking-level"],
-						public_key: resolveFileToken(
-							argv["payload-logging-public-key"] as string | undefined,
-							"payload-logging-public-key",
-							"text"
-						),
+						public_key: argv["payload-logging-public-key"],
 					},
 				});
 				const result = await withProgress(`Updating`, async () =>

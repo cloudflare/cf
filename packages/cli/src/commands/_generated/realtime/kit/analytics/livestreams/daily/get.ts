@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,11 +33,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Specify the start time as a Unix timestamp in seconds to access the livestream analytics.",
 		})
+		.coerce("start-time", finiteNumber("--start-time"))
 		.option("end-time", {
 			type: "number",
 			description:
 				"Specify the end time as a Unix timestamp in seconds to access the livestream analytics.",
 		})
+		.coerce("end-time", finiteNumber("--end-time"))
 		.option("filters", {
 			type: "string",
 			description: "Optional filters for livestream analytics.",

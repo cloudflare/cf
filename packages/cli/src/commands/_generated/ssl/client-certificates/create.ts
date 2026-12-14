@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of days the Client Certificate will be valid after the issued_on date.",
 		})
+		.coerce("validity-days", finiteNumber("--validity-days"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -88,11 +89,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										csr: resolveFileToken(
-											argv["csr"] as string | undefined,
-											"csr",
-											"text"
-										),
+										csr: argv["csr"],
 										validity_days: argv["validity-days"],
 									}),
 					});
@@ -118,11 +115,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					csr: resolveFileToken(
-						argv["csr"] as string | undefined,
-						"csr",
-						"text"
-					),
+					csr: argv["csr"],
 					validity_days: argv["validity-days"],
 				});
 				const result = await withProgress(`Creating`, async () =>

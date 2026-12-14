@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -40,11 +39,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Status of the member invitation. If not provided during creation, defaults to 'pending'.\nChanging from 'accepted' back to 'pending' will trigger a replacement of the member resource in Terraform.",
 			choices: ["accepted", "pending"],
 		})
-		.coerce("status", (value) => resolveFileToken(value, "status", "text"))
 		.option("policies", {
 			type: "string",
 			description:
-				'Array of policies associated with this member. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
+				'Array of policies associated with this member. Provide as a JSON array of objects. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -100,11 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										email: resolveFileToken(
-											argv["email"] as string | undefined,
-											"email",
-											"text"
-										),
+										email: argv["email"],
 										roles: argv["roles"],
 										status: argv["status"],
 										policies: parseObjectArray(argv["policies"], "policies"),
@@ -130,11 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					email: resolveFileToken(
-						argv["email"] as string | undefined,
-						"email",
-						"text"
-					),
+					email: argv["email"],
 					roles: argv["roles"],
 					status: argv["status"],
 					policies: parseObjectArray(argv["policies"], "policies"),

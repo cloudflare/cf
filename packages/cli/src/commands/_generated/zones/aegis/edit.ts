@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -72,11 +71,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										value: {
 											enabled: argv["value-enabled"],
-											pool_id: resolveFileToken(
-												argv["value-pool-id"] as string | undefined,
-												"value-pool-id",
-												"text"
-											),
+											pool_id: argv["value-pool-id"],
 										},
 									}),
 					});
@@ -103,11 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					value: {
 						enabled: argv["value-enabled"],
-						pool_id: resolveFileToken(
-							argv["value-pool-id"] as string | undefined,
-							"value-pool-id",
-							"text"
-						),
+						pool_id: argv["value-pool-id"],
 					},
 				});
 				const result = await withProgress(`Updating`, async () =>

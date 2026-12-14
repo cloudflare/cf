@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("meta", {
 			type: "string",
 			description:
-				'Resource Metadata. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Resource Metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("dry-run", {
 			type: "boolean",

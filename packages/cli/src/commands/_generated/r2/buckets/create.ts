@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,9 +34,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Location of the bucket.",
 			choices: ["apac", "eeur", "enam", "weur", "wnam", "oc"],
 		})
-		.coerce("location-hint", (value) =>
-			resolveFileToken(value, "location-hint", "text")
-		)
 		.option("name", { type: "string", description: "Name of the bucket." })
 		.option("storage-class", {
 			type: "string",
@@ -46,9 +42,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["Standard", "InfrequentAccess"],
 			default: "Standard",
 		})
-		.coerce("storage-class", (value) =>
-			resolveFileToken(value, "storage-class", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -105,11 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										locationHint: argv["location-hint"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										storageClass: argv["storage-class"],
 									}),
 					});
@@ -144,11 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["location-hint"] !== undefined)
 					setNestedValue(bodyData, ["locationHint"], argv["location-hint"]);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["storage-class"] !== undefined)
 					setNestedValue(bodyData, ["storageClass"], argv["storage-class"]);
 				const result = await withProgress(`Creating`, async () =>

@@ -1,4 +1,3 @@
-import { writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -43,12 +42,10 @@ describe("nested array body flags", () => {
 			const url = `${TEST_BASE_URL}/accounts/test-account/cloudforce-one/v2/priority-intelligence${action === "update" ? "/priority-id" : ""}`;
 			const requestHandler = action === "create" ? http.post : http.put;
 
-			it.each(["inline", "file", "body"])(
+			it.each(["inline", "body"])(
 				"previews and sends complete arrays from %s input",
 				async (input) => {
 					const output = captureOutput();
-					writeFileSync("clauses ü.json", JSON.stringify(clauses));
-					writeFileSync("branches ü.json", JSON.stringify(branches));
 					const expected = {
 						intent: {
 							clauses,
@@ -57,30 +54,23 @@ describe("nested array body flags", () => {
 						},
 						query: { branches, version: 1 },
 					};
+					const json = JSON.stringify({ requirement: "example", ...expected });
 					const args =
-						input === "body"
+						input === "inline"
 							? [
 									...command,
-									"--body",
-									JSON.stringify({ requirement: "example", ...expected }),
-								]
-							: [
-									...command,
 									"--intent-clauses",
-									input === "file"
-										? "@clauses ü.json"
-										: JSON.stringify(clauses),
+									JSON.stringify(clauses),
 									"--intent-indicators",
 									"example",
 									"--intent-unsupported-terms",
 									"example",
 									"--query-branches",
-									input === "file"
-										? "@branches ü.json"
-										: JSON.stringify(branches),
+									JSON.stringify(branches),
 									"--query-version",
 									"1",
-								];
+								]
+							: [...command, "--body", json];
 					await runCf([...args, "--dry-run"], env);
 					const preview = JSON.parse(output.stdout()) as {
 						body: Record<string, unknown>;

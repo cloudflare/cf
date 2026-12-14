@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,7 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("metadata", {
 			type: "string",
 			description:
-				'Optional metadata fields specific to the RFI type. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Optional metadata fields specific to the RFI type. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("priority", {
 			type: "string",
@@ -57,7 +56,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"critical",
 			],
 		})
-		.coerce("priority", (value) => resolveFileToken(value, "priority", "text"))
 		.option("request-type", {
 			type: "string",
 			description: "Optional request type for the request",
@@ -86,7 +84,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"amber+strict",
 			],
 		})
-		.coerce("tlp", (value) => resolveFileToken(value, "tlp", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -129,33 +126,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											description: resolveFileToken(
-												argv["description"] as string | undefined,
-												"description",
-												"text"
-											),
-											eventId: resolveFileToken(
-												argv["event-id"] as string | undefined,
-												"event-id",
-												"text"
-											),
+											description: argv["description"],
+											eventId: argv["event-id"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
 											priority: argv["priority"],
-											request_type: resolveFileToken(
-												argv["request-type"] as string | undefined,
-												"request-type",
-												"text"
-											),
-											subtypeId: resolveFileToken(
-												argv["subtype-id"] as string | undefined,
-												"subtype-id",
-												"text"
-											),
-											title: resolveFileToken(
-												argv["title"] as string | undefined,
-												"title",
-												"text"
-											),
+											request_type: argv["request-type"],
+											subtypeId: argv["subtype-id"],
+											title: argv["title"],
 											tlp: argv["tlp"],
 										},
 										[["metadata"]]
@@ -185,33 +162,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody(
 					{
-						description: resolveFileToken(
-							argv["description"] as string | undefined,
-							"description",
-							"text"
-						),
-						eventId: resolveFileToken(
-							argv["event-id"] as string | undefined,
-							"event-id",
-							"text"
-						),
+						description: argv["description"],
+						eventId: argv["event-id"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
 						priority: argv["priority"],
-						request_type: resolveFileToken(
-							argv["request-type"] as string | undefined,
-							"request-type",
-							"text"
-						),
-						subtypeId: resolveFileToken(
-							argv["subtype-id"] as string | undefined,
-							"subtype-id",
-							"text"
-						),
-						title: resolveFileToken(
-							argv["title"] as string | undefined,
-							"title",
-							"text"
-						),
+						request_type: argv["request-type"],
+						subtypeId: argv["subtype-id"],
+						title: argv["title"],
 						tlp: argv["tlp"],
 					},
 					[["metadata"]]

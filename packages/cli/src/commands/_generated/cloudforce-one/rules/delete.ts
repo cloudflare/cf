@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -81,11 +80,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										commit_message: resolveFileToken(
-											argv["commit-message"] as string | undefined,
-											"commit-message",
-											"text"
-										),
+										commit_message: argv["commit-message"],
 									}),
 					});
 					return;
@@ -115,11 +110,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					commit_message: resolveFileToken(
-						argv["commit-message"] as string | undefined,
-						"commit-message",
-						"text"
-					),
+					commit_message: argv["commit-message"],
 				});
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {

@@ -18,7 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,9 +56,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"ZOOM",
 			],
 		})
-		.coerce("application", (value) =>
-			resolveFileToken(value, "application", "text")
-		)
 		.option("auth-method", {
 			type: "string",
 			description: "Authentication method slug (uses default if omitted).",
@@ -66,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("credentials", {
 			type: "string",
 			description:
-				'Credentials for the integration. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": unknown}.',
+				'Credentials for the integration. Provide as a JSON object. Shape: {"<key>": unknown}.',
 		})
 		.option("dlp-profiles", {
 			type: "string",
@@ -182,22 +179,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									: compactBody(
 											{
 												application: argv["application"],
-												auth_method: resolveFileToken(
-													argv["auth-method"] as string | undefined,
-													"auth-method",
-													"text"
-												),
+												auth_method: argv["auth-method"],
 												credentials: parseJsonMap(
 													argv["credentials"],
 													"credentials",
 													true
 												),
 												dlp_profiles: argv["dlp-profiles"],
-												name: resolveFileToken(
-													argv["name"] as string | undefined,
-													"name",
-													"text"
-												),
+												name: argv["name"],
 												permissions: argv["permissions"],
 												use_cases: argv["use-cases"],
 											},
@@ -255,15 +244,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["application"] !== undefined)
 					setNestedValue(bodyData, ["application"], argv["application"]);
 				if (argv["auth-method"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["auth_method"],
-						resolveFileToken(
-							argv["auth-method"] as string | undefined,
-							"auth-method",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["auth_method"], argv["auth-method"]);
 				if (argv["credentials"] !== undefined)
 					setNestedValue(
 						bodyData,
@@ -273,11 +254,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["dlp-profiles"] !== undefined)
 					setNestedValue(bodyData, ["dlp_profiles"], argv["dlp-profiles"]);
 				if (argv["name"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["name"],
-						resolveFileToken(argv["name"] as string | undefined, "name", "text")
-					);
+					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["permissions"] !== undefined)
 					setNestedValue(bodyData, ["permissions"], argv["permissions"]);
 				if (argv["use-cases"] !== undefined)

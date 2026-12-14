@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The keyless SSL port used to communicate between Cloudflare and the client's Keyless SSL server.",
 		})
+		.coerce("port", finiteNumber("--port"))
 		.option("tunnel-private-ip", {
 			type: "string",
 			description: "Private IP of the Key Server Host.",
@@ -105,28 +106,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										enabled: argv["enabled"],
-										host: resolveFileToken(
-											argv["host"] as string | undefined,
-											"host",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										host: argv["host"],
+										name: argv["name"],
 										port: argv["port"],
 										tunnel: {
-											private_ip: resolveFileToken(
-												argv["tunnel-private-ip"] as string | undefined,
-												"tunnel-private-ip",
-												"text"
-											),
-											vnet_id: resolveFileToken(
-												argv["tunnel-vnet-id"] as string | undefined,
-												"tunnel-vnet-id",
-												"text"
-											),
+											private_ip: argv["tunnel-private-ip"],
+											vnet_id: argv["tunnel-vnet-id"],
 										},
 									}),
 					});
@@ -156,28 +141,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					enabled: argv["enabled"],
-					host: resolveFileToken(
-						argv["host"] as string | undefined,
-						"host",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					host: argv["host"],
+					name: argv["name"],
 					port: argv["port"],
 					tunnel: {
-						private_ip: resolveFileToken(
-							argv["tunnel-private-ip"] as string | undefined,
-							"tunnel-private-ip",
-							"text"
-						),
-						vnet_id: resolveFileToken(
-							argv["tunnel-vnet-id"] as string | undefined,
-							"tunnel-vnet-id",
-							"text"
-						),
+						private_ip: argv["tunnel-private-ip"],
+						vnet_id: argv["tunnel-vnet-id"],
 					},
 				});
 				const result = await withProgress(`Updating`, async () =>

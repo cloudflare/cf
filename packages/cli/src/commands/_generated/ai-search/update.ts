@@ -19,7 +19,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -60,27 +60,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"anything_goes",
 			],
 		})
-		.coerce("cache-threshold", (value) =>
-			resolveFileToken(value, "cache-threshold", "text")
-		)
 		.option("cache-ttl", {
 			type: "number",
 			description:
 				"Cache entry TTL in seconds. Allowed values: 600 (10min), 1800 (30min), 3600 (1h), 7200 (2h), 21600 (6h), 43200 (12h), 86400 (24h), 172800 (48h), 259200 (72h), 518400 (6d).",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("chunk", { type: "boolean", description: "The chunk field" })
 		.option("chunk-overlap", {
 			type: "number",
 			description: "The chunk_overlap field",
 		})
+		.coerce("chunk-overlap", finiteNumber("--chunk-overlap"))
 		.option("chunk-size", {
 			type: "number",
 			description: "The chunk_size field",
 		})
+		.coerce("chunk-size", finiteNumber("--chunk-size"))
 		.option("custom-metadata", {
 			type: "string",
 			description:
-				'The custom_metadata field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"data_type": "text" | "number" | "boolean" | ...more, "field_name": string}].',
+				'The custom_metadata field. Provide as a JSON array of objects. Shape: [{"data_type": "text" | "number" | "boolean" | ...more, "field_name": string}].',
 		})
 		.option("embedding-model", {
 			type: "string",
@@ -91,9 +91,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The fusion_method field",
 			choices: ["max", "rrf"],
 		})
-		.coerce("fusion-method", (value) =>
-			resolveFileToken(value, "fusion-method", "text")
-		)
 		.option("index-method-keyword", {
 			type: "boolean",
 			description: "Enable keyword (BM25) storage backend.",
@@ -113,9 +110,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
 			choices: ["porter", "trigram"],
 		})
-		.coerce("indexing-options-keyword-tokenizer", (value) =>
-			resolveFileToken(value, "indexing-options-keyword-tokenizer", "text")
-		)
 		.option("indexing-options-use-ocr", {
 			type: "boolean",
 			description:
@@ -125,6 +119,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The max_num_results field",
 		})
+		.coerce("max-num-results", finiteNumber("--max-num-results"))
 		.option("metadata-created-from-aisearch-wizard", {
 			type: "boolean",
 			description: "The metadata.created_from_aisearch_wizard field",
@@ -134,13 +129,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The metadata.created_from_emdash_plugin.type field",
 			choices: ["native", "rest"],
 		})
-		.coerce("metadata-created-from-emdash-plugin-type", (value) =>
-			resolveFileToken(
-				value,
-				"metadata-created-from-emdash-plugin-type",
-				"text"
-			)
-		)
 		.option("metadata-created-from-emdash-plugin-version", {
 			type: "string",
 			description: "The metadata.created_from_emdash_plugin.version field",
@@ -187,22 +175,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.period_ms field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-period-ms",
+			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
+		)
 		.option("public-endpoint-params-rate-limit-requests", {
 			type: "number",
 			description: "The public_endpoint_params.rate_limit.requests field",
 		})
+		.coerce(
+			"public-endpoint-params-rate-limit-requests",
+			finiteNumber("--public-endpoint-params-rate-limit-requests")
+		)
 		.option("public-endpoint-params-rate-limit-technique", {
 			type: "string",
 			description: "The public_endpoint_params.rate_limit.technique field",
 			choices: ["fixed", "sliding"],
 		})
-		.coerce("public-endpoint-params-rate-limit-technique", (value) =>
-			resolveFileToken(
-				value,
-				"public-endpoint-params-rate-limit-technique",
-				"text"
-			)
-		)
 		.option("public-endpoint-params-search-endpoint-disabled", {
 			type: "boolean",
 			description: "Disable search endpoint for this public endpoint.",
@@ -218,7 +207,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("retrieval-options-boost-by", {
 			type: "string",
 			description:
-				'Metadata fields to boost search results by. Each entry specifies a metadata field and an optional direction. Direction defaults to \'asc\' for numeric/datetime fields and \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
+				'Metadata fields to boost search results by. Each entry specifies a metadata field and an optional direction. Direction defaults to \'asc\' for numeric/datetime fields and \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
 		})
 		.option("retrieval-options-keyword-match-mode", {
 			type: "string",
@@ -226,9 +215,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Controls which documents become candidates for BM25 scoring. 'and' restricts candidates to documents containing all query terms; 'or' includes any document containing at least one term and ranks results according to BM25 relevance. When omitted on an update, the existing stored value stays unchanged; when never set, search falls back to 'and'.",
 			choices: ["and", "or"],
 		})
-		.coerce("retrieval-options-keyword-match-mode", (value) =>
-			resolveFileToken(value, "retrieval-options-keyword-match-mode", "text")
-		)
 		.option("rewrite-model", {
 			type: "string",
 			description:
@@ -242,6 +228,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Minimum similarity score a chunk must reach to be returned. Defaults to 0.4.",
+		})
+		.coerce("score-threshold", finiteNumber("--score-threshold"))
+		.option("search-for-agents-hostname", {
+			type: "string",
+			description: "Canonical DNS hostname served by Search for Agents.",
+		})
+		.option("search-for-agents-zone-id", {
+			type: "string",
+			description: "Zone ID of the hostname.",
+		})
+		.option("search-for-agents-zone-name", {
+			type: "string",
+			description: "Name of the zone that owns the hostname.",
 		})
 		.option("source", {
 			type: "string",
@@ -258,9 +257,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How each row is rendered into the indexed document: labelled renders the title, the labelled fields, then the content; content_only renders the title and content (labelled fields only when there is no content); key_value renders every column as name: value; json renders every column as a JSON object. Omit to keep the stored template.",
 			choices: ["labelled", "content_only", "key_value", "json"],
 		})
-		.coerce("source-params-d1-template", (value) =>
-			resolveFileToken(value, "source-params-d1-template", "text")
-		)
 		.option("source-params-exclude-items", {
 			type: "string",
 			array: true,
@@ -285,6 +281,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Maximum link-follow depth from the seed URL.",
 		})
+		.coerce(
+			"source-params-web-crawler-discover-options-depth",
+			finiteNumber("--source-params-web-crawler-discover-options-depth")
+		)
 		.option(
 			"source-params-web-crawler-discover-options-include-external-links",
 			{
@@ -301,23 +301,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Maximum number of pages to crawl (1-100000).",
 		})
+		.coerce(
+			"source-params-web-crawler-discover-options-limit",
+			finiteNumber("--source-params-web-crawler-discover-options-limit")
+		)
 		.option("source-params-web-crawler-discover-options-max-age", {
 			type: "number",
 			description: "Maximum content age in seconds to accept (0–604800).",
 		})
+		.coerce(
+			"source-params-web-crawler-discover-options-max-age",
+			finiteNumber("--source-params-web-crawler-discover-options-max-age")
+		)
 		.option("source-params-web-crawler-discover-options-source", {
 			type: "string",
 			description:
 				"Where the crawler looks for URLs: 'sitemaps' reads sitemap XML only, 'links' follows page links only, 'all' does both.",
 			choices: ["all", "sitemaps", "links"],
 		})
-		.coerce("source-params-web-crawler-discover-options-source", (value) =>
-			resolveFileToken(
-				value,
-				"source-params-web-crawler-discover-options-source",
-				"text"
-			)
-		)
 		.option(
 			"source-params-web-crawler-parse-options-browser-rendering-wait-until",
 			{
@@ -327,24 +328,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				choices: ["load", "domcontentloaded", "networkidle0", "networkidle2"],
 			}
 		)
-		.coerce(
-			"source-params-web-crawler-parse-options-browser-rendering-wait-until",
-			(value) =>
-				resolveFileToken(
-					value,
-					"source-params-web-crawler-parse-options-browser-rendering-wait-until",
-					"text"
-				)
-		)
 		.option("source-params-web-crawler-parse-options-content-selector", {
 			type: "string",
 			description:
-				'List of path-to-selector mappings for extracting specific content from crawled pages. Each entry pairs a URL glob pattern with a CSS selector. The first matching path wins. The crawler stores and indexes only the matched HTML fragment. Omit the field to disable content selection; the API rejects empty arrays. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"path": string, "selector": string}].',
+				'List of path-to-selector mappings for extracting specific content from crawled pages. Each entry pairs a URL glob pattern with a CSS selector. The first matching path wins. The crawler stores and indexes only the matched HTML fragment. Omit the field to disable content selection; the API rejects empty arrays. Provide as a JSON array of objects. Shape: [{"path": string, "selector": string}].',
 		})
 		.option("source-params-web-crawler-parse-options-include-headers", {
 			type: "string",
 			description:
-				'Up to 5 custom HTTP headers sent with each crawl request. Names must use RFC-7230 token characters, excluding spaces, colons, and control characters. Values must use HTAB and printable ASCII only, excluding CR and LF. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Up to 5 custom HTTP headers sent with each crawl request. Names must use RFC-7230 token characters, excluding spaces, colons, and control characters. Values must use HTAB and printable ASCII only, excluding CR and LF. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("source-params-web-crawler-parse-options-include-images", {
 			type: "boolean",
@@ -368,9 +360,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"How the crawler finds URLs. 'sitemap' reads XML sitemaps; 'discover' follows links recursively and requires the source to belong to a Verified zone on this account.",
 			choices: ["sitemap", "discover"],
 		})
-		.coerce("source-params-web-crawler-parse-type", (value) =>
-			resolveFileToken(value, "source-params-web-crawler-parse-type", "text")
-		)
 		.option("summarization", {
 			type: "boolean",
 			description:
@@ -386,6 +375,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Interval between automatic syncs, in seconds. Allowed values: 900 (15min), 1800 (30min), 3600 (1h), 7200 (2h), 14400 (4h), 21600 (6h), 43200 (12h), 86400 (24h). Defaults to 86400 (24h).",
 		})
+		.coerce("sync-interval", finiteNumber("--sync-interval"))
 		.option("system-prompt-ai-search", {
 			type: "string",
 			description: "The system_prompt_ai_search field",
@@ -438,6 +428,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				if (missing.length > 0) {
 					throw new Error(
 						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --metadata-created-from-emdash-plugin-* flag is set`
+					);
+				}
+			}
+			return true;
+		})
+		.check((argv) => {
+			const groupSet = [
+				"search-for-agents-hostname",
+				"search-for-agents-zone-id",
+				"search-for-agents-zone-name",
+			].some((k) => argv[k] !== undefined);
+			if (!argv.body && groupSet) {
+				const missing = [
+					"search-for-agents-hostname",
+					"search-for-agents-zone-id",
+					"search-for-agents-zone-name",
+				].filter((k) => argv[k] === undefined);
+				if (missing.length > 0) {
+					throw new Error(
+						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --search-for-agents-* flag is set`
 					);
 				}
 			}
@@ -511,16 +521,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody(
 										{
-											ai_gateway_id: resolveFileToken(
-												argv["ai-gateway-id"] as string | undefined,
-												"ai-gateway-id",
-												"text"
-											),
-											ai_search_model: resolveFileToken(
-												argv["ai-search-model"] as string | undefined,
-												"ai-search-model",
-												"text"
-											),
+											ai_gateway_id: argv["ai-gateway-id"],
+											ai_search_model: argv["ai-search-model"],
 											cache: argv["cache"],
 											cache_threshold: argv["cache-threshold"],
 											cache_ttl: argv["cache-ttl"],
@@ -531,11 +533,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["custom-metadata"],
 												"custom-metadata"
 											),
-											embedding_model: resolveFileToken(
-												argv["embedding-model"] as string | undefined,
-												"embedding-model",
-												"text"
-											),
+											embedding_model: argv["embedding-model"],
 											fusion_method: argv["fusion-method"],
 											index_method: {
 												keyword: argv["index-method-keyword"],
@@ -555,19 +553,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													type: argv[
 														"metadata-created-from-emdash-plugin-type"
 													],
-													version: resolveFileToken(
-														argv[
-															"metadata-created-from-emdash-plugin-version"
-														] as string | undefined,
-														"metadata-created-from-emdash-plugin-version",
-														"text"
-													),
+													version:
+														argv["metadata-created-from-emdash-plugin-version"],
 												},
-												worker_domain: resolveFileToken(
-													argv["metadata-worker-domain"] as string | undefined,
-													"metadata-worker-domain",
-													"text"
-												),
+												worker_domain: argv["metadata-worker-domain"],
 											},
 											paused: argv["paused"],
 											public_endpoint_params: {
@@ -585,13 +574,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													argv["public-endpoint-params-default-domain-enabled"],
 												enabled: argv["public-endpoint-params-enabled"],
 												mcp: {
-													description: resolveFileToken(
-														argv["public-endpoint-params-mcp-description"] as
-															| string
-															| undefined,
-														"public-endpoint-params-mcp-description",
-														"text"
-													),
+													description:
+														argv["public-endpoint-params-mcp-description"],
 													disabled: argv["public-endpoint-params-mcp-disabled"],
 												},
 												rate_limit: {
@@ -610,11 +594,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 											},
 											reranking: argv["reranking"],
-											reranking_model: resolveFileToken(
-												argv["reranking-model"] as string | undefined,
-												"reranking-model",
-												"text"
-											),
+											reranking_model: argv["reranking-model"],
 											retrieval_options: {
 												boost_by: parseObjectArray(
 													argv["retrieval-options-boost-by"],
@@ -623,43 +603,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												keyword_match_mode:
 													argv["retrieval-options-keyword-match-mode"],
 											},
-											rewrite_model: resolveFileToken(
-												argv["rewrite-model"] as string | undefined,
-												"rewrite-model",
-												"text"
-											),
+											rewrite_model: argv["rewrite-model"],
 											rewrite_query: argv["rewrite-query"],
 											score_threshold: argv["score-threshold"],
-											source: resolveFileToken(
-												argv["source"] as string | undefined,
-												"source",
-												"text"
-											),
+											search_for_agents: {
+												hostname: argv["search-for-agents-hostname"],
+												zone_id: argv["search-for-agents-zone-id"],
+												zone_name: argv["search-for-agents-zone-name"],
+											},
+											source: argv["source"],
 											source_params: {
 												d1: {
-													query: resolveFileToken(
-														argv["source-params-d1-query"] as
-															| string
-															| undefined,
-														"source-params-d1-query",
-														"text"
-													),
+													query: argv["source-params-d1-query"],
 													template: argv["source-params-d1-template"],
 												},
 												exclude_items: argv["source-params-exclude-items"],
 												include_items: argv["source-params-include-items"],
-												prefix: resolveFileToken(
-													argv["source-params-prefix"] as string | undefined,
-													"source-params-prefix",
-													"text"
-												),
-												r2_jurisdiction: resolveFileToken(
-													argv["source-params-r2-jurisdiction"] as
-														| string
-														| undefined,
-													"source-params-r2-jurisdiction",
-													"text"
-												),
+												prefix: argv["source-params-prefix"],
+												r2_jurisdiction: argv["source-params-r2-jurisdiction"],
 												web_crawler: {
 													discover_options: {
 														depth:
@@ -722,36 +683,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 											},
 											summarization: argv["summarization"],
-											summarization_model: resolveFileToken(
-												argv["summarization-model"] as string | undefined,
-												"summarization-model",
-												"text"
-											),
+											summarization_model: argv["summarization-model"],
 											sync_interval: argv["sync-interval"],
-											system_prompt_ai_search: resolveFileToken(
-												argv["system-prompt-ai-search"] as string | undefined,
-												"system-prompt-ai-search",
-												"text"
-											),
-											system_prompt_index_summarization: resolveFileToken(
-												argv["system-prompt-index-summarization"] as
-													| string
-													| undefined,
-												"system-prompt-index-summarization",
-												"text"
-											),
-											system_prompt_rewrite_query: resolveFileToken(
-												argv["system-prompt-rewrite-query"] as
-													| string
-													| undefined,
-												"system-prompt-rewrite-query",
-												"text"
-											),
-											token_id: resolveFileToken(
-												argv["token-id"] as string | undefined,
-												"token-id",
-												"text"
-											),
+											system_prompt_ai_search: argv["system-prompt-ai-search"],
+											system_prompt_index_summarization:
+												argv["system-prompt-index-summarization"],
+											system_prompt_rewrite_query:
+												argv["system-prompt-rewrite-query"],
+											token_id: argv["token-id"],
 										},
 										[
 											[
@@ -788,24 +727,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData: Record<string, unknown> = {};
 				if (argv["ai-gateway-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["ai_gateway_id"],
-						resolveFileToken(
-							argv["ai-gateway-id"] as string | undefined,
-							"ai-gateway-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["ai_gateway_id"], argv["ai-gateway-id"]);
 				if (argv["ai-search-model"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["ai_search_model"],
-						resolveFileToken(
-							argv["ai-search-model"] as string | undefined,
-							"ai-search-model",
-							"text"
-						)
+						argv["ai-search-model"]
 					);
 				if (argv["cache"] !== undefined)
 					setNestedValue(bodyData, ["cache"], argv["cache"]);
@@ -833,11 +760,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["embedding_model"],
-						resolveFileToken(
-							argv["embedding-model"] as string | undefined,
-							"embedding-model",
-							"text"
-						)
+						argv["embedding-model"]
 					);
 				if (argv["fusion-method"] !== undefined)
 					setNestedValue(bodyData, ["fusion_method"], argv["fusion-method"]);
@@ -893,23 +816,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["metadata", "created_from_emdash_plugin", "version"],
-						resolveFileToken(
-							argv["metadata-created-from-emdash-plugin-version"] as
-								| string
-								| undefined,
-							"metadata-created-from-emdash-plugin-version",
-							"text"
-						)
+						argv["metadata-created-from-emdash-plugin-version"]
 					);
 				if (argv["metadata-worker-domain"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["metadata", "worker_domain"],
-						resolveFileToken(
-							argv["metadata-worker-domain"] as string | undefined,
-							"metadata-worker-domain",
-							"text"
-						)
+						argv["metadata-worker-domain"]
 					);
 				if (argv["paused"] !== undefined)
 					setNestedValue(bodyData, ["paused"], argv["paused"]);
@@ -950,13 +863,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["public_endpoint_params", "mcp", "description"],
-						resolveFileToken(
-							argv["public-endpoint-params-mcp-description"] as
-								| string
-								| undefined,
-							"public-endpoint-params-mcp-description",
-							"text"
-						)
+						argv["public-endpoint-params-mcp-description"]
 					);
 				if (argv["public-endpoint-params-mcp-disabled"] !== undefined)
 					setNestedValue(
@@ -996,11 +903,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["reranking_model"],
-						resolveFileToken(
-							argv["reranking-model"] as string | undefined,
-							"reranking-model",
-							"text"
-						)
+						argv["reranking-model"]
 					);
 				if (argv["retrieval-options-boost-by"] !== undefined)
 					setNestedValue(
@@ -1018,15 +921,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						argv["retrieval-options-keyword-match-mode"]
 					);
 				if (argv["rewrite-model"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["rewrite_model"],
-						resolveFileToken(
-							argv["rewrite-model"] as string | undefined,
-							"rewrite-model",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["rewrite_model"], argv["rewrite-model"]);
 				if (argv["rewrite-query"] !== undefined)
 					setNestedValue(bodyData, ["rewrite_query"], argv["rewrite-query"]);
 				if (argv["score-threshold"] !== undefined)
@@ -1035,25 +930,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["score_threshold"],
 						argv["score-threshold"]
 					);
-				if (argv["source"] !== undefined)
+				if (argv["search-for-agents-hostname"] !== undefined)
 					setNestedValue(
 						bodyData,
-						["source"],
-						resolveFileToken(
-							argv["source"] as string | undefined,
-							"source",
-							"text"
-						)
+						["search_for_agents", "hostname"],
+						argv["search-for-agents-hostname"]
 					);
+				if (argv["search-for-agents-zone-id"] !== undefined)
+					setNestedValue(
+						bodyData,
+						["search_for_agents", "zone_id"],
+						argv["search-for-agents-zone-id"]
+					);
+				if (argv["search-for-agents-zone-name"] !== undefined)
+					setNestedValue(
+						bodyData,
+						["search_for_agents", "zone_name"],
+						argv["search-for-agents-zone-name"]
+					);
+				if (argv["source"] !== undefined)
+					setNestedValue(bodyData, ["source"], argv["source"]);
 				if (argv["source-params-d1-query"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source_params", "d1", "query"],
-						resolveFileToken(
-							argv["source-params-d1-query"] as string | undefined,
-							"source-params-d1-query",
-							"text"
-						)
+						argv["source-params-d1-query"]
 					);
 				if (argv["source-params-d1-template"] !== undefined)
 					setNestedValue(
@@ -1077,21 +978,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["source_params", "prefix"],
-						resolveFileToken(
-							argv["source-params-prefix"] as string | undefined,
-							"source-params-prefix",
-							"text"
-						)
+						argv["source-params-prefix"]
 					);
 				if (argv["source-params-r2-jurisdiction"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["source_params", "r2_jurisdiction"],
-						resolveFileToken(
-							argv["source-params-r2-jurisdiction"] as string | undefined,
-							"source-params-r2-jurisdiction",
-							"text"
-						)
+						argv["source-params-r2-jurisdiction"]
 					);
 				if (
 					argv["source-params-web-crawler-discover-options-depth"] !== undefined
@@ -1264,11 +1157,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["summarization_model"],
-						resolveFileToken(
-							argv["summarization-model"] as string | undefined,
-							"summarization-model",
-							"text"
-						)
+						argv["summarization-model"]
 					);
 				if (argv["sync-interval"] !== undefined)
 					setNestedValue(bodyData, ["sync_interval"], argv["sync-interval"]);
@@ -1276,42 +1165,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(
 						bodyData,
 						["system_prompt_ai_search"],
-						resolveFileToken(
-							argv["system-prompt-ai-search"] as string | undefined,
-							"system-prompt-ai-search",
-							"text"
-						)
+						argv["system-prompt-ai-search"]
 					);
 				if (argv["system-prompt-index-summarization"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["system_prompt_index_summarization"],
-						resolveFileToken(
-							argv["system-prompt-index-summarization"] as string | undefined,
-							"system-prompt-index-summarization",
-							"text"
-						)
+						argv["system-prompt-index-summarization"]
 					);
 				if (argv["system-prompt-rewrite-query"] !== undefined)
 					setNestedValue(
 						bodyData,
 						["system_prompt_rewrite_query"],
-						resolveFileToken(
-							argv["system-prompt-rewrite-query"] as string | undefined,
-							"system-prompt-rewrite-query",
-							"text"
-						)
+						argv["system-prompt-rewrite-query"]
 					);
 				if (argv["token-id"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["token_id"],
-						resolveFileToken(
-							argv["token-id"] as string | undefined,
-							"token-id",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["token_id"], argv["token-id"]);
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

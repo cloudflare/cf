@@ -575,6 +575,8 @@ describe("transforms Build Output Specification into deploy input", () => {
 			worker: undefined,
 			"dispatch-namespace": undefined,
 			"containers-rollout": undefined,
+			"durable-objects-code-update-mode": undefined,
+			"durable-objects-code-update-max-delay": undefined,
 			"dry-run": false,
 			"secrets-file": undefined,
 			prebuilt: false,

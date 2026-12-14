@@ -15,7 +15,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 managed-transforms list\n\nFetches a list of all Managed Transforms."
+			"$0 managed-transforms list\n\nLists the available Managed Transforms for a zone, including their enabled state, grouped by request and response headers."
 		)
 		.option("dry-run", {
 			type: "boolean",

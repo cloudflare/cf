@@ -585,7 +585,12 @@ async function prepareUpdateCheck(): Promise<PreparedUpdateCheck | undefined> {
 		return undefined;
 	}
 	const command = commandName(args);
-	if (command === "complete" || command === "update") {
+	if (
+		command === "complete" ||
+		command === "self-update" ||
+		command === "self-upgrade" ||
+		command === "update"
+	) {
 		return undefined;
 	}
 	const bannerWritesToStdout = args.length === 0;

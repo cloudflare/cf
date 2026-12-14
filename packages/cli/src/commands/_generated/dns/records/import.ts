@@ -7,7 +7,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, resolveFileToken } from "#lib/input-validation.js";
+import { readFileForFlag } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -104,16 +104,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("file", argv.body);
 					}
 					if (argv["proxied"] !== undefined)
-						formData.append(
-							"proxied",
-							String(
-								resolveFileToken(
-									argv["proxied"] as string | undefined,
-									"proxied",
-									"text"
-								) ?? ""
-							)
-						);
+						formData.append("proxied", String(argv["proxied"]));
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -127,9 +118,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.body !== undefined) {
-					// Endpoint does not accept application/json — send --body as raw bytes,
-					// resolving @file references as binary file contents.
-					const bodyData = resolveFileToken(argv.body, "body", "binary");
+					const bodyData = argv.body;
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

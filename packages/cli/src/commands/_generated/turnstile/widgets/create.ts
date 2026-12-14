@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -39,9 +38,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"If Turnstile is embedded on a Cloudflare site and the widget should grant challenge clearance,\nthis setting can determine the clearance level to be set\n",
 			choices: ["no_clearance", "jschallenge", "managed", "interactive"],
 		})
-		.coerce("clearance-level", (value) =>
-			resolveFileToken(value, "clearance-level", "text")
-		)
 		.option("domains", {
 			type: "string",
 			array: true,
@@ -56,9 +52,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Widget mode",
 			choices: ["non-interactive", "invisible", "managed"],
 		})
-		.coerce("widget-mode", (value) =>
-			resolveFileToken(value, "widget-mode", "text")
-		)
 		.option("name", {
 			type: "string",
 			description:
@@ -76,7 +69,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["world", "china"],
 			default: "world",
 		})
-		.coerce("region", (value) => resolveFileToken(value, "region", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -154,11 +146,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										domains: argv["domains"],
 										ephemeral_id: argv["ephemeral-id"],
 										mode: argv["widget-mode"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										offlabel: argv["offlabel"],
 										region: argv["region"],
 									}),
@@ -188,11 +176,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					domains: argv["domains"],
 					ephemeral_id: argv["ephemeral-id"],
 					mode: argv["widget-mode"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					offlabel: argv["offlabel"],
 					region: argv["region"],
 				});

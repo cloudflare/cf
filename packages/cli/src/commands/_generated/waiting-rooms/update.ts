@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("additional-routes", {
 			type: "string",
 			description:
-				'Only available for the Waiting Room Advanced subscription. Additional hostname and path combinations to which this waiting room will be applied. There is an implied wildcard at the end of the path. The hostname and path combination must be unique to this and all other waiting rooms. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"host"?: string, "path"?: string}]. ? marks optional keys.',
+				'Only available for the Waiting Room Advanced subscription. Additional hostname and path combinations to which this waiting room will be applied. There is an implied wildcard at the end of the path. The hostname and path combination must be unique to this and all other waiting rooms. Provide as a JSON array of objects. Shape: [{"host"?: string, "path"?: string}]. ? marks optional keys.',
 		})
 		.option("cookie-attributes-samesite", {
 			type: "string",
@@ -36,18 +36,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Configures the SameSite attribute on the waiting room cookie. Value `auto` will be translated to `lax` or `none` depending if **Always Use HTTPS** is enabled. Note that when using value `none`, the secure attribute cannot be set to `never`.",
 			choices: ["auto", "lax", "none", "strict"],
 		})
-		.coerce("cookie-attributes-samesite", (value) =>
-			resolveFileToken(value, "cookie-attributes-samesite", "text")
-		)
 		.option("cookie-attributes-secure", {
 			type: "string",
 			description:
 				"Configures the Secure attribute on the waiting room cookie. Value `always` indicates that the Secure attribute will be set in the Set-Cookie header, `never` indicates that the Secure attribute will not be set, and `auto` will set the Secure attribute depending if **Always Use HTTPS** is enabled.",
 			choices: ["auto", "always", "never"],
 		})
-		.coerce("cookie-attributes-secure", (value) =>
-			resolveFileToken(value, "cookie-attributes-secure", "text")
-		)
 		.option("cookie-suffix", {
 			type: "string",
 			description:
@@ -104,9 +98,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"vi-VN",
 			],
 		})
-		.coerce("default-template-language", (value) =>
-			resolveFileToken(value, "default-template-language", "text")
-		)
 		.option("description", {
 			type: "string",
 			description:
@@ -142,6 +133,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sets the number of new users that will be let into the route every minute. This value is used as baseline for the number of users that are let in per minute. So it is possible that there is a little more or little less traffic coming to the route based on the traffic patterns at that time around the world.",
 		})
+		.coerce("new-users-per-minute", finiteNumber("--new-users-per-minute"))
 		.option("path", {
 			type: "string",
 			description:
@@ -158,18 +150,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Sets the queueing method used by the waiting room. Changing this parameter from the **default** queueing method is only available for the Waiting Room Advanced subscription. Regardless of the queueing method, if `queue_all` is enabled or an event is prequeueing, users in the waiting room will not be accepted to the origin. These users will always see a waiting room page that refreshes automatically. The valid queueing methods are:\n1. `fifo` **(default)**: First-In-First-Out queue where customers gain access in the order they arrived.\n2. `random`: Random queue where customers gain access randomly, regardless of arrival time.\n3. `passthrough`: Users will pass directly through the waiting room and into the origin website. As a result, any configured limits will not be respected while this is enabled. This method can be used as an alternative to disabling a waiting room (with `suspended`) so that analytics are still reported. This can be used if you wish to allow all traffic normally, but want to restrict traffic during a waiting room event, or vice versa.\n4. `reject`: Users will be immediately rejected from the waiting room. As a result, no users will reach the origin website while this is enabled. This can be used if you wish to reject all traffic while performing maintenance, block traffic during a specified period of time (an event), or block traffic while events are not occurring. Consider a waiting room used for vaccine distribution that only allows traffic during sign-up events, and otherwise blocks all traffic. For this case, the waiting room uses `reject`, and its events override this with `fifo`, `random`, or `passthrough`. When this queueing method is enabled and neither `queueAll` is enabled nor an event is prequeueing, the waiting room page **will not refresh automatically**.",
 			choices: ["fifo", "random", "passthrough", "reject"],
 		})
-		.coerce("queueing-method", (value) =>
-			resolveFileToken(value, "queueing-method", "text")
-		)
 		.option("queueing-status-code", {
 			type: "number",
 			description: "HTTP status code returned to a user while in the queue.",
 		})
+		.coerce("queueing-status-code", finiteNumber("--queueing-status-code"))
 		.option("session-duration", {
 			type: "number",
 			description:
 				"Lifetime of a cookie (in minutes) set by Cloudflare for users who get access to the route. If a user is not seen by Cloudflare again in that time period, they will be treated as a new user that visits the route.",
 		})
+		.coerce("session-duration", finiteNumber("--session-duration"))
 		.option("suspended", {
 			type: "boolean",
 			description:
@@ -180,15 +171,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sets the total number of active user sessions on the route at a point in time. A route is a combination of host and path on which a waiting room is available. This value is used as a baseline for the total number of active user sessions on the route. It is possible to have a situation where there are more or less active users sessions on the route based on the traffic patterns at that time around the world.",
 		})
+		.coerce("total-active-users", finiteNumber("--total-active-users"))
 		.option("turnstile-action", {
 			type: "string",
 			description:
 				"Which action to take when a bot is detected using Turnstile. `log` will\nhave no impact on queueing behavior, simply keeping track of how many\nbots are detected in Waiting Room Analytics. `infinite_queue` will send\nbots to a false queueing state, where they will never reach your\norigin. `infinite_queue` requires Advanced Waiting Room.\n",
 			choices: ["log", "infinite_queue"],
 		})
-		.coerce("turnstile-action", (value) =>
-			resolveFileToken(value, "turnstile-action", "text")
-		)
 		.option("turnstile-mode", {
 			type: "string",
 			description:
@@ -200,9 +189,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"visible_managed",
 			],
 		})
-		.coerce("turnstile-mode", (value) =>
-			resolveFileToken(value, "turnstile-mode", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -293,42 +279,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											samesite: argv["cookie-attributes-samesite"],
 											secure: argv["cookie-attributes-secure"],
 										},
-										cookie_suffix: resolveFileToken(
-											argv["cookie-suffix"] as string | undefined,
-											"cookie-suffix",
-											"text"
-										),
-										custom_page_html: resolveFileToken(
-											argv["custom-page-html"] as string | undefined,
-											"custom-page-html",
-											"text"
-										),
+										cookie_suffix: argv["cookie-suffix"],
+										custom_page_html: argv["custom-page-html"],
 										default_template_language:
 											argv["default-template-language"],
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
+										description: argv["description"],
 										disable_session_renewal: argv["disable-session-renewal"],
 										enabled_origin_commands: argv["enabled-origin-commands"],
-										host: resolveFileToken(
-											argv["host"] as string | undefined,
-											"host",
-											"text"
-										),
+										host: argv["host"],
 										json_response_enabled: argv["json-response-enabled"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										new_users_per_minute: argv["new-users-per-minute"],
-										path: resolveFileToken(
-											argv["path"] as string | undefined,
-											"path",
-											"text"
-										),
+										path: argv["path"],
 										queue_all: argv["queue-all"],
 										queueing_method: argv["queueing-method"],
 										queueing_status_code: argv["queueing-status-code"],
@@ -373,41 +335,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						samesite: argv["cookie-attributes-samesite"],
 						secure: argv["cookie-attributes-secure"],
 					},
-					cookie_suffix: resolveFileToken(
-						argv["cookie-suffix"] as string | undefined,
-						"cookie-suffix",
-						"text"
-					),
-					custom_page_html: resolveFileToken(
-						argv["custom-page-html"] as string | undefined,
-						"custom-page-html",
-						"text"
-					),
+					cookie_suffix: argv["cookie-suffix"],
+					custom_page_html: argv["custom-page-html"],
 					default_template_language: argv["default-template-language"],
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
+					description: argv["description"],
 					disable_session_renewal: argv["disable-session-renewal"],
 					enabled_origin_commands: argv["enabled-origin-commands"],
-					host: resolveFileToken(
-						argv["host"] as string | undefined,
-						"host",
-						"text"
-					),
+					host: argv["host"],
 					json_response_enabled: argv["json-response-enabled"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					new_users_per_minute: argv["new-users-per-minute"],
-					path: resolveFileToken(
-						argv["path"] as string | undefined,
-						"path",
-						"text"
-					),
+					path: argv["path"],
 					queue_all: argv["queue-all"],
 					queueing_method: argv["queueing-method"],
 					queueing_status_code: argv["queueing-status-code"],

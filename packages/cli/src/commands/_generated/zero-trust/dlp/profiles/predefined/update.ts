@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The allowed_match_count field",
 		})
+		.coerce("allowed-match-count", finiteNumber("--allowed-match-count"))
 		.option("confidence-threshold", {
 			type: "string",
 			description: "The confidence_threshold field",
@@ -54,7 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("entries", {
 			type: "string",
 			description:
-				'The entries field. Provide as a JSON array of objects or @path/to/file.json. Shape: [{"enabled": boolean, "id": string}].',
+				'The entries field. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "id": string}].',
 		})
 		.option("ocr-enabled", {
 			type: "boolean",
@@ -128,11 +129,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										ai_context_enabled: argv["ai-context-enabled"],
 										allowed_match_count: argv["allowed-match-count"],
-										confidence_threshold: resolveFileToken(
-											argv["confidence-threshold"] as string | undefined,
-											"confidence-threshold",
-											"text"
-										),
+										confidence_threshold: argv["confidence-threshold"],
 										context_awareness: {
 											enabled: argv["context-awareness-enabled"],
 											skip: {
@@ -168,11 +165,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					ai_context_enabled: argv["ai-context-enabled"],
 					allowed_match_count: argv["allowed-match-count"],
-					confidence_threshold: resolveFileToken(
-						argv["confidence-threshold"] as string | undefined,
-						"confidence-threshold",
-						"text"
-					),
+					confidence_threshold: argv["confidence-threshold"],
 					context_awareness: {
 						enabled: argv["context-awareness-enabled"],
 						skip: {

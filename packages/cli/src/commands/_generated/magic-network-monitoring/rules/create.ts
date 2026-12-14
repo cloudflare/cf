@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of bits per second for the rule. When this value is exceeded for the set duration, an alert notification is sent. Minimum of 1 and no maximum.",
 		})
+		.coerce("bandwidth-threshold", finiteNumber("--bandwidth-threshold"))
 		.option("duration", {
 			type: "string",
 			description:
@@ -45,7 +46,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["1m", "5m", "10m", "15m", "20m", "30m", "45m", "60m"],
 			default: "1m",
 		})
-		.coerce("duration", (value) => resolveFileToken(value, "duration", "text"))
 		.option("name", {
 			type: "string",
 			description:
@@ -56,15 +56,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The number of packets per second for the rule. When this value is exceeded for the set duration, an alert notification is sent. Minimum of 1 and no maximum.",
 		})
+		.coerce("packet-threshold", finiteNumber("--packet-threshold"))
 		.option("prefix-match", {
 			type: "string",
 			description:
 				"Prefix match type to be applied for a prefix auto advertisement when using an advanced_ddos rule.",
 			choices: ["exact", "subnet", "supernet"],
 		})
-		.coerce("prefix-match", (value) =>
-			resolveFileToken(value, "prefix-match", "text")
-		)
 		.option("prefixes", {
 			type: "string",
 			array: true,
@@ -75,23 +73,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "MNM rule type.",
 			choices: ["threshold", "zscore", "advanced_ddos"],
 		})
-		.coerce("type", (value) => resolveFileToken(value, "type", "text"))
 		.option("zscore-sensitivity", {
 			type: "string",
 			description: "Level of sensitivity set for zscore rules.",
 			choices: ["low", "medium", "high"],
 		})
-		.coerce("zscore-sensitivity", (value) =>
-			resolveFileToken(value, "zscore-sensitivity", "text")
-		)
 		.option("zscore-target", {
 			type: "string",
 			description: "Target of the zscore rule analysis.",
 			choices: ["bits", "packets"],
 		})
-		.coerce("zscore-target", (value) =>
-			resolveFileToken(value, "zscore-target", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -172,11 +163,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										automatic_advertisement: argv["automatic-advertisement"],
 										bandwidth_threshold: argv["bandwidth-threshold"],
 										duration: argv["duration"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										packet_threshold: argv["packet-threshold"],
 										prefix_match: argv["prefix-match"],
 										prefixes: argv["prefixes"],
@@ -208,11 +195,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					automatic_advertisement: argv["automatic-advertisement"],
 					bandwidth_threshold: argv["bandwidth-threshold"],
 					duration: argv["duration"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					packet_threshold: argv["packet-threshold"],
 					prefix_match: argv["prefix-match"],
 					prefixes: argv["prefixes"],

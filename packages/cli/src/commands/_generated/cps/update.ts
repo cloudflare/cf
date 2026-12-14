@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -36,13 +35,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"zh-TW",
 			],
 		})
-		.coerce("language-locale", (value) =>
-			resolveFileToken(value, "language-locale", "text")
-		)
 		.option("preferences", {
 			type: "string",
 			description:
-				'Preference keys mapped to subscription states to update. Only the preferences in this map change; others remain unchanged. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Preference keys mapped to subscription states to update. Only the preferences in this map change; others remain unchanged. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("dry-run", {
 			type: "boolean",

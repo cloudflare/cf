@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -49,7 +48,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The jobType field",
 			choices: ["prefixDelete", "storageClassMigration"],
 		})
-		.coerce("job-type", (value) => resolveFileToken(value, "job-type", "text"))
 		.option("prefix", {
 			type: "string",
 			description:
@@ -60,17 +58,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The destinationStorageClass field",
 			choices: ["Standard", "InfrequentAccess"],
 		})
-		.coerce("destination-storage-class", (value) =>
-			resolveFileToken(value, "destination-storage-class", "text")
-		)
 		.option("source-storage-class", {
 			type: "string",
 			description: "The sourceStorageClass field",
 			choices: ["Standard", "InfrequentAccess"],
 		})
-		.coerce("source-storage-class", (value) =>
-			resolveFileToken(value, "source-storage-class", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -159,11 +151,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										jobType: argv["job-type"],
-										prefix: resolveFileToken(
-											argv["prefix"] as string | undefined,
-											"prefix",
-											"text"
-										),
+										prefix: argv["prefix"],
 										destinationStorageClass: argv["destination-storage-class"],
 										sourceStorageClass: argv["source-storage-class"],
 									}),
@@ -208,15 +196,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["job-type"] !== undefined)
 					setNestedValue(bodyData, ["jobType"], argv["job-type"]);
 				if (argv["prefix"] !== undefined)
-					setNestedValue(
-						bodyData,
-						["prefix"],
-						resolveFileToken(
-							argv["prefix"] as string | undefined,
-							"prefix",
-							"text"
-						)
-					);
+					setNestedValue(bodyData, ["prefix"], argv["prefix"]);
 				if (argv["destination-storage-class"] !== undefined)
 					setNestedValue(
 						bodyData,

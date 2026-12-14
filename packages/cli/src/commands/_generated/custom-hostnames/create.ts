@@ -14,7 +14,6 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -28,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("custom-metadata", {
 			type: "string",
 			description:
-				'Unique key/value metadata for this hostname. These are per-hostname (customer) settings. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Unique key/value metadata for this hostname. These are per-hostname (customer) settings. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("custom-origin-server", {
 			type: "string",
@@ -51,17 +50,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"A ubiquitous bundle has the highest probability of being verified everywhere, even by clients using outdated or unusual trust stores. An optimal bundle uses the shortest chain and newest intermediates. And the force bundle verifies the chain, but does not otherwise modify it.",
 			choices: ["ubiquitous", "optimal", "force"],
 		})
-		.coerce("ssl-bundle-method", (value) =>
-			resolveFileToken(value, "ssl-bundle-method", "text")
-		)
 		.option("ssl-certificate-authority", {
 			type: "string",
 			description: "The Certificate Authority that will issue the certificate.",
 			choices: ["digicert", "google", "lets_encrypt", "ssl_com"],
 		})
-		.coerce("ssl-certificate-authority", (value) =>
-			resolveFileToken(value, "ssl-certificate-authority", "text")
-		)
 		.option("ssl-cloudflare-branding", {
 			type: "boolean",
 			description:
@@ -70,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ssl-custom-cert-bundle", {
 			type: "string",
 			description:
-				'Array of custom certificate and key pairs (1 or 2 pairs allowed). Provide as a JSON array of objects or @path/to/file.json. Shape: [{"custom_certificate": string, "custom_key": string}].',
+				'Array of custom certificate and key pairs (1 or 2 pairs allowed). Provide as a JSON array of objects. Shape: [{"custom_certificate": string, "custom_key": string}].',
 		})
 		.option("ssl-custom-certificate", {
 			type: "string",
@@ -90,9 +83,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Domain control validation (DCV) method used for this hostname.",
 			choices: ["http", "txt", "email"],
 		})
-		.coerce("ssl-method", (value) =>
-			resolveFileToken(value, "ssl-method", "text")
-		)
 		.option("ssl-settings-ciphers", {
 			type: "string",
 			array: true,
@@ -104,40 +94,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Whether or not Early Hints is enabled.",
 			choices: ["on", "off"],
 		})
-		.coerce("ssl-settings-early-hints", (value) =>
-			resolveFileToken(value, "ssl-settings-early-hints", "text")
-		)
 		.option("ssl-settings-http2", {
 			type: "string",
 			description: "Whether or not HTTP2 is enabled.",
 			choices: ["on", "off"],
 		})
-		.coerce("ssl-settings-http2", (value) =>
-			resolveFileToken(value, "ssl-settings-http2", "text")
-		)
 		.option("ssl-settings-min-tls-version", {
 			type: "string",
 			description: "The minimum TLS version supported.",
 			choices: ["1.0", "1.1", "1.2", "1.3"],
 		})
-		.coerce("ssl-settings-min-tls-version", (value) =>
-			resolveFileToken(value, "ssl-settings-min-tls-version", "text")
-		)
 		.option("ssl-settings-tls-1-3", {
 			type: "string",
 			description: "Whether or not TLS 1.3 is enabled.",
 			choices: ["on", "off"],
 		})
-		.coerce("ssl-settings-tls-1-3", (value) =>
-			resolveFileToken(value, "ssl-settings-tls-1-3", "text")
-		)
 		.option("ssl-type", {
 			type: "string",
 			description:
 				"Level of validation to be used for this hostname. Domain validation (dv) must be used.",
 			choices: ["dv"],
 		})
-		.coerce("ssl-type", (value) => resolveFileToken(value, "ssl-type", "text"))
 		.option("ssl-wildcard", {
 			type: "boolean",
 			description: "Indicates whether the certificate covers a wildcard.",
@@ -212,21 +189,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												argv["custom-metadata"],
 												"custom-metadata"
 											),
-											custom_origin_server: resolveFileToken(
-												argv["custom-origin-server"] as string | undefined,
-												"custom-origin-server",
-												"text"
-											),
-											custom_origin_sni: resolveFileToken(
-												argv["custom-origin-sni"] as string | undefined,
-												"custom-origin-sni",
-												"text"
-											),
-											hostname: resolveFileToken(
-												argv["hostname"] as string | undefined,
-												"hostname",
-												"text"
-											),
+											custom_origin_server: argv["custom-origin-server"],
+											custom_origin_sni: argv["custom-origin-sni"],
+											hostname: argv["hostname"],
 											ssl: {
 												bundle_method: argv["ssl-bundle-method"],
 												certificate_authority:
@@ -236,21 +201,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													argv["ssl-custom-cert-bundle"],
 													"ssl-custom-cert-bundle"
 												),
-												custom_certificate: resolveFileToken(
-													argv["ssl-custom-certificate"] as string | undefined,
-													"ssl-custom-certificate",
-													"text"
-												),
-												custom_csr_id: resolveFileToken(
-													argv["ssl-custom-csr-id"] as string | undefined,
-													"ssl-custom-csr-id",
-													"text"
-												),
-												custom_key: resolveFileToken(
-													argv["ssl-custom-key"] as string | undefined,
-													"ssl-custom-key",
-													"text"
-												),
+												custom_certificate: argv["ssl-custom-certificate"],
+												custom_csr_id: argv["ssl-custom-csr-id"],
+												custom_key: argv["ssl-custom-key"],
 												method: argv["ssl-method"],
 												settings: {
 													ciphers: argv["ssl-settings-ciphers"],
@@ -294,21 +247,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv["custom-metadata"],
 							"custom-metadata"
 						),
-						custom_origin_server: resolveFileToken(
-							argv["custom-origin-server"] as string | undefined,
-							"custom-origin-server",
-							"text"
-						),
-						custom_origin_sni: resolveFileToken(
-							argv["custom-origin-sni"] as string | undefined,
-							"custom-origin-sni",
-							"text"
-						),
-						hostname: resolveFileToken(
-							argv["hostname"] as string | undefined,
-							"hostname",
-							"text"
-						),
+						custom_origin_server: argv["custom-origin-server"],
+						custom_origin_sni: argv["custom-origin-sni"],
+						hostname: argv["hostname"],
 						ssl: {
 							bundle_method: argv["ssl-bundle-method"],
 							certificate_authority: argv["ssl-certificate-authority"],
@@ -317,21 +258,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								argv["ssl-custom-cert-bundle"],
 								"ssl-custom-cert-bundle"
 							),
-							custom_certificate: resolveFileToken(
-								argv["ssl-custom-certificate"] as string | undefined,
-								"ssl-custom-certificate",
-								"text"
-							),
-							custom_csr_id: resolveFileToken(
-								argv["ssl-custom-csr-id"] as string | undefined,
-								"ssl-custom-csr-id",
-								"text"
-							),
-							custom_key: resolveFileToken(
-								argv["ssl-custom-key"] as string | undefined,
-								"ssl-custom-key",
-								"text"
-							),
+							custom_certificate: argv["ssl-custom-certificate"],
+							custom_csr_id: argv["ssl-custom-csr-id"],
+							custom_key: argv["ssl-custom-key"],
 							method: argv["ssl-method"],
 							settings: {
 								ciphers: argv["ssl-settings-ciphers"],

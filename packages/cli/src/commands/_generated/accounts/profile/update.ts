@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -86,31 +85,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										business_address: resolveFileToken(
-											argv["business-address"] as string | undefined,
-											"business-address",
-											"text"
-										),
-										business_email: resolveFileToken(
-											argv["business-email"] as string | undefined,
-											"business-email",
-											"text"
-										),
-										business_name: resolveFileToken(
-											argv["business-name"] as string | undefined,
-											"business-name",
-											"text"
-										),
-										business_phone: resolveFileToken(
-											argv["business-phone"] as string | undefined,
-											"business-phone",
-											"text"
-										),
-										external_metadata: resolveFileToken(
-											argv["external-metadata"] as string | undefined,
-											"external-metadata",
-											"text"
-										),
+										business_address: argv["business-address"],
+										business_email: argv["business-email"],
+										business_name: argv["business-name"],
+										business_phone: argv["business-phone"],
+										external_metadata: argv["external-metadata"],
 									}),
 					});
 					return;
@@ -132,31 +111,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					business_address: resolveFileToken(
-						argv["business-address"] as string | undefined,
-						"business-address",
-						"text"
-					),
-					business_email: resolveFileToken(
-						argv["business-email"] as string | undefined,
-						"business-email",
-						"text"
-					),
-					business_name: resolveFileToken(
-						argv["business-name"] as string | undefined,
-						"business-name",
-						"text"
-					),
-					business_phone: resolveFileToken(
-						argv["business-phone"] as string | undefined,
-						"business-phone",
-						"text"
-					),
-					external_metadata: resolveFileToken(
-						argv["external-metadata"] as string | undefined,
-						"external-metadata",
-						"text"
-					),
+					business_address: argv["business-address"],
+					business_email: argv["business-email"],
+					business_name: argv["business-name"],
+					business_phone: argv["business-phone"],
+					external_metadata: argv["external-metadata"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

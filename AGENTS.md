@@ -95,6 +95,7 @@ In the rules below, `src/` means `packages/cli/src/`.
   `cf workers types`, the type generation reused by `cf init`, and the
   assets-only `[directory]` artifact producer shared by
   Worker upload workflows, which rejects server-side entrypoints and Containers.
+  `cf build` also runs that producer for a detected static site without either.
   Other project workflows consume Build Output through
   `readBuildOutput()` from `@cloudflare/build-output-utils`; do not compose
   output paths by hand. Invalid Worker bindings must not break unrelated API

@@ -1,9 +1,9 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
 import { mockConsoleMethods } from "../helpers/mock-console";
-import { clearDialogs, mockConfirm } from "../helpers/mock-dialogs";
+import { clearDialogs } from "../helpers/mock-dialogs";
 import { useMockIsTTY } from "../helpers/mock-istty";
 import { createFetchResult, msw } from "../helpers/msw";
 import { runInTempDir } from "../helpers/run-in-tmp";
@@ -1022,8 +1022,8 @@ describe("r2", () => {
 			// `r2 bucket lifecycle add` (and `remove`) are wrangler-side
 			// helpers: GET existing rules → mutate in-memory → PUT. cf
 			// only exposes `get` and `replace` — the entire rules array
-			// must be sent via `--body`. Translation needed (and a JSON
-			// file → --body @path conversion) is out of scope here.
+			// must be sent via `--body`. Translating the Wrangler workflow
+			// is out of scope here.
 			describe.skip("add", () => {
 				it("it should add an age lifecycle rule using command-line arguments", async () => {});
 				it("it should add a date lifecycle rule using command-line arguments and id alias", async () => {});
@@ -1078,7 +1078,7 @@ describe("r2", () => {
 						JSON.stringify(lifecycleRules)
 					);
 					await runWrangler(
-						`r2 buckets lifecycle replace ${bucketName} --body @lifecycle-configuration.json --force`
+						`r2 buckets lifecycle replace ${bucketName} --body '${readFileSync("lifecycle-configuration.json", "utf8")}' --force`
 					);
 					expect(JSON.parse(std.out)).toEqual({});
 				});
@@ -1171,7 +1171,7 @@ describe("r2", () => {
 					// cf: `r2 buckets cors replace <bucketName> --body '<json>'`
 					writeFileSync("cors-configuration.json", JSON.stringify(corsRules));
 					await runWrangler(
-						`r2 buckets cors replace ${bucketName} --body @cors-configuration.json --force`
+						`r2 buckets cors replace ${bucketName} --body '${readFileSync("cors-configuration.json", "utf8")}' --force`
 					);
 					expect(JSON.parse(std.out)).toEqual({});
 				});
@@ -1332,7 +1332,7 @@ describe("r2", () => {
 					// cf: `r2 buckets locks replace <bucketName> --body '<json>'`
 					writeFileSync("lock-configuration.json", JSON.stringify(lockRules));
 					await runWrangler(
-						`r2 buckets locks replace ${bucketName} --body @lock-configuration.json --force`
+						`r2 buckets locks replace ${bucketName} --body '${readFileSync("lock-configuration.json", "utf8")}' --force`
 					);
 					expect(JSON.parse(std.out)).toEqual({});
 				});
@@ -1344,8 +1344,3 @@ describe("r2", () => {
 		clearDialogs();
 	});
 });
-
-// Suppress unused-import warnings — these helpers are kept available
-// for future `it.todo`-style tests that need them but aren't currently
-// in use.
-void mockConfirm;

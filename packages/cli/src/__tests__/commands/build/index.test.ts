@@ -53,13 +53,13 @@ describe("cf build", () => {
 		await seed({
 			"package.json": JSON.stringify({
 				devDependencies: {
-					"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+					"@cloudflare/vite-plugin": "^2.0.0",
 					wrangler: "^4.0.0",
 				},
 			}),
 			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 				name: "@cloudflare/vite-plugin",
-				version: "2.0.0-rc.0",
+				version: "2.0.0",
 			}),
 			"cloudflare.config.ts": "export default {};",
 			"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -131,14 +131,13 @@ describe("cf build", () => {
 				makeExecutable(`node_modules/.bin/${binary}`, { npmBin: true });
 
 				await expect(runCf(command)).rejects.toThrow(
-					"cf requires @cloudflare/vite-plugin >=2.0.0-rc.0 <3"
+					"cf requires @cloudflare/vite-plugin ^2.0.0"
 				);
 
 				expect(unframe(std.err)).toContain(
 					"@cloudflare/vite-plugin@2.0.0-beta.v.17 is installed"
 				);
-				expect(unframe(std.err)).toContain("Build Output v1");
-				expect(unframe(std.err)).toContain("@cloudflare/vite-plugin@rc");
+				expect(unframe(std.err)).toContain("@cloudflare/vite-plugin@^2.0.0");
 				expect(existsSync("argv.out")).toBe(false);
 				expect(existsSync(".cloudflare/output/v0")).toBe(false);
 			});
@@ -152,11 +151,11 @@ describe("cf build", () => {
 			vi.stubEnv("CLOUDFLARE_API_TOKEN", undefined);
 			await seed({
 				"package.json": JSON.stringify({
-					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+					devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 				}),
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 					name: "@cloudflare/vite-plugin",
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"cloudflare.config.ts": "export default {};",
 				"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -191,13 +190,13 @@ describe("cf build", () => {
 			"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
 			"package.json": JSON.stringify({
 				devDependencies: {
-					"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+					"@cloudflare/vite-plugin": "^2.0.0",
 					"vite-plus": "1.5.0",
 					wrangler: "^4.136.0",
 				},
 			}),
 			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-				version: "2.0.0-rc.0",
+				version: "2.0.0",
 			}),
 			"node_modules/vite-plus/package.json": JSON.stringify({
 				name: "vite-plus",
@@ -227,11 +226,11 @@ describe("cf build", () => {
 		vi.stubEnv("CLOUDFLARE_PREVIEW_BUILD", undefined);
 		await seed({
 			"package.json": JSON.stringify({
-				devDependencies: { "@cloudflare/vite-plugin": "^2.0.0-rc.0" },
+				devDependencies: { "@cloudflare/vite-plugin": "^2.0.0" },
 			}),
 			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
 				name: "@cloudflare/vite-plugin",
-				version: "2.0.0-rc.0",
+				version: "2.0.0",
 			}),
 			"cloudflare.config.ts": "export default {};",
 			"vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
@@ -381,6 +380,41 @@ describe("cf build", () => {
 		expect(vi.mocked(x).mock.lastCall?.[2]?.nodeOptions?.stdio?.[1]).toBe(
 			process.stderr
 		);
+	});
+
+	it("deploys a detected static site's build as assets", async () => {
+		await seed({
+			"cloudflare.config.ts":
+				'export default { worker: { name: "static-site", compatibilityDate: "2026-01-01" } };',
+			"astro.config.mjs":
+				'import { defineConfig } from "astro/config";\nexport default defineConfig({ output: "static" });',
+			"package.json": JSON.stringify({
+				name: "static-site",
+				dependencies: { astro: "^7.0.0" },
+			}),
+			"package-lock.json": "{}",
+			"node_modules/astro/package.json": JSON.stringify({
+				name: "astro",
+				version: "7.0.0",
+			}),
+			"node_modules/.bin/astro": nodeScript(
+				'const fs = require("node:fs"); fs.mkdirSync("dist", { recursive: true }); fs.writeFileSync("dist/index.html", "<h1>Static</h1>");'
+			),
+		});
+		chmod("node_modules/.bin/astro", true);
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(readdirSync(".cloudflare/output/v1/workers/default/assets")).toEqual(
+			["index.html"]
+		);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/worker.config.json",
+				"utf-8"
+			)
+		).toContain("static-site");
 	});
 
 	it("builds a workspace application with the hoisted framework executable", async () => {
@@ -730,14 +764,14 @@ describe("cf build", () => {
 			await seed({
 				"package.json": JSON.stringify({
 					devDependencies: {
-						"@cloudflare/vite-plugin": "^2.0.0-rc.0",
+						"@cloudflare/vite-plugin": "^2.0.0",
 						...(canonical ? { vite: "8.1.0" } : {}),
 					},
 				}),
 				"cloudflare.config.ts": "export default {};",
 				"vite.config.ts": "export default { plugins: [] };",
 				"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
-					version: "2.0.0-rc.0",
+					version: "2.0.0",
 				}),
 				"node_modules/vite/package.json": JSON.stringify({
 					bin: { vite: "cli.js" },

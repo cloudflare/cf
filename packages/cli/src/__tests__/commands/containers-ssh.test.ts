@@ -17,6 +17,8 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import { runMain } from "../../index.js";
+import { CliExit } from "../../lib/cli-exit.js";
 import { openSession } from "../../lib/session.js";
 import { readState, updateState } from "../../lib/state.js";
 import { USER_AGENT } from "../../version.js";
@@ -128,6 +130,7 @@ describe("cf containers ssh", () => {
 		{ flags: ["--stdio"], piped: false },
 		{ flags: ["--stdio=true"], piped: false },
 		{ flags: [], piped: true },
+		{ flags: ["-i", "/tmp/key"], piped: true },
 	])(
 		"suppresses startup output in proxy mode: %j",
 		async ({ flags, piped }) => {
@@ -145,6 +148,28 @@ describe("cf containers ssh", () => {
 		"keeps startup output for %s with a terminal",
 		async (flag) => {
 			await runCf(["containers", "ssh", "instance-id", flag]);
+			expect(openSession).toHaveBeenCalledWith(expect.any(String), {
+				quiet: false,
+			});
+			await vi.waitFor(() =>
+				expect(updateState).toHaveBeenCalledWith({
+					completions: { prompted: true },
+				})
+			);
+		}
+	);
+	it.each([
+		{ args: ["--tty"] },
+		{ args: ["-t"] },
+		{ args: ["--", "echo", "hi"] },
+		{ args: ["echo", "hi"] },
+		{ args: ["-i", "/tmp/key", "--", "true"] },
+	])(
+		"keeps startup output with piped stdin and stdout for $args",
+		async ({ args }) => {
+			process.stdin.isTTY = false;
+			process.stdout.isTTY = false;
+			await runCf(["containers", "ssh", "instance-id", ...args]);
 			expect(openSession).toHaveBeenCalledWith(expect.any(String), {
 				quiet: false,
 			});
@@ -181,6 +206,40 @@ describe("cf containers ssh", () => {
 		expect(initContainersSharedContext).toHaveBeenCalledOnce();
 		expect(sshCommand).toHaveBeenCalledWith(
 			expect.objectContaining({ id: "instance-id", command: [] }),
+			USER_AGENT
+		);
+	});
+	it("exits with the remote exit code", async () => {
+		vi.mocked(sshCommand).mockResolvedValue(5);
+		await expect(
+			runMain(["containers", "ssh", "instance-id", "--", "false"])
+		).rejects.toMatchObject({
+			code: 5,
+			cancelled: false,
+		});
+		expect(
+			await runCf(["containers", "ssh", "instance-id", "--", "false"])
+		).toEqual({ exitCode: 5 });
+	});
+	it("marks exit code 130 as cancelled", async () => {
+		vi.mocked(sshCommand).mockResolvedValue(130);
+		let thrown: unknown;
+		try {
+			await runMain(["containers", "ssh", "instance-id"]);
+		} catch (err) {
+			thrown = err;
+		}
+		expect(thrown).toBeInstanceOf(CliExit);
+		expect(thrown).toMatchObject({ code: 130, cancelled: true });
+	});
+	it.each([
+		{ flag: "--tty", tty: true },
+		{ flag: "-t", tty: true },
+		{ flag: "--no-tty", tty: false },
+	])("forwards $flag", async ({ flag, tty }) => {
+		await runCf(["containers", "ssh", "instance-id", flag]);
+		expect(sshCommand).toHaveBeenCalledWith(
+			expect.objectContaining({ tty }),
 			USER_AGENT
 		);
 	});
@@ -237,6 +296,7 @@ describe("cf containers ssh", () => {
 			"A=yes",
 			"-o",
 			"B=no",
+			"--legacy-openssh",
 			"uname",
 			"-a",
 		]);
@@ -245,6 +305,7 @@ describe("cf containers ssh", () => {
 				identityFile: "/tmp/key",
 				configFile: "/tmp/config",
 				option: ["A=yes", "B=no"],
+				legacyOpenssh: true,
 				command: ["uname", "-a"],
 			}),
 			USER_AGENT
@@ -267,6 +328,7 @@ describe("cf containers ssh", () => {
 			quiet: false,
 		});
 		expect(std.out).toContain("--stdio");
+		expect(std.out).toContain("--tty");
 		expect(std.out).not.toContain("--identity-file");
 		expect(configureOpenAPIForContainerPull).not.toHaveBeenCalled();
 		expect(sshCommand).not.toHaveBeenCalled();

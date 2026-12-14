@@ -50,7 +50,7 @@ vi.mock("get-port", async (importOriginal) => {
 });
 
 vi.mock("child_process", async (importOriginal) => {
-	const cp = await importOriginal<typeof import("child_process")>();
+	const cp = await importOriginal<typeof import("node:child_process")>();
 	return {
 		...cp,
 		default: cp,
@@ -64,7 +64,7 @@ vi.mock("child_process", async (importOriginal) => {
 });
 
 vi.mock("os", async (importOriginal) => {
-	const os = await importOriginal<typeof import("os")>();
+	const os = await importOriginal<typeof import("node:os")>();
 	function homedir() {
 		// Let's just grab the HOME env var and then we can override that in tests
 		return (process.env as Record<string, string>).HOME;

@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -28,10 +28,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Rolling window in seconds, from 60 to 172800.",
 		})
+		.coerce(
+			"dlp-config-duration-secs",
+			finiteNumber("--dlp-config-duration-secs")
+		)
 		.option("dlp-config-hits", {
 			type: "number",
 			description: "Number of DLP policy matches that triggers the behavior.",
 		})
+		.coerce("dlp-config-hits", finiteNumber("--dlp-config-hits"))
 		.option("enabled", {
 			type: "boolean",
 			description: "Whether the behavior counts toward the risk score.",
@@ -41,14 +46,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Risk score points of the behavior. A null value is the same as an omitted value.",
 		})
+		.coerce("points", finiteNumber("--points"))
 		.option("risk-level", {
 			type: "string",
 			description: "Risk level of a behavior or an event.",
 			choices: ["info", "low", "medium", "high"],
 		})
-		.coerce("risk-level", (value) =>
-			resolveFileToken(value, "risk-level", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

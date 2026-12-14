@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -34,18 +34,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Specifies the state of maintenance operations.",
 			choices: ["enabled", "disabled"],
 		})
-		.coerce("compaction-state", (value) =>
-			resolveFileToken(value, "compaction-state", "text")
-		)
 		.option("compaction-target-size-mb", {
 			type: "string",
 			description:
 				'Sets the target file size for compaction in megabytes. Defaults to "128".',
 			choices: ["64", "128", "256", "512"],
 		})
-		.coerce("compaction-target-size-mb", (value) =>
-			resolveFileToken(value, "compaction-target-size-mb", "text")
-		)
 		.option("snapshot-expiration-max-snapshot-age", {
 			type: "string",
 			description: "Updates the maximum age for snapshots optionally.",
@@ -55,14 +49,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Updates the minimum number of snapshots to retain optionally.",
 		})
+		.coerce(
+			"snapshot-expiration-min-snapshots-to-keep",
+			finiteNumber("--snapshot-expiration-min-snapshots-to-keep")
+		)
 		.option("snapshot-expiration-state", {
 			type: "string",
 			description: "Specifies the state of maintenance operations.",
 			choices: ["enabled", "disabled"],
 		})
-		.coerce("snapshot-expiration-state", (value) =>
-			resolveFileToken(value, "snapshot-expiration-state", "text")
-		)
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -115,13 +110,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											target_size_mb: argv["compaction-target-size-mb"],
 										},
 										snapshot_expiration: {
-											max_snapshot_age: resolveFileToken(
-												argv["snapshot-expiration-max-snapshot-age"] as
-													| string
-													| undefined,
-												"snapshot-expiration-max-snapshot-age",
-												"text"
-											),
+											max_snapshot_age:
+												argv["snapshot-expiration-max-snapshot-age"],
 											min_snapshots_to_keep:
 												argv["snapshot-expiration-min-snapshots-to-keep"],
 											state: argv["snapshot-expiration-state"],
@@ -156,13 +146,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						target_size_mb: argv["compaction-target-size-mb"],
 					},
 					snapshot_expiration: {
-						max_snapshot_age: resolveFileToken(
-							argv["snapshot-expiration-max-snapshot-age"] as
-								| string
-								| undefined,
-							"snapshot-expiration-max-snapshot-age",
-							"text"
-						),
+						max_snapshot_age: argv["snapshot-expiration-max-snapshot-age"],
 						min_snapshots_to_keep:
 							argv["snapshot-expiration-min-snapshots-to-keep"],
 						state: argv["snapshot-expiration-state"],

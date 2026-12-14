@@ -1,4 +1,4 @@
-import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import {
 	afterEach,
@@ -180,7 +180,6 @@ describe("cf r2 buckets (network)", () => {
 				},
 			},
 		];
-		await seed({ "cors-rules.json": JSON.stringify(rules) });
 		let body: unknown;
 		server.use(
 			http.put(`${ACCT}/r2/buckets/my-bucket/cors`, async ({ request }) => {
@@ -197,7 +196,7 @@ describe("cf r2 buckets (network)", () => {
 				"replace",
 				"my-bucket",
 				"--rules",
-				"@cors-rules.json",
+				JSON.stringify(rules),
 				"--force",
 			],
 			ENV

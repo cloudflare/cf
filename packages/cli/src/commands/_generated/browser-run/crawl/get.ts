@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
 		})
+		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("status", {
 			type: "string",
 			description: "Filter by URL status.",
@@ -44,7 +46,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			],
 		})
 		.option("cursor", { type: "number", description: "Cursor for pagination." })
+		.coerce("cursor", finiteNumber("--cursor"))
 		.option("limit", { type: "number", description: "Limit for pagination." })
+		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

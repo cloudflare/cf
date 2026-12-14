@@ -42,7 +42,33 @@ function addedSignalListener(
 	return listener as NodeJS.SignalsListener;
 }
 
+const TTY_STREAMS = [process.stdin, process.stdout, process.stderr] as const;
+const ORIGINAL_TTY = TTY_STREAMS.map((stream) =>
+	Object.getOwnPropertyDescriptor(stream, "isTTY")
+);
+
+function setTerminal(isTTY: boolean): void {
+	for (const stream of TTY_STREAMS) {
+		Object.defineProperty(stream, "isTTY", {
+			configurable: true,
+			value: isTTY,
+		});
+	}
+}
+
+function restoreTerminal(): void {
+	TTY_STREAMS.forEach((stream, index) => {
+		const descriptor = ORIGINAL_TTY[index];
+		if (descriptor) {
+			Object.defineProperty(stream, "isTTY", descriptor);
+		} else {
+			Reflect.deleteProperty(stream, "isTTY");
+		}
+	});
+}
+
 afterEach(() => {
+	restoreTerminal();
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 });
@@ -77,6 +103,7 @@ describe("createChildProcessController", () => {
 		expect,
 	}) => {
 		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
+		setTerminal(false);
 		const { child, kill } = createMockProcess();
 		const sigintListeners = new Set<NodeJS.SignalsListener>(
 			process.listeners("SIGINT") as NodeJS.SignalsListener[]
@@ -94,6 +121,63 @@ describe("createChildProcessController", () => {
 		expect(kill).toHaveBeenNthCalledWith(2, "SIGKILL");
 		exit(child, null, "SIGKILL");
 		await controller.exited;
+	});
+
+	it("relays a direct POSIX SIGINT even when a terminal is attached", async ({
+		expect,
+	}) => {
+		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
+		setTerminal(true);
+		const { child, kill } = createMockProcess();
+		const sigintListeners = new Set<NodeJS.SignalsListener>(
+			process.listeners("SIGINT") as NodeJS.SignalsListener[]
+		);
+		const controller = createChildProcessController(child, {
+			forwardSignals: true,
+		});
+		const onSigInt = addedSignalListener("SIGINT", sigintListeners);
+		onSigInt("SIGINT");
+
+		expect(controller.terminationRequested).toBe(true);
+		expect(kill).toHaveBeenCalledOnce();
+		expect(kill).toHaveBeenCalledWith("SIGINT");
+		exit(child, null, "SIGINT");
+		await controller.exited;
+	});
+
+	it("forwards SIGINT once without SIGKILL escalation when configured for graceful cleanup", async ({
+		expect,
+	}) => {
+		vi.useFakeTimers();
+		vi.spyOn(process, "platform", "get").mockReturnValue("linux");
+		setTerminal(true);
+		const signalGroup = vi.spyOn(process, "kill").mockReturnValue(true);
+		const { child } = createMockProcess();
+		Object.assign(child, { pid: 12345 });
+		const sigintListeners = new Set<NodeJS.SignalsListener>(
+			process.listeners("SIGINT") as NodeJS.SignalsListener[]
+		);
+		const controller = createChildProcessController(child, {
+			forwardSignals: true,
+			processGroup: true,
+			forceKillAfterMs: null,
+			forceKillOnRepeat: false,
+		});
+		const onSigInt = addedSignalListener("SIGINT", sigintListeners);
+
+		onSigInt("SIGINT");
+		onSigInt("SIGINT");
+
+		expect(controller.terminationRequested).toBe(true);
+		expect(signalGroup).toHaveBeenCalledOnce();
+		expect(signalGroup).toHaveBeenCalledWith(-12345, "SIGINT");
+		expect(vi.getTimerCount()).toBe(0);
+		signalGroup.mockImplementation(() => {
+			throw Object.assign(new Error("No such process"), { code: "ESRCH" });
+		});
+		exit(child, null, "SIGINT");
+		await controller.exited;
+		await controller.waitForShutdown();
 	});
 
 	it("does not relay SIGINT on Windows", async ({ expect }) => {

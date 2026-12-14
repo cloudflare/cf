@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-headers", {
 			type: "string",
 			description:
-				'The configuration.headers field. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("configuration-logpush-dataset", {
 			type: "string",
@@ -42,17 +41,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"opentelemetry-metrics",
 			],
 		})
-		.coerce("configuration-logpush-dataset", (value) =>
-			resolveFileToken(value, "configuration-logpush-dataset", "text")
-		)
 		.option("configuration-type", {
 			type: "string",
 			description: "The configuration.type field",
 			choices: ["logpush"],
 		})
-		.coerce("configuration-type", (value) =>
-			resolveFileToken(value, "configuration-type", "text")
-		)
 		.option("configuration-url", {
 			type: "string",
 			description: "The configuration.url field",
@@ -170,18 +163,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												),
 												logpushDataset: argv["configuration-logpush-dataset"],
 												type: argv["configuration-type"],
-												url: resolveFileToken(
-													argv["configuration-url"] as string | undefined,
-													"configuration-url",
-													"text"
-												),
+												url: argv["configuration-url"],
 											},
 											enabled: argv["enabled"],
-											name: resolveFileToken(
-												argv["name"] as string | undefined,
-												"name",
-												"text"
-											),
+											name: argv["name"],
 											skipPreflightCheck: argv["skip-preflight-check"],
 										},
 										[["configuration", "headers"]]
@@ -223,18 +208,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							),
 							logpushDataset: argv["configuration-logpush-dataset"],
 							type: argv["configuration-type"],
-							url: resolveFileToken(
-								argv["configuration-url"] as string | undefined,
-								"configuration-url",
-								"text"
-							),
+							url: argv["configuration-url"],
 						},
 						enabled: argv["enabled"],
-						name: resolveFileToken(
-							argv["name"] as string | undefined,
-							"name",
-							"text"
-						),
+						name: argv["name"],
 						skipPreflightCheck: argv["skip-preflight-check"],
 					},
 					[["configuration", "headers"]]

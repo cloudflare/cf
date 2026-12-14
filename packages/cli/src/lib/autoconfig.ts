@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
 import { constants } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import {
@@ -7,7 +6,6 @@ import {
 	getDetailsForAutoConfig,
 	runAutoConfig,
 } from "@cloudflare/autoconfig";
-import satisfies from "semver/functions/satisfies.js";
 import { parse as parseShell } from "shell-quote";
 import { x } from "tinyexec";
 import { CliExit } from "./cli-exit.js";
@@ -85,9 +83,7 @@ export async function analyzeProject(
 			context,
 			wranglerConfigPath: options.wranglerConfigPath,
 		});
-		return withBuildOutputV1Compatibility(
-			maybeApplyVinextCommandOverrides(details)
-		);
+		return maybeApplyVinextCommandOverrides(details);
 	} catch (error) {
 		if (error instanceof AutoConfigDetectionError) {
 			options.onDetectionError?.(error);
@@ -96,43 +92,6 @@ export async function analyzeProject(
 		}
 		throw error;
 	}
-}
-
-// Autoconfig 0.13.0 accepts Vite plugin betas that emit Build Output v0.
-// cf's v1 reader needs the RC, including for canonical framework commands.
-function withBuildOutputV1Compatibility(
-	details: AutoConfigDetails
-): AutoConfigDetails {
-	if (
-		details.commandError ||
-		details.env?.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT !== "true"
-	) {
-		return details;
-	}
-	const manifest = (
-		details.nodeModulesPaths ?? [join(details.projectPath, "node_modules")]
-	)
-		.map((directory) => join(directory, "@cloudflare/vite-plugin/package.json"))
-		.find((path) => existsSync(path));
-	if (!manifest) {
-		return details;
-	}
-	const { version } = JSON.parse(readFileSync(manifest, "utf8")) as {
-		version?: unknown;
-	};
-	if (
-		typeof version !== "string" ||
-		satisfies(version, ">=2.0.0-rc.0 <3", { includePrerelease: true })
-	) {
-		return details;
-	}
-	return {
-		...details,
-		commandError: {
-			code: "vite-plugin-incompatible",
-			message: `@cloudflare/vite-plugin@${version} is installed, but cf requires @cloudflare/vite-plugin >=2.0.0-rc.0 <3 to produce Build Output v1. Update to @cloudflare/vite-plugin@rc.`,
-		},
-	};
 }
 
 /**
@@ -404,6 +363,11 @@ function createAutoConfigContext(
 ): AutoConfigContext {
 	const output = commandOptions.output ?? "stderr";
 	const info = output === "silent" ? () => {} : console.error;
+	const missingInput = () => {
+		throw new Error(
+			"Run cf in an interactive terminal to finish project setup, or configure the project before retrying."
+		);
+	};
 	return {
 		logger: {
 			log: info,
@@ -420,23 +384,24 @@ function createAutoConfigContext(
 			confirm: (text, options) =>
 				confirm(text, {
 					defaultValue: options?.defaultValue ?? true,
-					fallbackValue:
+					onNonInteractive: () =>
 						options?.fallbackValue ?? options?.defaultValue ?? true,
 				}),
 			prompt: (text, options) =>
 				prompt(text, {
 					initialValue: options?.defaultValue,
-					fallbackValue: options?.defaultValue,
-					fallbackError:
-						"This command cannot be run in a non-interactive context",
-					validate: options?.validate,
+					onNonInteractive: () => options?.defaultValue ?? missingInput(),
+					validateAnswer: options?.validate,
 				}),
 			select: (text, options) =>
 				select(text, {
 					choices: options.choices,
 					defaultOption: options.defaultOption,
-					fallbackError:
-						"This command cannot be run in a non-interactive context",
+					onNonInteractive: () =>
+						(options.defaultOption === undefined
+							? undefined
+							: options.choices[options.defaultOption]?.value) ??
+						missingInput(),
 				}),
 		},
 		runCommand: async (command, cwd, label) => {

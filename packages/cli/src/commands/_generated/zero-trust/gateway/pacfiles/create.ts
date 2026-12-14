@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -97,26 +96,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										contents: resolveFileToken(
-											argv["contents"] as string | undefined,
-											"contents",
-											"text"
-										),
-										description: resolveFileToken(
-											argv["description"] as string | undefined,
-											"description",
-											"text"
-										),
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
-										slug: resolveFileToken(
-											argv["slug"] as string | undefined,
-											"slug",
-											"text"
-										),
+										contents: argv["contents"],
+										description: argv["description"],
+										name: argv["name"],
+										slug: argv["slug"],
 									}),
 					});
 					return;
@@ -139,26 +122,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					contents: resolveFileToken(
-						argv["contents"] as string | undefined,
-						"contents",
-						"text"
-					),
-					description: resolveFileToken(
-						argv["description"] as string | undefined,
-						"description",
-						"text"
-					),
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
-					slug: resolveFileToken(
-						argv["slug"] as string | undefined,
-						"slug",
-						"text"
-					),
+					contents: argv["contents"],
+					description: argv["description"],
+					name: argv["name"],
+					slug: argv["slug"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

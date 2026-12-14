@@ -14,7 +14,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -92,11 +91,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										logpull_options: resolveFileToken(
-											argv["logpull-options"] as string | undefined,
-											"logpull-options",
-											"text"
-										),
+										logpull_options: argv["logpull-options"],
 									}),
 					});
 					return;
@@ -135,11 +130,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					logpull_options: resolveFileToken(
-						argv["logpull-options"] as string | undefined,
-						"logpull-options",
-						"text"
-					),
+					logpull_options: argv["logpull-options"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

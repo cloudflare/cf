@@ -1,4 +1,3 @@
-import { writeFileSync } from "node:fs";
 import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -35,19 +34,15 @@ describe("JSON map body flags", () => {
 					"inline",
 					'{"TOKEN":{"type":"secret_text","text":"secret"},"OLD":null}',
 				],
-				["file", "@map with spaces.json"],
 				["empty", "{}"],
 			])("previews and sends the same %s map", async (_label, input) => {
 				const output = captureOutput();
-				writeFileSync("map with spaces.json", '{"OLD":null}');
 				const args = [...example.command, `--${example.field}`, input];
 				await runCf([...args, "--dry-run"], env);
 				const preview = JSON.parse(output.stdout()) as {
 					body: Record<string, unknown>;
 				};
-				const map = JSON.parse(
-					input.startsWith("@") ? '{"OLD":null}' : input
-				) as unknown;
+				const map = JSON.parse(input) as unknown;
 				expect(preview.body).toEqual({ [example.field]: map });
 				let sent: unknown;
 				server.use(

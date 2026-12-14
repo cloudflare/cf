@@ -9,7 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -30,20 +30,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Session expiration time (seconds).",
 		})
+		.coerce(
+			"analytics-session-exp-time",
+			finiteNumber("--analytics-session-exp-time")
+		)
 		.option("consent-button-text-translations-accept-all", {
 			type: "string",
 			description:
-				'Object where keys are language codes. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Object where keys are language codes. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("consent-button-text-translations-confirm-my-choices", {
 			type: "string",
 			description:
-				'Object where keys are language codes. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Object where keys are language codes. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("consent-button-text-translations-reject-all", {
 			type: "string",
 			description:
-				'Object where keys are language codes. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Object where keys are language codes. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("consent-company-email", {
 			type: "string",
@@ -64,7 +68,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("consent-consent-modal-intro-htmlwith-translations", {
 			type: "string",
 			description:
-				'Object where keys are language codes. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": string}.',
+				'Object where keys are language codes. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
 		.option("consent-cookie-name", {
 			type: "string",
@@ -93,12 +97,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("consent-purposes", {
 			type: "string",
 			description:
-				'Object where keys are purpose alpha-numeric IDs. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Object where keys are purpose alpha-numeric IDs. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("consent-purposes-with-translations", {
 			type: "string",
 			description:
-				'Object where keys are purpose alpha-numeric IDs. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Object where keys are purpose alpha-numeric IDs. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("consent-tcf-compliant", {
 			type: "boolean",
@@ -124,6 +128,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Minimum bot score required to load Zaraz.",
 		})
+		.coerce(
+			"settings-bot-score-threshold",
+			finiteNumber("--settings-bot-score-threshold")
+		)
 		.option("settings-context-enricher-escaped-worker-name", {
 			type: "string",
 			description: "The settings.contextEnricher.escapedWorkerName field",
@@ -184,21 +192,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("triggers", {
 			type: "string",
 			description:
-				'Triggers set up under Zaraz configuration, where key is the trigger alpha-numeric ID and value is the trigger configuration. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Triggers set up under Zaraz configuration, where key is the trigger alpha-numeric ID and value is the trigger configuration. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("variables", {
 			type: "string",
 			description:
-				'Variables set up under Zaraz configuration, where key is the variable alpha-numeric ID and value is the variable configuration. Values of variables of type secret are not included. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Variables set up under Zaraz configuration, where key is the variable alpha-numeric ID and value is the variable configuration. Values of variables of type secret are not included. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("zaraz-version", {
 			type: "number",
 			description: "Zaraz internal version of the config.",
 		})
+		.coerce("zaraz-version", finiteNumber("--zaraz-version"))
 		.option("tools", {
 			type: "string",
 			description:
-				'Tools set up under Zaraz configuration, where key is the alpha-numeric tool ID and value is the tool configuration object. Provide as a JSON object or @path/to/file.json. Shape: {"<key>": {...}}.',
+				'Tools set up under Zaraz configuration, where key is the alpha-numeric tool ID and value is the tool configuration object. Provide as a JSON object. Shape: {"<key>": {...}}.',
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -369,13 +378,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody(
 										{
 											analytics: {
-												defaultPurpose: resolveFileToken(
-													argv["analytics-default-purpose"] as
-														| string
-														| undefined,
-													"analytics-default-purpose",
-													"text"
-												),
+												defaultPurpose: argv["analytics-default-purpose"],
 												enabled: argv["analytics-enabled"],
 												sessionExpTime: argv["analytics-session-exp-time"],
 											},
@@ -396,55 +399,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 														"consent-button-text-translations-reject-all"
 													),
 												},
-												companyEmail: resolveFileToken(
-													argv["consent-company-email"] as string | undefined,
-													"consent-company-email",
-													"text"
-												),
-												companyName: resolveFileToken(
-													argv["consent-company-name"] as string | undefined,
-													"consent-company-name",
-													"text"
-												),
-												companyStreetAddress: resolveFileToken(
-													argv["consent-company-street-address"] as
-														| string
-														| undefined,
-													"consent-company-street-address",
-													"text"
-												),
-												consentModalIntroHTML: resolveFileToken(
-													argv["consent-consent-modal-intro-html"] as
-														| string
-														| undefined,
-													"consent-consent-modal-intro-html",
-													"text"
-												),
+												companyEmail: argv["consent-company-email"],
+												companyName: argv["consent-company-name"],
+												companyStreetAddress:
+													argv["consent-company-street-address"],
+												consentModalIntroHTML:
+													argv["consent-consent-modal-intro-html"],
 												consentModalIntroHTMLWithTranslations: parseJsonMap(
 													argv[
 														"consent-consent-modal-intro-htmlwith-translations"
 													],
 													"consent-consent-modal-intro-htmlwith-translations"
 												),
-												cookieName: resolveFileToken(
-													argv["consent-cookie-name"] as string | undefined,
-													"consent-cookie-name",
-													"text"
-												),
-												customCSS: resolveFileToken(
-													argv["consent-custom-css"] as string | undefined,
-													"consent-custom-css",
-													"text"
-												),
+												cookieName: argv["consent-cookie-name"],
+												customCSS: argv["consent-custom-css"],
 												customIntroDisclaimerDismissed:
 													argv["consent-custom-intro-disclaimer-dismissed"],
-												defaultLanguage: resolveFileToken(
-													argv["consent-default-language"] as
-														| string
-														| undefined,
-													"consent-default-language",
-													"text"
-												),
+												defaultLanguage: argv["consent-default-language"],
 												enabled: argv["consent-enabled"],
 												hideModal: argv["consent-hide-modal"],
 												purposes: parseJsonMap(
@@ -458,70 +429,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												tcfCompliant: argv["consent-tcf-compliant"],
 											},
 											dataLayer: argv["data-layer"],
-											debugKey: resolveFileToken(
-												argv["debug-key"] as string | undefined,
-												"debug-key",
-												"text"
-											),
+											debugKey: argv["debug-key"],
 											historyChange: argv["history-change"],
 											settings: {
 												autoInjectScript: argv["settings-auto-inject-script"],
 												botScoreThreshold: argv["settings-bot-score-threshold"],
 												contextEnricher: {
-													escapedWorkerName: resolveFileToken(
+													escapedWorkerName:
 														argv[
 															"settings-context-enricher-escaped-worker-name"
-														] as string | undefined,
-														"settings-context-enricher-escaped-worker-name",
-														"text"
-													),
-													workerTag: resolveFileToken(
-														argv["settings-context-enricher-worker-tag"] as
-															| string
-															| undefined,
-														"settings-context-enricher-worker-tag",
-														"text"
-													),
+														],
+													workerTag:
+														argv["settings-context-enricher-worker-tag"],
 												},
-												cookieDomain: resolveFileToken(
-													argv["settings-cookie-domain"] as string | undefined,
-													"settings-cookie-domain",
-													"text"
-												),
+												cookieDomain: argv["settings-cookie-domain"],
 												ecommerce: argv["settings-ecommerce"],
-												eventsApiPath: resolveFileToken(
-													argv["settings-events-api-path"] as
-														| string
-														| undefined,
-													"settings-events-api-path",
-													"text"
-												),
+												eventsApiPath: argv["settings-events-api-path"],
 												hideExternalReferer:
 													argv["settings-hide-external-referer"],
 												hideIPAddress: argv["settings-hide-ipaddress"],
 												hideQueryParams: argv["settings-hide-query-params"],
 												hideUserAgent: argv["settings-hide-user-agent"],
-												initPath: resolveFileToken(
-													argv["settings-init-path"] as string | undefined,
-													"settings-init-path",
-													"text"
-												),
+												initPath: argv["settings-init-path"],
 												injectIframes: argv["settings-inject-iframes"],
-												mcRootPath: resolveFileToken(
-													argv["settings-mc-root-path"] as string | undefined,
-													"settings-mc-root-path",
-													"text"
-												),
-												scriptPath: resolveFileToken(
-													argv["settings-script-path"] as string | undefined,
-													"settings-script-path",
-													"text"
-												),
-												trackPath: resolveFileToken(
-													argv["settings-track-path"] as string | undefined,
-													"settings-track-path",
-													"text"
-												),
+												mcRootPath: argv["settings-mc-root-path"],
+												scriptPath: argv["settings-script-path"],
+												trackPath: argv["settings-track-path"],
 											},
 											triggers: parseJsonMap(
 												argv["triggers"],
@@ -582,11 +515,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody(
 					{
 						analytics: {
-							defaultPurpose: resolveFileToken(
-								argv["analytics-default-purpose"] as string | undefined,
-								"analytics-default-purpose",
-								"text"
-							),
+							defaultPurpose: argv["analytics-default-purpose"],
 							enabled: argv["analytics-enabled"],
 							sessionExpTime: argv["analytics-session-exp-time"],
 						},
@@ -605,47 +534,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 									"consent-button-text-translations-reject-all"
 								),
 							},
-							companyEmail: resolveFileToken(
-								argv["consent-company-email"] as string | undefined,
-								"consent-company-email",
-								"text"
-							),
-							companyName: resolveFileToken(
-								argv["consent-company-name"] as string | undefined,
-								"consent-company-name",
-								"text"
-							),
-							companyStreetAddress: resolveFileToken(
-								argv["consent-company-street-address"] as string | undefined,
-								"consent-company-street-address",
-								"text"
-							),
-							consentModalIntroHTML: resolveFileToken(
-								argv["consent-consent-modal-intro-html"] as string | undefined,
-								"consent-consent-modal-intro-html",
-								"text"
-							),
+							companyEmail: argv["consent-company-email"],
+							companyName: argv["consent-company-name"],
+							companyStreetAddress: argv["consent-company-street-address"],
+							consentModalIntroHTML: argv["consent-consent-modal-intro-html"],
 							consentModalIntroHTMLWithTranslations: parseJsonMap(
 								argv["consent-consent-modal-intro-htmlwith-translations"],
 								"consent-consent-modal-intro-htmlwith-translations"
 							),
-							cookieName: resolveFileToken(
-								argv["consent-cookie-name"] as string | undefined,
-								"consent-cookie-name",
-								"text"
-							),
-							customCSS: resolveFileToken(
-								argv["consent-custom-css"] as string | undefined,
-								"consent-custom-css",
-								"text"
-							),
+							cookieName: argv["consent-cookie-name"],
+							customCSS: argv["consent-custom-css"],
 							customIntroDisclaimerDismissed:
 								argv["consent-custom-intro-disclaimer-dismissed"],
-							defaultLanguage: resolveFileToken(
-								argv["consent-default-language"] as string | undefined,
-								"consent-default-language",
-								"text"
-							),
+							defaultLanguage: argv["consent-default-language"],
 							enabled: argv["consent-enabled"],
 							hideModal: argv["consent-hide-modal"],
 							purposes: parseJsonMap(
@@ -659,67 +560,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							tcfCompliant: argv["consent-tcf-compliant"],
 						},
 						dataLayer: argv["data-layer"],
-						debugKey: resolveFileToken(
-							argv["debug-key"] as string | undefined,
-							"debug-key",
-							"text"
-						),
+						debugKey: argv["debug-key"],
 						historyChange: argv["history-change"],
 						settings: {
 							autoInjectScript: argv["settings-auto-inject-script"],
 							botScoreThreshold: argv["settings-bot-score-threshold"],
 							contextEnricher: {
-								escapedWorkerName: resolveFileToken(
-									argv["settings-context-enricher-escaped-worker-name"] as
-										| string
-										| undefined,
-									"settings-context-enricher-escaped-worker-name",
-									"text"
-								),
-								workerTag: resolveFileToken(
-									argv["settings-context-enricher-worker-tag"] as
-										| string
-										| undefined,
-									"settings-context-enricher-worker-tag",
-									"text"
-								),
+								escapedWorkerName:
+									argv["settings-context-enricher-escaped-worker-name"],
+								workerTag: argv["settings-context-enricher-worker-tag"],
 							},
-							cookieDomain: resolveFileToken(
-								argv["settings-cookie-domain"] as string | undefined,
-								"settings-cookie-domain",
-								"text"
-							),
+							cookieDomain: argv["settings-cookie-domain"],
 							ecommerce: argv["settings-ecommerce"],
-							eventsApiPath: resolveFileToken(
-								argv["settings-events-api-path"] as string | undefined,
-								"settings-events-api-path",
-								"text"
-							),
+							eventsApiPath: argv["settings-events-api-path"],
 							hideExternalReferer: argv["settings-hide-external-referer"],
 							hideIPAddress: argv["settings-hide-ipaddress"],
 							hideQueryParams: argv["settings-hide-query-params"],
 							hideUserAgent: argv["settings-hide-user-agent"],
-							initPath: resolveFileToken(
-								argv["settings-init-path"] as string | undefined,
-								"settings-init-path",
-								"text"
-							),
+							initPath: argv["settings-init-path"],
 							injectIframes: argv["settings-inject-iframes"],
-							mcRootPath: resolveFileToken(
-								argv["settings-mc-root-path"] as string | undefined,
-								"settings-mc-root-path",
-								"text"
-							),
-							scriptPath: resolveFileToken(
-								argv["settings-script-path"] as string | undefined,
-								"settings-script-path",
-								"text"
-							),
-							trackPath: resolveFileToken(
-								argv["settings-track-path"] as string | undefined,
-								"settings-track-path",
-								"text"
-							),
+							mcRootPath: argv["settings-mc-root-path"],
+							scriptPath: argv["settings-script-path"],
+							trackPath: argv["settings-track-path"],
 						},
 						triggers: parseJsonMap(argv["triggers"], "triggers", true),
 						variables: parseJsonMap(argv["variables"], "variables", true),

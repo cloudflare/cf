@@ -19,7 +19,7 @@ export default {
 			type: "string",
 			required: false,
 			description:
-				"Raw JSON request body, or @path to a JSON file. Use instead of the model's input flags.",
+				"Inline JSON request body. Use instead of the model's input flags.",
 		},
 		{
 			name: "dry-run",

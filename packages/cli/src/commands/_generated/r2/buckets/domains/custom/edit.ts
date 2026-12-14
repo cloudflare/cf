@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -56,7 +55,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
 			choices: ["1.0", "1.1", "1.2", "1.3"],
 		})
-		.coerce("min-tls", (value) => resolveFileToken(value, "min-tls", "text"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

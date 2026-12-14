@@ -9,7 +9,6 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -74,11 +73,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										hostnames: argv["hostnames"],
-										mtls_certificate_id: resolveFileToken(
-											argv["mtls-certificate-id"] as string | undefined,
-											"mtls-certificate-id",
-											"text"
-										),
+										mtls_certificate_id: argv["mtls-certificate-id"],
 									}),
 					});
 					return;
@@ -103,11 +98,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					hostnames: argv["hostnames"],
-					mtls_certificate_id: resolveFileToken(
-						argv["mtls-certificate-id"] as string | undefined,
-						"mtls-certificate-id",
-						"text"
-					),
+					mtls_certificate_id: argv["mtls-certificate-id"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })

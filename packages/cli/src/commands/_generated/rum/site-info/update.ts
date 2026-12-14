@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -92,17 +91,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										auto_install: argv["auto-install"],
 										enabled: argv["enabled"],
-										host: resolveFileToken(
-											argv["host"] as string | undefined,
-											"host",
-											"text"
-										),
+										host: argv["host"],
 										lite: argv["lite"],
-										zone_tag: resolveFileToken(
-											argv["zone-tag"] as string | undefined,
-											"zone-tag",
-											"text"
-										),
+										zone_tag: argv["zone-tag"],
 									}),
 					});
 					return;
@@ -130,17 +121,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					auto_install: argv["auto-install"],
 					enabled: argv["enabled"],
-					host: resolveFileToken(
-						argv["host"] as string | undefined,
-						"host",
-						"text"
-					),
+					host: argv["host"],
 					lite: argv["lite"],
-					zone_tag: resolveFileToken(
-						argv["zone-tag"] as string | undefined,
-						"zone-tag",
-						"text"
-					),
+					zone_tag: argv["zone-tag"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

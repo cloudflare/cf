@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,9 +32,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Type of destination",
 			choices: ["queues.queue"],
 		})
-		.coerce("destination-type", (value) =>
-			resolveFileToken(value, "destination-type", "text")
-		)
 		.option("enabled", {
 			type: "boolean",
 			description: "Whether the subscription is active",
@@ -61,9 +57,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"workflows.workflow",
 			],
 		})
-		.coerce("source-type", (value) =>
-			resolveFileToken(value, "source-type", "text")
-		)
 		.option("source-model-name", {
 			type: "string",
 			description: "Name of the Workers AI model",
@@ -138,42 +131,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										destination: {
-											queue_id: resolveFileToken(
-												argv["destination-queue-id"] as string | undefined,
-												"destination-queue-id",
-												"text"
-											),
+											queue_id: argv["destination-queue-id"],
 											type: argv["destination-type"],
 										},
 										enabled: argv["enabled"],
 										events: argv["events"],
-										name: resolveFileToken(
-											argv["name"] as string | undefined,
-											"name",
-											"text"
-										),
+										name: argv["name"],
 										source: {
 											type: argv["source-type"],
-											model_name: resolveFileToken(
-												argv["source-model-name"] as string | undefined,
-												"source-model-name",
-												"text"
-											),
-											worker_name: resolveFileToken(
-												argv["source-worker-name"] as string | undefined,
-												"source-worker-name",
-												"text"
-											),
-											script_tag: resolveFileToken(
-												argv["source-script-tag"] as string | undefined,
-												"source-script-tag",
-												"text"
-											),
-											workflow_name: resolveFileToken(
-												argv["source-workflow-name"] as string | undefined,
-												"source-workflow-name",
-												"text"
-											),
+											model_name: argv["source-model-name"],
+											worker_name: argv["source-worker-name"],
+											script_tag: argv["source-script-tag"],
+											workflow_name: argv["source-workflow-name"],
 										},
 									}),
 					});
@@ -197,42 +166,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					destination: {
-						queue_id: resolveFileToken(
-							argv["destination-queue-id"] as string | undefined,
-							"destination-queue-id",
-							"text"
-						),
+						queue_id: argv["destination-queue-id"],
 						type: argv["destination-type"],
 					},
 					enabled: argv["enabled"],
 					events: argv["events"],
-					name: resolveFileToken(
-						argv["name"] as string | undefined,
-						"name",
-						"text"
-					),
+					name: argv["name"],
 					source: {
 						type: argv["source-type"],
-						model_name: resolveFileToken(
-							argv["source-model-name"] as string | undefined,
-							"source-model-name",
-							"text"
-						),
-						worker_name: resolveFileToken(
-							argv["source-worker-name"] as string | undefined,
-							"source-worker-name",
-							"text"
-						),
-						script_tag: resolveFileToken(
-							argv["source-script-tag"] as string | undefined,
-							"source-script-tag",
-							"text"
-						),
-						workflow_name: resolveFileToken(
-							argv["source-workflow-name"] as string | undefined,
-							"source-workflow-name",
-							"text"
-						),
+						model_name: argv["source-model-name"],
+						worker_name: argv["source-worker-name"],
+						script_tag: argv["source-script-tag"],
+						workflow_name: argv["source-workflow-name"],
 					},
 				});
 				const result = await withProgress(`Creating`, async () =>

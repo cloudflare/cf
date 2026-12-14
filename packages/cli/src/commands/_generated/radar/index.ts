@@ -24,6 +24,7 @@ import $search from "./search/index.js";
 import $tcpresetstimeouts from "./tcp-resets-timeouts/index.js";
 import $tlds from "./tlds/index.js";
 import $trafficanomalies from "./traffic-anomalies/index.js";
+import $zerowire from "./zero-wire/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * radar command
@@ -64,6 +65,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($tcpresetstimeouts)
 			.command($tlds)
 			.command($trafficanomalies)
+			.command($zerowire)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

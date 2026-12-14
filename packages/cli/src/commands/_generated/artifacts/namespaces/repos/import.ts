@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Git branch name. Must match /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/, must not contain '..', and must not end with '/' or '.'.",
 		})
 		.option("depth", { type: "number", description: "The depth field" })
+		.coerce("depth", finiteNumber("--depth"))
 		.option("read-only", {
 			type: "boolean",
 			description: "The read_only field",
@@ -98,18 +99,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										branch: resolveFileToken(
-											argv["branch"] as string | undefined,
-											"branch",
-											"text"
-										),
+										branch: argv["branch"],
 										depth: argv["depth"],
 										read_only: argv["read-only"],
-										url: resolveFileToken(
-											argv["url"] as string | undefined,
-											"url",
-											"text"
-										),
+										url: argv["url"],
 									}),
 					});
 					return;
@@ -137,18 +130,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					branch: resolveFileToken(
-						argv["branch"] as string | undefined,
-						"branch",
-						"text"
-					),
+					branch: argv["branch"],
 					depth: argv["depth"],
 					read_only: argv["read-only"],
-					url: resolveFileToken(
-						argv["url"] as string | undefined,
-						"url",
-						"text"
-					),
+					url: argv["url"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

@@ -104,6 +104,8 @@ const GLOBAL_DOTENV_EXCLUSIONS = new Set([
 	"docs search",
 	"init",
 	"migrate",
+	"self-update",
+	"self-upgrade",
 	"tunnels diag",
 	"tunnels login",
 	"tunnels quick-start",

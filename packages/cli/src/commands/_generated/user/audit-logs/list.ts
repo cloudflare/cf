@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -55,10 +56,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "Sets the number of results to return per page.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("page", {
 			type: "number",
 			description: "Defines which page of results to return.",
 		})
+		.coerce("page", finiteNumber("--page"))
 		.option("hide-user-logs", {
 			type: "boolean",
 			description: "Indicates whether or not to hide user level audit logs.",

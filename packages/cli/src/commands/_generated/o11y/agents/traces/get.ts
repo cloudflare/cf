@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,11 +34,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Optional. Narrows the search, which by default covers the full 7-day retention, so any retained Trace ID can be fetched without a window. Start as Unix epoch milliseconds; the effective value is in result_info.from.",
 		})
+		.coerce("from", finiteNumber("--from"))
 		.option("to", {
 			type: "number",
 			description:
 				"Optional. Narrows the search; end as Unix epoch milliseconds. Defaults to now.",
 		})
+		.coerce("to", finiteNumber("--to"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",

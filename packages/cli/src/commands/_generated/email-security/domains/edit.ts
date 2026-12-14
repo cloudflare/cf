@@ -13,7 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -45,7 +45,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The mailbox folder to scan, for API-scanning domains.",
 			choices: ["AllItems", "Inbox"],
 		})
-		.coerce("folder", (value) => resolveFileToken(value, "folder", "text"))
 		.option("integration-id", {
 			type: "string",
 			description:
@@ -62,6 +61,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Number of hops to trace back through received headers when reconstructing the original message (1-20).",
 		})
+		.coerce("lookback-hops", finiteNumber("--lookback-hops"))
 		.option("regions", {
 			type: "string",
 			array: true,
@@ -130,21 +130,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										allowed_delivery_modes: argv["allowed-delivery-modes"],
 										drop_dispositions: argv["drop-dispositions"],
 										folder: argv["folder"],
-										integration_id: resolveFileToken(
-											argv["integration-id"] as string | undefined,
-											"integration-id",
-											"text"
-										),
+										integration_id: argv["integration-id"],
 										ip_restrictions: argv["ip-restrictions"],
 										lookback_hops: argv["lookback-hops"],
 										regions: argv["regions"],
 										require_tls_inbound: argv["require-tls-inbound"],
 										require_tls_outbound: argv["require-tls-outbound"],
-										transport: resolveFileToken(
-											argv["transport"] as string | undefined,
-											"transport",
-											"text"
-										),
+										transport: argv["transport"],
 									}),
 					});
 					return;
@@ -173,21 +165,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					allowed_delivery_modes: argv["allowed-delivery-modes"],
 					drop_dispositions: argv["drop-dispositions"],
 					folder: argv["folder"],
-					integration_id: resolveFileToken(
-						argv["integration-id"] as string | undefined,
-						"integration-id",
-						"text"
-					),
+					integration_id: argv["integration-id"],
 					ip_restrictions: argv["ip-restrictions"],
 					lookback_hops: argv["lookback-hops"],
 					regions: argv["regions"],
 					require_tls_inbound: argv["require-tls-inbound"],
 					require_tls_outbound: argv["require-tls-outbound"],
-					transport: resolveFileToken(
-						argv["transport"] as string | undefined,
-						"transport",
-						"text"
-					),
+					transport: argv["transport"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

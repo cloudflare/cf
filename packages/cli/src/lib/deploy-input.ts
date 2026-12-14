@@ -30,6 +30,8 @@ type DeployUploadArgs = SharedUploadArgs & {
 	force?: boolean;
 	"dispatch-namespace"?: string;
 	"containers-rollout"?: "immediate" | "gradual" | "none";
+	"durable-objects-code-update-mode"?: "immediate" | "deferred";
+	"durable-objects-code-update-max-delay"?: number;
 };
 
 const OUTPUT_TO_CF_MODULE_TYPE: Record<
@@ -114,6 +116,8 @@ export function createDeployProps(
 		command: "deploy",
 		resourcesProvision: argv.provision ?? true,
 		containersRollout: argv["containers-rollout"],
+		durableObjectsCodeUpdateStrategy:
+			resolveDurableObjectsCodeUpdateStrategy(argv),
 		triggers: config.triggers?.crons,
 		routes: resolveRoutes(config),
 		logpush: config.logpush,
@@ -124,6 +128,19 @@ export function createDeployProps(
 		legacyAssetPaths: undefined,
 		oldAssetTtl: undefined,
 	};
+}
+
+// Matches `cf workers deployments create`: omitted flags leave the API
+// defaults in place, unlike Wrangler, which always sends a strategy.
+function resolveDurableObjectsCodeUpdateStrategy(
+	argv: DeployUploadArgs
+): DeployProps["durableObjectsCodeUpdateStrategy"] {
+	const mode = argv["durable-objects-code-update-mode"];
+	if (mode === undefined) {
+		return undefined;
+	}
+	const maxDelay = argv["durable-objects-code-update-max-delay"];
+	return maxDelay === undefined ? { mode } : { mode, max_delay: maxDelay };
 }
 
 export function createVersionsUploadProps(

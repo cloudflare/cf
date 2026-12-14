@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -37,15 +38,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Start of the search window, as Unix epoch milliseconds. Defaults to 24 hours before to. Clamped to the 7-day retention boundary; the effective value is in result_info.from.",
 		})
+		.coerce("from", finiteNumber("--from"))
 		.option("to", {
 			type: "number",
 			description:
 				"End of the search window, as Unix epoch milliseconds. Defaults to now.",
 		})
+		.coerce("to", finiteNumber("--to"))
 		.option("per-page", {
 			type: "number",
 			description: "Maximum items to return per page. Defaults to 20.",
 		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("cursor", {
 			type: "string",
 			description:

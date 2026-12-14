@@ -13,7 +13,6 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { resolveFileToken } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -95,16 +94,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
-										expires: resolveFileToken(
-											argv["expires"] as string | undefined,
-											"expires",
-											"text"
-										),
-										label: resolveFileToken(
-											argv["label"] as string | undefined,
-											"label",
-											"text"
-										),
+										expires: argv["expires"],
+										label: argv["label"],
 										operations: argv["operations"],
 									}),
 					});
@@ -132,16 +123,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
-					expires: resolveFileToken(
-						argv["expires"] as string | undefined,
-						"expires",
-						"text"
-					),
-					label: resolveFileToken(
-						argv["label"] as string | undefined,
-						"label",
-						"text"
-					),
+					expires: argv["expires"],
+					label: argv["label"],
 					operations: argv["operations"],
 				});
 				const result = await withProgress(`Creating`, async () =>

@@ -5,8 +5,11 @@ import { GUIDE_WIDTH } from "../../lib/ui/log.js";
 import { discoverImpls, type DiscoveredImpl } from "./discover.js";
 import { KNOWN_IMPLS, type KnownImpl } from "./known-impls.js";
 
-export function resolveProjectImpl(cwd: string): DiscoveredImpl {
-	const discovered = discoverImpls(cwd);
+export function resolveProjectImpl(
+	cwd: string,
+	nodeModulesPaths?: readonly string[]
+): DiscoveredImpl {
+	const discovered = discoverImpls(cwd, nodeModulesPaths);
 
 	if (discovered.length === 0) {
 		noImplError(cwd);

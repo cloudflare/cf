@@ -571,13 +571,10 @@ function multipart(ctx: Ctx): string[] {
 
 function fileUpload(ctx: Ctx): string[] {
 	const d = ctx.derived;
-	if (!d.hasFileUpload) {
+	if (!d.fileReplacesBody) {
 		return [];
 	}
 	const cts = ctx.op.requestContentTypes;
-	if (d.multipart !== undefined && !cts.includes("application/octet-stream")) {
-		return [];
-	}
 	const lines = [
 		"",
 		"      if (argv.file !== undefined) {",

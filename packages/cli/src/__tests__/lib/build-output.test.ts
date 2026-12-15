@@ -123,6 +123,44 @@ describe("build output", () => {
 		});
 	});
 
+	it("treats a Durable Object binding to the Worker itself as having no script_name", async () => {
+		// The remote config never reports `script_name` for a binding to the same
+		// Worker, so keeping it would show up as a false diff against a Worker
+		// last deployed from the dashboard.
+		await seed({
+			".cloudflare/output/v1/config.json": rootConfig,
+			".cloudflare/output/v1/workers/default/worker.config.json":
+				JSON.stringify({
+					name: "my-worker",
+					compatibilityDate: "2026-04-25",
+					env: {
+						OWN: {
+							type: "durable-object",
+							worker: "my-worker",
+							exportName: "OwnDO",
+						},
+						OTHER: {
+							type: "durable-object",
+							worker: "other-worker",
+							exportName: "OtherDO",
+						},
+					},
+				}),
+			".cloudflare/output/v1/workers/default/bundle/index.js": "",
+		});
+
+		const {
+			rootConfig: parsedRootConfig,
+			workers: { default: worker },
+		} = await readBuildOutput(process.cwd());
+		const { wranglerConfig } = parseWorkerConfig(worker, parsedRootConfig);
+
+		expect(wranglerConfig.durable_objects.bindings).toEqual([
+			{ name: "OWN", class_name: "OwnDO" },
+			{ name: "OTHER", class_name: "OtherDO", script_name: "other-worker" },
+		]);
+	});
+
 	it("reads output mode without including it in converted config", async () => {
 		await seed({
 			".cloudflare/output/v1/config.json": JSON.stringify({

@@ -2,8 +2,10 @@ import { isCancel, wrapTextWithPrefix } from "@clack/core";
 import * as clack from "@clack/prompts";
 import { VERSION } from "../version.js";
 import { CliExit } from "./cli-exit.js";
-import { shouldUseJsonErrors } from "./error-output.js";
-import { isNonInteractiveOrCI } from "./interactive.js";
+import {
+	isAgenticOrNonInteractive,
+	isNonInteractiveOrCI,
+} from "./interactive.js";
 import { openSession } from "./session.js";
 import { theme } from "./ui/theme.js";
 
@@ -140,5 +142,5 @@ export function createDialogs({
 
 export const { confirm, prompt, select } = createDialogs();
 export const automationSafeDialogs = createDialogs({
-	isNonInteractive: shouldUseJsonErrors,
+	isNonInteractive: () => isAgenticOrNonInteractive(),
 });

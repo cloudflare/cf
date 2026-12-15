@@ -907,9 +907,8 @@ These have stabilised this repo's voice; preserve them.
 - **Spinner:** Claude Code-style braille frames + elapsed timer; generated API
   requests (GET + mutating) are wrapped in `withProgress`. Labels are
   verb-only ("Creating", "Deleting", "Loading") — the command already
-  names the resource. It animates on stderr only when color is supported,
-  JSON errors are disabled (an interactive human session), and `CF_QUIET=1`
-  is not set. The `--quiet` flag is not consulted.
+  names the resource. It animates on stderr only in interactive human sessions
+  with color support and without `CF_QUIET=1`. The `--quiet` flag is not consulted.
 - **Error block:** APIError → `APIError` title; bold `[code]` in error color; bold message; dim `HTTP <status> <reason>` tail. `errorBlock` renders a clack-style left gutter and wraps plain text before applying color.
 - **Generated delete confirmation:** clack.confirm; only `--force` bypasses.
   Detected agents and non-interactive sessions refuse without prompting and

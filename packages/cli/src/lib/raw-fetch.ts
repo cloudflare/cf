@@ -6,7 +6,7 @@ import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
 import { getComplianceRegion } from "./context.js";
-import { shouldUseJsonErrors } from "./error-output.js";
+import { isAgenticOrNonInteractive } from "./interactive.js";
 import { createLocalFetch } from "./local.js";
 import { getDefaultHeaders } from "./request-headers.js";
 /**
@@ -198,7 +198,7 @@ export async function fetchRawResponse(
 			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,
 		}
 	).catch((cause: unknown) => {
-		if (!shouldUseJsonErrors()) {
+		if (!isAgenticOrNonInteractive()) {
 			throw cause;
 		}
 		throw new ApiError({

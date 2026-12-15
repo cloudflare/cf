@@ -17,7 +17,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { spinner as clackSpinner } from "@clack/prompts";
 import { VERSION } from "../version.js";
-import { shouldUseJsonErrors } from "./error-output.js";
+import { isAgenticOrNonInteractive } from "./interactive.js";
 import { terminalProgress } from "./osc-progress.js";
 import { openSession } from "./session.js";
 import { supportsColor } from "./ui/theme.js";
@@ -60,7 +60,7 @@ function canAnimate(): boolean {
 	if (!supportsColor(process.env, process.stderr.isTTY === true)) {
 		return false;
 	}
-	if (shouldUseJsonErrors()) {
+	if (isAgenticOrNonInteractive()) {
 		return false;
 	}
 	if (process.env.CF_QUIET === "1") {

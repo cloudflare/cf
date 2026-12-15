@@ -9,12 +9,13 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { shouldUseJsonErrors } from "../../lib/error-output.js";
+import { isAgenticOrNonInteractive } from "../../lib/interactive.js";
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
 
-vi.mock("../../lib/error-output.js", () => ({
-	shouldUseJsonErrors: vi.fn(),
+vi.mock("../../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: vi.fn(),
 }));
 
 /**
@@ -54,7 +55,7 @@ describe("cf zones list (network)", () => {
 	let errorLogSpy: ReturnType<typeof vi.spyOn>;
 
 	beforeEach(() => {
-		vi.mocked(shouldUseJsonErrors).mockReset().mockReturnValue(false);
+		vi.mocked(isAgenticOrNonInteractive).mockReset().mockReturnValue(false);
 		// formatOutput writes JSON via console.log; capture it.
 		logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 		// Silence the error box renderer (stderr) so failing-path tests
@@ -141,7 +142,7 @@ describe("cf zones list (network)", () => {
 	});
 
 	it("does not retry when the caller owns the retry budget", async () => {
-		vi.mocked(shouldUseJsonErrors).mockReturnValue(true);
+		vi.mocked(isAgenticOrNonInteractive).mockReturnValue(true);
 		let requests = 0;
 		server.use(
 			http.get(`${TEST_BASE_URL}/zones`, () => {

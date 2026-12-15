@@ -23,7 +23,10 @@ import {
 import { server, setupMsw, TEST_BASE_URL } from "./helpers/msw.js";
 import { runCf } from "./helpers/run-cf.js";
 
-vi.mock("../lib/error-output.js", () => ({ shouldUseJsonErrors: () => false }));
+vi.mock("../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: () => false,
+}));
 
 describe("--temporary-account", () => {
 	runInTempDir();

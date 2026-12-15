@@ -18,7 +18,6 @@ import {
 	applyCloudflareDotEnv,
 	shouldApplyCloudflareDotEnv,
 } from "./lib/dotenv.js";
-import { shouldUseJsonErrors } from "./lib/error-output.js";
 import { handleError, writeJsonError } from "./lib/errors.js";
 import {
 	BUILTIN_OPTIONS,
@@ -26,6 +25,7 @@ import {
 	GLOBAL_OPTION_NAMES,
 } from "./lib/global-options.js";
 import { withHandWrittenDryRun } from "./lib/hand-written-dry-run.js";
+import { isAgenticOrNonInteractive } from "./lib/interactive.js";
 import { lazyCommand, type LazyCommandImporter } from "./lib/lazy-command.js";
 import { disposeLocalRuntime } from "./lib/local.js";
 import { setProjectConfigMode } from "./lib/project-settings.js";
@@ -1007,7 +1007,7 @@ export async function main(): Promise<void> {
 	});
 	// Help bypasses command middleware, so retain its startup decoration here.
 	const rawArgs = hideBin(process.argv);
-	const jsonErrors = shouldUseJsonErrors();
+	const jsonErrors = isAgenticOrNonInteractive();
 	const separator = rawArgs.indexOf("--");
 	const args = separator === -1 ? rawArgs : rawArgs.slice(0, separator);
 	if (args.includes("--help") || args.includes("-h")) {

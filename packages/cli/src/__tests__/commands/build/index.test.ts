@@ -15,8 +15,9 @@ import { runCf } from "../../helpers/run-cf.js";
 import { buildOutputRootConfig, workerConfig } from "../deploy/helpers.js";
 
 vi.mock("tinyexec", { spy: true });
-vi.mock("../../../lib/error-output.js", () => ({
-	shouldUseJsonErrors: () => false,
+vi.mock("../../../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: () => false,
 }));
 
 describe("cf build", () => {

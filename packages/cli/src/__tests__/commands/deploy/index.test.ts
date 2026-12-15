@@ -1787,9 +1787,9 @@ describe("cf deploy", () => {
 		])(
 			"handles $mode before writing anything",
 			async ({ terminal, agent, force, approved }) => {
-				const unattended = !terminal || agent;
-				vi.spyOn(interactive, "isNonInteractiveOrCI").mockReturnValue(
-					!terminal
+				const unattended = !terminal || agent === true;
+				vi.spyOn(interactive, "isAgenticOrNonInteractive").mockReturnValue(
+					unattended
 				);
 				const confirm = vi
 					.mocked(clack.confirm)
@@ -1880,7 +1880,7 @@ describe("cf deploy", () => {
 		);
 
 		it("does not promote the new version if the active split changes during upload", async () => {
-			vi.spyOn(interactive, "isNonInteractiveOrCI").mockReturnValue(false);
+			vi.spyOn(interactive, "isAgenticOrNonInteractive").mockReturnValue(false);
 			const confirm = vi
 				.mocked(clack.confirm)
 				.mockReset()

@@ -257,6 +257,8 @@ export function parseWorkerConfig(
 		);
 	}
 
+	omitOwnWorkerDurableObjectScriptNames(wranglerRawConfig);
+
 	const userConfigPath = path.resolve("cloudflare.config.ts");
 	const { validationConfig, containerReferences } =
 		prepareContainerlessValidationConfig(wranglerRawConfig);
@@ -272,6 +274,33 @@ export function parseWorkerConfig(
 	return {
 		wranglerConfig,
 		builtConfig,
+	};
+}
+
+/**
+ * `bindings.durableObject()` always names a Worker, so a binding to a class in
+ * the Worker itself converts with `script_name` set to that Worker. Wrangler
+ * configs and the API leave it out for such bindings, and the remote config
+ * that deploys compare against never reports it, so keeping it would show a
+ * difference that isn't there. Drop it: both forms bind the same class.
+ */
+function omitOwnWorkerDurableObjectScriptNames(rawConfig: RawConfig): void {
+	const bindings = rawConfig.durable_objects?.bindings;
+	if (!rawConfig.name || !bindings) {
+		return;
+	}
+	rawConfig.durable_objects = {
+		...rawConfig.durable_objects,
+		bindings: bindings.map((binding) => {
+			if (
+				binding.script_name !== rawConfig.name ||
+				binding.environment !== undefined
+			) {
+				return binding;
+			}
+			const { script_name: _scriptName, ...ownWorkerBinding } = binding;
+			return ownWorkerBinding;
+		}),
 	};
 }
 

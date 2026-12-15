@@ -267,32 +267,47 @@ export function dryRun(ctx: Ctx): string[] {
 			return `${quote(key)}: String(${read} ?? '')`;
 		})
 		.join(", ");
-	const bodyKeys: string[] = [];
+	const bodyFields: [string, string][] = [];
+	const pushBodyField = (key: string, flag = key): void => {
+		if (!bodyFields.some(([existing]) => existing === key)) {
+			bodyFields.push([key, flag]);
+		}
+	};
 	if (d.isMutating) {
 		for (const a of positional) {
 			if (!isPath(a)) {
-				pushUnique(bodyKeys, a.name);
+				const key =
+					a.origin.in === "body" && a.origin.path.length === 1
+						? (a.origin.path[0] as string)
+						: a.name;
+				pushBodyField(key, a.name);
 			}
 		}
 		if (d.hasBodyParams) {
 			for (const a of bodyOptions(d)) {
-				pushUnique(bodyKeys, a.name);
+				const key =
+					a.origin.in === "body" && a.origin.path.length === 1
+						? (a.origin.path[0] as string)
+						: a.name;
+				pushBodyField(key, a.name);
 			}
 		}
 		if (d.hasBody) {
-			pushUnique(bodyKeys, "body");
+			pushBodyField("body");
 		}
 		if (d.hasFileUpload) {
-			pushUnique(bodyKeys, "file");
+			pushBodyField("file");
 		}
 		for (const f of d.multipartFlagFields) {
-			pushUnique(bodyKeys, f.flag);
+			pushBodyField(f.field.name, f.flag);
 		}
 		for (const f of d.multipartFileFields) {
-			pushUnique(bodyKeys, f.flag);
+			pushBodyField(f.field.name, f.flag);
 		}
 	}
-	const bodyEntries = bodyKeys.map((k) => `${quote(k)}: ${argvKey(k)}`);
+	const bodyEntries = bodyFields.map(
+		([key, flag]) => `${quote(key)}: ${argvKey(flag)}`
+	);
 	const json = acceptsJson(ctx);
 	const multipartOnly =
 		d.multipart !== undefined &&

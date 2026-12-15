@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -185,11 +186,11 @@ async function downloadDashboardWorker(worker: string) {
 		servicePath
 	);
 	const environment = service.default_environment?.environment;
-	if (!environment || environment === "." || environment === "..") {
-		throw new Error(
-			`Worker ${worker} has no valid default environment to import.`
-		);
-	}
+	// URL parsing normalizes dot segments even after they pass through the path helper.
+	assert(
+		environment && environment !== "." && environment !== "..",
+		`Worker ${worker} has no valid default environment to import.`
+	);
 
 	const envPath = `${servicePath}${path`/environments/${environment}`}`;
 	const [bindings, routes, domains, subdomain, metadata, schedules] =

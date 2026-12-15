@@ -329,6 +329,22 @@ describe("createCommandClient", () => {
 			}
 		);
 
+		it("reports successful passthrough warnings even with a null result", async () => {
+			const onSuccessMessages = vi.fn();
+			const messages = [{ message: "Changes take time to propagate" }];
+			const client = createCloudflareClientWithToken({
+				apiToken: "test-token",
+				baseURL: "https://api.test/client/v4",
+				onSuccessMessages,
+				fetch: async () =>
+					Response.json({ success: true, result: null, messages }),
+			});
+			await expect(
+				requestApi(client, "DELETE", "/zones/zone-id")
+			).resolves.toBeNull();
+			expect(onSuccessMessages).toHaveBeenCalledExactlyOnceWith(messages);
+		});
+
 		it("preserves non-JSON response bytes when requested", async () => {
 			const bytes = Uint8Array.from([0, 255, 128, 65]);
 			const client = createCloudflareClientWithToken({

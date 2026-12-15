@@ -166,7 +166,7 @@ operations, each top-level group's commands in turn, and emits:
   (`generatedCommands: GeneratedCommand[]`)
 - `src/commands/_generated/_meta/commands.json` — full command catalogue
 - `src/commands/_generated/_meta/hand-written-commands.json` — hand-written subset with root/leaf/subgroup/override provenance
-- `src/commands/_generated/_meta/schemas.json` — per-op JSON schemas, with the flag that fills a path or query parameter when it has one
+- `src/commands/_generated/_meta/schemas.json` — per-op JSON schema metadata, with the flag that fills a path or query parameter when it has one and the item type of array body fields
 
 `generate.ts` cleans the directory first; Vite+ formats afterward (kept
 out of the generator so it stays format-agnostic). A plugin reads nothing
@@ -254,7 +254,7 @@ from the running cf's, and never create missing ones
 | `dry-run.ts`          | `--dry-run` body-preview formatting (`bodyKind: 'json' \| 'multipart' \| 'octet-stream' \| 'none'`)                                                                                                                                                                                                                                                                                                    |
 | `errors.ts`           | `handleError`; APIError box; status-level hints (no per-code knowledge in `src/`)                                                                                                                                                                                                                                                                                                                      |
 | `output.ts`           | `formatOutput` (silent on null; `✓ <successLabel>` on TTY stderr via `printSuccess`); `--quiet` knob                                                                                                                                                                                                                                                                                                   |
-| `progress.ts`         | `withProgress(label, task)` clack braille/timer spinner on stderr; active only with color, stdin and stderr TTYs outside CI, and no `CF_QUIET=1`                                                                                                                                                                                                                                                       |
+| `progress.ts`         | `withProgress(label, task)` clack braille/timer spinner on stderr; active only for interactive humans with color enabled and no `CF_QUIET=1`                                                                                                                                                                                                                                                           |
 | `terminal-status.ts`  | OSC 7501 program status (working, blocked, done, error) on any stderr TTY outside CI, plus OSC 9;4 progress for recognised terminals; prompts report `blocked` through `during`, and long workflows leave a done or error record through `track`                                                                                                                                                       |
 | `prompt.ts`           | required text/enum/acknowledgement prompts; sensitivity is explicit OpenAPI/forge metadata, not a name regex; secret-only stdin ingestion; destructive confirmation                                                                                                                                                                                                                                    |
 | `session.ts`          | `openSession(version)` — idempotent once-per-process banner emission at interactive invocation startup; prompt helpers call it defensively                                                                                                                                                                                                                                                             |
@@ -712,6 +712,11 @@ Generalising the runtime-schema pattern into a forge annotation is deliberately 
 
 `cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It creates or sets up a Workers project and has no product subcommands, because a subcommand such as `cf init workers` would take that name away from the `[directory]` positional. Another product's initializer would use a flag, such as `cf init --product <product>`, or its own command, such as `cf <product> init`. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 (`^2.0.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory with a project cf can detect gets the same setup that `cf dev` and `cf build` run implicitly (`prepareProject`): a Wrangler config is migrated first if the user agrees, and other projects are set up with autoconfig. When the migration doesn't run, or no project is detected, `cf init` stops with an error that says what to run instead. `prepareProject` changes into the project while setup runs, because some of autoconfig's framework steps still install packages and run commands in the process working directory. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
 
+New projects list `<package-manager> run check` between `cf dev` and `cf deploy`.
+The script regenerates Worker types and runs `vp check` with the Workers preset
+from `@cloudflare/oxlint-config/vite-plus`. Existing projects keep their own
+checks and don't get this step.
+
 When autoconfig generates `cloudflare.config.ts` for an existing project, it also
 creates a missing package manifest or TypeScript config, adds missing `dev` and
 `build` scripts, and installs the required tooling. It preserves existing scripts
@@ -757,7 +762,7 @@ break at sunset; surfacing them encourages users to adopt doomed paths.
 
 ### Confirmation, force, body limits
 
-- DELETE operations get a `confirmDelete` prompt unless `--force` is passed. `--quiet` never confirms a destructive action. Non-interactive/CI contexts print the prompt and `pass --force` hint, then abort the handler.
+- DELETE operations get a `confirmDelete` prompt unless `--force` is passed. `--quiet` never confirms a destructive action. Agents and non-interactive/CI contexts get an error with a `pass --force` hint instead of a prompt.
 - `--force` / `-f` is auto-emitted for DELETE ops that don't already
   have a forge `force` flag (cascade-delete semantics override).
 - Forge `x-forge-require-confirmation: 'This operation …'`
@@ -798,6 +803,9 @@ when stderr is redirected. This preserves stdout's payload shape for `jq`
 and other consumers. `--quiet` suppresses the metadata notice. Both the client
 and `requestApi` retain metadata for object results alongside the payload,
 without adding fields to it; `formatOutput` reads it through `getResultInfo`.
+Command clients log `messages` from successful JSON API envelopes as warnings
+on stderr before returning the result, including under `--quiet` and when the
+result is null. Failed envelopes keep their messages in the error report.
 
 For binary or non-JSON-shaped responses (KV values, R2 object bytes,
 signed-URL downloads), the generator derives
@@ -807,9 +815,9 @@ path that bypasses the client's response decoding and uses
 the body verbatim to stdout. `--text` flips `binary` endpoints to UTF-8 decoded
 mode at runtime; `text` endpoints decode by default.
 
-API HTTP 429 failures write one compact JSON object (also a valid NDJSON
-record) to non-TTY stderr. Identify it by `type: "rate_limit_error"`. It
-contains `status: 429`, `errors`, and `messages`; each API entry carries its
+In JSON mode, identify rate-limit failures by `error.kind: "api"` and
+`error.status: 429` in the final stderr record. The nested `error` object
+contains `errors` and `messages`; each API entry carries its
 `code` and/or `message` when available. For API client errors with no structured
 entries, `message` carries a bounded text diagnostic. Optional fields are
 omitted when unavailable: `retryAfter`, `rateLimit`, and `rateLimitPolicy` are the original
@@ -859,7 +867,9 @@ flag supplies that object. Omitting the object leaves those nested fields
 optional. Because yargs performs this validation before the handler, missing
 fields in a supplied optional object are rejected rather than prompted for.
 
-For other required body fields, when stdin is a TTY and the field is not supplied:
+For other missing required body fields, cf prompts only humans with terminals
+on stdin and stderr outside CI. Detected agents do not get prompts, even with
+both terminals attached. Interactive prompts depend on the field type:
 
 - **Plain string fields** → `clack.text` via `promptForRequiredField`.
 - **Fields marked `x-sensitive: true` by OpenAPI** →
@@ -867,12 +877,11 @@ For other required body fields, when stdin is a TTY and the field is not supplie
   flag-name heuristics are not used.
 - **Enum-typed fields** → `clack.select` via
   `promptForRequiredEnumField`, with the allowed choices as options.
-- **Piped stdin for a sensitive field** → consumed verbatim as the value
-  (so `echo "hunter2" | cf workers secrets update X` works). Non-sensitive
-  required fields do not consume stdin implicitly.
-- **Non-TTY without a usable sensitive-field stdin value** → throws the standard
-  `--<flag> is required` error (with enum errors listing the
-  choices).
+
+When prompting is disabled, a sensitive field can still read its value from
+piped stdin (for example, `echo "hunter2" | cf workers secrets update X`).
+Non-sensitive fields do not consume stdin implicitly. If no usable value is
+available, cf reports `--<flag> is required`, listing the choices for enums.
 
 Fields required only by a selected nested union branch fail body validation
 when missing, including on a TTY; they do not trigger interactive prompts.
@@ -904,13 +913,13 @@ These have stabilised this repo's voice; preserve them.
 - **Spinner:** Claude Code-style braille frames + elapsed timer; generated API
   requests (GET + mutating) are wrapped in `withProgress`. Labels are
   verb-only ("Creating", "Deleting", "Loading") — the command already
-  names the resource. It draws on stderr, animates only with color support
-  and with stdin and stderr TTYs outside CI, and `CF_QUIET=1` disables it.
-  The `--quiet` flag is not consulted.
+  names the resource. It animates on stderr only in interactive human sessions
+  with color support and without `CF_QUIET=1`. The `--quiet` flag is not consulted.
 - **Error block:** APIError → `APIError` title; bold `[code]` in error color; bold message; dim `HTTP <status> <reason>` tail. `errorBlock` renders a clack-style left gutter and wraps plain text before applying color.
-- **Delete confirmation:** clack.confirm; only `--force` bypasses;
-  CI-friendly stderr message when non-interactive ("non-interactive;
-  pass --force to confirm"). A declined prompt closes with `└ Aborted.`
+- **Generated delete confirmation:** clack.confirm; only `--force` bypasses.
+  Detected agents and non-interactive sessions refuse without prompting and
+  include the `--force` hint in the JSON error record on stderr. The human
+  prompt defaults to no, and a declined prompt closes with `└ Aborted.`
 - **Secret prompt:** clack.password (masks input).
 - **Success line:** `✓ <successLabel>` on stderr, hidden by `--quiet`;
   null/undefined API results suppress stdout output entirely.
@@ -949,6 +958,26 @@ Generated commands additionally get (per-command, not global): `--dry-run` on ev
 An API field never takes a flag cf owns. Its flag comes from `x-forge-params.<key>.flagName`, then its Fern name, then its wire name, and the wire name never changes. Generation fails, naming the operation, field, and flag, when that flag is reserved (see below) or is one cf adds to the command: `--dry-run`, `--body`, and `--force`/`-f` on every command, and `--file`, `--text`, and the `--script-name` alias where cf adds them. Fix this with a descriptive `flagName` in the upstream OpenAPI schema or Forge annotations. Local patches in `generator/cli-compat.overlay.yaml` are a last resort requiring the strong justification documented in the root `AGENTS.md`; existing patches are not precedent for new ones. Runtime-schema commands (`cf ai run`, `cf registrar registrations create`) move such a field to `--input-<flag>`, or leave it to `--body` when that name is taken too.
 
 Structured API output is JSON; generated `binary`/`text` endpoints write their payload verbatim. There is no global output-format `--format`, `--json`, `--ndjson`, or `--fields` switch. Some generated leaves do expose `format` or `fields` as endpoint-specific API parameters. Callers needing ndjson pipe structured output through `jq -c '.[]'`.
+
+Detected agents, CI, and sessions without a terminal on stdin or stderr get
+JSON errors automatically. Interactive human sessions keep pretty errors, even
+when stdout is redirected. Successful stdout and exit codes are unchanged. A
+failure handled by cf in JSON mode ends with a compact error record on stderr, for
+example `{"error":{"kind":"api","message":"Forbidden","status":403,"errors":[{"code":10000,"message":"Forbidden"}],"messages":[]}}`.
+The `kind` is `api`, `usage`, `transport`, `cancelled`, `command`, or `exit`.
+An `exit` record includes `exitCode` when cf has only a nonzero exit code to
+report, for example when it passes through a subprocess exit code. API errors
+include `errors` and `messages` arrays (entries contain a numeric `code`, a string
+`message`, or both), and include `status` only when the HTTP status is available.
+Other kinds have no `status`. A plain-text API error can supply a bounded,
+redacted `message`. The record does not include stacks, request URLs, full
+response bodies, or arbitrary response headers. HTTP 429 records include the
+allowlisted retry and correlation fields described above when available.
+Credential recovery advice, when available, is included as `error.hint`.
+Human error boxes and separate error hints are not printed in this mode.
+Progress, prompts, warnings, and subprocess output can
+still precede the record; use its final line rather than treating all of stderr
+as JSON.
 
 `cf auth whoami` (also available as the hidden `cf whoami` alias) shows a human
 summary when stdin and stdout are terminals, outside CI and detected agent

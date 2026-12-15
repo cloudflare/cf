@@ -18,13 +18,14 @@ import {
 	applyCloudflareDotEnv,
 	shouldApplyCloudflareDotEnv,
 } from "./lib/dotenv.js";
-import { handleError } from "./lib/errors.js";
+import { handleError, writeJsonError } from "./lib/errors.js";
 import {
 	BUILTIN_OPTIONS,
 	GLOBAL_OPTIONS,
 	GLOBAL_OPTION_NAMES,
 } from "./lib/global-options.js";
 import { withHandWrittenDryRun } from "./lib/hand-written-dry-run.js";
+import { isAgenticOrNonInteractive } from "./lib/interactive.js";
 import { lazyCommand, type LazyCommandImporter } from "./lib/lazy-command.js";
 import { disposeLocalRuntime } from "./lib/local.js";
 import { setProjectConfigMode } from "./lib/project-settings.js";
@@ -151,7 +152,7 @@ async function maybeShowCompletionsHint(quiet = false): Promise<void> {
 	if (!process.stderr.isTTY) {
 		return;
 	}
-	if (quiet || hasQuietFlag(process.argv.slice(2))) {
+	if (quiet || hasQuietFlag()) {
 		return;
 	}
 	if (commandName() === "complete") {
@@ -935,6 +936,28 @@ export async function runMain(argv: string[]): Promise<void> {
 	}
 }
 
+async function withJsonInterrupts(task: () => Promise<void>): Promise<void> {
+	let cleanup = () => {};
+	const interruption = new Promise<never>((_, reject) => {
+		const interrupted = (signal: NodeJS.Signals) => {
+			if (process.listenerCount(signal) === 1) {
+				reject(new CliExit(signal === "SIGTERM" ? 143 : 130, { signal }));
+			}
+		};
+		process.prependListener("SIGINT", interrupted);
+		process.prependListener("SIGTERM", interrupted);
+		cleanup = () => {
+			process.off("SIGINT", interrupted);
+			process.off("SIGTERM", interrupted);
+		};
+	});
+	try {
+		await Promise.race([interruption, Promise.resolve().then(task)]);
+	} finally {
+		cleanup();
+	}
+}
+
 /**
  * Entry point for the CLI. Reads `process.argv`, dispatches to the yargs
  * command graph, and short-circuits via `CliExit` for early-exit paths
@@ -984,6 +1007,7 @@ export async function main(): Promise<void> {
 	});
 	// Help bypasses command middleware, so retain its startup decoration here.
 	const rawArgs = hideBin(process.argv);
+	const jsonErrors = isAgenticOrNonInteractive();
 	const separator = rawArgs.indexOf("--");
 	const args = separator === -1 ? rawArgs : rawArgs.slice(0, separator);
 	if (args.includes("--help") || args.includes("-h")) {
@@ -996,23 +1020,26 @@ export async function main(): Promise<void> {
 		}
 	}
 
-	// Central error handling: command handlers and validation alike
-	// throw uncaught; yargs `.fail()` rethrows; we render once here.
-	// `handleError` is responsible for both rendering and producing the
-	// value to rethrow — today that's the input unchanged so tests can
-	// assert on the original shape (status, code, message), but routing
-	// it through `handleError` lets future versions wrap, normalise, or
-	// chain the error in a single place without `main()` needing to
-	// change. The binary entry maps any rethrow that isn't a `CliExit`
-	// to `process.exit(1)` without re-rendering — `bin/cf` never writes
-	// to stderr itself; this catch is the sole render site. `CliExit`
-	// flows through unchanged so explicit exit codes (e.g. from
-	// `--help` early-exits) survive.
+	// Command handlers and yargs rethrow failures here. Render pretty errors
+	// in the catch; in JSON mode, write the record in finally after cleanup
+	// so it remains the last line on stderr. The binary entry maps rethrows
+	// to exit codes without re-rendering, preserving explicit CliExit codes.
+	let jsonFailure: { error: unknown; usage?: boolean } | undefined;
 	try {
-		await cli.parse(hideBin(process.argv));
-		await reportHelpShown(helpShown);
+		const parse = async () => {
+			await cli.parse(rawArgs);
+			await reportHelpShown(helpShown);
+		};
+		await (jsonErrors ? withJsonInterrupts(parse) : parse());
 	} catch (err) {
 		if (err instanceof CliExit) {
+			if (err.code !== 0) {
+				if (jsonErrors) {
+					jsonFailure = { error: err };
+				} else if (err.diagnostic !== undefined) {
+					console.error(err.formatDiagnostic?.() ?? err.diagnostic);
+				}
+			}
 			throw err;
 		}
 		if (resolvedCommand === undefined) {
@@ -1037,6 +1064,10 @@ export async function main(): Promise<void> {
 			resolvedCommand ?? resolvedCommandName(cli),
 			failure
 		);
+		if (jsonErrors) {
+			jsonFailure = { error: err, usage: err instanceof CliUsageError };
+			throw err;
+		}
 		const handledError = handleError(err);
 		if (err instanceof CliUsageError) {
 			if (
@@ -1054,10 +1085,24 @@ export async function main(): Promise<void> {
 		}
 		throw handledError;
 	} finally {
-		dispose();
-		// Miniflare keeps workerd and a loopback server alive. The disposer is
-		// registered lazily, so non-local commands do not import Miniflare.
-		await disposeLocalRuntime();
-		await flushTelemetry();
+		const cleanup = async () => {
+			dispose();
+			// Miniflare keeps workerd and a loopback server alive. The disposer is
+			// registered lazily, so non-local commands do not import Miniflare.
+			await disposeLocalRuntime();
+			await flushTelemetry();
+		};
+		await cleanup().catch((cleanupError: unknown) => {
+			if (jsonFailure) {
+				return;
+			}
+			if (jsonErrors) {
+				writeJsonError(cleanupError);
+			}
+			throw cleanupError;
+		});
+		if (jsonFailure) {
+			writeJsonError(jsonFailure.error, jsonFailure.usage);
+		}
 	}
 }

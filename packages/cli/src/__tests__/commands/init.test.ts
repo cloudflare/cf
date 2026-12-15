@@ -99,7 +99,7 @@ describe("cf init", () => {
 				name: "my-app",
 				private: true,
 				type: "module",
-				engines: { node: "^22.23.0 || ^24.22.0 || ^26.12.0" },
+				engines: { node: "^22.19.0 || ^24.11.0 || >=26.0.0" },
 				scripts: {
 					dev: "cf dev",
 					build: "cf build",
@@ -149,11 +149,14 @@ describe("cf init", () => {
 			expect(stderr()).toContain(
 				`Creating a new Worker in ${resolve("my-app")}`
 			);
+			expect(stderr()).toContain("traces (5% sampling)");
+			expect(stderr()).toContain("Usage may incur charges.");
 			// The steps sit below the closed guide, so each copies on its own.
 			expect(stderr()).toContain("└  Next steps\n\n   cd my-app\n");
 			expect(stderr()).toMatch(/npm install\s+Install dependencies/);
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 			expect(stderr()).toMatch(/cf deploy\s+Deploy to Cloudflare/);
+			expect(stderr()).toMatch(/cf dev .*\n +npm run check .*\n +cf deploy /);
 			expect(stderr()).not.toContain("npm run dev");
 		});
 
@@ -167,6 +170,7 @@ describe("cf init", () => {
 					"--package-manager",
 					packageManager,
 				]);
+				expect(stderr()).toContain(`${packageManager} run check`);
 				const pkg = readJson("my-app/package.json");
 				const versions = {
 					vite: WORKER_TEMPLATE_DEV_DEPENDENCIES.vite,
@@ -202,6 +206,28 @@ describe("cf init", () => {
 				expect(starterTest).toContain("exports.default.fetch(");
 			}
 		);
+
+		it("applies the Workers lint preset in the project root", async () => {
+			await runCf(["init", "my-app", "--no-install"]);
+
+			expect(readJson("my-app/package.json").devDependencies).toHaveProperty(
+				"@cloudflare/oxlint-config",
+				"0.3.0"
+			);
+			const vite = readFileSync("my-app/vite.config.ts", "utf8");
+			expect(vite).toContain(
+				'import workersLint from "@cloudflare/oxlint-config/vite-plus";'
+			);
+			expect(vite).toContain("extends: [workersLint]");
+			expect(vite).toContain("env: workersLint.env");
+			expect(vite).toContain("ignorePatterns: workersLint.ignorePatterns");
+			expect(vite).toMatch(
+				/files: \["cloudflare\.config\.ts"\],\s+rules: \{ "import\/no-namespace": "off" \}/
+			);
+			expect(vite).toMatch(
+				/files: \["src\/\*\*"\],\s+rules: \{\s+"no-console": \["error", \{ allow: \["log", "warn", "error"\]/
+			);
+		});
 
 		it("uses the stable Vite plugin range without Wrangler", async () => {
 			await runCf(["init", "my-app", "--no-install"]);
@@ -330,6 +356,12 @@ describe("cf init", () => {
 				name: "my-app",
 				compatibilityDate: DEFAULT_COMPAT_DATE,
 				entrypoint: resolve("my-app/src/index.ts"),
+				observability: {
+					enabled: true,
+					logs: { enabled: true },
+					traces: { enabled: true, headSamplingRate: 0.05 },
+					issues: { enabled: true },
+				},
 				env: { WORLD: { type: "text", value: "World" } },
 			});
 		});
@@ -359,6 +391,7 @@ describe("cf init", () => {
 				resolve("my-app")
 			);
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
+			expect(stderr()).toContain("pnpm run check");
 			expect(stderr()).not.toContain("Install dependencies");
 		});
 
@@ -536,7 +569,9 @@ describe("cf init", () => {
 				`Setting up the existing project in ${resolve("site")}`
 			);
 			expect(stderr()).toContain("Set up site for Cloudflare");
+			expect(stderr()).not.toContain("traces (5% sampling)");
 			expect(stderr()).toContain("cd site");
+			expect(stderr()).not.toContain("run check");
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 		});
 
@@ -574,8 +609,10 @@ describe("cf init", () => {
 		});
 
 		it("leaves an already configured project unchanged", async () => {
+			const config =
+				"export default { worker: { observability: { enabled: false } } };";
 			await seed({
-				"configured/cloudflare.config.ts": "export default {};",
+				"configured/cloudflare.config.ts": config,
 				"configured/package.json": JSON.stringify({ name: "configured" }),
 			});
 
@@ -587,6 +624,10 @@ describe("cf init", () => {
 				"package.json",
 			]);
 			expect(stderr()).not.toContain("Set up configured for Cloudflare");
+			expect(readFileSync("configured/cloudflare.config.ts", "utf8")).toBe(
+				config
+			);
+			expect(stderr()).not.toContain("traces (5% sampling)");
 			expect(stderr()).toContain("cd configured");
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 		});

@@ -34,7 +34,8 @@ vi.mock("@cloudflare/workers-auth/cf", () => ({
 	validateScopeKeys: vi.fn(),
 }));
 
-vi.mock("../../lib/interactive.js", () => ({
+vi.mock("../../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
 	isNonInteractiveOrCI: testState.isNonInteractive,
 }));
 

@@ -173,7 +173,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												tlp: argv["updates-tlp"],
 											},
 										},
-										[["updates", "raw", "data"]]
+										[["updates", "raw", "data"]],
+										["updates"]
 									),
 					});
 					return;
@@ -221,7 +222,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							tlp: argv["updates-tlp"],
 						},
 					},
-					[["updates", "raw", "data"]]
+					[["updates", "raw", "data"]],
+					["updates"]
 				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

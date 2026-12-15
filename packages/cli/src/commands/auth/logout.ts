@@ -3,11 +3,13 @@ import { theme } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { assertNoProfileFlag } from "./profiles.js";
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
-import type { CommandModule } from "yargs";
+import type { Argv, CommandModule } from "yargs";
 
 const logoutCommand: CommandModule<object, CommonYargsOptions> = {
 	command: "logout",
 	describe: "Log out and remove stored credentials",
+	builder: (yargs: Argv): Argv<CommonYargsOptions> =>
+		yargs.hide("profile") as Argv<CommonYargsOptions>,
 
 	handler: async (argv): Promise<void> => {
 		assertNoProfileFlag(

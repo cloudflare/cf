@@ -24,8 +24,8 @@ allowBuilds:
 
 gitChecks: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
-  vite-plus: 1.9.0
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
 overrides:
   vite@*: "catalog:"
   vitest@*: 5.1.2

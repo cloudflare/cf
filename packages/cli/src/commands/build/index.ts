@@ -81,7 +81,7 @@ export async function runBuild(
 			args: buildArgs,
 		});
 	} else {
-		const picked = resolveProjectImpl(cwd);
+		const picked = resolveProjectImpl(cwd, details?.nodeModulesPaths);
 		if (output !== "silent") {
 			log.message(`Delegating to ${formatImplName(picked)}`);
 		}

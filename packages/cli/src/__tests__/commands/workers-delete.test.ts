@@ -9,7 +9,10 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
-import { isNonInteractiveOrCI } from "../../lib/interactive.js";
+import {
+	isAgenticOrNonInteractive,
+	isNonInteractiveOrCI,
+} from "../../lib/interactive.js";
 import { server, setupMsw, TEST_BASE_URL } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
 
@@ -20,6 +23,7 @@ vi.mock("@clack/prompts", async (importOriginal) => ({
 
 vi.mock("../../lib/interactive.js", async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: vi.fn(),
 	isNonInteractiveOrCI: vi.fn(),
 }));
 
@@ -72,6 +76,7 @@ describe("cf workers delete Container cleanup", () => {
 	beforeEach(() => {
 		stderr = "";
 		stdout = "";
+		vi.mocked(isAgenticOrNonInteractive).mockReturnValue(true);
 		vi.mocked(isNonInteractiveOrCI).mockReturnValue(true);
 		vi.mocked(clack.confirm).mockReset();
 		vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
@@ -194,6 +199,7 @@ describe("cf workers delete Container cleanup", () => {
 	it.each([true, false])(
 		"honors the user's separate cleanup decision (%s)",
 		async (cleanup) => {
+			vi.mocked(isAgenticOrNonInteractive).mockReturnValue(false);
 			vi.mocked(isNonInteractiveOrCI).mockReturnValue(false);
 			vi.mocked(clack.confirm)
 				.mockResolvedValueOnce(true)

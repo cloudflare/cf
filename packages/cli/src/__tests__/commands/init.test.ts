@@ -149,6 +149,8 @@ describe("cf init", () => {
 			expect(stderr()).toContain(
 				`Creating a new Worker in ${resolve("my-app")}`
 			);
+			expect(stderr()).toContain("traces (5% sampling)");
+			expect(stderr()).toContain("Usage may incur charges.");
 			// The steps sit below the closed guide, so each copies on its own.
 			expect(stderr()).toContain("└  Next steps\n\n   cd my-app\n");
 			expect(stderr()).toMatch(/npm install\s+Install dependencies/);
@@ -354,6 +356,12 @@ describe("cf init", () => {
 				name: "my-app",
 				compatibilityDate: DEFAULT_COMPAT_DATE,
 				entrypoint: resolve("my-app/src/index.ts"),
+				observability: {
+					enabled: true,
+					logs: { enabled: true },
+					traces: { enabled: true, headSamplingRate: 0.05 },
+					issues: { enabled: true },
+				},
 				env: { WORLD: { type: "text", value: "World" } },
 			});
 		});
@@ -561,6 +569,7 @@ describe("cf init", () => {
 				`Setting up the existing project in ${resolve("site")}`
 			);
 			expect(stderr()).toContain("Set up site for Cloudflare");
+			expect(stderr()).not.toContain("traces (5% sampling)");
 			expect(stderr()).toContain("cd site");
 			expect(stderr()).not.toContain("run check");
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
@@ -600,8 +609,10 @@ describe("cf init", () => {
 		});
 
 		it("leaves an already configured project unchanged", async () => {
+			const config =
+				"export default { worker: { observability: { enabled: false } } };";
 			await seed({
-				"configured/cloudflare.config.ts": "export default {};",
+				"configured/cloudflare.config.ts": config,
 				"configured/package.json": JSON.stringify({ name: "configured" }),
 			});
 
@@ -613,6 +624,10 @@ describe("cf init", () => {
 				"package.json",
 			]);
 			expect(stderr()).not.toContain("Set up configured for Cloudflare");
+			expect(readFileSync("configured/cloudflare.config.ts", "utf8")).toBe(
+				config
+			);
+			expect(stderr()).not.toContain("traces (5% sampling)");
 			expect(stderr()).toContain("cd configured");
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 		});

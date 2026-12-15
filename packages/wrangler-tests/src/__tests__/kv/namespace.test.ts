@@ -1,5 +1,12 @@
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, describe, it } from "vite-plus/test";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	it,
+	onTestFinished,
+	vi,
+} from "vite-plus/test";
 import { mockAccountId, mockApiToken } from "../helpers/mock-account-id";
 import { mockConsoleMethods } from "../helpers/mock-console";
 import { clearDialogs, mockConfirm } from "../helpers/mock-dialogs";
@@ -49,18 +56,25 @@ describe("kv", () => {
 
 			it("should error if no namespace is given", async ({ expect }) => {
 				setIsTTY(false);
+				const stderr = vi
+					.spyOn(process.stderr, "write")
+					.mockImplementation(() => true);
+				onTestFinished(() => stderr.mockRestore());
 				await expect(
 					runWrangler("kv namespaces create")
 				).rejects.toThrowErrorMatchingInlineSnapshot(
 					`[Error: --title is required. Pass --title <value> or run interactively.]`
 				);
 				expect(std.out).toMatchInlineSnapshot(`""`);
-				expect(std.err).toMatchInlineSnapshot(`
-					"
-					┌ Error
-					│ --title is required. Pass --title <value> or run interactively.
-					└"
-				`);
+				expect(
+					JSON.parse(stderr.mock.calls.map(([chunk]) => String(chunk)).join(""))
+				).toEqual({
+					error: {
+						kind: "command",
+						message:
+							"--title is required. Pass --title <value> or run interactively.",
+					},
+				});
 			});
 
 			it("should error if the namespace to create contains spaces", async ({

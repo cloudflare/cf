@@ -20,6 +20,7 @@
  */
 
 import t from "@bomb.sh/tab";
+import { CliExit } from "../../lib/cli-exit.js";
 import { isCommandsMetadata, loadMeta } from "../../lib/metadata.js";
 import { runWithTelemetry } from "../../lib/telemetry/run.js";
 import {
@@ -214,15 +215,11 @@ const completeCommand: CommandModule<object, CompleteArgs> & {
 
 		const shell = argv.shell;
 		if (!shell) {
-			// No shell selected and no completion request → print usage
-			// hint to stderr and exit non-zero so a misuse doesn't
-			// silently no-op in a script.
-			process.stderr.write(
-				"Usage: cf complete <bash|zsh|fish|powershell>\n" +
-					"       cf complete bash --install\n"
-			);
-			process.exitCode = 1;
-			return;
+			throw new CliExit(1, {
+				diagnostic:
+					"Usage: cf complete <bash|zsh|fish|powershell>\n" +
+					"       cf complete bash --install",
+			});
 		}
 
 		return runWithTelemetry(

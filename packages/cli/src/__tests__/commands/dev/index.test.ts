@@ -18,6 +18,10 @@ import { makeExecutable, nodeScript } from "../../helpers/executable.js";
 import { runCf } from "../../helpers/run-cf.js";
 
 vi.mock("tinyexec", { spy: true });
+vi.mock("../../../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: () => false,
+}));
 
 /**
  * Integration tests for `cf dev`. We drive the command through

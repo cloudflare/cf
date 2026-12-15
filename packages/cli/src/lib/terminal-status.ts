@@ -183,7 +183,13 @@ class TerminalStatusController {
 			this.report({ state: "done", message: messages.done });
 			return result;
 		} catch (error) {
-			if (error instanceof CliExit && (error.cancelled || error.signal)) {
+			// A delegate killed by any other signal, such as SIGKILL, failed.
+			if (
+				error instanceof CliExit &&
+				(error.cancelled ||
+					error.signal === "SIGINT" ||
+					error.signal === "SIGTERM")
+			) {
 				this.report({ state: "idle" });
 			} else {
 				this.report({

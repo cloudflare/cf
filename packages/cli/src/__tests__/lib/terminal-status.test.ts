@@ -284,6 +284,7 @@ describe("terminal-status", () => {
 		it.each([
 			["cancelled", { cancelled: true }],
 			["interrupted", { signal: "SIGINT" as const }],
+			["terminated", { signal: "SIGTERM" as const }],
 		])("reports idle when %s", async (_name, options) => {
 			const exit = new CliExit(130, options);
 			await expect(
@@ -293,6 +294,19 @@ describe("terminal-status", () => {
 			).rejects.toBe(exit);
 
 			expect(stderrWrite.at(-1)).toBe(formatProgramStatus({ state: "idle" }));
+		});
+
+		it("reports the failed message when a delegate is killed", async () => {
+			const exit = new CliExit(137, { signal: "SIGKILL" });
+			await expect(
+				terminalStatus.track(messages, async () => {
+					throw exit;
+				})
+			).rejects.toBe(exit);
+
+			expect(stderrWrite.at(-1)).toBe(
+				formatProgramStatus({ state: "error", message: "Deploy failed" })
+			);
 		});
 	});
 });

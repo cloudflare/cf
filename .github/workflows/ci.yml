@@ -28,6 +28,9 @@ concurrency:
 
 jobs:
   check:
+    permissions:
+      contents: read
+      pull-requests: read
     if: ${{ github.repository_owner == 'cloudflare' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -42,12 +45,12 @@ jobs:
         uses: $/.github/actions/install-dependencies
 
       - name: Check Version Packages consumed all pending changesets
-        if: github.event_name == 'merge_group' || (github.base_ref == 'main' && github.head_ref == 'changeset-release/main')
+        if: >-
+          github.event_name == 'merge_group' ||
+          (github.base_ref == 'main' && github.head_ref == 'changeset-release/main' && github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          BASE_SHA: ${{ github.event.merge_group.base_sha }}
-        run: |
-          if [[ -n "$BASE_SHA" ]]; then git fetch --no-tags --depth=1 origin "$BASE_SHA"; fi
-          node scripts/check-version-packages.mjs "$BASE_SHA"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-version-packages.mjs
 
       - name: Lint, type-check, and format-check
         run: pnpm check

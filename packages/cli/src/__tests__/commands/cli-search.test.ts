@@ -110,6 +110,14 @@ describe("cf cli search", () => {
 		["download worker script", "cf workers get"],
 		["get the Worker", "cf workers get"],
 		["get a Worker", "cf workers get"],
+		[
+			"delete a script from a dispatch namespace",
+			"cf workers-for-platforms dispatch-namespaces scripts delete",
+		],
+		[
+			"delete worker script from dispatch namespace",
+			"cf workers-for-platforms dispatch-namespaces scripts delete",
+		],
 	])("keeps the top result for %j", async (query, expected) => {
 		await runCf(["cli", "search", query]);
 		const results = JSON.parse(output.stdout()) as Record<string, string>[];

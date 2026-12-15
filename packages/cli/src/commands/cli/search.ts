@@ -19,24 +19,13 @@ interface SearchArgs {
 	query: string;
 }
 
-// Function words in a phrased query, such as "delete a Worker". With prefix
-// matching, "a" matches every word that starts with it ("and", "associated"),
+// Filler in a phrased query, such as "delete a Worker" or "set a secret for a
+// worker". With prefix matching, "a" matches every word that starts with it
+// ("and", "associated"), and "for" matches `workers-for-platforms` commands,
 // so these words add noise that can outrank the words that name the task.
-const fillerWords = new Set([
-	"a",
-	"an",
-	"and",
-	"by",
-	"for",
-	"from",
-	"in",
-	"my",
-	"of",
-	"on",
-	"the",
-	"to",
-	"with",
-]);
+// Other prepositions stay: "from" in "delete a script from a dispatch
+// namespace" is what ranks script deletion above namespace deletion.
+const fillerWords = new Set(["a", "an", "the", "for"]);
 
 const tokenize = MiniSearch.getDefault("tokenize") as (
 	text: string

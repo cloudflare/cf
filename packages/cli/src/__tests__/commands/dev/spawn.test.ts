@@ -4,12 +4,46 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { findKnownImpl } from "../../../commands/dev/known-impls.js";
 import {
+	delegateInvocation,
 	normalizeSpawnExit,
 	shouldRelaySignal,
 	spawnImpl,
 } from "../../../commands/dev/spawn.js";
 import type { DiscoveredImpl } from "../../../commands/dev/discover.js";
 import type { KnownImpl } from "../../../commands/dev/known-impls.js";
+
+describe("delegateInvocation", () => {
+	it("runs a delegate from a Yarn cache zip through Node", () => {
+		// A PnP project's delegate lives inside its cache zip, which can't be
+		// executed: only the PnP runtime can read it, so Node runs it.
+		expect(
+			delegateInvocation(
+				"/home/me/.yarn/berry/cache/wrangler-npm-4.173.1-abc-10c0.zip/node_modules/wrangler/bin/cf-wrangler.js",
+				["build", "--outdir", "dist"]
+			)
+		).toEqual({
+			command: process.execPath,
+			args: [
+				"/home/me/.yarn/berry/cache/wrangler-npm-4.173.1-abc-10c0.zip/node_modules/wrangler/bin/cf-wrangler.js",
+				"build",
+				"--outdir",
+				"dist",
+			],
+		});
+	});
+
+	it("executes a delegate on disk itself", () => {
+		expect(
+			delegateInvocation(
+				"/tmp/project/node_modules/wrangler/bin/cf-wrangler.js",
+				["dev"]
+			)
+		).toEqual({
+			command: "/tmp/project/node_modules/wrangler/bin/cf-wrangler.js",
+			args: ["dev"],
+		});
+	});
+});
 
 describe("spawnImpl", () => {
 	function makeFakeImpl(

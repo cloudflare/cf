@@ -80,7 +80,8 @@ export async function spawnImpl(
 
 	// tinyexec resolves delegate shebangs on Windows, including extensionless
 	// entrypoints that native spawn cannot execute directly.
-	const child = x(binary, [verb, ...argv], {
+	const invocation = delegateInvocation(binary, [verb, ...argv]);
+	const child = x(invocation.command, invocation.args, {
 		// Delegates should see the user's PATH without extra local binaries.
 		nodePath: false,
 		nodeOptions: {
@@ -145,6 +146,21 @@ export async function spawnImpl(
 		process.off("SIGINT", onSigInt);
 		process.off("SIGTERM", onSigTerm);
 	}
+}
+
+/**
+ * Choose how to run the delegate. Yarn's PnP linker keeps a package inside its
+ * cache zip, which can't be executed as a file, so a delegate there runs under
+ * the current Node instead: only the PnP runtime can read the zip.
+ */
+export function delegateInvocation(
+	binary: string,
+	argv: readonly string[]
+): { command: string; args: string[] } {
+	if (!/\.zip[\\/]/.test(binary)) {
+		return { command: binary, args: [...argv] };
+	}
+	return { command: process.execPath, args: [binary, ...argv] };
 }
 
 function implEnvironment(

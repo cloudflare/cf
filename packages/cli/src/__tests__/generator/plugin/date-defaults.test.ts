@@ -20,14 +20,38 @@ const invalid = {
 	"day-prose": { format: "date", default: "today" },
 	"day-leap": { format: "date", default: "2026-02-29" },
 	"day-month": { format: "date", default: "2026-13-01" },
+	"date-number": { format: "date-time", default: 30 },
+	"date-boolean": { format: "date-time", default: false },
 };
 
-const properties = Object.fromEntries(
-	Object.entries({ ...valid, ...invalid }).map(([name, schema]) => [
-		name,
-		{ type: "string", ...schema },
-	])
-);
+const timestamp = { $ref: "#/components/schemas/Timestamp" };
+
+/** Date fields whose format is behind a reference, null, or `allOf`. */
+const composed = {
+	"date-all-of": {
+		allOf: [{ type: "string", format: "date-time" }],
+		default: "Now + 30 minutes",
+	},
+	"date-nullable-ref": {
+		nullable: true,
+		allOf: [timestamp],
+		default: "Now + 30 minutes",
+	},
+	"date-any-of-null": {
+		anyOf: [timestamp, { type: "string", nullable: true, enum: [null] }],
+		default: "Now + 30 minutes",
+	},
+};
+
+const properties = {
+	...Object.fromEntries(
+		Object.entries({ ...valid, ...invalid }).map(([name, schema]) => [
+			name,
+			{ type: "string", ...schema },
+		])
+	),
+	...composed,
+};
 
 let command: CommandMeta;
 let code: string;
@@ -35,6 +59,9 @@ beforeAll(() => {
 	const files = generateFiles({
 		openapi: "3.0.3",
 		info: { title: "Date defaults", version: "1" },
+		components: {
+			schemas: { Timestamp: { type: "string", format: "date-time" } },
+		},
 		paths: {
 			"/things": {
 				post: {
@@ -87,7 +114,7 @@ describe("date and date-time body defaults", () => {
 		}
 	);
 
-	it.each(Object.entries(invalid))(
+	it.each(Object.keys({ ...invalid, ...composed }))(
 		"drops the default of --%s that is not RFC 3339",
 		(flag) => {
 			expect(defaults(flag)).toEqual([undefined, undefined]);

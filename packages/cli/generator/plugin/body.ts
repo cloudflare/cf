@@ -126,22 +126,52 @@ function isRfc3339DateTime(value: string): boolean {
 }
 
 /**
- * Whether a string default fits the `date` or `date-time` format of `type`.
- * Some schemas describe the server's behaviour in prose, such as
+ * The `date` or `date-time` format of `type`, looking through references,
+ * nullable unions and intersections, or undefined for any other type.
+ */
+function dateFormat(type: Type, depth = 0): "date" | "date-time" | undefined {
+	if (depth > 16) {
+		return undefined;
+	}
+	const resolved = deref(unwrapNull(deref(type)));
+	if (resolved.kind === "scalar") {
+		return resolved.scalar === "date" || resolved.scalar === "date-time"
+			? resolved.scalar
+			: undefined;
+	}
+	if (resolved.kind === "intersection") {
+		for (const member of resolved.members) {
+			const format = dateFormat(member, depth + 1);
+			if (format !== undefined) {
+				return format;
+			}
+		}
+	}
+	return undefined;
+}
+
+/**
+ * The schema default of a field of `type` that a flag can apply, or
+ * undefined. A `date` or `date-time` field keeps only an RFC 3339 default:
+ * some schemas describe the server's behaviour in prose, such as
  * `Now + 30 minutes`, which the API rejects if the CLI sends it.
  */
-function matchesFormat(type: Type, value: string): boolean {
-	const resolved = unwrapNull(deref(type));
-	if (resolved.kind !== "scalar") {
-		return true;
+function flagDefault(
+	type: Type,
+	value: Value | undefined
+): string | number | boolean | undefined {
+	const format = dateFormat(type);
+	if (format !== undefined) {
+		const valid =
+			typeof value === "string" &&
+			(format === "date" ? isRfc3339Date(value) : isRfc3339DateTime(value));
+		return valid ? value : undefined;
 	}
-	if (resolved.scalar === "date-time") {
-		return isRfc3339DateTime(value);
-	}
-	if (resolved.scalar === "date") {
-		return isRfc3339Date(value);
-	}
-	return true;
+	return typeof value === "string" ||
+		typeof value === "number" ||
+		typeof value === "boolean"
+		? value
+		: undefined;
 }
 
 /** The view of each type, which is the same each time it is read. */
@@ -202,7 +232,6 @@ function makeView(type: Type): Schema {
 				kind: "object",
 				map: type.fields.length === 0 && type.extra !== undefined,
 				properties: type.fields.map((f) => {
-					const d = f.default;
 					return {
 						name: f.wireName,
 						schema: view(f.type),
@@ -211,12 +240,7 @@ function makeView(type: Type): Schema {
 							f.description.trim() === ""
 								? referencedDescription(f.type, 0)
 								: f.description,
-						default:
-							(typeof d === "string" && matchesFormat(f.type, d)) ||
-							typeof d === "number" ||
-							typeof d === "boolean"
-								? d
-								: undefined,
+						default: flagDefault(f.type, f.default),
 						readOnly: f.readOnly,
 						sensitive: f.sensitive,
 						fernName: renamed(f),

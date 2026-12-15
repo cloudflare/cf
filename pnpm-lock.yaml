@@ -223,8 +223,8 @@ importers:
         specifier: 2.0.3
         version: 2.0.3(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261208.1)
       '@cloudflare/workers-types':
-        specifier: 5.20261211.1
-        version: 5.20261211.1
+        specifier: 5.20261214.1
+        version: 5.20261214.1
       cf:
         specifier: workspace:*
         version: link:../../packages/cli
@@ -241,8 +241,8 @@ importers:
         specifier: 2.0.3
         version: 2.0.3(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(workerd@1.20261208.1)
       '@cloudflare/workers-types':
-        specifier: 5.20261211.1
-        version: 5.20261211.1
+        specifier: 5.20261214.1
+        version: 5.20261214.1
       cf:
         specifier: workspace:*
         version: link:../../packages/cli
@@ -911,8 +911,8 @@ packages:
   '@cloudflare/workers-types@5.20261208.1':
     resolution: {integrity: sha512-ydbxtJZ76JPAYAOsziih9KRqm3V+e7/qdKwPu7hl3yaEbINqwM+QzdzT9Y1o5hhEgUEZANtF2BjCYrFJCZt38w==}
 
-  '@cloudflare/workers-types@5.20261211.1':
-    resolution: {integrity: sha512-YRLqA8XVBT78i2GjU6A0Tl+crHfwMegzNRkszSapYAXMQx54xREyFUQ6dmMAqn+KYgOHoCX5nRa1JO8VbLbp7A==}
+  '@cloudflare/workers-types@5.20261214.1':
+    resolution: {integrity: sha512-31ZwUWHenjsDI5VVOqv3BGbgHbxw6GKOLrE9udoIhUAIOFbC9dbnt+zFc+nqtDGWd7hDV8xGu0ZJTCc05GEpSA==}
 
   '@cloudflare/workers-utils@0.64.0':
     resolution: {integrity: sha512-zTdNDrMpMIjDNU1dAT82/oiPbzdZEQLCQ4cW2FahzfPu0TeyjDRvbfk633MCqcu4W+LOAMYixLQv6fzbEzQJAg==}
@@ -4605,7 +4605,7 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261208.1': {}
 
-  '@cloudflare/workers-types@5.20261211.1': {}
+  '@cloudflare/workers-types@5.20261214.1': {}
 
   '@cloudflare/workers-utils@0.64.0(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(msw@3.0.10(@types/node@26.6.12)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.12)(esbuild@0.28.2)(tsrs@0.18.0-ts7.1.0-dev.20260929)(tsx@4.21.0)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3))(vitest@5.1.2)':
     dependencies:

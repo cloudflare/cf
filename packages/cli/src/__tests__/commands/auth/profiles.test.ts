@@ -231,6 +231,30 @@ describe("cf auth profiles", () => {
 		).rejects.toThrow(/cf auth delete <name>/);
 	});
 
+	it.each([
+		["login"],
+		["logout"],
+		["list"],
+		["create", "work"],
+		["delete", "work"],
+		["activate", "work"],
+		["deactivate"],
+	])(
+		"does not advertise --profile in `cf auth %s` help while still rejecting it",
+		async (command, ...positionals) => {
+			await runCf(["auth", command, "--help"]);
+
+			expect(std.out).toContain("Global flags");
+			expect(std.out).not.toContain("--profile");
+
+			await expect(
+				runCf(["auth", command, ...positionals, "--profile", "example"])
+			).rejects.toThrow(
+				`The --profile flag cannot be used with \`cf auth ${command}\`.`
+			);
+		}
+	);
+
 	it("warns that login and logout target default in a bound directory", async () => {
 		// Keep login on its already-authenticated path so the test does not start an OAuth callback server or open a browser.
 		createProfile("default");

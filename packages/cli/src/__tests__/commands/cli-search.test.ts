@@ -107,6 +107,17 @@ describe("cf cli search", () => {
 		expect(results[0]?.command?.startsWith(expected)).toBe(true);
 	});
 
+	// A command on a resource's child (a queue's consumer) must not outrank the
+	// command on the resource itself (#696).
+	it.each([
+		["create a queue", "cf queues create"],
+		["create a queue consumer", "cf queues consumers create"],
+	])("ranks %j to %s", async (query, expected) => {
+		await runCf(["cli", "search", query]);
+		const results = JSON.parse(output.stdout()) as Record<string, string>[];
+		expect(results[0]?.command).toBe(expected);
+	});
+
 	// Phrasings from search logs and Wrangler that need keywords.
 	it.each([
 		["set a secret on a worker", "cf workers secrets update"],

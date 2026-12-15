@@ -54,7 +54,13 @@ describe("installed completion scripts", () => {
 
 	it.each(SHELLS)("renders the %s script cf complete prints", (shell) => {
 		const log = console.log;
-		expect(renderScript(shell)).toBe(printedScript(shell));
+		// Bash constants are only declared when unset, so scripts can coexist.
+		expect(
+			renderScript(shell).replaceAll(
+				/if \[ -z "\$\{(ShellCompDirective\w+)\+x\}" \]; then readonly \1=(\d+); fi/g,
+				"readonly $1=$2"
+			)
+		).toBe(printedScript(shell));
 		expect(console.log).toBe(log);
 		expect(renderScript(shell)).toContain(REGISTRATIONS[shell]);
 	});

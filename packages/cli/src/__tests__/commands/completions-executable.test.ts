@@ -1,52 +1,40 @@
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runInTempDir } from "@cloudflare/workers-utils/test-helpers";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { getExecutableName } from "../../commands/completions/install.js";
+import {
+	getExecutableName,
+	renderScript,
+} from "../../commands/completions/install.js";
 
 const packageDir = fileURLToPath(new URL("../../../", import.meta.url));
+const hasBash = spawnSync("bash", ["--version"]).status === 0;
 
 describe("getExecutableName", () => {
 	const originalArgv = process.argv;
 
 	afterEach(() => {
 		process.argv = originalArgv;
-		vi.unstubAllEnvs();
 	});
 
-	it("is cf by default", () => {
-		vi.stubEnv("CF_EXECUTABLE_NAME", undefined);
-		process.argv = ["node", join("/usr/local/bin", "cf")];
+	it("is cf when argv names the cf bin", () => {
+		process.argv = ["node", join("/node_modules/cf/bin", "cf")];
 
 		expect(getExecutableName()).toBe("cf");
 	});
 
-	it("is cloudflare when the cloudflare bin recorded its name", () => {
-		// Package-manager shims run `node <package>/bin/cf`, so argv[1] alone
-		// can't show which name the user typed.
-		vi.stubEnv("CF_EXECUTABLE_NAME", "cloudflare");
-		process.argv = ["node", join("/node_modules/cf/bin", "cf")];
-
-		expect(getExecutableName()).toBe("cloudflare");
-	});
-
 	it("is cloudflare when argv names the cloudflare bin", () => {
-		vi.stubEnv("CF_EXECUTABLE_NAME", undefined);
+		// Links and package-manager shims run each bin by its own path.
 		process.argv = ["node", join("/node_modules/cf/bin", "cloudflare")];
 
 		expect(getExecutableName()).toBe("cloudflare");
 	});
-
-	it("ignores any other recorded name", () => {
-		vi.stubEnv("CF_EXECUTABLE_NAME", "other");
-		process.argv = ["node", join("/usr/local/bin", "cf")];
-
-		expect(getExecutableName()).toBe("cf");
-	});
 });
 
 describe("the cloudflare bin", () => {
-	it("is a separate entry that records its name before loading cf", () => {
+	it("is a separate entry file that loads cf", () => {
 		const pkg = JSON.parse(
 			readFileSync(join(packageDir, "package.json"), "utf-8")
 		) as { bin: Record<string, string> };
@@ -56,9 +44,44 @@ describe("the cloudflare bin", () => {
 		expect(existsSync(join(packageDir, pkg.bin.cloudflare ?? ""))).toBe(true);
 
 		const source = readFileSync(join(packageDir, "bin/cloudflare"), "utf-8");
-		const records = source.indexOf('CF_EXECUTABLE_NAME = "cloudflare"');
 		expect(source.startsWith("#!/usr/bin/env node\n")).toBe(true);
-		expect(records).toBeGreaterThan(-1);
-		expect(records).toBeLessThan(source.indexOf('import("./cf")'));
+		expect(source).toContain('await import("./cf");');
 	});
+});
+
+describe("bash scripts for both names", () => {
+	runInTempDir();
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it.runIf(hasBash && process.platform !== "win32")(
+		"can be sourced in one shell, even with errexit",
+		() => {
+			mkdirSync("scripts");
+			writeFileSync("scripts/cf.bash", renderScript("bash", "cf"));
+			writeFileSync(
+				"scripts/cloudflare.bash",
+				renderScript("bash", "cloudflare")
+			);
+
+			const result = spawnSync(
+				"bash",
+				[
+					"--noprofile",
+					"--norc",
+					"-e",
+					"-c",
+					"source scripts/cf.bash; source scripts/cloudflare.bash; complete -p cf; complete -p cloudflare",
+				],
+				{ encoding: "utf-8" }
+			);
+
+			expect(result.stderr).toBe("");
+			expect(result.status).toBe(0);
+			expect(result.stdout).toContain("-F __cf_complete cf");
+			expect(result.stdout).toContain("-F __cloudflare_complete cloudflare");
+		}
+	);
 });

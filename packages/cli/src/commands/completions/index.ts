@@ -28,6 +28,7 @@ import {
 	getLoadInstructions,
 	installScript,
 	refreshInstalledScripts,
+	renderScript,
 } from "./install.js";
 import type { CommandMeta, OptionMeta } from "../../lib/metadata.js";
 import type { Shell } from "./install.js";
@@ -232,7 +233,7 @@ const completeCommand: CommandModule<object, CompleteArgs> & {
 			async () => {
 				const executable = getExecutableName();
 				if (!argv.install) {
-					t.setup(executable, executable, shell);
+					console.log(renderScript(shell, executable).replace(/\n$/, ""));
 					return;
 				}
 				const path = installScript(shell, executable);

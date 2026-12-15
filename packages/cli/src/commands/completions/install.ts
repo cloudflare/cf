@@ -39,18 +39,13 @@ export type Executable = (typeof EXECUTABLES)[number];
 /**
  * The name the user ran. `cloudflare` is the same CLI for machines where
  * another `cf` is on PATH, so a script must register and call back the name
- * in use, never touch the other one. `bin/cloudflare` records its name in
- * `CF_EXECUTABLE_NAME`, which survives package-manager shims and delegation
- * to a project-local cf; a bin linked under that name also shows in argv[1].
+ * in use, never touch the other one. The two names have separate bin files
+ * (`bin/cf`, `bin/cloudflare`), which links and shims run by path, so
+ * `process.argv[1]` says which. `complete <shell>` never delegates to a
+ * project-local cf, so the name can't be lost on the way.
  */
 export function getExecutableName(): Executable {
-	if (
-		process.env.CF_EXECUTABLE_NAME === "cloudflare" ||
-		basename(process.argv[1] ?? "") === "cloudflare"
-	) {
-		return "cloudflare";
-	}
-	return "cf";
+	return basename(process.argv[1] ?? "") === "cloudflare" ? "cloudflare" : "cf";
 }
 
 export function getScriptPath(
@@ -85,7 +80,21 @@ export function renderScript(
 		// Refreshing with an empty render would blank every installed script.
 		throw new Error(`@bomb.sh/tab printed no ${shell} completion script`);
 	}
-	return script;
+	return shell === "bash" ? allowSharedBashConstants(script) : script;
+}
+
+/**
+ * tab's Bash script declares the same read-only `ShellCompDirective*`
+ * constants whatever the command is called, so sourcing the `cf` and
+ * `cloudflare` scripts in one shell would fail on the second (and stop it
+ * under `set -e`). Declare each constant only when it is not set yet.
+ */
+function allowSharedBashConstants(script: string): string {
+	return script.replaceAll(
+		/^readonly (ShellCompDirective\w+)=(\d+)$/gm,
+		(_, name: string, value: string) =>
+			`if [ -z "\${${name}+x}" ]; then readonly ${name}=${value}; fi`
+	);
 }
 
 /**

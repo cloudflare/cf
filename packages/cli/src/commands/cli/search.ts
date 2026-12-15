@@ -19,6 +19,33 @@ interface SearchArgs {
 	query: string;
 }
 
+// Function words in a phrased query, such as "delete a Worker". With prefix
+// matching, "a" matches every word that starts with it ("and", "associated"),
+// so these words add noise that can outrank the words that name the task.
+const fillerWords = new Set([
+	"a",
+	"an",
+	"and",
+	"by",
+	"for",
+	"from",
+	"in",
+	"my",
+	"of",
+	"on",
+	"the",
+	"to",
+	"with",
+]);
+
+const tokenize = MiniSearch.getDefault("tokenize") as (
+	text: string
+) => string[];
+
+function isFiller(term: string): boolean {
+	return fillerWords.has(term.toLowerCase());
+}
+
 // Hidden commands stay out of results as they stay out of help and
 // completions.
 function isSearchable(command: CommandMeta): boolean {
@@ -63,8 +90,14 @@ export function searchCommands(
 		idField: "command",
 	});
 	index.addAll(documents);
+	// A query of only filler words is still searched as written.
+	const dropFiller = tokenize(query).some((term) => term && !isFiller(term));
 	return index
 		.search(query, {
+			...(dropFiller && {
+				processTerm: (term: string) =>
+					isFiller(term) ? null : term.toLowerCase(),
+			}),
 			prefix: true,
 			fuzzy: 0.2,
 			boost: {

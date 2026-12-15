@@ -19,6 +19,9 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	// Already in the summary, but `d1 insights databases` has it in its path.
 	"cf d1 list": ["databases"],
 	// Workers Logs. Its path and descriptions only say "o11y" and "telemetry".
+	// Deletes a Worker preview. Without "worker", `workers delete` outranks it
+	// for "delete a Worker preview".
+	"cf previews delete": ["worker"],
 	"cf o11y telemetry query": ["workers", "worker", "logs", "observability"],
 	// Deletes the Worker itself. Its path says "workers", which matches the
 	// query word "worker" by prefix only, so `zero-trust dlp validators worker

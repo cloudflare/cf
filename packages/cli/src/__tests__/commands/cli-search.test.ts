@@ -103,8 +103,13 @@ describe("cf cli search", () => {
 		["apply D1 migrations", "cf d1 migrations apply"],
 		["delete worker script version", "cf workers versions delete"],
 		["delete worker version", "cf workers versions delete"],
+		["delete a Worker version", "cf workers versions delete"],
+		["delete a Worker script version", "cf workers versions delete"],
 		["delete worker deployment", "cf workers deployments delete"],
+		["delete a Worker preview", "cf previews delete"],
 		["download worker script", "cf workers get"],
+		["get the Worker", "cf workers get"],
+		["get a Worker", "cf workers get"],
 	])("keeps the top result for %j", async (query, expected) => {
 		await runCf(["cli", "search", query]);
 		const results = JSON.parse(output.stdout()) as Record<string, string>[];
@@ -229,6 +234,24 @@ describe("searchCommands", () => {
 				"deploy static assets"
 			)
 		).toEqual(["cf deploy"]);
+	});
+
+	it("ignores filler words that would match other words by prefix", () => {
+		expect(
+			search(
+				[
+					command("accounts list", "List accounts"),
+					command("zones list", "List zones"),
+				],
+				"a zone"
+			)
+		).toEqual(["cf zones list"]);
+	});
+
+	it("still searches a query made only of filler words", () => {
+		expect(search([command("accounts list", "List accounts")], "a")).toEqual([
+			"cf accounts list",
+		]);
 	});
 
 	it("matches keywords the description does not mention", () => {

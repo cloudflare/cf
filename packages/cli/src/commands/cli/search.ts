@@ -15,19 +15,18 @@ interface SearchDocument {
 	context: string;
 }
 
-// Articles and prepositions say nothing about which command is wanted, yet
-// matched exactly, by prefix and fuzzily they favour summaries that happen to
-// contain them: "a" in "create a queue" matched "Create a Queue Consumer".
-const queryStopWords = new Set([
-	"a",
-	"an",
-	"the",
-	"for",
-	"of",
-	"in",
-	"on",
-	"to",
-]);
+// Filler words say nothing about which command is wanted, yet matched
+// exactly, by prefix and fuzzily they favour summaries that happen to contain
+// them: "a" in "create a queue" matched "Create a Queue Consumer". Only whole
+// query words are dropped, so names such as `transfer-in` keep every part;
+// words like "in" and "to" stay because they can name the operation.
+const queryStopWords = new Set(["a", "an", "the", "for"]);
+
+function withoutStopWords(query: string): string {
+	const words = query.split(/\s+/).filter(Boolean);
+	const kept = words.filter((word) => !queryStopWords.has(word.toLowerCase()));
+	return (kept.length > 0 ? kept : words).join(" ");
+}
 
 interface SearchArgs {
 	query: string;
@@ -78,11 +77,7 @@ export function searchCommands(
 	});
 	index.addAll(documents);
 	return index
-		.search(query, {
-			processTerm: (term) => {
-				const word = term.toLowerCase();
-				return queryStopWords.has(word) ? null : word;
-			},
+		.search(withoutStopWords(query), {
 			prefix: true,
 			fuzzy: 0.2,
 			boost: {

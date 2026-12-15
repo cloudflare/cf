@@ -58,13 +58,18 @@ describe("JSON parameter shapes", () => {
 					summary: "Create a thing",
 					"x-fern-sdk-group-name": "things",
 					"x-fern-sdk-method-name": "create",
-					"x-forge-params": { actions: { description: "Choose actions.\n" } },
+					"x-forge-params": {
+						actions: { description: "Choose actions.\n" },
+						labels: { flagName: "tag-labels" },
+					},
 					requestBody: {
 						content: {
 							"application/json": {
 								schema: {
 									type: "object",
 									properties: {
+										labels: { type: "array", items: { type: "string" } },
+										weights: { type: "array", items: { type: "number" } },
 										actions: {
 											type: "array",
 											items: { $ref: "#/components/schemas/Action" },
@@ -123,6 +128,23 @@ describe("JSON parameter shapes", () => {
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
 	const command = new Script(source).runInNewContext() as CommandModule;
+	const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "") as {
+		schemas: Record<
+			string,
+			{ requestBodyFields: { name: string; description: string }[] }
+		>;
+	};
+
+	it.each([
+		["tag-labels", "string"],
+		["weights", "number"],
+		["actions", "object"],
+		["matrix", "array"],
+	])("reports the wire type of the %s array and its items", (name, type) => {
+		expect(schemas.schemas["things create"]?.requestBodyFields).toContainEqual(
+			expect.objectContaining({ name, type: "array", items: { type } })
+		);
+	});
 
 	it("shows the same first-level wire shape in help, command metadata, and cf schema", async () => {
 		const description =
@@ -130,12 +152,6 @@ describe("JSON parameter shapes", () => {
 		expect(
 			options?.find((option) => option.name === "actions")?.description
 		).toBe(description);
-		const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "") as {
-			schemas: Record<
-				string,
-				{ requestBodyFields: { name: string; description: string }[] }
-			>;
-		};
 		expect(
 			schemas.schemas["things create"]?.requestBodyFields.find(
 				(field) => field.name === "actions"

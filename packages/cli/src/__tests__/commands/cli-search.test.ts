@@ -137,6 +137,17 @@ describe("cf cli search", () => {
 		const results = JSON.parse(output.stdout()) as Record<string, string>[];
 		expect(results[0]?.command).toBe(expected);
 	});
+
+	// Read and lookup wording for a command that has "get" in its path, as
+	// opposed to the write commands that share its resource.
+	it.each([
+		"read zero trust organization",
+		"look up the zero trust organization",
+	])("puts the read command first for the lookup %j", async (query) => {
+		await runCf(["cli", "search", query]);
+		const results = JSON.parse(output.stdout()) as Record<string, string>[];
+		expect(results[0]?.command).toBe("cf zero-trust organization get");
+	});
 });
 
 describe("search keywords for generated commands", () => {

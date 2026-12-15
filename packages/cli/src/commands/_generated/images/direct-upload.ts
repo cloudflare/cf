@@ -96,7 +96,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							expiry: argv["expiry"],
 							id: argv["id"],
 							metadata: argv["metadata"],
-							"require-signed-urls": argv["require-signed-urls"],
+							requireSignedURLs: argv["require-signed-urls"],
 						},
 					});
 					return;

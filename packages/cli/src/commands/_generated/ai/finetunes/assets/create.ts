@@ -86,7 +86,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body: {
 							body: argv["body"],
 							file: argv["file"],
-							"file-name": argv["file-name"],
+							file_name: argv["file-name"],
 						},
 					});
 					return;

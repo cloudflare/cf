@@ -50,6 +50,33 @@ function toSearchDocument(
 	};
 }
 
+// Words that carry no intent in a query such as "send a message to a queue".
+// Searching on them by prefix let "a" match every word starting with "a",
+// so commands such as `queues messages ack` won queries about other tasks.
+const FILLER_WORDS = new Set([
+	"a",
+	"an",
+	"the",
+	"to",
+	"of",
+	"in",
+	"on",
+	"for",
+	"from",
+	"with",
+	"into",
+	"by",
+	"at",
+	"my",
+	"and",
+	"or",
+]);
+
+function processQueryTerm(term: string): string | null {
+	const lower = term.toLowerCase();
+	return FILLER_WORDS.has(lower) ? null : lower;
+}
+
 export function searchCommands(
 	metadata: CommandsMetadata,
 	query: string
@@ -65,6 +92,7 @@ export function searchCommands(
 	index.addAll(documents);
 	return index
 		.search(query, {
+			processTerm: processQueryTerm,
 			prefix: true,
 			fuzzy: 0.2,
 			boost: {

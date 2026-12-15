@@ -73,7 +73,24 @@ For API tokens, visit: https://dash.cloudflare.com/profile/api-tokens`);
  * temporary account or environment token takes precedence over stored OAuth
  * credentials, or when no different token is available.
  */
-export async function recoverRejectedOAuthToken(
+export function recoverRejectedOAuthToken(
+	rejected: string
+): Promise<string | undefined> {
+	// Requests sent in parallel with the same token are rejected together. They
+	// share one recovery, since each refresh exchanges the same refresh token.
+	let recovery = recoveriesInFlight.get(rejected);
+	if (recovery === undefined) {
+		recovery = recoverStoredOAuthToken(rejected).finally(() => {
+			recoveriesInFlight.delete(rejected);
+		});
+		recoveriesInFlight.set(rejected, recovery);
+	}
+	return recovery;
+}
+
+const recoveriesInFlight = new Map<string, Promise<string | undefined>>();
+
+async function recoverStoredOAuthToken(
 	rejected: string
 ): Promise<string | undefined> {
 	if (isTemporaryAccountRequested()) {

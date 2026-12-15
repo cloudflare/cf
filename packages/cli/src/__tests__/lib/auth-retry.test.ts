@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { writeAuthConfigFile } from "@cloudflare/workers-auth/cf";
 import {
 	mockConsoleMethods,
@@ -147,6 +148,47 @@ describe("OAuth token recovery", () => {
 		expect(seen).toEqual(["Bearer env-token"]);
 	});
 
+	it("refreshes once when parallel requests are rejected together", async () => {
+		storeToken("token-a");
+		let refreshes = 0;
+		server.use(
+			http.post("https://dash.cloudflare.com/oauth2/token", async () => {
+				refreshes += 1;
+				await setTimeout(50);
+				return HttpResponse.json({
+					access_token: "token-b",
+					refresh_token: "new-refresh-token",
+					expires_in: 3600,
+					scope: "zone.read",
+					token_type: "bearer",
+				});
+			})
+		);
+		let requests = 0;
+		server.use(
+			http.get(`${TEST_BASE_URL}/raw`, ({ request }) => {
+				requests += 1;
+				if (requests === 2) {
+					storeToken("token-a", "2000-01-01T00:00:00.000Z");
+				}
+				return request.headers.get("Authorization") === "Bearer token-b"
+					? new HttpResponse("ok")
+					: authError();
+			})
+		);
+		vi.stubEnv("CLOUDFLARE_API_TOKEN", undefined);
+		vi.stubEnv("CLOUDFLARE_API_BASE_URL", TEST_BASE_URL);
+
+		const [first, second] = await Promise.all([
+			fetchRawBytes("/raw"),
+			fetchRawBytes("/raw"),
+		]);
+
+		expect(first.toString()).toBe("ok");
+		expect(second.toString()).toBe("ok");
+		expect(refreshes).toBe(1);
+	});
+
 	it("retries raw requests with the current stored token", async () => {
 		storeToken("token-a");
 		const seen: Array<string | null> = [];
@@ -172,6 +214,25 @@ describe("OAuth token recovery", () => {
 
 describe("withTokenRecovery", () => {
 	const rejected = () => new Response(null, { status: 401 });
+
+	it("retries even when discarding the rejected response body fails", async () => {
+		const body = new ReadableStream({
+			cancel() {
+				throw new Error("terminated");
+			},
+		});
+		const fetchImpl = vi
+			.fn<typeof globalThis.fetch>()
+			.mockResolvedValueOnce(new Response(body, { status: 401 }))
+			.mockResolvedValueOnce(new Response("ok"));
+		const fetch = withTokenRecovery(fetchImpl, async () => "token-b");
+
+		const response = await fetch("https://example.test", {
+			headers: { Authorization: "Bearer token-a" },
+		});
+
+		expect(await response.text()).toBe("ok");
+	});
 
 	it("does not replay a streamed body", async () => {
 		const fetchImpl = vi.fn(async () => rejected());

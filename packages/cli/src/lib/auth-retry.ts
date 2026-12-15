@@ -94,13 +94,13 @@ export function withTokenRecovery(
 				init?.signal
 			);
 		} catch (error) {
-			await response.body?.cancel();
+			void response.body?.cancel().catch(() => {});
 			throw error;
 		}
 		if (current === undefined || current === rejected) {
 			return response;
 		}
-		await response.body?.cancel();
+		void response.body?.cancel().catch(() => {});
 		replacements.set(rejected, current);
 		onRecovered?.(current);
 		headers.set("Authorization", `Bearer ${current}`);

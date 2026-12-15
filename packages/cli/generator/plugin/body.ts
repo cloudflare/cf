@@ -91,9 +91,39 @@ interface VariantDescription {
 	readonly values?: Schema["values"];
 }
 
-const RFC_3339_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const RFC_3339_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const RFC_3339_DATE_TIME =
-	/^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
+	/^(\d{4}-\d{2}-\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/;
+
+/** Whether `value` is an RFC 3339 `full-date` naming a real calendar day. */
+function isRfc3339Date(value: string): boolean {
+	const match = RFC_3339_DATE.exec(value);
+	if (match === null) {
+		return false;
+	}
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+	const daysInMonth =
+		month === 2 ? (leap ? 29 : 28) : [4, 6, 9, 11].includes(month) ? 30 : 31;
+	return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth;
+}
+
+/** Whether `value` is an RFC 3339 `date-time` with in-range fields. */
+function isRfc3339DateTime(value: string): boolean {
+	const match = RFC_3339_DATE_TIME.exec(value);
+	if (match === null || !isRfc3339Date(match[1] ?? "")) {
+		return false;
+	}
+	return (
+		Number(match[2]) <= 23 &&
+		Number(match[3]) <= 59 &&
+		Number(match[4]) <= 60 &&
+		Number(match[5] ?? 0) <= 23 &&
+		Number(match[6] ?? 0) <= 59
+	);
+}
 
 /**
  * Whether a string default fits the `date` or `date-time` format of `type`.
@@ -106,10 +136,10 @@ function matchesFormat(type: Type, value: string): boolean {
 		return true;
 	}
 	if (resolved.scalar === "date-time") {
-		return RFC_3339_DATE_TIME.test(value);
+		return isRfc3339DateTime(value);
 	}
 	if (resolved.scalar === "date") {
-		return RFC_3339_DATE.test(value);
+		return isRfc3339Date(value);
 	}
 	return true;
 }

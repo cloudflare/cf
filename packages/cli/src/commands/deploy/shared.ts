@@ -28,7 +28,6 @@ import {
 	createVersionsUploadProps,
 } from "../../lib/deploy-input.js";
 import { confirm } from "../../lib/dialog.js";
-import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
@@ -237,14 +236,16 @@ async function uploadBuildOutput(
 						log.warn(message);
 						return true;
 					}
-					if (isNonInteractiveOrCI()) {
-						log.warn(
-							`${message} A non-interactive deploy requires explicit approval.`,
-							"cf deploy --force"
-						);
-						return false;
-					}
-					return confirm(`${message} Continue?`, { defaultValue: false });
+					return confirm(`${message} Continue?`, {
+						defaultValue: false,
+						onNonInteractive: () => {
+							log.warn(
+								`${message} A non-interactive deploy requires explicit approval.`,
+								"cf deploy --force"
+							);
+							return false;
+						},
+					});
 				},
 				versionsDeployCommand:
 					"cf workers deployments create --worker <worker-name> --strategy percentage --versions <versions-json>",

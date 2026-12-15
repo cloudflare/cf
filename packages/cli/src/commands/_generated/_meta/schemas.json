@@ -1690,7 +1690,7 @@
 					"name": "type",
 					"type": "string",
 					"required": false,
-					"description": "the type of account being created. For self-serve customers, use standard. for enterprise customers, use enterprise."
+					"description": "The type of Account to create. Use `enterprise` only with a `unit` in an Organization that is entitled to create Enterprise Accounts; otherwise the request is rejected. Standalone Accounts must be `standard`. The type cannot be changed after the Account is created."
 				},
 				{
 					"name": "unit-id",
@@ -58833,8 +58833,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"mesh nodes configurations update": {
-			"operationId": "mesh.nodes.configurations.update",
+		"mesh nodes configurations replace": {
+			"operationId": "mesh.nodes.configurations.replace",
 			"httpMethod": "PUT",
 			"path": "/accounts/{account_id}/warp_connector/{tunnel_id}/configurations",
 			"pathParams": [
@@ -58877,6 +58877,12 @@
 					"type": "string",
 					"required": true,
 					"description": "High-availability mode for the Mesh node. `none` means HA is enabled but no provider is configured yet (newly created nodes default to this). `disabled` means HA is explicitly turned off. `aws` uses AWS ENI move for failover. `local` uses virtual IPs (VIPs) on the local interface."
+				},
+				{
+					"name": "nat-mode",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether source NAT is enabled. If omitted, the existing value is left unchanged."
 				}
 			]
 		},
@@ -62326,7 +62332,7 @@
 					"name": "granularity",
 					"type": "number",
 					"required": false,
-					"description": "Number of time-series buckets. Only used when view is 'calculations'. Omit to let the system auto-detect an appropriate granularity."
+					"description": "Time-series bucket size in milliseconds (minimum 1000ms, clamped to at most 2000 buckets for the requested timeframe). Omit to auto-detect (~60 buckets)."
 				},
 				{
 					"name": "ignore-series",
@@ -62597,7 +62603,7 @@
 					"name": "granularity",
 					"type": "number",
 					"required": false,
-					"description": "Number of time-series buckets. Only used when view is 'calculations'. Omit to let the system auto-detect an appropriate granularity."
+					"description": "Time-series bucket size in milliseconds (minimum 1000ms, clamped to at most 2000 buckets for the requested timeframe). Omit to auto-detect (~60 buckets)."
 				},
 				{
 					"name": "ignore-series",
@@ -97925,6 +97931,88 @@
 		},
 		"tunnels list": {
 			"operationId": "tunnels.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/cfd_tunnel",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "is_deleted",
+					"flag": "is-deleted",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "existed_at",
+					"flag": "existed-at",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "uuid",
+					"flag": "uuid",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "was_active_at",
+					"flag": "was-active-at",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "was_inactive_at",
+					"flag": "was-inactive-at",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "include_prefix",
+					"flag": "include-prefix",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "exclude_prefix",
+					"flag": "exclude-prefix",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "status",
+					"flag": "status",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"tunnels list-all": {
+			"operationId": "tunnels.list-all",
 			"httpMethod": "GET",
 			"path": "/accounts/{account_id}/tunnels",
 			"pathParams": [

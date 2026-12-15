@@ -406,6 +406,7 @@ describe("cf init", () => {
 						{ title: "bun", value: "bun" },
 					],
 					defaultOption: 1,
+					onNonInteractive: expect.any(Function),
 				}
 			);
 			expect(runProjectCommand).toHaveBeenCalledExactlyOnceWith(

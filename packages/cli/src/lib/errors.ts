@@ -1,10 +1,11 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
 import { VERSION } from "../version.js";
+import { apiMessages } from "./api-messages.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
 import { theme } from "./ui/theme.js";
-import { ApiError } from "#api";
+import { ApiError, parseRetryAfter } from "#api";
 
 /** No API token, OAuth login, or temporary account is available. */
 export class MissingCredentialsError extends Error {}
@@ -46,29 +47,52 @@ function shortenUrl(url: string): string {
 	}
 }
 
-interface ApiMessage {
-	code?: number;
-	message?: string;
-}
-
-function apiMessages(value: unknown): ApiMessage[] {
-	if (!Array.isArray(value)) {
-		return [];
+function rateLimitError(error: unknown) {
+	if (error instanceof ApiError && error.statusCode === 429) {
+		const headers = error.rawResponse?.headers;
+		const retryAfter = headers?.get("Retry-After") ?? undefined;
+		const body =
+			error.body !== null && typeof error.body === "object"
+				? (error.body as Record<string, unknown>)
+				: undefined;
+		const errors = apiMessages(body?.errors);
+		const messages = apiMessages(body?.messages);
+		const message =
+			errors.length === 0 && messages.length === 0
+				? sanitize(
+						(typeof error.body === "string" && error.body.trim()) ||
+							error.message.trim()
+					).slice(0, 512)
+				: undefined;
+		return {
+			type: "rate_limit_error",
+			status: 429,
+			errors,
+			messages,
+			message,
+			retryAfter,
+			retryAfterMs:
+				retryAfter === undefined ? undefined : parseRetryAfter(retryAfter),
+			rateLimit: headers?.get("Ratelimit") ?? undefined,
+			rateLimitPolicy: headers?.get("Ratelimit-Policy") ?? undefined,
+			requestId: error.requestId,
+			cfRay: headers?.get("CF-Ray") ?? undefined,
+			attempts: error.rawResponse?.attempts,
+		};
 	}
-	return value.flatMap<ApiMessage>((entry: unknown) => {
-		if (typeof entry === "string") {
-			return [{ message: entry }];
-		}
-		if (entry === null || typeof entry !== "object") {
-			return [];
-		}
-		const data = entry as Record<string, unknown>;
-		const code = typeof data.code === "number" ? data.code : undefined;
-		const message = typeof data.message === "string" ? data.message : undefined;
-		return code !== undefined || message !== undefined
-			? [{ code, message }]
-			: [];
-	});
+	if (error instanceof WorkersUtilsAPIError && error.status === 429) {
+		return {
+			type: "rate_limit_error",
+			status: 429,
+			errors: error.notes.map((note, index) => ({
+				code: index === 0 ? error.code : undefined,
+				message: note.text,
+			})),
+			messages: [],
+			retryAfterMs: error.retryAfterMs,
+		};
+	}
+	return null;
 }
 
 /**
@@ -96,6 +120,11 @@ function apiMessages(value: unknown): ApiMessage[] {
  * without writing to stderr.
  */
 export function handleError(error: unknown): unknown {
+	const rateLimit = rateLimitError(error);
+	if (rateLimit && !process.stderr.isTTY) {
+		console.error(JSON.stringify(rateLimit));
+		return error;
+	}
 	// Anchor the error in cf's visual language. Normally `main()`
 	// already opened the session above the command's output, but
 	// errors that short-circuit before `main()`'s session site (e.g.
@@ -192,6 +221,9 @@ export function handleError(error: unknown): unknown {
 		} else if (status === 403) {
 			console.error("\n" + hint("Check your API token permissions"));
 		}
+		if (rateLimit) {
+			printRateLimitHint(rateLimit.retryAfterMs);
+		}
 
 		return error;
 	}
@@ -242,6 +274,9 @@ export function handleError(error: unknown): unknown {
 		} else if (error.status === 403) {
 			console.error("\n" + hint("Check your API token permissions"));
 		}
+		if (rateLimit) {
+			printRateLimitHint(rateLimit.retryAfterMs);
+		}
 
 		return error;
 	}
@@ -265,6 +300,16 @@ export function handleError(error: unknown): unknown {
 	// Handle unknown error types
 	console.error(errorBlock("An unexpected error occurred", String(error)));
 	return error;
+}
+
+function printRateLimitHint(retryAfterMs: number | undefined): void {
+	const seconds =
+		retryAfterMs === undefined ? undefined : Math.ceil(retryAfterMs / 1000);
+	const message =
+		seconds === undefined
+			? "Cloudflare API rate limit reached. The server did not specify when to retry."
+			: `Cloudflare API rate limit reached. Retry after ${seconds} ${seconds === 1 ? "second" : "seconds"}.`;
+	console.error("\n" + hint(message));
 }
 
 /**

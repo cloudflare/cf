@@ -1,5 +1,76 @@
 # cf
 
+## 1.1.0
+
+### Minor Changes
+
+- 96c1003: Open container shells without SSH keys
+
+  `cf containers ssh` now opens a shell in the container instance without OpenSSH or `authorized_keys`. This works for Durable Object-managed Containers (`schedulingPolicy: "durable-object"`), except those in a jurisdiction or started before the new connection was available. Other Containers still connect with OpenSSH and their authorized keys. Commands after `--` run in the container, and `cf` exits with the command's exit code. A pseudo-terminal is allocated when stdin and stdout are terminals. Use `--tty` or `--no-tty` to change this.
+
+  Commands no longer run through a remote shell. To use shell syntax such as pipes, run `sh -c`:
+
+  ```sh
+  cf containers ssh <ID> -- sh -c 'ls / | head'
+  ```
+
+  OpenSSH `ProxyCommand` usage still works. A `ProxyCommand` that passes a command after `--` must add `--stdio`. The hidden OpenSSH options and the deprecated `--legacy-openssh` flag connect with OpenSSH and the container's authorized keys.
+
+- 89f2200: Add Durable Object code update flags to `cf deploy`
+
+  `cf deploy` now accepts `--durable-objects-code-update-mode` and `--durable-objects-code-update-max-delay`, matching `cf workers deployments create`. `immediate` resets active Durable Objects and applies the new code right away. `deferred` lets them keep running their current code until they hibernate or the maximum delay passes. When the flags are omitted, the API's default strategy applies.
+
+- 90821d3: Update the generated command surface for Cloudflare API schemas revision
+  `1317cc47250ec7a56f86ddc330d103edd09552fa`.
+- b4ac18d: Update the generated command surface for Cloudflare API schemas revision
+  `7d93790ecf3e346f381dbc758c2fa83a3095ee04`.
+- 63ec822: Update the generated command surface for Cloudflare API schemas revision
+  `889e7b2d6d68a51acef254106aebd9398d2e6a64`.
+- 2ae41b9: Update the generated command surface for Cloudflare API schemas revision
+  `90fcae2b5265de441ed46e824b8df9b893696faa`.
+- 33951b1: Update the generated command surface for Cloudflare API schemas revision
+  `ff8e0cbfccf4b50a8384c29faee78f1b5b583f3d`.
+
+### Patch Changes
+
+- fdb5f54: Report actionable Cloudflare API rate-limit errors
+
+  HTTP 429 errors show a retry hint in the terminal. Redirected stderr receives a compact JSON error record with API diagnostics, server retry timing, and request identifiers when available. Stdout and the failure exit status are unchanged.
+
+- 9033f7b: Hide `--local` and `--persist-to` from `cf dev --help`
+
+  `cf dev` rejects these cf flags, so its help no longer lists them. For
+  Wrangler-based projects, pass `--persist-to` to the dev server after `--`,
+  for example `cf dev -- --persist-to=./local-state`. With the Cloudflare Vite
+  plugin, set up local persistence in `vite.config.ts`.
+
+- a74bae1: Redact secret values in `cf secrets-store secrets create --dry-run`
+
+  Dry runs now hide sensitive fields in each item of an array request body while leaving non-sensitive fields, such as secret names, visible.
+
+- 375b0d4: Reject non-numeric values for number flags
+
+  A number flag given a non-numeric or infinite value, such as `--per-page abc`
+  or `--per-page Infinity`, now fails before any request or dry run with an
+  error naming the flag. Previously the value was parsed as `NaN` or `Infinity`
+  and sent anyway: as `NaN` or `Infinity` in a query string, or as `null` in a
+  JSON body. Repeating a number flag is also an error, rather than sending an
+  array.
+
+- 685ee3f: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/deploy-helpers`: `0.34.0` → `0.34.1`
+  - `@cloudflare/workers-auth`: `0.19.4` → `0.19.5`
+
+- e57ad0c: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.18.0` → `0.19.0`
+  - `@cloudflare/cli-shared-helpers`: `0.4.4` → `0.4.5`
+  - `@cloudflare/containers-shared`: `0.29.0` → `0.29.1`
+  - `@cloudflare/deploy-helpers`: `0.34.1` → `0.35.0`
+  - `@cloudflare/workers-auth`: `0.19.5` → `0.20.0`
+  - `@cloudflare/workers-utils`: `0.63.0` → `0.64.0`
+
 ## 1.0.0
 
 ### Major Changes

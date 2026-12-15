@@ -5,6 +5,7 @@ import $create from "./create.js";
 import $delete from "./delete.js";
 import $edit from "./edit.js";
 import $get from "./get.js";
+import $listall from "./list-all.js";
 import $list from "./list.js";
 import $managementtoken from "./management-token/index.js";
 import $token from "./token/index.js";
@@ -34,6 +35,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($edit)
 			.command($get)
 			.command($list)
+			.command($listall)
 			.command(withHandWrittenDryRun($login, "preview"))
 			.command(withHandWrittenDryRun($quickstart, "preview"))
 			.command(withHandWrittenDryRun($ready, "preview"))

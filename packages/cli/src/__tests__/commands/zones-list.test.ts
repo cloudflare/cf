@@ -74,30 +74,89 @@ describe("cf zones list (network)", () => {
 			.join("\n");
 	}
 
-	it("unwraps the result envelope and prints it as JSON", async () => {
+	it.each([{ flags: [] }, { flags: ["--quiet"] }])(
+		"prints success warnings on stderr (flags: $flags)",
+		async ({ flags }) => {
+			server.use(
+				http.get(`${TEST_BASE_URL}/zones`, () =>
+					HttpResponse.json({
+						success: true,
+						errors: [],
+						messages: [
+							{ code: 1001, message: "\u001b[31mAPI warning\u001b[0m" },
+							null,
+							{ message: false },
+							"Another\u202ewarning\u2028details\u2029here",
+						],
+						result: [
+							{ id: "zone-1", name: "example.com" },
+							{ id: "zone-2", name: "example.org" },
+						],
+						result_info: { page: 1, total_pages: 1 },
+					})
+				)
+			);
+
+			const { exitCode } = await runCf(["zones", "list", ...flags], ENV);
+
+			expect(exitCode).toBe(0);
+			expect(JSON.parse(stdout())).toEqual([
+				{ id: "zone-1", name: "example.com" },
+				{ id: "zone-2", name: "example.org" },
+			]);
+			const output = errSpy.mock.calls
+				.map((call: unknown[]) => String(call[0]))
+				.join("");
+			expect(output).toContain("[1001] API warning");
+			expect(output).toContain("Another warning details here");
+			expect(output).not.toContain("\u001b[31mAPI warning");
+		}
+	);
+
+	it("retries a rate-limited API read and only prints its successful result", async () => {
+		let requests = 0;
 		server.use(
-			http.get(`${TEST_BASE_URL}/zones`, () =>
-				HttpResponse.json({
-					success: true,
-					errors: [],
-					messages: [{ code: 1001, message: "Informational notice" }],
-					result: [
-						{ id: "zone-1", name: "example.com" },
-						{ id: "zone-2", name: "example.org" },
-					],
-					result_info: { page: 1, total_pages: 1 },
-				})
-			)
+			http.get(`${TEST_BASE_URL}/zones`, () => {
+				requests++;
+				return requests === 1
+					? HttpResponse.json(
+							{ errors: [{ code: 10000, message: "Rate limited" }] },
+							{ status: 429, headers: { "Retry-After": "0" } }
+						)
+					: HttpResponse.json({ success: true, result: [] });
+			})
 		);
+		await expect(
+			runCf(["zones", "list"], { ...ENV, CLOUDFLARE_API_RETRY: undefined })
+		).resolves.toEqual({ exitCode: 0 });
+		expect(requests).toBe(2);
+		expect(stdout()).toBe("[]");
+		expect(stderr()).not.toContain("rate_limit_error");
+	});
 
-		const { exitCode } = await runCf(["zones", "list"], ENV);
-
-		expect(exitCode).toBe(0);
-		expect(JSON.parse(stdout())).toEqual([
-			{ id: "zone-1", name: "example.com" },
-			{ id: "zone-2", name: "example.org" },
-		]);
-		expect(stderr()).not.toContain("Informational notice");
+	it("does not retry when the caller owns the retry budget", async () => {
+		let requests = 0;
+		server.use(
+			http.get(`${TEST_BASE_URL}/zones`, () => {
+				requests++;
+				return HttpResponse.json(
+					{ errors: [{ code: 10000, message: "Rate limited" }] },
+					{ status: 429, headers: { "Retry-After": "0" } }
+				);
+			})
+		);
+		await expect(
+			runCf(["zones", "list", "--quiet"], { ...ENV, CLOUDFLARE_API_RETRY: "0" })
+		).rejects.toMatchObject({ statusCode: 429 });
+		expect(requests).toBe(1);
+		expect(stdout()).toBe("");
+		expect(JSON.parse(stderr())).toMatchObject({
+			type: "rate_limit_error",
+			status: 429,
+			retryAfter: "0",
+			retryAfterMs: 0,
+			attempts: 1,
+		});
 	});
 
 	it("stamps the bearer token and cf default headers on the request", async () => {

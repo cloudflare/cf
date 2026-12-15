@@ -363,6 +363,11 @@ function createAutoConfigContext(
 ): AutoConfigContext {
 	const output = commandOptions.output ?? "stderr";
 	const info = output === "silent" ? () => {} : console.error;
+	const missingInput = () => {
+		throw new Error(
+			"Run cf in an interactive terminal to finish project setup, or configure the project before retrying."
+		);
+	};
 	return {
 		logger: {
 			log: info,
@@ -379,23 +384,24 @@ function createAutoConfigContext(
 			confirm: (text, options) =>
 				confirm(text, {
 					defaultValue: options?.defaultValue ?? true,
-					fallbackValue:
+					onNonInteractive: () =>
 						options?.fallbackValue ?? options?.defaultValue ?? true,
 				}),
 			prompt: (text, options) =>
 				prompt(text, {
 					initialValue: options?.defaultValue,
-					fallbackValue: options?.defaultValue,
-					fallbackError:
-						"This command cannot be run in a non-interactive context",
-					validate: options?.validate,
+					onNonInteractive: () => options?.defaultValue ?? missingInput(),
+					validateAnswer: options?.validate,
 				}),
 			select: (text, options) =>
 				select(text, {
 					choices: options.choices,
 					defaultOption: options.defaultOption,
-					fallbackError:
-						"This command cannot be run in a non-interactive context",
+					onNonInteractive: () =>
+						(options.defaultOption === undefined
+							? undefined
+							: options.choices[options.defaultOption]?.value) ??
+						missingInput(),
 				}),
 		},
 		runCommand: async (command, cwd, label) => {

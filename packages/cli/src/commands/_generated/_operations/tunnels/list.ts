@@ -4,7 +4,7 @@ import { path } from "#api";
 export default {
 	method: "GET",
 	path: (request: Record<string, unknown>) =>
-		path`/accounts/${request.account_id}/tunnels`,
+		path`/accounts/${request.account_id}/cfd_tunnel`,
 	query: [
 		"name",
 		"is_deleted",
@@ -14,7 +14,6 @@ export default {
 		"was_inactive_at",
 		"include_prefix",
 		"exclude_prefix",
-		"tun_types",
 		"status",
 		"per_page",
 		"page",

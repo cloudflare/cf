@@ -433,6 +433,41 @@ describe("the forge model", () => {
 		expect(code).toContain("promptForRequiredField('display-name'");
 	});
 
+	it("emits redaction paths for array items without exposing item flags", () => {
+		const code = file(
+			create(
+				{ $ref: "#/components/schemas/Batch" },
+				{
+					Batch: {
+						type: "array",
+						items: { $ref: "#/components/schemas/Entry" },
+					},
+					Entry: {
+						type: "object",
+						properties: {
+							credentials: {
+								type: "array",
+								items: {
+									type: "object",
+									properties: {
+										wire_token: { type: "string", "x-forge-sensitive": true },
+										label: { type: "string" },
+									},
+								},
+							},
+						},
+					},
+				}
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain(
+			`sensitiveBodyPaths: [["credentials","wire_token"]]`
+		);
+		expect(code).toContain(".option('body'");
+		expect(code).not.toContain(".option('credentials'");
+	});
+
 	it("scopes nested required fields to their optional object", () => {
 		const code = file(
 			create({
@@ -1178,6 +1213,35 @@ describe("the forge model", () => {
 		expect(code).not.toContain("'hosts'");
 		expect(code).not.toContain(".conflicts(");
 		expect(code).toContain(".option('body'");
+	});
+
+	it("requires a raw body and redacts annotated secrets for an object anyOf with required fields", () => {
+		const code = file(
+			create(
+				{
+					anyOf: [
+						{
+							type: "object",
+							required: ["label"],
+							properties: {
+								label: { type: "string" },
+								token: { type: "string", "x-forge-sensitive": true },
+							},
+						},
+						{
+							type: "object",
+							required: ["role"],
+							properties: { role: { type: "string" } },
+						},
+					],
+				},
+				{},
+				false
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain("--body is required for this command");
+		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
 	});
 
 	it("still sends an object body without properties", () => {

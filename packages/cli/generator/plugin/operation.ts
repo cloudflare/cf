@@ -140,6 +140,7 @@ export interface OperationInfo {
 	queryParams: ParameterInfo[];
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
+	bodySensitivePaths?: string[][];
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -247,13 +248,19 @@ export function resolve(method: Method): OperationInfo {
 	const isArray =
 		jsonResolved !== undefined && unwrapNull(jsonResolved).kind === "array";
 	const unwrapped = jsonResolved && unwrapNull(jsonResolved);
+	const bodyParams = json ? bodyProperties(json) : [];
 	const info: Omit<OperationInfo, "wire"> = {
 		path: method.path,
 		method: method.httpMethod.toLowerCase(),
 		pathParams,
 		queryParams,
 		headerParams,
-		bodyParams: json ? bodyProperties(json) : [],
+		bodyParams,
+		bodySensitivePaths:
+			unwrapped?.kind === "array" ||
+			(unwrapped?.kind === "union" && bodyParams.length === 0)
+				? sensitivePaths(unwrapped)
+				: undefined,
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:
@@ -262,8 +269,9 @@ export function resolve(method: Method): OperationInfo {
 				: undefined,
 		requestBodyMandatory:
 			body !== undefined &&
-			body.required &&
-			(jsonResolved === undefined || isObject(jsonResolved)),
+			((body.required &&
+				(jsonResolved === undefined || isObject(jsonResolved))) ||
+				isRawObjectUnion(unwrapped)),
 		requestBodyRequired:
 			jsonResolved && !isArray ? requiredNames(jsonResolved) : [],
 		requestBodyDescription: body && requestBodyDescription(body),
@@ -278,6 +286,42 @@ export function resolve(method: Method): OperationInfo {
 		]),
 	};
 	return { ...info, wire: wire(method, info) };
+}
+
+function sensitivePaths(type: Type): string[][] {
+	const paths = new Map<string, string[]>();
+	const activeModels = new Set<string>();
+	function visit(schema: Type, path: string[]): void {
+		switch (schema.kind) {
+			case "model": {
+				const key = schema.model.schemaName;
+				if (activeModels.has(key)) return;
+				activeModels.add(key);
+				visit(schema.model.type, path);
+				activeModels.delete(key);
+				break;
+			}
+			case "object":
+				for (const field of schema.fields) {
+					const fieldPath = [...path, field.wireName];
+					if (field.sensitive) {
+						paths.set(JSON.stringify(fieldPath), fieldPath);
+					} else {
+						visit(field.type, fieldPath);
+					}
+				}
+				break;
+			case "array":
+				visit(schema.elem, path);
+				break;
+			case "intersection":
+			case "union":
+				for (const member of schema.members) visit(member, path);
+				break;
+		}
+	}
+	visit(type, []);
+	return [...paths.values()];
 }
 
 function requestBodyDescription(body: Body): string | undefined {
@@ -682,6 +726,16 @@ function isObject(type: Type): boolean {
 	const t = unwrapNull(type);
 	return (
 		t.kind === "intersection" || (t.kind === "object" && t.fields.length > 0)
+	);
+}
+
+function isRawObjectUnion(type: Type | undefined): boolean {
+	return (
+		type?.kind === "union" &&
+		!type.exclusive &&
+		type.members.every(
+			(member) => isObject(deref(member)) && requiredNames(member).length > 0
+		)
 	);
 }
 

@@ -72,6 +72,33 @@ describe("generated dry-run redaction", () => {
 		expect(output()).not.toContain("hunter2-secret");
 	});
 
+	it("redacts all Secrets Store values in a batch body", async () => {
+		const { exitCode } = await runCf(
+			[
+				"secrets-store",
+				"secrets",
+				"create",
+				"store-id",
+				"--body",
+				JSON.stringify([
+					{ name: "FIRST", value: "fake-secret-one", scopes: ["workers"] },
+					{ name: "SECOND", value: "fake-secret-two", comment: "note" },
+				]),
+				"--dry-run",
+			],
+			ENV
+		);
+
+		expect(exitCode).toBe(0);
+		expect(JSON.parse(output())).toMatchObject({
+			body: [
+				{ name: "FIRST", value: "<redacted>", scopes: ["workers"] },
+				{ name: "SECOND", value: "<redacted>", comment: "note" },
+			],
+		});
+		expect(output()).not.toContain("fake-secret-");
+	});
+
 	it.each([
 		{
 			input: "flags",

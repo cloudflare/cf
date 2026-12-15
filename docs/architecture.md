@@ -797,6 +797,9 @@ when stderr is redirected. This preserves stdout's payload shape for `jq`
 and other consumers. `--quiet` suppresses the metadata notice. Both the client
 and `requestApi` retain metadata for object results alongside the payload,
 without adding fields to it; `formatOutput` reads it through `getResultInfo`.
+Command clients log `messages` from successful JSON API envelopes as warnings
+on stderr before returning the result, including under `--quiet` and when the
+result is null. Failed envelopes keep their messages in the error report.
 
 For binary or non-JSON-shaped responses (KV values, R2 object bytes,
 signed-URL downloads), the generator derives
@@ -805,6 +808,30 @@ path that bypasses the client's response decoding and uses
 `fetchRawBytes` / `writeRawOutput` from `lib/raw-fetch.ts` to write
 the body verbatim to stdout. `--text` flips `binary` endpoints to UTF-8 decoded
 mode at runtime; `text` endpoints decode by default.
+
+API HTTP 429 failures write one compact JSON object (also a valid NDJSON
+record) to non-TTY stderr. Identify it by `type: "rate_limit_error"`. It
+contains `status: 429`, `errors`, and `messages`; each API entry carries its
+`code` and/or `message` when available. For API client errors with no structured
+entries, `message` carries a bounded text diagnostic. Optional fields are
+omitted when unavailable: `retryAfter`, `rateLimit`, and `rateLimitPolicy` are the original
+header values; `retryAfterMs` is the normalized delay from valid `Retry-After`
+seconds or an HTTP date, not the CLI's local backoff. `requestId` and `cfRay`
+carry correlation headers. `attempts` counts sends for the failed request,
+including the initial send. The deploy library only exposes a subset of these
+fields. Stdout and the nonzero exit status are unchanged. On a terminal,
+stderr instead explains whether the server provided a retry time.
+
+Remote API commands automatically retry HTTP 429 only for bodyless `GET` and
+`HEAD` requests. There are at most two additional attempts and ten seconds
+of cumulative backoff per request, separate from request timeouts. A delay
+longer than the remaining backoff budget returns the latest 429 without
+retrying early. `Retry-After` takes precedence, then the longest reset among
+exhausted `Ratelimit` quotas, then the legacy `X-RateLimit-Reset` and finally a
+jittered local backoff. Neither quota policy windows nor local backoff are
+reported as `retryAfterMs`. Set `CLOUDFLARE_API_RETRY=0` when an external caller
+owns retries. Local mode, credential discovery, and deploy-helper policy are
+unchanged; mutations are never replayed by this policy.
 
 ### List pagination (intentional divergence)
 
@@ -824,6 +851,10 @@ other API-provided fields) from the `result_info` line on stderr. For example,
 pass its `cursor` value to `cf zero-trust casb findings list --cursor <value>`.
 
 ### Required-field interactive prompting
+
+`lib/dialog.ts` renders interactive input to stderr and normalizes user
+cancellation to exit code 130. Callers supply an explicit non-interactive
+policy; an interactive default does not silently become a fallback.
 
 Required fields inside an optional request-body object are validated only when a
 flag supplies that object. Omitting the object leaves those nested fields

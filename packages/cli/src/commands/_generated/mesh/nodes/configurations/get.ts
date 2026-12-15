@@ -20,7 +20,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 mesh nodes configurations get <tunnel-id>\n\nGets the high-availability configuration for a Mesh node."
+			"$0 mesh nodes configurations get <tunnel-id>\n\nGets the configuration for a Mesh node."
 		)
 		.positional("tunnel-id", {
 			type: "string",
@@ -38,7 +38,7 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "get <tunnel-id>",
-	describe: "Get Mesh node HA configuration",
+	describe: "Get Mesh node configuration",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(

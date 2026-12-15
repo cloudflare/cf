@@ -25,6 +25,8 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	// prefix, so this outranks `queues messages ack`, whose path matches the
 	// query word "a" by prefix.
 	"cf queues messages push": ["send", "publish", "queue"],
+	// Keeps batch sends on the batch command, which push's keywords outranked.
+	"cf queues messages bulk-push": ["send", "publish", "batch"],
 	// Worker-level settings. Bindings are per version.
 	"cf workers get": ["script", "settings", "worker"],
 	// Lists every script when given no filters. "listing" matches the query

@@ -27,6 +27,8 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	"cf queues messages push": ["send", "publish", "queue"],
 	// Keeps batch sends on the batch command, which push's keywords outranked.
 	"cf queues messages bulk-push": ["send", "publish", "batch"],
+	// Keeps reading messages on peek, which push's "queue" outranked.
+	"cf queues messages peek": ["read", "view", "inspect"],
 	// Worker-level settings. Bindings are per version.
 	"cf workers get": ["script", "settings", "worker"],
 	// Lists every script when given no filters. "listing" matches the query

@@ -170,6 +170,7 @@ function jsonError(error: unknown, usage: boolean) {
 			kind: "api",
 			message:
 				details.errors.find((entry) => entry.message)?.message ??
+				details.messages.find((entry) => entry.message)?.message ??
 				boundedApiDiagnostic(error.body) ??
 				"Cloudflare API request failed",
 			status: error.statusCode ?? error.rawResponse?.status,

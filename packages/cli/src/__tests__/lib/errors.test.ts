@@ -151,6 +151,18 @@ describe("handleError", () => {
 			}
 		}
 
+		it("uses supplementary API text when there is no primary error message", () => {
+			const messages = [{ code: 1001, message: "Invalid parameter" }];
+			const error = new ApiError({ statusCode: 400, body: { messages } });
+			expect(renderJsonError(error).error).toStrictEqual({
+				kind: "api",
+				status: 400,
+				message: "Invalid parameter",
+				errors: [],
+				messages,
+			});
+		});
+
 		it.each([
 			["12", 12000],
 			["0", 0],

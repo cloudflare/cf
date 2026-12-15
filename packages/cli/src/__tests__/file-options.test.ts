@@ -90,6 +90,20 @@ describe(":file options", () => {
 		});
 	});
 
+	it.each(["", " \t\n"])(
+		"rejects blank file contents (%j) for a numeric runtime field",
+		async (contents) => {
+			const descriptors = schemaToFlags(
+				{ type: "object", properties: { count: { type: "integer" } } },
+				{ commandFlags: [] }
+			);
+			const argv = { "count:file": [file(contents)] };
+			await expect(loadSchemaFlagFiles(descriptors, argv)).rejects.toThrow(
+				"--count:file expects a finite number."
+			);
+		}
+	);
+
 	it("loads a boolean global flag and a numeric query option", async () => {
 		const output = captureOutput();
 		await runCf([

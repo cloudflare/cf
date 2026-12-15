@@ -154,6 +154,7 @@ describe("cf init", () => {
 			expect(stderr()).toMatch(/npm install\s+Install dependencies/);
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 			expect(stderr()).toMatch(/cf deploy\s+Deploy to Cloudflare/);
+			expect(stderr()).toMatch(/cf dev .*\n +npm run check .*\n +cf deploy /);
 			expect(stderr()).not.toContain("npm run dev");
 		});
 
@@ -167,6 +168,7 @@ describe("cf init", () => {
 					"--package-manager",
 					packageManager,
 				]);
+				expect(stderr()).toContain(`${packageManager} run check`);
 				const pkg = readJson("my-app/package.json");
 				const versions = {
 					vite: WORKER_TEMPLATE_DEV_DEPENDENCIES.vite,
@@ -202,6 +204,28 @@ describe("cf init", () => {
 				expect(starterTest).toContain("exports.default.fetch(");
 			}
 		);
+
+		it("applies the Workers lint preset in the project root", async () => {
+			await runCf(["init", "my-app", "--no-install"]);
+
+			expect(readJson("my-app/package.json").devDependencies).toHaveProperty(
+				"@cloudflare/oxlint-config",
+				"0.3.0"
+			);
+			const vite = readFileSync("my-app/vite.config.ts", "utf8");
+			expect(vite).toContain(
+				'import workersLint from "@cloudflare/oxlint-config/vite-plus";'
+			);
+			expect(vite).toContain("extends: [workersLint]");
+			expect(vite).toContain("env: workersLint.env");
+			expect(vite).toContain("ignorePatterns: workersLint.ignorePatterns");
+			expect(vite).toMatch(
+				/files: \["cloudflare\.config\.ts"\],\s+rules: \{ "import\/no-namespace": "off" \}/
+			);
+			expect(vite).toMatch(
+				/files: \["src\/\*\*"\],\s+rules: \{\s+"no-console": \["error", \{ allow: \["log", "warn", "error"\]/
+			);
+		});
 
 		it("uses the stable Vite plugin range without Wrangler", async () => {
 			await runCf(["init", "my-app", "--no-install"]);
@@ -359,6 +383,7 @@ describe("cf init", () => {
 				resolve("my-app")
 			);
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
+			expect(stderr()).toContain("pnpm run check");
 			expect(stderr()).not.toContain("Install dependencies");
 		});
 
@@ -537,6 +562,7 @@ describe("cf init", () => {
 			);
 			expect(stderr()).toContain("Set up site for Cloudflare");
 			expect(stderr()).toContain("cd site");
+			expect(stderr()).not.toContain("run check");
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 		});
 

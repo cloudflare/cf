@@ -4,12 +4,13 @@ import type { PackageManager } from "./workers.js";
 // to avoid duplicate Vite instances and split test runner state.
 // https://viteplus.dev/guide/local-cli#manual-installation
 export const WORKER_TEMPLATE_DEV_DEPENDENCIES = {
+	"@cloudflare/oxlint-config": "0.3.0",
 	"@cloudflare/vite-plugin": "^2.0.0",
 	"@cloudflare/vitest-plugin": "^1.8.3",
 	typescript: "^7.0.2",
-	vite: "npm:@voidzero-dev/vite-plus-core@1.4.0",
-	"vite-plus": "1.4.0",
-	vitest: "5.0.5",
+	vite: "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+	"vite-plus": "1.10.0",
+	vitest: "5.1.2",
 } as const;
 
 export interface WorkerTemplateOptions {
@@ -80,14 +81,33 @@ export default defineConfig({
 }
 
 function renderViteConfig(): string {
-	return `import { cloudflare } from "@cloudflare/vite-plugin";
+	return `import workersLint from "@cloudflare/oxlint-config/vite-plus";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
 	plugins: [cloudflare()],
 	fmt: { useTabs: true },
 	lint: {
+		extends: [workersLint],
+		env: workersLint.env,
+		ignorePatterns: workersLint.ignorePatterns,
 		options: { typeAware: true, typeCheck: true },
+		overrides: [
+			{
+				// \`import * as entrypoint\` lets defineConfig infer the Worker's types.
+				// cf only reads the entrypoint's path and doesn't load the module.
+				files: ["cloudflare.config.ts"],
+				rules: { "import/no-namespace": "off" },
+			},
+			{
+				// Workers Logs captures console output from the Worker.
+				files: ["src/**"],
+				rules: {
+					"no-console": ["error", { allow: ["log", "warn", "error"] }],
+				},
+			},
+		],
 	},
 });
 `;
@@ -141,6 +161,8 @@ function renderPackageJson(options: WorkerTemplateOptions): string {
 			typecheck: "cf workers types && vp check --no-fmt --no-lint",
 		},
 		devDependencies: {
+			"@cloudflare/oxlint-config":
+				WORKER_TEMPLATE_DEV_DEPENDENCIES["@cloudflare/oxlint-config"],
 			"@cloudflare/vite-plugin":
 				WORKER_TEMPLATE_DEV_DEPENDENCIES["@cloudflare/vite-plugin"],
 			"@cloudflare/vitest-plugin":

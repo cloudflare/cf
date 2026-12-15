@@ -1,11 +1,13 @@
 import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
+import { abortedResponse, unknownResponse } from "../api/error.js";
 import { VERSION } from "../version.js";
 import { apiMessages } from "./api-messages.js";
+import { CliExit } from "./cli-exit.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
 import { hint } from "./ui/format.js";
 import { theme } from "./ui/theme.js";
-import { ApiError, parseRetryAfter } from "#api";
+import { ApiError, ApiTimeoutError, parseRetryAfter } from "#api";
 
 /** No API token, OAuth login, or temporary account is available. */
 export class MissingCredentialsError extends Error {}
@@ -25,6 +27,24 @@ function isMissingCredentialsError(error: Error): boolean {
 		"reason" in error &&
 		error.reason === "no-credentials-non-interactive"
 	);
+}
+
+function errorHint(error: unknown): string | undefined {
+	const status =
+		error instanceof ApiError
+			? error.statusCode
+			: error instanceof WorkersUtilsAPIError
+				? error.status
+				: undefined;
+	if (status === 401) {
+		return "Try running: cf auth login";
+	}
+	if (status === 403) {
+		return "Check your API token permissions";
+	}
+	if (error instanceof Error && isMissingCredentialsError(error)) {
+		return "To continue without logging in, rerun this command with `--temporary-account`. cf will use a temporary account and print a claim URL.";
+	}
 }
 
 /**
@@ -47,25 +67,23 @@ function shortenUrl(url: string): string {
 	}
 }
 
+function boundedApiDiagnostic(body: unknown): string | undefined {
+	return typeof body === "string"
+		? sanitize(body.trim()).slice(0, 512) || undefined
+		: undefined;
+}
+
 function rateLimitError(error: unknown) {
 	if (error instanceof ApiError && error.statusCode === 429) {
 		const headers = error.rawResponse?.headers;
 		const retryAfter = headers?.get("Retry-After") ?? undefined;
-		const body =
-			error.body !== null && typeof error.body === "object"
-				? (error.body as Record<string, unknown>)
-				: undefined;
-		const errors = apiMessages(body?.errors);
-		const messages = apiMessages(body?.messages);
+		const { errors, messages } = apiErrorDetails(error.body);
 		const message =
 			errors.length === 0 && messages.length === 0
-				? sanitize(
-						(typeof error.body === "string" && error.body.trim()) ||
-							error.message.trim()
-					).slice(0, 512)
+				? (boundedApiDiagnostic(error.body) ??
+					boundedApiDiagnostic(error.message))
 				: undefined;
 		return {
-			type: "rate_limit_error",
 			status: 429,
 			errors,
 			messages,
@@ -82,7 +100,6 @@ function rateLimitError(error: unknown) {
 	}
 	if (error instanceof WorkersUtilsAPIError && error.status === 429) {
 		return {
-			type: "rate_limit_error",
 			status: 429,
 			errors: error.notes.map((note, index) => ({
 				code: index === 0 ? error.code : undefined,
@@ -93,6 +110,96 @@ function rateLimitError(error: unknown) {
 		};
 	}
 	return null;
+}
+
+function apiErrorDetails(body: unknown) {
+	const data =
+		body !== null && typeof body === "object"
+			? (body as Record<string, unknown>)
+			: undefined;
+	return {
+		errors: apiMessages(data?.errors),
+		messages: apiMessages(data?.messages),
+	};
+}
+
+function jsonError(error: unknown, usage: boolean) {
+	if (error instanceof CliExit) {
+		const cancelled = error.cancelled || error.signal !== undefined;
+		if (!cancelled && error.diagnostic === undefined) {
+			return {
+				kind: "exit",
+				message: `Command exited with code ${error.code}`,
+				exitCode: error.code,
+			};
+		}
+		return {
+			kind: cancelled ? "cancelled" : "command",
+			message: error.diagnostic ?? "Command cancelled",
+		};
+	}
+	const rateLimit = rateLimitError(error);
+	if (rateLimit) {
+		return {
+			...rateLimit,
+			kind: "api",
+			message:
+				rateLimit.message ||
+				rateLimit.errors.find((entry) => entry.message)?.message ||
+				rateLimit.messages.find((entry) => entry.message)?.message ||
+				"Cloudflare API rate limit reached",
+		};
+	}
+	if (error instanceof ApiError) {
+		if (error.rawResponse === abortedResponse) {
+			return { kind: "cancelled", message: "The user aborted a request" };
+		}
+		if (
+			error instanceof ApiTimeoutError ||
+			error.rawResponse === unknownResponse
+		) {
+			return {
+				kind: "transport",
+				message:
+					error.message ||
+					"Cloudflare API request failed before receiving a response",
+			};
+		}
+		const details = apiErrorDetails(error.body);
+		return {
+			kind: "api",
+			message:
+				details.errors.find((entry) => entry.message)?.message ??
+				details.messages.find((entry) => entry.message)?.message ??
+				boundedApiDiagnostic(error.body) ??
+				"Cloudflare API request failed",
+			status: error.statusCode ?? error.rawResponse?.status,
+			...details,
+		};
+	}
+	if (error instanceof WorkersUtilsAPIError) {
+		const [firstNote, ...remainingNotes] = error.notes ?? [];
+		return {
+			kind: "api",
+			message: firstNote?.text ?? "Cloudflare API request failed",
+			status: error.status,
+			errors:
+				firstNote !== undefined || typeof error.code === "number"
+					? [{ code: error.code, message: firstNote?.text }]
+					: [],
+			messages: remainingNotes.map(({ text }) => ({ message: text })),
+		};
+	}
+	return {
+		kind: usage ? "usage" : "command",
+		message:
+			error instanceof Error ? error.message : "An unexpected error occurred",
+	};
+}
+
+export function writeJsonError(error: unknown, usage = false): void {
+	const record = { ...jsonError(error, usage), hint: errorHint(error) };
+	process.stderr.write(`\n${JSON.stringify({ error: record })}\n`);
 }
 
 /**
@@ -121,10 +228,7 @@ function rateLimitError(error: unknown) {
  */
 export function handleError(error: unknown): unknown {
 	const rateLimit = rateLimitError(error);
-	if (rateLimit && !process.stderr.isTTY) {
-		console.error(JSON.stringify(rateLimit));
-		return error;
-	}
+	const recoveryHint = errorHint(error);
 	// Anchor the error in cf's visual language. Normally `main()`
 	// already opened the session above the command's output, but
 	// errors that short-circuit before `main()`'s session site (e.g.
@@ -139,22 +243,18 @@ export function handleError(error: unknown): unknown {
 	// Typed calls and cf's passthrough/raw paths share this error type.
 	if (error instanceof ApiError) {
 		const status = error.statusCode;
-		const errorBody = error.body;
 		const statusText =
 			status === undefined ? "Envelope Error" : getStatusText(status);
 
 		// Failed responses can put actionable details in the sibling messages
 		// array. Keep those after the errors, in the same stderr report.
-		const data =
-			errorBody !== null && typeof errorBody === "object"
-				? (errorBody as Record<string, unknown>)
-				: undefined;
+		const { errors, messages } = apiErrorDetails(error.body);
 		const apiEntries = [
-			...apiMessages(data?.errors).map((entry) => ({
+			...errors.map((entry) => ({
 				...entry,
 				isError: true,
 			})),
-			...apiMessages(data?.messages).map((entry) => ({
+			...messages.map((entry) => ({
 				...entry,
 				isError: false,
 			})),
@@ -215,11 +315,8 @@ export function handleError(error: unknown): unknown {
 			})
 		);
 
-		// Add helpful hints for common errors
-		if (status === 401) {
-			console.error("\n" + hint("Try running: cf auth login"));
-		} else if (status === 403) {
-			console.error("\n" + hint("Check your API token permissions"));
+		if (recoveryHint) {
+			console.error("\n" + hint(recoveryHint));
 		}
 		if (rateLimit) {
 			printRateLimitHint(rateLimit.retryAfterMs);
@@ -269,10 +366,8 @@ export function handleError(error: unknown): unknown {
 			})
 		);
 
-		if (error.status === 401) {
-			console.error("\n" + hint("Try running: cf auth login"));
-		} else if (error.status === 403) {
-			console.error("\n" + hint("Check your API token permissions"));
+		if (recoveryHint) {
+			console.error("\n" + hint(recoveryHint));
 		}
 		if (rateLimit) {
 			printRateLimitHint(rateLimit.retryAfterMs);
@@ -286,13 +381,8 @@ export function handleError(error: unknown): unknown {
 		const details =
 			process.env.DEBUG && error.stack ? sanitize(error.stack) : undefined;
 		console.error(errorBlock(error.message, details));
-		if (isMissingCredentialsError(error)) {
-			console.error(
-				"\n" +
-					hint(
-						"To continue without logging in, rerun this command with `--temporary-account`. cf will use a temporary account and print a claim URL."
-					)
-			);
+		if (recoveryHint) {
+			console.error("\n" + hint(recoveryHint));
 		}
 		return error;
 	}

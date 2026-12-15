@@ -15,7 +15,12 @@
 
 import { isRuntimeHeader } from "../../src/lib/runtime-headers.js";
 import { bodyUnions, type BodyUnion } from "./body-unions.js";
-import { bodyProperties, discriminator, requiredNames } from "./body.js";
+import {
+	bodyProperties,
+	discriminator,
+	requiredEmptyObjectFields,
+	requiredNames,
+} from "./body.js";
 import { GenerateError, nameWords, obj, type Obj, type Value } from "./js.js";
 import type { JsonShape } from "./json-shape.js";
 import type {
@@ -141,6 +146,7 @@ export interface OperationInfo {
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
 	bodySensitivePaths?: string[][];
+	requiredObjectBodyFields?: string[];
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -261,6 +267,9 @@ export function resolve(method: Method): OperationInfo {
 			(unwrapped?.kind === "union" && bodyParams.length === 0)
 				? sensitivePaths(unwrapped)
 				: undefined,
+		requiredObjectBodyFields: json
+			? requiredEmptyObjectFields(json, bodyParams)
+			: [],
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:

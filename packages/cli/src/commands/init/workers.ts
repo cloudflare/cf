@@ -161,6 +161,10 @@ async function createWorkerProject(
 		`Created the ${theme.bold(name)} Worker in ${describeTarget(target)}`
 	);
 
+	log.info(
+		`${theme.code(CLOUDFLARE_CONFIG_FILENAME)} enables logs, Issues and traces (5% sampling). Usage may incur charges.`
+	);
+
 	if (options.install) {
 		const installCommand = `${packageManager} install`;
 		const result = await runProjectCommand(installCommand, target);
@@ -184,7 +188,10 @@ async function createWorkerProject(
 						description: "Install dependencies",
 					},
 				]),
-		...projectSteps(),
+		...projectSteps({
+			command: `${packageManager} run check`,
+			description: "Check formatting, lint and types",
+		}),
 	]);
 }
 
@@ -265,13 +272,14 @@ function cfInvocation(): string {
 	return isEphemeralExecRun() ? "npx cf" : "cf";
 }
 
-function projectSteps(): NextStep[] {
+function projectSteps(...beforeDeploy: NextStep[]): NextStep[] {
 	const cf = cfInvocation();
 	return [
 		{
 			command: `${cf} dev`,
 			description: "Start a local development server",
 		},
+		...beforeDeploy,
 		{ command: `${cf} deploy`, description: "Deploy to Cloudflare" },
 	];
 }

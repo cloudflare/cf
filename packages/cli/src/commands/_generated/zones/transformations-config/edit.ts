@@ -75,13 +75,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										value: {
-											allowed_origins: argv["value-allowed-origins"],
-											c2pa: argv["value-c2pa"],
-											transformations: argv["value-transformations"],
+								: compactBody(
+										{
+											value: {
+												allowed_origins: argv["value-allowed-origins"],
+												c2pa: argv["value-c2pa"],
+												transformations: argv["value-transformations"],
+											},
 										},
-									}),
+										[],
+										["value"]
+									),
 					});
 					return;
 				}
@@ -103,13 +107,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					value: {
-						allowed_origins: argv["value-allowed-origins"],
-						c2pa: argv["value-c2pa"],
-						transformations: argv["value-transformations"],
+				const bodyData = compactBody(
+					{
+						value: {
+							allowed_origins: argv["value-allowed-origins"],
+							c2pa: argv["value-c2pa"],
+							transformations: argv["value-transformations"],
+						},
 					},
-				});
+					[],
+					["value"]
+				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

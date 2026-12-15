@@ -13,5 +13,4 @@ Install cf globally and run it from anywhere:
 npm i -g cf
 ```
 
-cf supports the latest minor release of each supported Node.js major version.
-See [package.json](package.json) for the supported versions.
+cf requires Node.js 22.19.0 or later.

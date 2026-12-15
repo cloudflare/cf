@@ -175,7 +175,9 @@ describe("cf d1 (network)", () => {
 		const { exitCode } = await runCf(["d1", "delete", "db-1"], ENV);
 
 		expect(exitCode).toBe(1);
-		expect(stderr()).toMatch(/non-interactive; pass --force/);
+		expect(JSON.parse(stderr()).error.message).toContain(
+			"pass --force to confirm"
+		);
 	});
 
 	it("propagates an API error (403) as a thrown failure", async () => {

@@ -1244,6 +1244,105 @@ describe("the forge model", () => {
 		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
 	});
 
+	const identity = {
+		type: "object",
+		properties: {
+			user: {
+				type: "object",
+				properties: { name: { type: "string" } },
+			},
+		},
+	};
+	it.each([
+		["plain", identity],
+		["nullable", { ...identity, nullable: true }],
+		[
+			"allOf",
+			{
+				allOf: [
+					identity,
+					{ type: "object", properties: { email: { type: "string" } } },
+				],
+			},
+		],
+	])(
+		"preserves required %s root objects when compacting CLI flags",
+		(_shape, schema) => {
+			const code = file(
+				create({
+					type: "object",
+					required: ["identity"],
+					properties: { identity: schema },
+				}),
+				"things/create.ts"
+			);
+			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+		}
+	);
+
+	it("preserves required objects in a root allOf only if they can be empty", () => {
+		const code = file(
+			create({
+				allOf: [
+					{
+						type: "object",
+						required: ["identity", "credentials"],
+						properties: { identity, credentials: identity },
+					},
+					{
+						type: "object",
+						properties: {
+							credentials: {
+								type: "object",
+								required: ["token"],
+								properties: { token: { type: "string" } },
+							},
+						},
+					},
+				],
+			}),
+			"things/create.ts"
+		);
+		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+	});
+
+	it.each(["oneOf", "anyOf"])(
+		"does not preserve an empty required object whose intersection contains %s",
+		(union) => {
+			const code = file(
+				create({
+					type: "object",
+					required: ["identity"],
+					properties: {
+						identity: {
+							allOf: [
+								identity,
+								{
+									[union]: [
+										{
+											type: "object",
+											required: ["token"],
+											properties: { token: { type: "string" } },
+										},
+										{
+											type: "object",
+											required: ["email"],
+											properties: { email: { type: "string" } },
+										},
+									],
+								},
+							],
+						},
+					},
+				}),
+				"things/create.ts"
+			);
+			const flag = union === "oneOf" ? "identity-token" : "identity-user-name";
+			expect(code).toContain(`.option('${flag}'`);
+			expect(code).not.toContain(', [], ["identity"]');
+		}
+	);
+
 	it("still sends an object body without properties", () => {
 		const code = file(
 			create({ type: "object", required: ["id"] }),

@@ -27,7 +27,8 @@ import {
 	createDeployProps,
 	createVersionsUploadProps,
 } from "../../lib/deploy-input.js";
-import { confirm } from "../../lib/dialog.js";
+import { automationSafeDialogs } from "../../lib/dialog.js";
+import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
@@ -221,6 +222,7 @@ async function uploadBuildOutput(
 				containerDeployConfig
 			);
 			props.workerNameOverridden = workerNameOverridden;
+			let requiresExplicitApproval = false;
 
 			log.section("Deploy");
 			const result = await deploy(props, wranglerConfig, buildResult, {
@@ -236,11 +238,12 @@ async function uploadBuildOutput(
 						log.warn(message);
 						return true;
 					}
-					return confirm(`${message} Continue?`, {
+					return automationSafeDialogs.confirm(`${message} Continue?`, {
 						defaultValue: false,
 						onNonInteractive: () => {
+							requiresExplicitApproval = true;
 							log.warn(
-								`${message} A non-interactive deploy requires explicit approval.`,
+								`${message} Automated deploys require explicit approval.`,
 								"cf deploy --force"
 							);
 							return false;
@@ -266,8 +269,15 @@ async function uploadBuildOutput(
 				analyseBundle: undefined,
 			});
 			if (result.trafficSplitReplacementDeclined) {
-				log.warn("Deploy cancelled. The active traffic split is unchanged.");
-				throw new CliExit(1);
+				const message =
+					"Deploy cancelled. The active traffic split is unchanged.";
+				throw new CliExit(1, {
+					cancelled: true,
+					diagnostic: requiresExplicitApproval
+						? `${message} Pass --force to approve the replacement.`
+						: message,
+					formatDiagnostic: () => warning(message),
+				});
 			}
 			versionId = result.versionId;
 		} else {
@@ -307,7 +317,9 @@ async function uploadBuildOutput(
 		restoreCIMatchTag();
 	}
 	if (uploadAborted) {
-		throw new CliExit(1);
+		throw new CliExit(1, {
+			diagnostic: "Worker version upload did not complete.",
+		});
 	}
 
 	if (!argv["dry-run"]) {

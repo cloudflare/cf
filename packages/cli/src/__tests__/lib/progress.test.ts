@@ -20,6 +20,9 @@ vi.mock("@clack/prompts", () => ({ spinner }));
 
 const ciInfo = vi.hoisted(() => ({ isCI: false }));
 vi.mock("ci-info", () => ({ default: ciInfo }));
+vi.mock("../../lib/agent-context.js", () => ({
+	detectAgentContext: () => ({ isAgentic: false }),
+}));
 
 describe("withProgress", () => {
 	const originalStdinIsTTY = process.stdin.isTTY;

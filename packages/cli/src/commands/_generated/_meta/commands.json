@@ -133386,8 +133386,7 @@
 					"name": "expiry",
 					"type": "string",
 					"required": false,
-					"description": "The date and time after upload when videos will not be accepted.",
-					"default": "Now + 30 minutes"
+					"description": "The date and time after upload when videos will not be accepted."
 				},
 				{
 					"name": "max-duration-seconds",

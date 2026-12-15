@@ -91,6 +91,29 @@ interface VariantDescription {
 	readonly values?: Schema["values"];
 }
 
+const RFC_3339_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const RFC_3339_DATE_TIME =
+	/^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Whether a string default fits the `date` or `date-time` format of `type`.
+ * Some schemas describe the server's behaviour in prose, such as
+ * `Now + 30 minutes`, which the API rejects if the CLI sends it.
+ */
+function matchesFormat(type: Type, value: string): boolean {
+	const resolved = unwrapNull(deref(type));
+	if (resolved.kind !== "scalar") {
+		return true;
+	}
+	if (resolved.scalar === "date-time") {
+		return RFC_3339_DATE_TIME.test(value);
+	}
+	if (resolved.scalar === "date") {
+		return RFC_3339_DATE.test(value);
+	}
+	return true;
+}
+
 /** The view of each type, which is the same each time it is read. */
 const views = new WeakMap<Type, Schema>();
 
@@ -159,7 +182,7 @@ function makeView(type: Type): Schema {
 								? referencedDescription(f.type, 0)
 								: f.description,
 						default:
-							typeof d === "string" ||
+							(typeof d === "string" && matchesFormat(f.type, d)) ||
 							typeof d === "number" ||
 							typeof d === "boolean"
 								? d

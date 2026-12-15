@@ -1,3 +1,4 @@
+import { GLOBAL_OPTIONS } from "../lib/global-options.js";
 import { isCommandsMetadata, loadMeta } from "../lib/metadata.js";
 import { formatOutput } from "../lib/output.js";
 import type { ArgumentMeta, CommandMeta, OptionMeta } from "../lib/metadata.js";
@@ -69,6 +70,23 @@ function toSchemaProperty(meta: ArgumentMeta | OptionMeta): MCPSchemaProperty {
 }
 
 /**
+ * The `zone` input of a command that takes the global `--zone` flag, which
+ * `commands.json` records as the command's `zoneScope` rather than an option.
+ */
+function zoneProperty(
+	scope: NonNullable<CommandMeta["zoneScope"]>
+): MCPSchemaProperty {
+	const { type, description } = GLOBAL_OPTIONS.zone;
+	return {
+		type,
+		description:
+			scope === "zone"
+				? description
+				: "Zone ID or domain name to run against instead of the account (CLOUDFLARE_ZONE_ID is ignored)",
+	};
+}
+
+/**
  * Convert a CommandMeta to an MCP Tool definition.
  */
 function toMCPTool(command: CommandMeta): MCPTool {
@@ -89,6 +107,12 @@ function toMCPTool(command: CommandMeta): MCPTool {
 		if (opt.required) {
 			required.push(opt.name);
 		}
+	}
+
+	// Optional: the zone can also come from CLOUDFLARE_ZONE_ID, and an
+	// account-or-zone command runs against the account without one.
+	if (command.zoneScope !== undefined && !("zone" in properties)) {
+		properties["zone"] = zoneProperty(command.zoneScope);
 	}
 
 	return {

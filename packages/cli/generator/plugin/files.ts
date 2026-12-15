@@ -9,6 +9,7 @@ import {
 	type Arg,
 	derive,
 	downgradeOptionalParents,
+	hasAccountOrZoneScope,
 	isBody,
 	isZonePathParam,
 	multipartFileFlagDescription,
@@ -380,7 +381,7 @@ class Walk {
 				])
 			);
 		}
-		return obj([
+		const meta = obj([
 			["command", command],
 			["name", method.name],
 			["fullPath", fullPath],
@@ -396,6 +397,21 @@ class Walk {
 			["operationId", method.operationId],
 			["hideCommand", hide],
 		]);
+		// The global `--zone` flag is not a command option, so record how the
+		// command takes it for consumers such as `cf tools`.
+		const zoneFromFlag = op.pathParams.some(
+			(p) =>
+				isZonePathParam(p.name) &&
+				!derived.args.some(
+					(a) => a.origin.in === "path" && a.origin.name === p.name
+				)
+		);
+		if (zoneFromFlag) {
+			meta["zoneScope"] = "zone";
+		} else if (hasAccountOrZoneScope(op.path)) {
+			meta["zoneScope"] = "account-or-zone";
+		}
+		return meta;
 	}
 
 	/** `generateSchemaInfo`. */

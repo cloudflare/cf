@@ -90,6 +90,12 @@ export interface CommandMeta {
 	hasRequestBody?: boolean;
 	/** Whether this command is hidden by default */
 	hideCommand?: boolean;
+	/**
+	 * How the command takes the global `--zone` flag: `zone` when it fills a
+	 * zone path parameter (else CLOUDFLARE_ZONE_ID does), `account-or-zone`
+	 * when it switches an account-scoped command to a zone. Absent otherwise.
+	 */
+	zoneScope?: "zone" | "account-or-zone";
 	/** Alternative names of the command */
 	aliases?: string[];
 	/** Search keywords and exclusion, set by hand-written sidecars */

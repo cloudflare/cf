@@ -2454,7 +2454,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/entitlements",
 			"operationId": "accounts.entitlements.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf accounts get",
@@ -3486,7 +3487,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/subscriptions",
 			"operationId": "accounts.subscriptions.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf accounts subscriptions create-cancel-reason",
@@ -3612,7 +3614,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/subscriptions",
 			"operationId": "accounts.subscriptions.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf accounts subscriptions get-by-identifier",
@@ -4440,7 +4443,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/acm/custom_trust_store",
 			"operationId": "acm.custom-trust-store.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf acm custom-trust-store delete",
@@ -4480,7 +4484,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/acm/custom_trust_store/{custom_origin_trust_store_id}",
 			"operationId": "acm.custom-trust-store.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf acm custom-trust-store get",
@@ -4512,7 +4517,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/acm/custom_trust_store/{custom_origin_trust_store_id}",
 			"operationId": "acm.custom-trust-store.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf acm custom-trust-store list",
@@ -4560,7 +4566,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/acm/custom_trust_store",
 			"operationId": "acm.custom-trust-store.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf acm total-tls edit",
@@ -4603,7 +4610,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/acm/total_tls",
 			"operationId": "acm.total-tls.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf acm total-tls get",
@@ -4627,7 +4635,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/acm/total_tls",
 			"operationId": "acm.total-tls.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf addressing address-maps accounts create",
@@ -6267,7 +6276,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/addressing/regional_hostnames",
 			"operationId": "addressing.regional-hostnames.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf addressing regional-hostnames delete",
@@ -6307,7 +6317,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/addressing/regional_hostnames/{hostname}",
 			"operationId": "addressing.regional-hostnames.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf addressing regional-hostnames edit",
@@ -6351,7 +6362,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/addressing/regional_hostnames/{hostname}",
 			"operationId": "addressing.regional-hostnames.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf addressing regional-hostnames get",
@@ -6383,7 +6395,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/addressing/regional_hostnames/{hostname}",
 			"operationId": "addressing.regional-hostnames.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf addressing regional-hostnames list",
@@ -6407,7 +6420,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/addressing/regional_hostnames",
 			"operationId": "addressing.regional-hostnames.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf addressing regional-hostnames regions list",
@@ -7752,7 +7766,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/ai-audit/robots/bulk",
 			"operationId": "ai-audit.robots.bulk-get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ai-audit robots get",
@@ -7782,7 +7797,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ai-audit/robots",
 			"operationId": "ai-audit.robots.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ai-gateway custom-domains create",
@@ -14541,7 +14557,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ai-security/custom-topics",
 			"operationId": "ai-security.custom-topics.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ai-security custom-topics update",
@@ -14585,7 +14602,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/ai-security/custom-topics",
 			"operationId": "ai-security.custom-topics.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ai-security get",
@@ -14609,7 +14627,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ai-security/settings",
 			"operationId": "ai-security.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ai-security update",
@@ -14653,7 +14672,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/ai-security/settings",
 			"operationId": "ai-security.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf alerting available-alerts list",
@@ -16462,7 +16482,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/analytics/latency/colos",
 			"operationId": "analytics.latency.colos.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf analytics latency get",
@@ -16492,7 +16513,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/analytics/latency",
 			"operationId": "analytics.latency.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf analytics query data-security content-findings top-n",
@@ -16973,7 +16995,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas",
 			"operationId": "api-security.schema-validation.schemas.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation schemas delete",
@@ -17013,7 +17036,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas/{schema_id}",
 			"operationId": "api-security.schema-validation.schemas.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation schemas get",
@@ -17051,7 +17075,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas/{schema_id}",
 			"operationId": "api-security.schema-validation.schemas.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation schemas hosts list",
@@ -17093,7 +17118,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas/hosts",
 			"operationId": "api-security.schema-validation.schemas.hosts.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation schemas list",
@@ -17141,7 +17167,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas",
 			"operationId": "api-security.schema-validation.schemas.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation schemas operations list",
@@ -17226,7 +17253,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas/{schema_id}/operations",
 			"operationId": "api-security.schema-validation.schemas.operations.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation schemas set-validation",
@@ -17275,7 +17303,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/schema_validation/schemas/{schema_id}",
 			"operationId": "api-security.schema-validation.schemas.set-validation",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings edit",
@@ -17319,7 +17348,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings",
 			"operationId": "api-security.schema-validation.settings.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings get",
@@ -17343,7 +17373,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings",
 			"operationId": "api-security.schema-validation.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings operations bulk-edit",
@@ -17379,7 +17410,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings/operations",
 			"operationId": "api-security.schema-validation.settings.operations.bulk-edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings operations delete",
@@ -17425,7 +17457,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings/operations/{operation_id}",
 			"operationId": "api-security.schema-validation.settings.operations.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings operations get",
@@ -17463,7 +17496,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings/operations/{operation_id}",
 			"operationId": "api-security.schema-validation.settings.operations.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings operations list",
@@ -17505,7 +17539,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings/operations",
 			"operationId": "api-security.schema-validation.settings.operations.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings operations update",
@@ -17556,7 +17591,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings/operations/{operation_id}",
 			"operationId": "api-security.schema-validation.settings.operations.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security schema-validation settings update",
@@ -17600,7 +17636,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/schema_validation/settings",
 			"operationId": "api-security.schema-validation.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security session-identifiers get",
@@ -17630,7 +17667,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/configuration",
 			"operationId": "api-security.session-identifiers.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security session-identifiers update",
@@ -17672,7 +17710,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/api_gateway/configuration",
 			"operationId": "api-security.session-identifiers.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations create",
@@ -17732,7 +17771,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/token_validation/config",
 			"operationId": "api-security.token-validation.configurations.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations credentials edit",
@@ -17782,7 +17822,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/token_validation/config/{config_id}/credentials",
 			"operationId": "api-security.token-validation.configurations.credentials.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations credentials update",
@@ -17832,7 +17873,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/token_validation/config/{config_id}/credentials",
 			"operationId": "api-security.token-validation.configurations.credentials.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations delete",
@@ -17877,7 +17919,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/token_validation/config/{config_id}",
 			"operationId": "api-security.token-validation.configurations.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations edit",
@@ -17932,7 +17975,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/token_validation/config/{config_id}",
 			"operationId": "api-security.token-validation.configurations.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations get",
@@ -17964,7 +18008,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/token_validation/config/{config_id}",
 			"operationId": "api-security.token-validation.configurations.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation configurations list",
@@ -18005,7 +18050,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/token_validation/config",
 			"operationId": "api-security.token-validation.configurations.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules bulk-create",
@@ -18035,7 +18081,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/token_validation/rules/bulk",
 			"operationId": "api-security.token-validation.rules.bulk-create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules bulk-edit",
@@ -18065,7 +18112,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/token_validation/rules/bulk",
 			"operationId": "api-security.token-validation.rules.bulk-edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules create",
@@ -18138,7 +18186,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/token_validation/rules",
 			"operationId": "api-security.token-validation.rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules delete",
@@ -18178,7 +18227,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/token_validation/rules/{rule_id}",
 			"operationId": "api-security.token-validation.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules edit",
@@ -18277,7 +18327,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/token_validation/rules/{rule_id}",
 			"operationId": "api-security.token-validation.rules.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules get",
@@ -18309,7 +18360,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/token_validation/rules/{rule_id}",
 			"operationId": "api-security.token-validation.rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security token-validation rules list",
@@ -18388,7 +18440,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/token_validation/rules",
 			"operationId": "api-security.token-validation.rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf api-security vulnerability-scanner credential-sets create",
@@ -19586,7 +19639,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/argo/smart_routing",
 			"operationId": "argo.smart-routing.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf argo smart-routing get",
@@ -19610,7 +19664,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/argo/smart_routing",
 			"operationId": "argo.smart-routing.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf argo tiered-caching edit",
@@ -19647,7 +19702,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/argo/tiered_caching",
 			"operationId": "argo.tiered-caching.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf argo tiered-caching get",
@@ -19671,7 +19727,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/argo/tiered_caching",
 			"operationId": "argo.tiered-caching.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf artifacts namespaces create",
@@ -22958,7 +23015,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/bot_management/feedback",
 			"operationId": "bot-management.feedback.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf bot-management feedback list",
@@ -22982,7 +23040,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/bot_management/feedback",
 			"operationId": "bot-management.feedback.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf bot-management get",
@@ -23006,7 +23065,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/bot_management",
 			"operationId": "bot-management.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf bot-management update",
@@ -23249,7 +23309,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/bot_management",
 			"operationId": "bot-management.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf botnet-feed asn day-report",
@@ -29207,7 +29268,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/invalidate_cache",
 			"operationId": "cache.invalidate",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache invalidate-environment",
@@ -29253,7 +29315,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/environments/{environment_id}/invalidate_cache",
 			"operationId": "cache.invalidate-environment",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions bulk-delete",
@@ -29291,7 +29354,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions/batch",
 			"operationId": "cache.origin-cloud-regions.bulk-delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions bulk-replace",
@@ -29321,7 +29385,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions/batch",
 			"operationId": "cache.origin-cloud-regions.bulk-replace",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions delete",
@@ -29361,7 +29426,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions/{origin_ip}",
 			"operationId": "cache.origin-cloud-regions.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions get",
@@ -29393,7 +29459,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions/{origin_ip}",
 			"operationId": "cache.origin-cloud-regions.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions list",
@@ -29429,7 +29496,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions",
 			"operationId": "cache.origin-cloud-regions.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions regions list-supported",
@@ -29458,7 +29526,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions/supported_regions",
 			"operationId": "cache.origin-cloud-regions.regions.list-supported",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache origin-cloud-regions update",
@@ -29509,7 +29578,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/origin/cloud_regions/{origin_ip}",
 			"operationId": "cache.origin-cloud-regions.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache purge",
@@ -29547,7 +29617,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/purge_cache",
 			"operationId": "cache.purge",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache purge-environment",
@@ -29593,7 +29664,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/environments/{environment_id}/purge_cache",
 			"operationId": "cache.purge-environment",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings regional-tiered-cache edit",
@@ -29630,7 +29702,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/cache/regional_tiered_cache",
 			"operationId": "cache.settings.regional-tiered-cache.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings regional-tiered-cache get",
@@ -29654,7 +29727,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/cache/regional_tiered_cache",
 			"operationId": "cache.settings.regional-tiered-cache.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings reserve clear",
@@ -29686,7 +29760,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/cache/cache_reserve_clear",
 			"operationId": "cache.settings.reserve.clear",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings reserve edit",
@@ -29723,7 +29798,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/cache/cache_reserve",
 			"operationId": "cache.settings.reserve.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings reserve get",
@@ -29747,7 +29823,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/cache/cache_reserve",
 			"operationId": "cache.settings.reserve.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings reserve status",
@@ -29771,7 +29848,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/cache/cache_reserve_clear",
 			"operationId": "cache.settings.reserve.status",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings smart-tiered-cache create",
@@ -29808,7 +29886,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/cache/tiered_cache_smart_topology_enable",
 			"operationId": "cache.settings.smart-tiered-cache.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings smart-tiered-cache delete",
@@ -29840,7 +29919,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/cache/tiered_cache_smart_topology_enable",
 			"operationId": "cache.settings.smart-tiered-cache.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings smart-tiered-cache edit",
@@ -29877,7 +29957,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/cache/tiered_cache_smart_topology_enable",
 			"operationId": "cache.settings.smart-tiered-cache.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings smart-tiered-cache get",
@@ -29901,7 +29982,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/cache/tiered_cache_smart_topology_enable",
 			"operationId": "cache.settings.smart-tiered-cache.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings variants delete",
@@ -29933,7 +30015,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/cache/variants",
 			"operationId": "cache.settings.variants.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings variants edit",
@@ -30029,7 +30112,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/cache/variants",
 			"operationId": "cache.settings.variants.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cache settings variants get",
@@ -30053,7 +30137,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/cache/variants",
 			"operationId": "cache.settings.variants.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cli search",
@@ -30166,7 +30251,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/connections/{connection_id}",
 			"operationId": "client-side-security.connections.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security connections list",
@@ -30265,7 +30351,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/connections",
 			"operationId": "client-side-security.connections.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security cookies get",
@@ -30297,7 +30384,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/cookies/{cookie_id}",
 			"operationId": "client-side-security.cookies.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security cookies list",
@@ -30410,7 +30498,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/cookies",
 			"operationId": "client-side-security.cookies.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security policies create",
@@ -30471,7 +30560,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/page_shield/policies",
 			"operationId": "client-side-security.policies.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security policies delete",
@@ -30511,7 +30601,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/page_shield/policies/{policy_id}",
 			"operationId": "client-side-security.policies.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security policies get",
@@ -30543,7 +30634,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/policies/{policy_id}",
 			"operationId": "client-side-security.policies.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security policies list",
@@ -30567,7 +30659,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/policies",
 			"operationId": "client-side-security.policies.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security policies update",
@@ -30636,7 +30729,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/page_shield/policies/{policy_id}",
 			"operationId": "client-side-security.policies.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security scripts get",
@@ -30668,7 +30762,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/scripts/{script_id}",
 			"operationId": "client-side-security.scripts.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security scripts list",
@@ -30773,7 +30868,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield/scripts",
 			"operationId": "client-side-security.scripts.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security settings get",
@@ -30797,7 +30893,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/page_shield",
 			"operationId": "client-side-security.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf client-side-security settings update",
@@ -30845,7 +30942,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/page_shield",
 			"operationId": "client-side-security.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cloud-connector rules list",
@@ -30869,7 +30967,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/cloud_connector/rules",
 			"operationId": "cloud-connector.rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cloud-connector rules update",
@@ -30899,7 +30998,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/cloud_connector/rules",
 			"operationId": "cloud-connector.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cloudforce-one binary-storage create",
@@ -44909,7 +45009,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/content-upload-scan/payloads",
 			"operationId": "content-scan.expressions.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf content-scan expressions delete",
@@ -44949,7 +45050,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/content-upload-scan/payloads/{expression_id}",
 			"operationId": "content-scan.expressions.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf content-scan expressions list",
@@ -44973,7 +45075,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/content-upload-scan/payloads",
 			"operationId": "content-scan.expressions.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf content-scan expressions update",
@@ -45017,7 +45120,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/content-upload-scan/payloads/{expression_id}",
 			"operationId": "content-scan.expressions.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf content-scan get",
@@ -45041,7 +45145,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/content-upload-scan/settings",
 			"operationId": "content-scan.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf content-scan update",
@@ -45086,7 +45191,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/content-upload-scan/settings",
 			"operationId": "content-scan.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf cps get",
@@ -45225,7 +45331,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/csam_scanner_third_party",
 			"operationId": "csam-scanner.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf csam-scanner get",
@@ -45249,7 +45356,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/csam_scanner_third_party",
 			"operationId": "csam-scanner.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-csrs create",
@@ -45341,7 +45449,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_csrs",
 			"operationId": "custom-csrs.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-csrs delete",
@@ -45381,7 +45490,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_csrs/{custom_csr_id}",
 			"operationId": "custom-csrs.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-csrs get",
@@ -45413,7 +45523,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_csrs/{custom_csr_id}",
 			"operationId": "custom-csrs.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-csrs list",
@@ -45463,7 +45574,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_csrs",
 			"operationId": "custom-csrs.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-hostnames certificate-pack certificates delete",
@@ -45520,7 +45632,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/{custom_hostname_id}/certificate_pack/{certificate_pack_id}/certificates/{certificate_id}",
 			"operationId": "custom-hostnames.certificate-pack.certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames certificate-pack certificates update",
@@ -45587,7 +45700,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/{custom_hostname_id}/certificate_pack/{certificate_pack_id}/certificates/{certificate_id}",
 			"operationId": "custom-hostnames.certificate-pack.certificates.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames create",
@@ -45739,7 +45853,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/custom_hostnames",
 			"operationId": "custom-hostnames.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames delete",
@@ -45779,7 +45894,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/{custom_hostname_id}",
 			"operationId": "custom-hostnames.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames edit",
@@ -45933,7 +46049,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/{custom_hostname_id}",
 			"operationId": "custom-hostnames.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames fallback-origin delete",
@@ -45965,7 +46082,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/fallback_origin",
 			"operationId": "custom-hostnames.fallback-origin.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames fallback-origin get",
@@ -45989,7 +46107,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/fallback_origin",
 			"operationId": "custom-hostnames.fallback-origin.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames fallback-origin update",
@@ -46025,7 +46144,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/fallback_origin",
 			"operationId": "custom-hostnames.fallback-origin.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames get",
@@ -46057,7 +46177,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/{custom_hostname_id}",
 			"operationId": "custom-hostnames.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames list",
@@ -46216,7 +46337,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/custom_hostnames",
 			"operationId": "custom-hostnames.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-hostnames quota get",
@@ -46240,7 +46362,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/custom_hostnames/quota",
 			"operationId": "custom-hostnames.quota.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf custom-nameservers create",
@@ -46283,7 +46406,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_ns",
 			"operationId": "custom-nameservers.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-nameservers delete",
@@ -46347,7 +46471,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_ns",
 			"operationId": "custom-nameservers.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-assets create",
@@ -46395,7 +46520,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets",
 			"operationId": "custom-pages.account-assets.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-assets delete",
@@ -46435,7 +46561,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets/{asset_name}",
 			"operationId": "custom-pages.account-assets.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-assets get",
@@ -46467,7 +46594,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets/{asset_name}",
 			"operationId": "custom-pages.account-assets.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-assets list",
@@ -46503,7 +46631,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets",
 			"operationId": "custom-pages.account-assets.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-assets update",
@@ -46553,7 +46682,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets/{asset_name}",
 			"operationId": "custom-pages.account-assets.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-custom-pages get",
@@ -46585,7 +46715,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/{identifier}",
 			"operationId": "custom-pages.account-custom-pages.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-custom-pages list",
@@ -46609,7 +46740,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages",
 			"operationId": "custom-pages.account-custom-pages.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-custom-pages preview-tokens create",
@@ -46662,7 +46794,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/preview_tokens",
 			"operationId": "custom-pages.account-custom-pages.preview-tokens.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf custom-pages account-custom-pages update",
@@ -46713,7 +46846,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/custom_pages/{identifier}",
 			"operationId": "custom-pages.account-custom-pages.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf d1 create",
@@ -48280,7 +48414,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/dnssec",
 			"operationId": "dns.dnssec.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns dnssec edit",
@@ -48335,7 +48470,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/dnssec",
 			"operationId": "dns.dnssec.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns dnssec get",
@@ -48359,7 +48495,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dnssec",
 			"operationId": "dns.dnssec.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns dnssec zsks list",
@@ -48383,7 +48520,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dnssec/zsk",
 			"operationId": "dns.dnssec.zsks.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records bulk-apply",
@@ -48443,7 +48581,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/dns_records/batch",
 			"operationId": "dns.records.bulk-apply",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records create",
@@ -48479,7 +48618,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/dns_records",
 			"operationId": "dns.records.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records delete",
@@ -48519,7 +48659,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/dns_records/{dns_record_id}",
 			"operationId": "dns.records.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records edit",
@@ -48563,7 +48704,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/dns_records/{dns_record_id}",
 			"operationId": "dns.records.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records export",
@@ -48810,7 +48952,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dns_records/export",
 			"operationId": "dns.records.export",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records get",
@@ -48848,7 +48991,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dns_records/{dns_record_id}",
 			"operationId": "dns.records.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records import",
@@ -48890,7 +49034,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/dns_records/import",
 			"operationId": "dns.records.import",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records list",
@@ -49177,7 +49322,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dns_records",
 			"operationId": "dns.records.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records scan",
@@ -49201,7 +49347,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/dns_records/scan",
 			"operationId": "dns.records.scan",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records scan-list",
@@ -49225,7 +49372,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dns_records/scan/review",
 			"operationId": "dns.records.scan-list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records scan-review",
@@ -49267,7 +49415,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/dns_records/scan/review",
 			"operationId": "dns.records.scan-review",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records scan-trigger",
@@ -49291,7 +49440,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/dns_records/scan/trigger",
 			"operationId": "dns.records.scan-trigger",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns records update",
@@ -49335,7 +49485,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/dns_records/{dns_record_id}",
 			"operationId": "dns.records.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns settings account edit",
@@ -49463,7 +49614,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/dns_settings",
 			"operationId": "dns.settings.account.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf dns settings account get",
@@ -49487,7 +49639,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/dns_settings",
 			"operationId": "dns.settings.account.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf dns settings account nameserver-sets create",
@@ -49719,7 +49872,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/dns_records/usage",
 			"operationId": "dns.usage.account.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf dns views create",
@@ -50194,7 +50348,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/secondary_dns/force_axfr",
 			"operationId": "dns.zone-transfers.force-axfr",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers incoming create",
@@ -50243,7 +50398,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/secondary_dns/incoming",
 			"operationId": "dns.zone-transfers.incoming.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers incoming delete",
@@ -50275,7 +50431,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/secondary_dns/incoming",
 			"operationId": "dns.zone-transfers.incoming.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers incoming get",
@@ -50299,7 +50456,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/secondary_dns/incoming",
 			"operationId": "dns.zone-transfers.incoming.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers incoming update",
@@ -50347,7 +50505,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/secondary_dns/incoming",
 			"operationId": "dns.zone-transfers.incoming.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing create",
@@ -50389,7 +50548,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing",
 			"operationId": "dns.zone-transfers.outgoing.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing delete",
@@ -50421,7 +50581,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing",
 			"operationId": "dns.zone-transfers.outgoing.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing disable",
@@ -50453,7 +50614,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing/disable",
 			"operationId": "dns.zone-transfers.outgoing.disable",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing enable",
@@ -50477,7 +50639,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing/enable",
 			"operationId": "dns.zone-transfers.outgoing.enable",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing force-notify",
@@ -50501,7 +50664,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing/force_notify",
 			"operationId": "dns.zone-transfers.outgoing.force-notify",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing get",
@@ -50525,7 +50689,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing",
 			"operationId": "dns.zone-transfers.outgoing.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing status",
@@ -50549,7 +50714,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing/status",
 			"operationId": "dns.zone-transfers.outgoing.status",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers outgoing update",
@@ -50591,7 +50757,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/secondary_dns/outgoing",
 			"operationId": "dns.zone-transfers.outgoing.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf dns zone-transfers peers create",
@@ -51592,7 +51759,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/email/auth/dmarc-reports",
 			"operationId": "email-auth.dmarc-reports.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-auth dmarc-reports get",
@@ -51616,7 +51784,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/auth/dmarc-reports",
 			"operationId": "email-auth.dmarc-reports.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-auth spf inspect",
@@ -51646,7 +51815,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/auth/spf/inspect",
 			"operationId": "email-auth.spf.inspect",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing addresses create",
@@ -51893,7 +52063,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/email/routing/dns",
 			"operationId": "email-routing.disable",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing dns get",
@@ -51923,7 +52094,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/routing/dns",
 			"operationId": "email-routing.dns.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing dns unlock",
@@ -51959,7 +52131,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/email/routing/dns",
 			"operationId": "email-routing.dns.unlock",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing enable",
@@ -51995,7 +52168,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/email/routing/dns",
 			"operationId": "email-routing.enable",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing rules catch-all get",
@@ -52019,7 +52193,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/routing/rules/catch_all",
 			"operationId": "email-routing.rules.catch-all.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing rules catch-all update",
@@ -52086,7 +52261,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/email/routing/rules/catch_all",
 			"operationId": "email-routing.rules.catch-all.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing rules create",
@@ -52162,7 +52338,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/email/routing/rules",
 			"operationId": "email-routing.rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing rules delete",
@@ -52202,7 +52379,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/email/routing/rules/{rule_identifier}",
 			"operationId": "email-routing.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing rules get",
@@ -52234,7 +52412,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/routing/rules/{rule_identifier}",
 			"operationId": "email-routing.rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing rules list-account",
@@ -52277,7 +52456,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/email/routing/rules",
 			"operationId": "email-routing.rules.list-account",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf email-routing rules plan",
@@ -52406,7 +52586,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/email/routing/rules/{rule_identifier}",
 			"operationId": "email-routing.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing settings edit",
@@ -52454,7 +52635,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/email/routing",
 			"operationId": "email-routing.settings.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing settings get",
@@ -52478,7 +52660,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/routing",
 			"operationId": "email-routing.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-routing settings replace",
@@ -52526,7 +52709,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/email/routing",
 			"operationId": "email-routing.settings.replace",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-security allow-policies bulk-apply",
@@ -57058,7 +57242,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains",
 			"operationId": "email-sending.subdomains.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains delete",
@@ -57098,7 +57283,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}",
 			"operationId": "email-sending.subdomains.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains dns fix",
@@ -57130,7 +57316,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}/dns",
 			"operationId": "email-sending.subdomains.dns.fix",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains dns get",
@@ -57162,7 +57349,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}/dns",
 			"operationId": "email-sending.subdomains.dns.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains dns status",
@@ -57194,7 +57382,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}/dns/status",
 			"operationId": "email-sending.subdomains.dns.status",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains get",
@@ -57226,7 +57415,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}",
 			"operationId": "email-sending.subdomains.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains list",
@@ -57250,7 +57440,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains",
 			"operationId": "email-sending.subdomains.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains preview",
@@ -57286,7 +57477,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/preview",
 			"operationId": "email-sending.subdomains.preview",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains reputation get-complaints",
@@ -57335,7 +57527,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}/reputation/complaints",
 			"operationId": "email-sending.subdomains.reputation.get-complaints",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending subdomains update",
@@ -57385,7 +57578,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}",
 			"operationId": "email-sending.subdomains.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf email-sending suppressions create",
@@ -58223,7 +58417,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/access_rules/rules",
 			"operationId": "firewall.access-rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall access-rules delete",
@@ -58263,7 +58458,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/access_rules/rules/{rule_id}",
 			"operationId": "firewall.access-rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall access-rules edit",
@@ -58333,7 +58529,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/access_rules/rules/{rule_id}",
 			"operationId": "firewall.access-rules.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall access-rules get",
@@ -58365,7 +58562,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/access_rules/rules/{rule_id}",
 			"operationId": "firewall.access-rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall access-rules list",
@@ -58454,7 +58652,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/access_rules/rules",
 			"operationId": "firewall.access-rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall lockdowns create",
@@ -58514,7 +58713,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/firewall/lockdowns",
 			"operationId": "firewall.lockdowns.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall lockdowns delete",
@@ -58554,7 +58754,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/firewall/lockdowns/{lock_downs_id}",
 			"operationId": "firewall.lockdowns.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall lockdowns get",
@@ -58586,7 +58787,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/firewall/lockdowns/{lock_downs_id}",
 			"operationId": "firewall.lockdowns.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall lockdowns list",
@@ -58676,7 +58878,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/firewall/lockdowns",
 			"operationId": "firewall.lockdowns.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall lockdowns update",
@@ -58726,7 +58929,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/firewall/lockdowns/{lock_downs_id}",
 			"operationId": "firewall.lockdowns.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall payload-logging delete",
@@ -58758,7 +58962,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
 			"operationId": "firewall.payload-logging.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall payload-logging get",
@@ -58782,7 +58987,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
 			"operationId": "firewall.payload-logging.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall payload-logging replace",
@@ -58818,7 +59024,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/firewall/payload_logging/key",
 			"operationId": "firewall.payload-logging.replace",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf firewall ua-rules create",
@@ -58886,7 +59093,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/firewall/ua_rules",
 			"operationId": "firewall.ua-rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall ua-rules delete",
@@ -58926,7 +59134,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/firewall/ua_rules/{ua_rule_id}",
 			"operationId": "firewall.ua-rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall ua-rules get",
@@ -58958,7 +59167,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/firewall/ua_rules/{ua_rule_id}",
 			"operationId": "firewall.ua-rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall ua-rules list",
@@ -59012,7 +59222,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/firewall/ua_rules",
 			"operationId": "firewall.ua-rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf firewall ua-rules update",
@@ -59088,7 +59299,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/firewall/ua_rules/{ua_rule_id}",
 			"operationId": "firewall.ua-rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf flagship apps create",
@@ -59842,7 +60054,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/fraud_detection/settings",
 			"operationId": "fraud.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf fraud update",
@@ -59911,7 +60124,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/fraud_detection/settings",
 			"operationId": "fraud.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf google-tag-gateway config get",
@@ -59935,7 +60149,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/google-tag-gateway/config",
 			"operationId": "google-tag-gateway.config.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf google-tag-gateway config update",
@@ -60001,7 +60216,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/settings/google-tag-gateway/config",
 			"operationId": "google-tag-gateway.config.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks create",
@@ -60166,7 +60382,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/healthchecks",
 			"operationId": "healthchecks.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks delete",
@@ -60206,7 +60423,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/healthchecks/{healthcheck_id}",
 			"operationId": "healthchecks.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks edit",
@@ -60372,7 +60590,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/healthchecks/{healthcheck_id}",
 			"operationId": "healthchecks.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks get",
@@ -60404,7 +60623,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/healthchecks/{healthcheck_id}",
 			"operationId": "healthchecks.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks list",
@@ -60440,7 +60660,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/healthchecks",
 			"operationId": "healthchecks.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks previews create",
@@ -60605,7 +60826,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/healthchecks/preview",
 			"operationId": "healthchecks.previews.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks previews delete",
@@ -60645,7 +60867,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/healthchecks/preview/{healthcheck_id}",
 			"operationId": "healthchecks.previews.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks previews get",
@@ -60677,7 +60900,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/healthchecks/preview/{healthcheck_id}",
 			"operationId": "healthchecks.previews.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf healthchecks update",
@@ -60843,7 +61067,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/healthchecks/{healthcheck_id}",
 			"operationId": "healthchecks.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf hyperdrive create",
@@ -63150,7 +63375,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/images/v1/flows",
 			"operationId": "images.flows.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf images flows update",
@@ -63198,7 +63424,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/images/v1/flows",
 			"operationId": "images.flows.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf images get",
@@ -65374,7 +65601,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/intel/sinkholes/{sinkhole_id}/ingresses",
 			"operationId": "intel.sinkholes.ingresses.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf intel sinkholes ingresses delete",
@@ -65420,7 +65648,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/intel/sinkholes/{sinkhole_id}/ingresses/{ingress_id}",
 			"operationId": "intel.sinkholes.ingresses.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf intel sinkholes ingresses get",
@@ -65458,7 +65687,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/intel/sinkholes/{sinkhole_id}/ingresses/{ingress_id}",
 			"operationId": "intel.sinkholes.ingresses.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf intel sinkholes ingresses list",
@@ -65488,7 +65718,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/intel/sinkholes/{sinkhole_id}/ingresses",
 			"operationId": "intel.sinkholes.ingresses.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf intel sinkholes ingresses update",
@@ -65538,7 +65769,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/intel/sinkholes/{sinkhole_id}/ingresses/{ingress_id}",
 			"operationId": "intel.sinkholes.ingresses.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf intel sinkholes list",
@@ -66633,7 +66865,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks/detections",
 			"operationId": "leaked-credential-checks.detections.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf leaked-credential-checks detections delete",
@@ -66673,7 +66906,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks/detections/{detection_id}",
 			"operationId": "leaked-credential-checks.detections.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf leaked-credential-checks detections get",
@@ -66705,7 +66939,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks/detections/{detection_id}",
 			"operationId": "leaked-credential-checks.detections.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf leaked-credential-checks detections list",
@@ -66729,7 +66964,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks/detections",
 			"operationId": "leaked-credential-checks.detections.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf leaked-credential-checks detections update",
@@ -66779,7 +67015,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks/detections/{detection_id}",
 			"operationId": "leaked-credential-checks.detections.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf leaked-credential-checks get",
@@ -66803,7 +67040,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks",
 			"operationId": "leaked-credential-checks.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf leaked-credential-checks update",
@@ -66847,7 +67085,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/leaked-credential-checks",
 			"operationId": "leaked-credential-checks.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf load-balancers account create",
@@ -67058,7 +67297,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/load_balancers",
 			"operationId": "load-balancers.account.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf load-balancers account delete",
@@ -67098,7 +67338,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/load_balancers/{load_balancer_id}",
 			"operationId": "load-balancers.account.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf load-balancers account edit",
@@ -67313,7 +67554,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/load_balancers/{load_balancer_id}",
 			"operationId": "load-balancers.account.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf load-balancers account get",
@@ -67345,7 +67587,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/load_balancers/{load_balancer_id}",
 			"operationId": "load-balancers.account.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf load-balancers account list",
@@ -67369,7 +67612,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/load_balancers",
 			"operationId": "load-balancers.account.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf load-balancers account update",
@@ -67584,7 +67828,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/load_balancers/{load_balancer_id}",
 			"operationId": "load-balancers.account.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf load-balancers account usage list",
@@ -69673,7 +69918,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/datasets/{dataset_id}/fields",
 			"operationId": "logpush.account-datasets.fields.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-datasets jobs get",
@@ -69705,7 +69951,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/datasets/{dataset_id}/jobs",
 			"operationId": "logpush.account-datasets.jobs.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-jobs create",
@@ -69940,7 +70187,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/jobs",
 			"operationId": "logpush.account-jobs.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-jobs delete",
@@ -69980,7 +70228,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/jobs/{job_id}",
 			"operationId": "logpush.account-jobs.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-jobs get",
@@ -70012,7 +70261,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/jobs/{job_id}",
 			"operationId": "logpush.account-jobs.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-jobs list",
@@ -70036,7 +70286,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/jobs",
 			"operationId": "logpush.account-jobs.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-jobs update",
@@ -70228,7 +70479,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/jobs/{job_id}",
 			"operationId": "logpush.account-jobs.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-ownership create",
@@ -70264,7 +70516,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/ownership",
 			"operationId": "logpush.account-ownership.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-ownership validate create",
@@ -70306,7 +70559,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/ownership/validate",
 			"operationId": "logpush.account-ownership.validate.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-validate destination delete",
@@ -70342,7 +70596,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/validate/destination",
 			"operationId": "logpush.account-validate.destination.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-validate destination-exists-delete",
@@ -70378,7 +70633,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/validate/destination/exists",
 			"operationId": "logpush.account-validate.destination-exists-delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush account-validate origin create",
@@ -70414,7 +70670,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logpush/validate/origin",
 			"operationId": "logpush.account-validate.origin.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logpush edge create",
@@ -70462,7 +70719,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/logpush/edge/jobs",
 			"operationId": "logpush.edge.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf logpush edge get",
@@ -70486,7 +70744,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/logpush/edge/jobs",
 			"operationId": "logpush.edge.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf logpush transformers content get",
@@ -70826,7 +71085,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets/available",
 			"operationId": "logs.datasets.available",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs datasets create",
@@ -70880,7 +71140,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets",
 			"operationId": "logs.datasets.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs datasets delete",
@@ -70920,7 +71181,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets/{dataset_id}",
 			"operationId": "logs.datasets.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs datasets get",
@@ -70952,7 +71214,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets/{dataset_id}",
 			"operationId": "logs.datasets.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs datasets list",
@@ -70982,7 +71245,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets",
 			"operationId": "logs.datasets.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs datasets update",
@@ -71050,7 +71314,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets/{dataset_id}",
 			"operationId": "logs.datasets.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs list get",
@@ -71152,7 +71417,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/logs/explorer/query/sql",
 			"operationId": "logs.query",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf logs rayid get",
@@ -71197,7 +71463,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/logs/rayids/{ray_id}",
 			"operationId": "logs.rayid.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf logs received fields get",
@@ -71221,7 +71488,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/logs/received/fields",
 			"operationId": "logs.received.fields.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf logs received get",
@@ -71282,7 +71550,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/logs/received",
 			"operationId": "logs.received.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf logs retrieve get",
@@ -80071,7 +80340,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/managed_headers",
 			"operationId": "managed-transforms.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf managed-transforms list",
@@ -80095,7 +80365,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/managed_headers",
 			"operationId": "managed-transforms.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf managed-transforms update",
@@ -80137,7 +80408,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/managed_headers",
 			"operationId": "managed-transforms.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf mcp portals account-tool-call-analytics",
@@ -81754,7 +82026,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/monetization",
 			"operationId": "monetization.account-eligibility.check",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf monetization account-eligibility get",
@@ -81778,7 +82051,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/monetization",
 			"operationId": "monetization.account-eligibility.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf monetization rules delete",
@@ -81818,7 +82092,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/monetization/rules/{rule_id}",
 			"operationId": "monetization.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf monetization rules delete-all",
@@ -81850,7 +82125,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/monetization/rules",
 			"operationId": "monetization.rules.delete-all",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf monetization rules edit",
@@ -81925,7 +82201,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/monetization/rules/{rule_id}",
 			"operationId": "monetization.rules.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf monetization rules get",
@@ -81957,7 +82234,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/monetization/rules/{rule_id}",
 			"operationId": "monetization.rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf monetization rules list",
@@ -81981,7 +82259,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/monetization/rules",
 			"operationId": "monetization.rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf monetization rules update",
@@ -82017,7 +82296,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/monetization/rules",
 			"operationId": "monetization.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf network routes cidr create",
@@ -86375,7 +86655,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/observability/tracing/rules",
 			"operationId": "o11y.tracing.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf o11y tracing rules get",
@@ -86399,7 +86680,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/observability/tracing/rules",
 			"operationId": "o11y.tracing.rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf o11y tracing rules update",
@@ -86435,7 +86717,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/observability/tracing/rules",
 			"operationId": "o11y.tracing.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf o11y tracing settings delete",
@@ -86467,7 +86750,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/observability/tracing/settings",
 			"operationId": "o11y.tracing.settings.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf o11y tracing settings get",
@@ -86491,7 +86775,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/observability/tracing/settings",
 			"operationId": "o11y.tracing.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf o11y tracing settings update",
@@ -86558,7 +86843,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/observability/tracing/settings",
 			"operationId": "o11y.tracing.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf o11y usage",
@@ -86698,7 +86984,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/settings/ohttp-gateway",
 			"operationId": "ohttp-gateway.enablement.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ohttp-gateway enablement delete",
@@ -86730,7 +87017,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/settings/ohttp-gateway",
 			"operationId": "ohttp-gateway.enablement.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ohttp-gateway enablement get",
@@ -86754,7 +87042,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/ohttp-gateway",
 			"operationId": "ohttp-gateway.enablement.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf organizations accounts list",
@@ -88123,7 +88412,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/pagerules",
 			"operationId": "page-rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf page-rules delete",
@@ -88163,7 +88453,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/pagerules/{pagerule_id}",
 			"operationId": "page-rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf page-rules edit",
@@ -88226,7 +88517,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/pagerules/{pagerule_id}",
 			"operationId": "page-rules.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf page-rules get",
@@ -88258,7 +88550,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pagerules/{pagerule_id}",
 			"operationId": "page-rules.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf page-rules list",
@@ -88310,7 +88603,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pagerules",
 			"operationId": "page-rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf page-rules update",
@@ -88373,7 +88667,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/pagerules/{pagerule_id}",
 			"operationId": "page-rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pages build-cache purge",
@@ -90215,7 +90510,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/pay-per-crawl/configuration",
 			"operationId": "pay-per-crawl.config.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-crawl config edit",
@@ -90263,7 +90559,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/pay-per-crawl/configuration",
 			"operationId": "pay-per-crawl.config.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-crawl config get",
@@ -90287,7 +90584,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-crawl/configuration",
 			"operationId": "pay-per-crawl.config.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-crawl crawler stripe create",
@@ -90682,7 +90980,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-crawl/can_be_enabled",
 			"operationId": "pay-per-crawl.zones.eligibility.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-use buyer configuration edit",
@@ -91125,7 +91424,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-use/operators",
 			"operationId": "pay-per-use.pricing.list-operators",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-use pricing opt-out-operator-price",
@@ -91165,7 +91465,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/pay-per-use/operators/{operator_id}/price",
 			"operationId": "pay-per-use.pricing.opt-out-operator-price",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-use pricing set-operator-price",
@@ -91216,7 +91517,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/pay-per-use/operators/{operator_id}/price",
 			"operationId": "pay-per-use.pricing.set-operator-price",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-use proposals decide",
@@ -91595,7 +91897,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/pay-per-use/usage-stats",
 			"operationId": "pay-per-use.usage-stats.get-account",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf pay-per-use zones configuration edit",
@@ -91631,7 +91934,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
 			"operationId": "pay-per-use.zones.configuration.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-use zones configuration get",
@@ -91655,7 +91959,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-use/configuration",
 			"operationId": "pay-per-use.zones.configuration.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pay-per-use zones eligibility bulk-edit",
@@ -91715,7 +92020,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/pay-per-use/can_be_enabled",
 			"operationId": "pay-per-use.zones.eligibility.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf pipelines create",
@@ -93013,7 +93319,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/precursor",
 			"operationId": "precursor.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf precursor update",
@@ -93068,7 +93375,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/precursor",
 			"operationId": "precursor.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf previews delete",
@@ -123629,7 +123937,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets",
 			"operationId": "rulesets.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets delete",
@@ -123675,7 +123984,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
 			"operationId": "rulesets.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets entrypoint get",
@@ -123707,7 +124017,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/phases/{ruleset_phase}/entrypoint",
 			"operationId": "rulesets.entrypoint.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets entrypoint replace",
@@ -123769,7 +124080,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/phases/{ruleset_phase}/entrypoint",
 			"operationId": "rulesets.entrypoint.replace",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets get",
@@ -123801,7 +124113,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
 			"operationId": "rulesets.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets list",
@@ -123837,7 +124150,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets",
 			"operationId": "rulesets.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets replace",
@@ -123939,7 +124253,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}",
 			"operationId": "rulesets.replace",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets rules create",
@@ -124001,7 +124316,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}/rules",
 			"operationId": "rulesets.rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets rules delete",
@@ -124053,7 +124369,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}/rules/{rule_id}",
 			"operationId": "rulesets.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rulesets rules update",
@@ -124121,7 +124438,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/rulesets/{ruleset_id}/rules/{rule_id}",
 			"operationId": "rulesets.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf rum rules bulk-create",
@@ -125898,7 +126216,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/{issue_id}/audit-log",
 			"operationId": "security-insights.audit-logs.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights audit-logs list",
@@ -125966,7 +126285,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/audit-log",
 			"operationId": "security-insights.audit-logs.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights classify",
@@ -126017,7 +126337,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/{issue_id}/classification",
 			"operationId": "security-insights.classify",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights context get",
@@ -126125,7 +126446,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/class",
 			"operationId": "security-insights.count.by-class",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights count by-partner",
@@ -126156,7 +126478,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/partner-count",
 			"operationId": "security-insights.count.by-partner",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights count by-severity",
@@ -126232,7 +126555,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/severity",
 			"operationId": "security-insights.count.by-severity",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights count by-type",
@@ -126308,7 +126632,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/type",
 			"operationId": "security-insights.count.by-type",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights dismiss",
@@ -126352,7 +126677,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/{issue_id}/dismiss",
 			"operationId": "security-insights.dismiss",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights list",
@@ -126440,7 +126766,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights",
 			"operationId": "security-insights.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights partners settings get",
@@ -126558,7 +126885,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/security-center/partners/{partner}/shadow-hosts",
 			"operationId": "security-insights.partners.shadow-hosts.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf security-insights partners shadow-zone-hosts list",
@@ -126677,7 +127005,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/scans",
 			"operationId": "security-insights.scans.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights scans start",
@@ -126727,7 +127056,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/security-center/insights/scans",
 			"operationId": "security-insights.scans.start",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf security-insights state get",
@@ -126819,7 +127149,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/security-center/securitytxt",
 			"operationId": "security-txt.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf security-txt get",
@@ -126843,7 +127174,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/security-center/securitytxt",
 			"operationId": "security-txt.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf security-txt update",
@@ -126927,7 +127259,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/security-center/securitytxt",
 			"operationId": "security-txt.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf self-update",
@@ -126988,7 +127321,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/smart_shield/cache_reserve_clear",
 			"operationId": "smart-shield.cache-reserve-clear.clear",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield cache-reserve-clear status",
@@ -127012,7 +127346,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/smart_shield/cache_reserve_clear",
 			"operationId": "smart-shield.cache-reserve-clear.status",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield get",
@@ -127036,7 +127371,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/smart_shield",
 			"operationId": "smart-shield.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield health-checks create",
@@ -127201,7 +127537,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/smart_shield/healthchecks",
 			"operationId": "smart-shield.health-checks.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield health-checks delete",
@@ -127241,7 +127578,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
 			"operationId": "smart-shield.health-checks.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield health-checks edit",
@@ -127407,7 +127745,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
 			"operationId": "smart-shield.health-checks.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield health-checks get",
@@ -127439,7 +127778,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
 			"operationId": "smart-shield.health-checks.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield health-checks list",
@@ -127475,7 +127815,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/smart_shield/healthchecks",
 			"operationId": "smart-shield.health-checks.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield health-checks update",
@@ -127659,7 +128000,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
 			"operationId": "smart-shield.health-checks.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf smart-shield update",
@@ -127717,7 +128059,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/smart_shield",
 			"operationId": "smart-shield.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets content get",
@@ -127756,7 +128099,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/snippets/{snippet_name}/content",
 			"operationId": "snippets.content.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets delete",
@@ -127796,7 +128140,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/snippets/{snippet_name}",
 			"operationId": "snippets.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets get",
@@ -127828,7 +128173,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/snippets/{snippet_name}",
 			"operationId": "snippets.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets list",
@@ -127864,7 +128210,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/snippets",
 			"operationId": "snippets.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets rules delete",
@@ -127896,7 +128243,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/snippets/snippet_rules",
 			"operationId": "snippets.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets rules list",
@@ -127920,7 +128268,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/snippets/snippet_rules",
 			"operationId": "snippets.rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets rules update",
@@ -127956,7 +128305,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/snippets/snippet_rules",
 			"operationId": "snippets.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf snippets update",
@@ -128006,7 +128356,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/snippets/{snippet_name}",
 			"operationId": "snippets.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum analytics aggregates currents get",
@@ -128042,7 +128393,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/spectrum/analytics/aggregate/current",
 			"operationId": "spectrum.analytics.aggregates.currents.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum analytics events bytimes get",
@@ -128128,7 +128480,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/spectrum/analytics/events/bytime",
 			"operationId": "spectrum.analytics.events.bytimes.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum analytics events summaries get",
@@ -128198,7 +128551,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/spectrum/analytics/events/summary",
 			"operationId": "spectrum.analytics.events.summaries.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum analytics zones report get",
@@ -128396,7 +128750,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/spectrum/apps",
 			"operationId": "spectrum.apps.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum apps delete",
@@ -128436,7 +128791,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/spectrum/apps/{app_id}",
 			"operationId": "spectrum.apps.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum apps get",
@@ -128468,7 +128824,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/spectrum/apps/{app_id}",
 			"operationId": "spectrum.apps.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum apps list",
@@ -128518,7 +128875,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/spectrum/apps",
 			"operationId": "spectrum.apps.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum apps update",
@@ -128677,7 +129035,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/spectrum/apps/{app_id}",
 			"operationId": "spectrum.apps.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf spectrum protocols list",
@@ -128701,7 +129060,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/spectrum/protocols",
 			"operationId": "spectrum.protocols.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed availabilities list",
@@ -128725,7 +129085,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/speed_api/availabilities",
 			"operationId": "speed.availabilities.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed pages list",
@@ -128749,7 +129110,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/speed_api/pages",
 			"operationId": "speed.pages.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed pages tests create",
@@ -128816,7 +129178,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/speed_api/pages/{url}/tests",
 			"operationId": "speed.pages.tests.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed pages tests delete",
@@ -128885,7 +129248,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/speed_api/pages/{url}/tests",
 			"operationId": "speed.pages.tests.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed pages tests get",
@@ -128923,7 +129287,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/speed_api/pages/{url}/tests/{test_id}",
 			"operationId": "speed.pages.tests.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed pages tests list",
@@ -128994,7 +129359,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/speed_api/pages/{url}/tests",
 			"operationId": "speed.pages.tests.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed pages trend",
@@ -129086,7 +129452,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/speed_api/pages/{url}/trend",
 			"operationId": "speed.pages.trend",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed schedule create",
@@ -129154,7 +129521,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/speed_api/schedule/{url}",
 			"operationId": "speed.schedule.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed schedule delete",
@@ -129223,7 +129591,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/speed_api/schedule/{url}",
 			"operationId": "speed.schedule.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf speed schedule get",
@@ -129284,7 +129653,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/speed_api/schedule/{url}",
 			"operationId": "speed.schedule.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf sql datasets",
@@ -129462,7 +129832,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/ssl/analyze",
 			"operationId": "ssl.analyze.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl auto-origin-tls-kex edit",
@@ -129498,7 +129869,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/auto_origin_tls_kex",
 			"operationId": "ssl.auto-origin-tls-kex.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl auto-origin-tls-kex get",
@@ -129522,7 +129894,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/auto_origin_tls_kex",
 			"operationId": "ssl.auto-origin-tls-kex.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl automatic-upgrader get",
@@ -129546,7 +129919,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/ssl_automatic_mode",
 			"operationId": "ssl.automatic-upgrader.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl automatic-upgrader patch",
@@ -129583,7 +129957,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/ssl_automatic_mode",
 			"operationId": "ssl.automatic-upgrader.patch",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-authorities hostname-associations get",
@@ -129618,7 +129993,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/certificate_authorities/hostname_associations",
 			"operationId": "ssl.certificate-authorities.hostname-associations.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-authorities hostname-associations update",
@@ -129665,7 +130041,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/certificate_authorities/hostname_associations",
 			"operationId": "ssl.certificate-authorities.hostname-associations.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-packs create",
@@ -129734,7 +130111,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/ssl/certificate_packs/order",
 			"operationId": "ssl.certificate-packs.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-packs delete",
@@ -129774,7 +130152,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/ssl/certificate_packs/{certificate_pack_id}",
 			"operationId": "ssl.certificate-packs.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-packs edit",
@@ -129818,7 +130197,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/ssl/certificate_packs/{certificate_pack_id}",
 			"operationId": "ssl.certificate-packs.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-packs get",
@@ -129850,7 +130230,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ssl/certificate_packs/{certificate_pack_id}",
 			"operationId": "ssl.certificate-packs.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-packs list",
@@ -129900,7 +130281,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ssl/certificate_packs",
 			"operationId": "ssl.certificate-packs.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl certificate-packs quota get",
@@ -129924,7 +130306,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ssl/certificate_packs/quota",
 			"operationId": "ssl.certificate-packs.quota.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl client-certificates create",
@@ -129966,7 +130349,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/client_certificates",
 			"operationId": "ssl.client-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl client-certificates delete",
@@ -130006,7 +130390,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/client_certificates/{client_certificate_id}",
 			"operationId": "ssl.client-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl client-certificates edit",
@@ -130050,7 +130435,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/client_certificates/{client_certificate_id}",
 			"operationId": "ssl.client-certificates.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl client-certificates get",
@@ -130082,7 +130468,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/client_certificates/{client_certificate_id}",
 			"operationId": "ssl.client-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl client-certificates list",
@@ -130143,7 +130530,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/client_certificates",
 			"operationId": "ssl.client-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl ct-alerting get",
@@ -130167,7 +130555,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ct/alerting",
 			"operationId": "ssl.ct-alerting.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl ct-alerting update",
@@ -130209,7 +130598,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/ct/alerting",
 			"operationId": "ssl.ct-alerting.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl custom-certificates create",
@@ -130294,7 +130684,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/custom_certificates",
 			"operationId": "ssl.custom-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl custom-certificates delete",
@@ -130334,7 +130725,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/custom_certificates/{custom_certificate_id}",
 			"operationId": "ssl.custom-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl custom-certificates edit",
@@ -130417,7 +130809,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/custom_certificates/{custom_certificate_id}",
 			"operationId": "ssl.custom-certificates.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl custom-certificates get",
@@ -130449,7 +130842,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/custom_certificates/{custom_certificate_id}",
 			"operationId": "ssl.custom-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl custom-certificates list",
@@ -130499,7 +130893,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/custom_certificates",
 			"operationId": "ssl.custom-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl custom-certificates prioritize update",
@@ -130535,7 +130930,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/custom_certificates/prioritize",
 			"operationId": "ssl.custom-certificates.prioritize.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl dcv-delegation get",
@@ -130559,7 +130955,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/dcv_delegation/uuid",
 			"operationId": "ssl.dcv-delegation.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl keyless-certificates create",
@@ -130634,7 +131031,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/keyless_certificates",
 			"operationId": "ssl.keyless-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl keyless-certificates delete",
@@ -130674,7 +131072,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/keyless_certificates/{keyless_certificate_id}",
 			"operationId": "ssl.keyless-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl keyless-certificates edit",
@@ -130748,7 +131147,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/keyless_certificates/{keyless_certificate_id}",
 			"operationId": "ssl.keyless-certificates.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl keyless-certificates get",
@@ -130780,7 +131180,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/keyless_certificates/{keyless_certificate_id}",
 			"operationId": "ssl.keyless-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl keyless-certificates list",
@@ -130816,7 +131217,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/keyless_certificates",
 			"operationId": "ssl.keyless-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl mtls-certificates associations list",
@@ -131259,7 +131661,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames",
 			"operationId": "ssl.origin-tls-client-auth.hostname-associations.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth hostname-certificates create",
@@ -131306,7 +131709,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames/certificates",
 			"operationId": "ssl.origin-tls-client-auth.hostname-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth hostname-certificates delete",
@@ -131351,7 +131755,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames/certificates/{certificate_id}",
 			"operationId": "ssl.origin-tls-client-auth.hostname-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth hostname-certificates get",
@@ -131388,7 +131793,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames/certificates/{certificate_id}",
 			"operationId": "ssl.origin-tls-client-auth.hostname-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth hostname-certificates list",
@@ -131441,7 +131847,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames/certificates",
 			"operationId": "ssl.origin-tls-client-auth.hostname-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth hostnames get",
@@ -131473,7 +131880,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames/{hostname}",
 			"operationId": "ssl.origin-tls-client-auth.hostnames.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth hostnames update",
@@ -131509,7 +131917,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/hostnames",
 			"operationId": "ssl.origin-tls-client-auth.hostnames.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth settings get",
@@ -131533,7 +131942,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/settings",
 			"operationId": "ssl.origin-tls-client-auth.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth settings update",
@@ -131569,7 +131979,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/settings",
 			"operationId": "ssl.origin-tls-client-auth.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth zone-certificates create",
@@ -131616,7 +132027,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth",
 			"operationId": "ssl.origin-tls-client-auth.zone-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth zone-certificates delete",
@@ -131661,7 +132073,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/{certificate_id}",
 			"operationId": "ssl.origin-tls-client-auth.zone-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth zone-certificates get",
@@ -131693,7 +132106,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth/{certificate_id}",
 			"operationId": "ssl.origin-tls-client-auth.zone-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl origin-tls-client-auth zone-certificates list",
@@ -131746,7 +132160,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/origin_tls_client_auth",
 			"operationId": "ssl.origin-tls-client-auth.zone-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl recommendations get",
@@ -131770,7 +132185,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ssl/recommendation",
 			"operationId": "ssl.recommendations.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl universal settings edit",
@@ -131806,7 +132222,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/ssl/universal/settings",
 			"operationId": "ssl.universal.settings.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl universal settings get",
@@ -131830,7 +132247,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ssl/universal/settings",
 			"operationId": "ssl.universal.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl verification edit",
@@ -131875,7 +132293,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/ssl/verification/{certificate_pack_id}",
 			"operationId": "ssl.verification.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf ssl verification get",
@@ -131906,7 +132325,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/ssl/verification",
 			"operationId": "ssl.verification.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf stream keys create",
@@ -134265,7 +134685,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/tags",
 			"operationId": "tags.account-resources.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf tags account-resources get",
@@ -134345,7 +134766,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/tags",
 			"operationId": "tags.account-resources.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf tags account-resources update",
@@ -134437,7 +134859,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/tags",
 			"operationId": "tags.account-resources.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf tags keys list",
@@ -136372,7 +136795,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/url_normalization",
 			"operationId": "url-normalization.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf url-normalization get",
@@ -136396,7 +136820,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/url_normalization",
 			"operationId": "url-normalization.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf url-normalization update",
@@ -136440,7 +136865,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/url_normalization",
 			"operationId": "url-normalization.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf url-scanner responses get",
@@ -140733,7 +141159,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/waiting_rooms",
 			"operationId": "waiting-rooms.account-waiting-rooms.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf waiting-rooms create",
@@ -140960,7 +141387,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/waiting_rooms",
 			"operationId": "waiting-rooms.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms delete",
@@ -141000,7 +141428,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}",
 			"operationId": "waiting-rooms.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms edit",
@@ -141221,7 +141650,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}",
 			"operationId": "waiting-rooms.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events create",
@@ -141359,7 +141789,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events",
 			"operationId": "waiting-rooms.events.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events delete",
@@ -141405,7 +141836,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events/{event_id}",
 			"operationId": "waiting-rooms.events.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events details get",
@@ -141443,7 +141875,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events/{event_id}/details",
 			"operationId": "waiting-rooms.events.details.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events edit",
@@ -141584,7 +142017,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events/{event_id}",
 			"operationId": "waiting-rooms.events.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events get",
@@ -141622,7 +142056,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events/{event_id}",
 			"operationId": "waiting-rooms.events.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events list",
@@ -141664,7 +142099,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events",
 			"operationId": "waiting-rooms.events.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms events update",
@@ -141805,7 +142241,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/events/{event_id}",
 			"operationId": "waiting-rooms.events.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms get",
@@ -141837,7 +142274,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}",
 			"operationId": "waiting-rooms.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms page preview",
@@ -141874,7 +142312,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/preview",
 			"operationId": "waiting-rooms.page.preview",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms rules create",
@@ -141939,7 +142378,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules",
 			"operationId": "waiting-rooms.rules.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms rules delete",
@@ -141985,7 +142425,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules/{rule_id}",
 			"operationId": "waiting-rooms.rules.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms rules edit",
@@ -142072,7 +142513,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules/{rule_id}",
 			"operationId": "waiting-rooms.rules.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms rules list",
@@ -142102,7 +142544,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules",
 			"operationId": "waiting-rooms.rules.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms rules update",
@@ -142140,7 +142583,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules",
 			"operationId": "waiting-rooms.rules.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms settings edit",
@@ -142176,7 +142620,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/settings",
 			"operationId": "waiting-rooms.settings.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms settings get",
@@ -142200,7 +142645,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/settings",
 			"operationId": "waiting-rooms.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms settings update",
@@ -142236,7 +142682,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/settings",
 			"operationId": "waiting-rooms.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms statuses get",
@@ -142268,7 +142715,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/status",
 			"operationId": "waiting-rooms.statuses.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf waiting-rooms update",
@@ -142489,7 +142937,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/waiting_rooms/{waiting_room_id}",
 			"operationId": "waiting-rooms.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets discovery get",
@@ -142513,7 +142962,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/discovery",
 			"operationId": "web-assets.discovery.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets discovery operations bulk-edit",
@@ -142543,7 +142993,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/api_gateway/discovery/operations",
 			"operationId": "web-assets.discovery.operations.bulk-edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets discovery operations edit",
@@ -142588,7 +143039,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/api_gateway/discovery/operations/{discovery_id}",
 			"operationId": "web-assets.discovery.operations.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets discovery operations get",
@@ -142620,7 +143072,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/discovery/operations/{discovery_id}",
 			"operationId": "web-assets.discovery.operations.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets discovery operations list",
@@ -142714,7 +143167,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/discovery/operations",
 			"operationId": "web-assets.discovery.operations.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels list",
@@ -142789,7 +143243,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels",
 			"operationId": "web-assets.labels.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels managed get",
@@ -142827,7 +143282,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/managed/{name}",
 			"operationId": "web-assets.labels.managed.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels managed operations update",
@@ -142865,7 +143321,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/managed/{name}/resources/operation",
 			"operationId": "web-assets.labels.managed.operations.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user bulk-create",
@@ -142895,7 +143352,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user",
 			"operationId": "web-assets.labels.user.bulk-create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user bulk-delete",
@@ -142933,7 +143391,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user",
 			"operationId": "web-assets.labels.user.bulk-delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user delete",
@@ -142973,7 +143432,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user/{name}",
 			"operationId": "web-assets.labels.user.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user edit",
@@ -143023,7 +143483,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user/{name}",
 			"operationId": "web-assets.labels.user.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user get",
@@ -143061,7 +143522,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user/{name}",
 			"operationId": "web-assets.labels.user.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user operations update",
@@ -143099,7 +143561,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user/{name}/resources/operation",
 			"operationId": "web-assets.labels.user.operations.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets labels user update",
@@ -143149,7 +143612,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/api_gateway/labels/user/{name}",
 			"operationId": "web-assets.labels.user.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations bulk-create",
@@ -143179,7 +143643,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations",
 			"operationId": "web-assets.operations.bulk-create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations bulk-delete",
@@ -143217,7 +143682,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations",
 			"operationId": "web-assets.operations.bulk-delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations create",
@@ -143276,7 +143742,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/item",
 			"operationId": "web-assets.operations.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations delete",
@@ -143316,7 +143783,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/{operation_id}",
 			"operationId": "web-assets.operations.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations get",
@@ -143366,7 +143834,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/{operation_id}",
 			"operationId": "web-assets.operations.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations labels bulk-create",
@@ -143408,7 +143877,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/labels",
 			"operationId": "web-assets.operations.labels.bulk-create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations labels bulk-delete",
@@ -143458,7 +143928,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/labels",
 			"operationId": "web-assets.operations.labels.bulk-delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations labels bulk-update",
@@ -143500,7 +143971,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/labels",
 			"operationId": "web-assets.operations.labels.bulk-update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations labels create",
@@ -143550,7 +144022,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/{operation_id}/labels",
 			"operationId": "web-assets.operations.labels.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations labels delete",
@@ -143608,7 +144081,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/{operation_id}/labels",
 			"operationId": "web-assets.operations.labels.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations labels update",
@@ -143658,7 +144132,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations/{operation_id}/labels",
 			"operationId": "web-assets.operations.labels.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets operations list",
@@ -143738,7 +144213,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/operations",
 			"operationId": "web-assets.operations.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web-assets schemas list",
@@ -143787,7 +144263,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/api_gateway/schemas",
 			"operationId": "web-assets.schemas.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames create",
@@ -143842,7 +144319,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/web3/hostnames",
 			"operationId": "web3.hostnames.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames delete",
@@ -143882,7 +144360,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}",
 			"operationId": "web3.hostnames.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames edit",
@@ -143932,7 +144411,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}",
 			"operationId": "web3.hostnames.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames get",
@@ -143964,7 +144444,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}",
 			"operationId": "web3.hostnames.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists entries create",
@@ -144028,7 +144509,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list/entries",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.entries.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists entries delete",
@@ -144081,7 +144563,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list/entries/{content_list_entry_identifier}",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.entries.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists entries get",
@@ -144126,7 +144609,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list/entries/{content_list_entry_identifier}",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.entries.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists entries list",
@@ -144163,7 +144647,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list/entries",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.entries.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists entries update",
@@ -144233,7 +144718,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list/entries/{content_list_entry_identifier}",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.entries.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists get",
@@ -144271,7 +144757,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames ipfs-universal-paths content-lists update",
@@ -144328,7 +144815,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list",
 			"operationId": "web3.hostnames.ipfs-universal-paths.content-lists.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf web3 hostnames list",
@@ -144352,7 +144840,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/web3/hostnames",
 			"operationId": "web3.hostnames.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf workers check",
@@ -148079,7 +148568,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/config",
 			"operationId": "zaraz.config.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz config update",
@@ -148367,7 +148857,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/config",
 			"operationId": "zaraz.config.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz default get",
@@ -148391,7 +148882,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/default",
 			"operationId": "zaraz.default.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz export get",
@@ -148415,7 +148907,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/export",
 			"operationId": "zaraz.export.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz history configs get",
@@ -148445,7 +148938,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/history/configs",
 			"operationId": "zaraz.history.configs.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz history list",
@@ -148495,7 +148989,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/history",
 			"operationId": "zaraz.history.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz history update",
@@ -148525,7 +149020,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/history",
 			"operationId": "zaraz.history.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz publish create",
@@ -148555,7 +149051,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/publish",
 			"operationId": "zaraz.publish.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz workflow get",
@@ -148579,7 +149076,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/workflow",
 			"operationId": "zaraz.workflow.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zaraz workflow update",
@@ -148615,7 +149113,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/settings/zaraz/workflow",
 			"operationId": "zaraz.workflow.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zero-trust access applications create",
@@ -148645,7 +149144,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps",
 			"operationId": "zero-trust.access.applications.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications delete",
@@ -148685,7 +149185,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}",
 			"operationId": "zero-trust.access.applications.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications get",
@@ -148717,7 +149218,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}",
 			"operationId": "zero-trust.access.applications.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications list",
@@ -148789,7 +149291,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps",
 			"operationId": "zero-trust.access.applications.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications policies make-reusable",
@@ -149003,7 +149506,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}/revoke_tokens",
 			"operationId": "zero-trust.access.applications.revoke-tokens",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications settings update",
@@ -149059,7 +149563,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}/settings",
 			"operationId": "zero-trust.access.applications.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications short-lived-certificates create",
@@ -149097,7 +149602,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}/ca",
 			"operationId": "zero-trust.access.applications.short-lived-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications short-lived-certificates delete",
@@ -149143,7 +149649,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}/ca",
 			"operationId": "zero-trust.access.applications.short-lived-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications short-lived-certificates get",
@@ -149181,7 +149688,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}/ca",
 			"operationId": "zero-trust.access.applications.short-lived-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications short-lived-certificates list",
@@ -149223,7 +149731,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/ca",
 			"operationId": "zero-trust.access.applications.short-lived-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications update",
@@ -149261,7 +149770,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}",
 			"operationId": "zero-trust.access.applications.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access applications user-policy-checks list",
@@ -149297,7 +149807,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/apps/{app_id}/user_policy_checks",
 			"operationId": "zero-trust.access.applications.user-policy-checks.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access custom-pages create",
@@ -150253,7 +150764,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates",
 			"operationId": "zero-trust.access.mtls-certificates.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access mtls-certificates delete",
@@ -150293,7 +150805,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates/{certificate_id}",
 			"operationId": "zero-trust.access.mtls-certificates.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access mtls-certificates get",
@@ -150325,7 +150838,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates/{certificate_id}",
 			"operationId": "zero-trust.access.mtls-certificates.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access mtls-certificates list",
@@ -150361,7 +150875,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates",
 			"operationId": "zero-trust.access.mtls-certificates.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access mtls-certificates settings get",
@@ -150391,7 +150906,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates/settings",
 			"operationId": "zero-trust.access.mtls-certificates.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access mtls-certificates settings update",
@@ -150433,7 +150949,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates/settings",
 			"operationId": "zero-trust.access.mtls-certificates.settings.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access mtls-certificates update",
@@ -150483,7 +151000,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/certificates/{certificate_id}",
 			"operationId": "zero-trust.access.mtls-certificates.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access policies create",
@@ -150925,7 +151443,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/groups",
 			"operationId": "zero-trust.access.rule-groups.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access rule-groups delete",
@@ -150965,7 +151484,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/groups/{group_id}",
 			"operationId": "zero-trust.access.rule-groups.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access rule-groups get",
@@ -150997,7 +151517,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/groups/{group_id}",
 			"operationId": "zero-trust.access.rule-groups.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access rule-groups list",
@@ -151045,7 +151566,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/groups",
 			"operationId": "zero-trust.access.rule-groups.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access rule-groups update",
@@ -151113,7 +151635,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/groups/{group_id}",
 			"operationId": "zero-trust.access.rule-groups.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access saml-encryption-certificates get",
@@ -151339,7 +151862,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/service_tokens",
 			"operationId": "zero-trust.access.service-tokens.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access service-tokens delete",
@@ -151379,7 +151903,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/service_tokens/{service_token_id}",
 			"operationId": "zero-trust.access.service-tokens.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access service-tokens get",
@@ -151411,7 +151936,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/service_tokens/{service_token_id}",
 			"operationId": "zero-trust.access.service-tokens.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access service-tokens list",
@@ -151459,7 +151985,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/service_tokens",
 			"operationId": "zero-trust.access.service-tokens.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access service-tokens refresh",
@@ -151609,7 +152136,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/service_tokens/{service_token_id}",
 			"operationId": "zero-trust.access.service-tokens.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access signing-keys get",
@@ -153453,7 +153981,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/organizations/revoke_user",
 			"operationId": "zero-trust.access.users.revoke",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust access users update",
@@ -171338,7 +171867,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/identity_providers",
 			"operationId": "zero-trust.identity-providers.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust identity-providers delete",
@@ -171378,7 +171908,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/identity_providers/{identity_provider_id}",
 			"operationId": "zero-trust.identity-providers.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust identity-providers federation-grants create",
@@ -171562,7 +172093,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/identity_providers/{identity_provider_id}",
 			"operationId": "zero-trust.identity-providers.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust identity-providers list",
@@ -171604,7 +172136,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/identity_providers",
 			"operationId": "zero-trust.identity-providers.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust identity-providers saml-certificate create",
@@ -171997,7 +172530,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/identity_providers/{identity_provider_id}",
 			"operationId": "zero-trust.identity-providers.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust organization create",
@@ -172228,7 +172762,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/organizations",
 			"operationId": "zero-trust.organization.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust organization doh get",
@@ -172531,7 +173066,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/organizations",
 			"operationId": "zero-trust.organization.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust organization get",
@@ -172555,7 +173091,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/organizations",
 			"operationId": "zero-trust.organization.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust organization trust-settings delete",
@@ -172932,7 +173469,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/{account_or_zone}/{account_or_zone_id}/access/organizations",
 			"operationId": "zero-trust.organization.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "account-or-zone"
 		},
 		{
 			"command": "cf zero-trust region delete",
@@ -173869,7 +174407,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/activation_check",
 			"operationId": "zones.activation-check.activate",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones aegis delete",
@@ -173901,7 +174440,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/settings/aegis",
 			"operationId": "zones.aegis.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones aegis edit",
@@ -173943,7 +174483,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/aegis",
 			"operationId": "zones.aegis.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones aegis get",
@@ -173967,7 +174508,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/aegis",
 			"operationId": "zones.aegis.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones automatic-platform-optimization edit",
@@ -174039,7 +174581,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/automatic_platform_optimization",
 			"operationId": "zones.automatic-platform-optimization.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones automatic-platform-optimization get",
@@ -174063,7 +174606,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/automatic_platform_optimization",
 			"operationId": "zones.automatic-platform-optimization.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones binary-ast edit",
@@ -174100,7 +174644,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/binary_ast",
 			"operationId": "zones.binary-ast.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones binary-ast get",
@@ -174124,7 +174669,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/binary_ast",
 			"operationId": "zones.binary-ast.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones create",
@@ -174206,7 +174752,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}",
 			"operationId": "zones.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones edit",
@@ -174261,7 +174808,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}",
 			"operationId": "zones.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones fonts edit",
@@ -174298,7 +174846,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/fonts",
 			"operationId": "zones.fonts.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones fonts get",
@@ -174322,7 +174871,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/fonts",
 			"operationId": "zones.fonts.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones get",
@@ -174346,7 +174896,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}",
 			"operationId": "zones.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones h2-prioritization edit",
@@ -174383,7 +174934,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/h2_prioritization",
 			"operationId": "zones.h2-prioritization.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones h2-prioritization get",
@@ -174407,7 +174959,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/h2_prioritization",
 			"operationId": "zones.h2-prioritization.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones holds create",
@@ -174437,7 +174990,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/hold",
 			"operationId": "zones.holds.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones holds delete",
@@ -174475,7 +175029,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/hold",
 			"operationId": "zones.holds.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones holds edit",
@@ -174517,7 +175072,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/hold",
 			"operationId": "zones.holds.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones holds get",
@@ -174541,7 +175097,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/hold",
 			"operationId": "zones.holds.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones hostnames settings tls delete",
@@ -174587,7 +175144,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/hostnames/settings/{setting_id}/{hostname}",
 			"operationId": "zones.hostnames.settings.tls.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones hostnames settings tls get",
@@ -174643,7 +175201,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/hostnames/settings/{setting_id}",
 			"operationId": "zones.hostnames.settings.tls.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones hostnames settings tls update",
@@ -174687,7 +175246,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/hostnames/settings/{setting_id}/{hostname}",
 			"operationId": "zones.hostnames.settings.tls.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones hostnames settings tls-single get",
@@ -174725,7 +175285,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/hostnames/settings/{setting_id}/{hostname}",
 			"operationId": "zones.hostnames.settings.tls-single.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones image-resizing edit",
@@ -174762,7 +175323,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/image_resizing",
 			"operationId": "zones.image-resizing.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones image-resizing get",
@@ -174786,7 +175348,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/image_resizing",
 			"operationId": "zones.image-resizing.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones list",
@@ -174911,7 +175474,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/origin_h2_max_streams",
 			"operationId": "zones.origin-h2-max-streams.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-h2-max-streams get",
@@ -174935,7 +175499,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/origin_h2_max_streams",
 			"operationId": "zones.origin-h2-max-streams.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-max-http-version edit",
@@ -174972,7 +175537,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/origin_max_http_version",
 			"operationId": "zones.origin-max-http-version.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-max-http-version get",
@@ -174996,7 +175562,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/origin_max_http_version",
 			"operationId": "zones.origin-max-http-version.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-tls-compliance-modes delete",
@@ -175028,7 +175595,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/settings/origin_tls_compliance_modes",
 			"operationId": "zones.origin-tls-compliance-modes.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-tls-compliance-modes edit",
@@ -175064,7 +175632,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/origin_tls_compliance_modes",
 			"operationId": "zones.origin-tls-compliance-modes.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-tls-compliance-modes get",
@@ -175088,7 +175657,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/origin_tls_compliance_modes",
 			"operationId": "zones.origin-tls-compliance-modes.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones origin-tls-compliance-modes update",
@@ -175124,7 +175694,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/settings/origin_tls_compliance_modes",
 			"operationId": "zones.origin-tls-compliance-modes.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones plans get",
@@ -175156,7 +175727,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/available_plans/{plan_identifier}",
 			"operationId": "zones.plans.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones plans list",
@@ -175180,7 +175752,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/available_plans",
 			"operationId": "zones.plans.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones rate-plans list",
@@ -175204,7 +175777,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/available_rate_plans",
 			"operationId": "zones.rate-plans.list",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones rum edit",
@@ -175240,7 +175814,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/rum",
 			"operationId": "zones.rum.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones rum get",
@@ -175264,7 +175839,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/rum",
 			"operationId": "zones.rum.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones settings edit",
@@ -175380,7 +175956,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/{setting_id}",
 			"operationId": "zones.settings.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones settings get",
@@ -175412,7 +175989,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/{setting_id}",
 			"operationId": "zones.settings.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones speed-brain edit",
@@ -175449,7 +176027,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/speed_brain",
 			"operationId": "zones.speed-brain.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones speed-brain get",
@@ -175473,7 +176052,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/speed_brain",
 			"operationId": "zones.speed-brain.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones subscriptions create",
@@ -175564,7 +176144,8 @@
 			"httpMethod": "POST",
 			"apiPath": "/zones/{zone_id}/subscription",
 			"operationId": "zones.subscriptions.create",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones subscriptions delete",
@@ -175596,7 +176177,8 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/zones/{zone_id}/subscription",
 			"operationId": "zones.subscriptions.delete",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones subscriptions get",
@@ -175620,7 +176202,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/subscription",
 			"operationId": "zones.subscriptions.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones subscriptions update",
@@ -175711,7 +176294,8 @@
 			"httpMethod": "PUT",
 			"apiPath": "/zones/{zone_id}/subscription",
 			"operationId": "zones.subscriptions.update",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones transformations-allowed-origins edit",
@@ -175747,7 +176331,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/transformations_allowed_origins",
 			"operationId": "zones.transformations-allowed-origins.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones transformations-allowed-origins get",
@@ -175771,7 +176356,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/transformations_allowed_origins",
 			"operationId": "zones.transformations-allowed-origins.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones transformations-c2pa edit",
@@ -175808,7 +176394,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/transformations_c2pa",
 			"operationId": "zones.transformations-c2pa.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones transformations-c2pa get",
@@ -175832,7 +176419,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/transformations_c2pa",
 			"operationId": "zones.transformations-c2pa.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones transformations-config edit",
@@ -175882,7 +176470,8 @@
 			"httpMethod": "PATCH",
 			"apiPath": "/zones/{zone_id}/settings/transformations_config",
 			"operationId": "zones.transformations-config.edit",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		},
 		{
 			"command": "cf zones transformations-config get",
@@ -175906,7 +176495,8 @@
 			"httpMethod": "GET",
 			"apiPath": "/zones/{zone_id}/settings/transformations_config",
 			"operationId": "zones.transformations-config.get",
-			"hideCommand": false
+			"hideCommand": false,
+			"zoneScope": "zone"
 		}
 	],
 	"descriptions": {

@@ -101,6 +101,10 @@ describe("cf cli search", () => {
 		["list accounts in a tenant", "cf tenants accounts list"],
 		["list D1 databases by usage", "cf d1 insights databases"],
 		["apply D1 migrations", "cf d1 migrations apply"],
+		["delete worker script version", "cf workers versions delete"],
+		["delete worker version", "cf workers versions delete"],
+		["delete worker deployment", "cf workers deployments delete"],
+		["download worker script", "cf workers get"],
 	])("keeps the top result for %j", async (query, expected) => {
 		await runCf(["cli", "search", query]);
 		const results = JSON.parse(output.stdout()) as Record<string, string>[];

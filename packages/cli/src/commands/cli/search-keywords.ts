@@ -20,11 +20,13 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	"cf d1 list": ["databases"],
 	// Workers Logs. Its path and descriptions only say "o11y" and "telemetry".
 	"cf o11y telemetry query": ["workers", "worker", "logs", "observability"],
-	// Deletes the Worker itself. Without these, `workers secrets delete`
-	// ("Delete Worker script secret") wins "delete a Worker script", and
-	// `zero-trust dlp validators worker delete`, whose path has the exact word
-	// "worker", wins "delete a Worker".
-	"cf workers delete": ["script", "worker"],
+	// Deletes the Worker itself. Its path says "workers", which matches the
+	// query word "worker" by prefix only, so `zero-trust dlp validators worker
+	// delete` won "delete a Worker" and `workers secrets delete` ("Delete
+	// Worker script secret") won "delete a Worker script". "script" is left out:
+	// it made this outrank `workers versions delete` for "delete worker script
+	// version", and win "deploy worker script".
+	"cf workers delete": ["worker"],
 	// Worker-level settings. Bindings are per version.
 	"cf workers get": ["script", "settings", "worker"],
 	// Lists every script when given no filters. "listing" matches the query

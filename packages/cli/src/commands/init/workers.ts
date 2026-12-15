@@ -28,16 +28,16 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 		.positional("directory", {
 			type: "string",
 			describe:
-				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-dash; otherwise prompts.",
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --download; otherwise prompts.",
 		})
-		.option("from-dash", {
+		.option("download", {
 			type: "string",
 			requiresArg: true,
 			describe: "Download an existing Worker by name without deploying",
 			coerce: (name: string | string[]) => {
 				if (typeof name !== "string" || !/^[A-Za-z0-9_-]{1,255}$/.test(name)) {
 					throw new Error(
-						"--from-dash requires one Worker name of up to 255 letters, digits, dashes, and underscores."
+						"--download requires one Worker name of up to 255 letters, digits, dashes, and underscores."
 					);
 				}
 				return name;
@@ -60,7 +60,7 @@ export type InitArgs = InferArgs<typeof initBuilder>;
 
 export interface InitWorkersOptions {
 	directory?: string;
-	fromDash?: string;
+	download?: string;
 	install: boolean;
 	packageManager?: PackageManager;
 	mode?: string;
@@ -75,13 +75,13 @@ interface NextStep {
 
 export async function initWorkers(options: InitWorkersOptions): Promise<void> {
 	const target = resolve(
-		options.directory ?? options.fromDash ?? (await promptForDirectory())
+		options.directory ?? options.download ?? (await promptForDirectory())
 	);
 	const state = await inspectTarget(target);
 	if (state === "not-empty") {
-		if (options.fromDash !== undefined) {
+		if (options.download !== undefined) {
 			throw new Error(
-				`Cannot import a Worker into ${describeTarget(target)} because it is not empty. Pass an empty or new directory.`
+				`Cannot download a Worker into ${describeTarget(target)} because it is not empty. Pass an empty or new directory.`
 			);
 		}
 		await setUpExistingProject(target, options);
@@ -105,14 +105,14 @@ async function promptForDirectory(): Promise<string> {
 
 export function toInitWorkersOptions(argv: {
 	directory?: string;
-	fromDash?: string;
+	download?: string;
 	install?: boolean;
 	packageManager?: string;
 	mode?: string;
 }): InitWorkersOptions {
 	return {
 		directory: argv.directory,
-		fromDash: argv.fromDash,
+		download: argv.download,
 		install: argv.install ?? true,
 		packageManager: parsePackageManager(argv.packageManager),
 		mode: argv.mode,
@@ -156,11 +156,11 @@ async function createWorkerProject(
 	target: string,
 	options: InitWorkersOptions
 ): Promise<void> {
-	const { fromDash } = options;
+	const { download } = options;
 	log.info(
-		fromDash === undefined
+		download === undefined
 			? `Creating a new Worker in ${theme.bold(target)}`
-			: `Importing the ${theme.bold(fromDash)} Worker into ${theme.bold(target)}`
+			: `Downloading the ${theme.bold(download)} Worker into ${theme.bold(target)}`
 	);
 	const packageManager = await resolvePackageManager(options);
 	const name = toValidWorkerName(
@@ -171,14 +171,14 @@ async function createWorkerProject(
 		compatibilityDate: DEFAULT_COMPAT_DATE,
 		cfVersion: VERSION,
 		packageManager,
-		fromDash: fromDash !== undefined,
+		downloaded: download !== undefined,
 	});
 
-	if (fromDash !== undefined) {
-		const { importDashboardWorker } = await import("./from-dash.js");
-		await importDashboardWorker(fromDash, target, files, options.mode);
+	if (download !== undefined) {
+		const { scaffoldDownloadedWorker } = await import("./download.js");
+		await scaffoldDownloadedWorker(download, target, files, options.mode);
 		log.success(
-			`Imported the ${theme.bold(fromDash)} Worker into ${describeTarget(target)}`
+			`Downloaded the ${theme.bold(download)} Worker into ${describeTarget(target)}`
 		);
 	} else {
 		await writeWorkerFiles(target, files);

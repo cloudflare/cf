@@ -20,7 +20,7 @@ export interface WorkerTemplateOptions {
 	compatibilityDate: string;
 	cfVersion: string;
 	packageManager: PackageManager;
-	fromDash?: boolean;
+	downloaded?: boolean;
 }
 
 export function renderWorkerTemplate(
@@ -37,7 +37,7 @@ export function renderWorkerTemplate(
 			? { ".yarnrc.yml": "nodeLinker: node-modules\n" }
 			: {}),
 		"src/index.ts": renderEntrypoint(),
-		...(options.fromDash ? {} : { "test/index.test.ts": renderTest() }),
+		...(options.downloaded ? {} : { "test/index.test.ts": renderTest() }),
 		"tsconfig.json": renderTsconfig(),
 		"vite.config.ts": renderViteConfig(),
 		"vitest.config.ts": renderVitestConfig(),
@@ -177,7 +177,7 @@ function renderPackageJson(options: WorkerTemplateOptions): string {
 			deploy: "cf deploy",
 			check: "cf workers types && vp check",
 			format: "vp fmt",
-			test: options.fromDash ? "vp test --passWithNoTests" : "vp test",
+			test: options.downloaded ? "vp test --passWithNoTests" : "vp test",
 			typecheck: "cf workers types && vp check --no-fmt --no-lint",
 		},
 		devDependencies: {

@@ -1015,9 +1015,9 @@ auth layer still owns credential migration and storage. Saved preferences and
 explicit flags retain their behavior; `--no-use-keyring` persists an opt-out,
 and `CLOUDFLARE_AUTH_USE_KEYRING=true` requires the keyring without fallback.
 
-### Import a Worker from the Dashboard
+### Download a deployed Worker
 
-`cf init [directory] --from-dash <worker>` downloads a copy of a deployed
+`cf init [directory] --download <worker>` downloads a copy of a deployed
 Worker without deploying or syncing it. The default directory is the Worker
 name; another destination must be new, empty, or contain only `.git`.
 The command uses cf credentials and account selection to download the source
@@ -1027,7 +1027,7 @@ Durable Object bindings use declarative exports with the deployed storage
 backend, not legacy migration tags. Script tags are not copied to the project;
 deployment reads existing tags from the target Worker. `--no-install` skips
 project dependency installation, not the API download. Workers with static
-assets are not supported by this import.
+assets are not supported by this command.
 
 ### Reserved names
 

@@ -13,15 +13,15 @@ import { fetchRawResponse } from "../../lib/raw-fetch.js";
 import { log } from "../../lib/ui/log.js";
 import {
 	isLocalDurableObject,
-	renderDashboardConfig,
-} from "./dashboard-config.js";
+	renderDownloadedConfig,
+} from "./downloaded-config.js";
 import { writeWorkerFiles } from "./template.js";
 import type { Client } from "#api";
 import type {
-	DashboardDomain,
-	DashboardRoute,
-	DashboardSubdomain,
-} from "./dashboard-config.js";
+	DeployedDomain,
+	DeployedRoute,
+	DeployedSubdomain,
+} from "./downloaded-config.js";
 import type {
 	ServiceMetadataRes,
 	WorkerMetadataBinding,
@@ -144,16 +144,16 @@ async function downloadReferencedDefaultEnvironments(
 	return defaults;
 }
 
-async function downloadDashboardDomains(
+async function downloadDeployedDomains(
 	client: Client,
 	account: string,
 	worker: string,
 	environment: string
-): Promise<DashboardDomain[]> {
-	const domains = new Map<string, DashboardDomain>();
+): Promise<DeployedDomain[]> {
+	const domains = new Map<string, DeployedDomain>();
 	const endpoint = path`/accounts/${account}/workers/domains/records`;
 	for (let page = 0; ; page++) {
-		const results = await requestApi<DashboardDomain[]>(
+		const results = await requestApi<DeployedDomain[]>(
 			client,
 			"GET",
 			endpoint,
@@ -176,7 +176,7 @@ async function downloadDashboardDomains(
 	}
 }
 
-async function downloadDashboardWorker(worker: string) {
+async function downloadWorker(worker: string) {
 	const client = await createCommandClient({});
 	const account = await getAccountId();
 	const servicePath = path`/accounts/${account}/workers/services/${worker}`;
@@ -189,18 +189,18 @@ async function downloadDashboardWorker(worker: string) {
 	// URL parsing normalizes dot segments even after they pass through the path helper.
 	assert(
 		environment && environment !== "." && environment !== "..",
-		`Worker ${worker} has no valid default environment to import.`
+		`Worker ${worker} has no valid default environment to download.`
 	);
 
 	const envPath = `${servicePath}${path`/environments/${environment}`}`;
 	const [bindings, routes, domains, subdomain, metadata, schedules] =
 		await Promise.all([
 			requestApi<WorkerMetadataBinding[]>(client, "GET", `${envPath}/bindings`),
-			requestApi<DashboardRoute[]>(client, "GET", `${envPath}/routes`, {
+			requestApi<DeployedRoute[]>(client, "GET", `${envPath}/routes`, {
 				query: { show_zonename: true },
 			}),
-			downloadDashboardDomains(client, account, worker, environment),
-			requestApi<DashboardSubdomain>(client, "GET", `${envPath}/subdomain`),
+			downloadDeployedDomains(client, account, worker, environment),
+			requestApi<DeployedSubdomain>(client, "GET", `${envPath}/subdomain`),
 			requestApi<ServiceMetadataRes["default_environment"]>(
 				client,
 				"GET",
@@ -215,12 +215,12 @@ async function downloadDashboardWorker(worker: string) {
 	const { script } = metadata;
 	if (bindings.some((binding) => binding.type === "assets")) {
 		throw new Error(
-			"cf init --from-dash does not support Workers with static assets."
+			"cf init --download does not support Workers with static assets."
 		);
 	}
 	if (!script) {
 		throw new Error(
-			`Worker ${worker} has no uploaded script. Deploy the Worker before importing it.`
+			`Worker ${worker} has no uploaded script. Deploy the Worker before downloading it.`
 		);
 	}
 	const [storage, environments] = await Promise.all([
@@ -242,7 +242,7 @@ async function downloadDashboardWorker(worker: string) {
 	]);
 	const response = await fetchRawResponse(`${envPath}/content/v2`);
 	const { entrypoint, modules } = await readWorkerModules(response);
-	const config = renderDashboardConfig({
+	const config = renderDownloadedConfig({
 		worker,
 		entrypoint: `./src/${entrypoint}`,
 		script,
@@ -312,7 +312,7 @@ function safeModuleName(name: string): string {
 	return normalized;
 }
 
-export async function importDashboardWorker(
+export async function scaffoldDownloadedWorker(
 	worker: string,
 	target: string,
 	template: Record<string, string>,
@@ -320,9 +320,9 @@ export async function importDashboardWorker(
 ): Promise<void> {
 	log.info("Downloading Worker source and configuration");
 	const { config, modules } = await withCloudflareDotEnv({ mode }, () =>
-		downloadDashboardWorker(worker)
+		downloadWorker(worker)
 	);
-	const project = await mkdtemp(join(tmpdir(), "cf-init-from-dash-"));
+	const project = await mkdtemp(join(tmpdir(), "cf-init-download-"));
 	try {
 		for (const [name, contents] of modules) {
 			const destination = join(project, "src", name);

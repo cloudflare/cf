@@ -12,26 +12,26 @@ import type {
 	WorkerMetadataBinding,
 } from "@cloudflare/workers-utils";
 
-export type DashboardDomain = {
+export type DeployedDomain = {
 	hostname: string;
 	enabled?: boolean;
 	previews_enabled?: boolean;
 };
 
-export type DashboardRoute = { pattern: string; zone_name?: string };
-export type DashboardSubdomain = {
+export type DeployedRoute = { pattern: string; zone_name?: string };
+export type DeployedSubdomain = {
 	enabled: boolean;
 	previews_enabled: boolean;
 };
 
-type DashboardConfig = {
+type DownloadedConfig = {
 	worker: string;
 	entrypoint: string;
 	script: NonNullable<ServiceMetadataRes["default_environment"]["script"]>;
 	bindings: WorkerMetadataBinding[];
-	routes: DashboardRoute[];
-	domains: DashboardDomain[];
-	subdomain: DashboardSubdomain;
+	routes: DeployedRoute[];
+	domains: DeployedDomain[];
+	subdomain: DeployedSubdomain;
 	crons: string[];
 	storage: ReadonlyMap<string, "sqlite" | "legacy-kv">;
 	environments: ReadonlyMap<string, string>;
@@ -117,7 +117,7 @@ function resolveWorkerName(
 ): string {
 	if (environment && environments.get(service) !== environment) {
 		throw new Error(
-			`Cannot import a reference to environment ${JSON.stringify(environment)} of Worker ${JSON.stringify(service)}: cloudflare.config.ts can only target the Worker's default environment by name.`
+			`Cannot download a reference to environment ${JSON.stringify(environment)} of Worker ${JSON.stringify(service)}: cloudflare.config.ts can only target the Worker's default environment by name.`
 		);
 	}
 	return service;
@@ -125,7 +125,7 @@ function resolveWorkerName(
 
 function unsupportedBinding(binding: WorkerMetadataBinding): never {
 	throw new Error(
-		`Cannot import binding ${JSON.stringify(binding.name)} of type ${JSON.stringify(binding.type)} into cloudflare.config.ts.`
+		`Cannot download binding ${JSON.stringify(binding.name)} of type ${JSON.stringify(binding.type)} into cloudflare.config.ts.`
 	);
 }
 
@@ -233,7 +233,7 @@ function renderBinding(
 		case "ai":
 			if (binding.staging) {
 				throw new Error(
-					`Cannot import Workers AI binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve the staging setting.`
+					`Cannot download Workers AI binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve the staging setting.`
 				);
 			}
 			return bindingCall("ai");
@@ -307,7 +307,7 @@ function renderBinding(
 			}
 			if (binding.pipeline) {
 				throw new Error(
-					`Cannot import Pipelines binding ${JSON.stringify(binding.name)}: cloudflare.config.ts requires a stream ID and cannot preserve a legacy pipeline reference.`
+					`Cannot download Pipelines binding ${JSON.stringify(binding.name)}: cloudflare.config.ts requires a stream ID and cannot preserve a legacy pipeline reference.`
 				);
 			}
 			return unsupportedBinding(binding);
@@ -333,7 +333,7 @@ function renderBinding(
 				binding.scope !== "local"
 			) {
 				throw new Error(
-					`Cannot import rate-limit binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve scope ${JSON.stringify(binding.scope)}.`
+					`Cannot download rate-limit binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve scope ${JSON.stringify(binding.scope)}.`
 				);
 			}
 			return bindingCall("rateLimit", {
@@ -361,7 +361,7 @@ function renderBinding(
 }
 
 function renderObservability(
-	observability: DashboardConfig["script"]["observability"]
+	observability: DownloadedConfig["script"]["observability"]
 ): WorkerConfig["observability"] {
 	if (!observability) {
 		return undefined;
@@ -395,7 +395,7 @@ function renderObservability(
 	};
 }
 
-export function renderDashboardConfig({
+export function renderDownloadedConfig({
 	worker,
 	entrypoint,
 	script,
@@ -406,7 +406,7 @@ export function renderDashboardConfig({
 	crons,
 	storage,
 	environments,
-}: DashboardConfig): string {
+}: DownloadedConfig): string {
 	const workerName = (service: string, environment?: string) =>
 		resolveWorkerName(environments, service, environment);
 	const settings = {

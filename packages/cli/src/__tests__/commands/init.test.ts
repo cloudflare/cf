@@ -95,17 +95,17 @@ describe("cf init", () => {
 			expect(result.exitCode).toBe(0);
 			expect(std.out).toContain("cf init [directory]");
 			expect(std.out).toContain("--package-manager");
-			expect(std.out).toContain("--from-dash");
+			expect(std.out).toContain("--download");
 			expect(std.out.replace(/\s+/g, " ")).toContain(
-				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-dash; otherwise prompts."
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --download; otherwise prompts."
 			);
 		});
 	});
 
-	describe("dashboard imports", () => {
+	describe("Worker downloads", () => {
 		setupMsw();
 		const downloadedSource =
-			'export default { fetch: () => new Response("from dashboard") };';
+			'export default { fetch: () => new Response("from deployment") };';
 		const wasm = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0);
 		const authEnv = {
 			CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
@@ -114,7 +114,7 @@ describe("cf init", () => {
 		};
 
 		function mockDownload({
-			worker = "dashboard-worker",
+			worker = "deployed-worker",
 			content,
 			hasAssets = false,
 			additionalBindings = [],
@@ -174,7 +174,7 @@ describe("cf init", () => {
 				),
 				http.get(`${environment}/bindings`, () =>
 					result([
-						{ type: "plain_text", name: "GREETING", text: "from dashboard" },
+						{ type: "plain_text", name: "GREETING", text: "from deployment" },
 						{ type: "secret_text", name: "HIDDEN", text: "not-for-disk" },
 						{ type: "otlp", name: "TRACES" },
 						{
@@ -238,28 +238,28 @@ describe("cf init", () => {
 		it("imports the source and a native configuration, defaulting to the Worker name", async () => {
 			mockDownload();
 			const result = await runCf(
-				["init", "--from-dash", "dashboard-worker", "--no-install"],
+				["init", "--download", "deployed-worker", "--no-install"],
 				authEnv
 			);
 			expect(result.exitCode).toBe(0);
-			expect(readFileSync("dashboard-worker/src/worker.js", "utf8")).toBe(
+			expect(readFileSync("deployed-worker/src/worker.js", "utf8")).toBe(
 				downloadedSource
 			);
-			expect(
-				readFileSync("dashboard-worker/src/modules/extra.js", "utf8")
-			).toBe("export default 42;");
-			expect(readFileSync("dashboard-worker/src/module.wasm")).toEqual(
+			expect(readFileSync("deployed-worker/src/modules/extra.js", "utf8")).toBe(
+				"export default 42;"
+			);
+			expect(readFileSync("deployed-worker/src/module.wasm")).toEqual(
 				Buffer.from(wasm)
 			);
 			const config = readFileSync(
-				"dashboard-worker/cloudflare.config.ts",
+				"deployed-worker/cloudflare.config.ts",
 				"utf8"
 			);
 			for (const expected of [
-				'name: "dashboard-worker"',
+				'name: "deployed-worker"',
 				"src/worker.js",
 				"GREETING",
-				"from dashboard",
+				"from deployment",
 				"2026-01-01",
 				"example.com/*",
 				"worker.example.com",
@@ -271,8 +271,8 @@ describe("cf init", () => {
 			expect(config).not.toContain("not-for-disk");
 			expect(config).not.toContain("deployed-script-tag");
 			expect(config).toContain('["__proto__"]: {');
-			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
-				name: "dashboard-worker",
+			expect(await loadScaffoldWorker("deployed-worker")).toMatchObject({
+				name: "deployed-worker",
 				entrypoint: "./src/worker.js",
 				compatibilityDate: "2026-01-01",
 				compatibilityFlags: ["nodejs_compat"],
@@ -284,7 +284,7 @@ describe("cf init", () => {
 					logs: { invocationLogs: false, headSamplingRate: 0.5 },
 				},
 				env: {
-					GREETING: { type: "text", value: "from dashboard" },
+					GREETING: { type: "text", value: "from deployment" },
 					HIDDEN: { type: "secret" },
 					TRACES: { type: "otlp" },
 					WORKER_KV: { type: "kv", id: "b".repeat(32) },
@@ -306,11 +306,11 @@ describe("cf init", () => {
 					{ type: "scheduled", schedule: "0 * * * *" },
 				],
 			});
-			expect(existsSync("dashboard-worker/src/index.ts")).toBe(false);
-			expect(existsSync("dashboard-worker/test/index.test.ts")).toBe(false);
-			expect(existsSync("dashboard-worker/wrangler.jsonc")).toBe(false);
-			expect(readJson("dashboard-worker/package.json")).toMatchObject({
-				name: "dashboard-worker",
+			expect(existsSync("deployed-worker/src/index.ts")).toBe(false);
+			expect(existsSync("deployed-worker/test/index.test.ts")).toBe(false);
+			expect(existsSync("deployed-worker/wrangler.jsonc")).toBe(false);
+			expect(readJson("deployed-worker/package.json")).toMatchObject({
+				name: "deployed-worker",
 				scripts: { test: "vp test --passWithNoTests" },
 				devDependencies: { cf: `^${VERSION}` },
 			});
@@ -340,7 +340,7 @@ describe("cf init", () => {
 								{
 									id: "counter-id",
 									class: "Counter",
-									script: "dashboard-worker",
+									script: "deployed-worker",
 									use_sqlite: true,
 								},
 							])
@@ -348,35 +348,35 @@ describe("cf init", () => {
 				)
 			);
 			await runCf(
-				["init", "--from-dash", "dashboard-worker", "--no-install"],
+				["init", "--download", "deployed-worker", "--no-install"],
 				authEnv
 			);
-			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+			expect(await loadScaffoldWorker("deployed-worker")).toMatchObject({
 				env: {
 					COUNTER: {
 						type: "durable-object",
-						worker: "dashboard-worker",
+						worker: "deployed-worker",
 						exportName: "Counter",
 					},
 				},
 				exports: { Counter: { type: "durable-object", storage: "sqlite" } },
 			});
 			expect(
-				readFileSync("dashboard-worker/cloudflare.config.ts", "utf8")
+				readFileSync("deployed-worker/cloudflare.config.ts", "utf8")
 			).not.toContain("legacy-migration-tag");
 		});
 
-		it("does not leave a Wrangler config when a binding cannot be imported", async () => {
+		it("does not leave a Wrangler config when a binding cannot be downloaded", async () => {
 			mockDownload({
 				additionalBindings: [{ type: "inherit", name: "UNSUPPORTED" }],
 			});
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
-			).rejects.toThrow('Cannot import binding "UNSUPPORTED"');
-			expect(existsSync("dashboard-worker")).toBe(false);
+			).rejects.toThrow('Cannot download binding "UNSUPPORTED"');
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("does not silently downgrade a rate limit with an unsupported scope", async () => {
@@ -390,11 +390,11 @@ describe("cf init", () => {
 			mockDownload({ additionalBindings: [scopedBinding] });
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow('cannot preserve scope "global"');
-			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("does not reinterpret a legacy pipeline reference as a stream ID", async () => {
@@ -405,28 +405,28 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow(
-				'Cannot import Pipelines binding "INGEST": cloudflare.config.ts requires a stream ID'
+				'Cannot download Pipelines binding "INGEST": cloudflare.config.ts requires a stream ID'
 			);
-			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
-		it("does not silently import a staging Workers AI binding as production", async () => {
+		it("does not silently download a staging Workers AI binding as production", async () => {
 			mockDownload({
 				additionalBindings: [{ type: "ai", name: "AI", staging: true }],
 			});
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow(
-				'Cannot import Workers AI binding "AI": cloudflare.config.ts cannot preserve the staging setting.'
+				'Cannot download Workers AI binding "AI": cloudflare.config.ts cannot preserve the staging setting.'
 			);
-			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("maps deployed federated credential settings into native bindings", async () => {
@@ -490,7 +490,7 @@ describe("cf init", () => {
 				],
 			});
 			await runCf(
-				["init", "--from-dash", "dashboard-worker", "--no-install"],
+				["init", "--download", "deployed-worker", "--no-install"],
 				authEnv
 			);
 			const gcp = {
@@ -498,7 +498,7 @@ describe("cf init", () => {
 				provider: "gcp",
 				workloadIdentityProvider: providerPath,
 			};
-			expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+			expect(await loadScaffoldWorker("deployed-worker")).toMatchObject({
 				env: {
 					AWS: {
 						type: "federated-credential",
@@ -536,7 +536,7 @@ describe("cf init", () => {
 					content: () => HttpResponse.text(downloadedSource),
 				});
 				const result = await runCf(
-					["init", `--from-dash=${worker}`, "--no-install"],
+					["init", `--download=${worker}`, "--no-install"],
 					authEnv
 				);
 				expect(result.exitCode).toBe(0);
@@ -550,7 +550,7 @@ describe("cf init", () => {
 		);
 
 		it.each(["production", "staging"])(
-			"imports a service reference to %s only if it is the default",
+			"downloads a service reference to %s only if it is the default",
 			async (environment) => {
 				mockDownload({
 					additionalBindings: [
@@ -574,17 +574,17 @@ describe("cf init", () => {
 					)
 				);
 				const result = runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				);
 				if (environment === "staging") {
 					await expect(result).rejects.toThrow(
-						'Cannot import a reference to environment "staging" of Worker "api-worker"'
+						'Cannot download a reference to environment "staging" of Worker "api-worker"'
 					);
-					expect(existsSync("dashboard-worker")).toBe(false);
+					expect(existsSync("deployed-worker")).toBe(false);
 				} else {
 					await result;
-					expect(await loadScaffoldWorker("dashboard-worker")).toMatchObject({
+					expect(await loadScaffoldWorker("deployed-worker")).toMatchObject({
 						env: { API: { type: "worker", worker: "api-worker" } },
 					});
 				}
@@ -598,8 +598,8 @@ describe("cf init", () => {
 				[
 					"init",
 					"local project",
-					"--from-dash",
-					"dashboard-worker",
+					"--download",
+					"deployed-worker",
 					"--package-manager",
 					"pnpm",
 				],
@@ -611,7 +611,7 @@ describe("cf init", () => {
 			);
 			expect(
 				readFileSync("local project/cloudflare.config.ts", "utf8")
-			).toContain('name: "dashboard-worker"');
+			).toContain('name: "deployed-worker"');
 			expect(existsSync("local project/pnpm-workspace.yaml")).toBe(true);
 			expect(runProjectCommand).toHaveBeenCalledExactlyOnceWith(
 				"pnpm install",
@@ -630,14 +630,11 @@ describe("cf init", () => {
 				return { exitCode: 0 };
 			});
 			await expect(
-				runCf(
-					["init", "--from-dash", "dashboard-worker", "--mode", "staging"],
-					{
-						CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
-						CLOUDFLARE_API_TOKEN: undefined,
-						CLOUDFLARE_ACCOUNT_ID: undefined,
-					}
-				)
+				runCf(["init", "--download", "deployed-worker", "--mode", "staging"], {
+					CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
+					CLOUDFLARE_API_TOKEN: undefined,
+					CLOUDFLARE_ACCOUNT_ID: undefined,
+				})
 			).resolves.toEqual({ exitCode: 0 });
 			expect(runProjectCommand).toHaveBeenCalledTimes(1);
 		});
@@ -654,11 +651,11 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("Cannot download Worker");
-			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("rejects unsafe module names before writing files", async () => {
@@ -678,29 +675,29 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("unsafe module path");
-			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("rejects static assets without downloading content", async () => {
 			const fetchContent = mockDownload({ hasAssets: true });
 			await expect(
 				runCf(
-					["init", "--from-dash", "dashboard-worker", "--no-install"],
+					["init", "--download", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("does not support Workers with static assets");
 			expect(fetchContent).not.toHaveBeenCalled();
-			expect(existsSync("dashboard-worker")).toBe(false);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("does not overwrite a non-empty target", async () => {
 			await seed({ "existing/src/index.js": "keep this" });
 			await expect(
-				runCf(["init", "existing", "--from-dash", "dashboard-worker"])
+				runCf(["init", "existing", "--download", "deployed-worker"])
 			).rejects.toThrow("because it is not empty");
 			expect(getAuthToken).not.toHaveBeenCalled();
 			expect(runProjectCommand).not.toHaveBeenCalled();
@@ -708,12 +705,12 @@ describe("cf init", () => {
 		});
 
 		it.each([
-			["--from-dash"],
-			["--from-dash=../other"],
-			[`--from-dash=${"a".repeat(256)}`],
-			["--from-dash=first", "--from-dash=second"],
+			["--download"],
+			["--download=../other"],
+			[`--download=${"a".repeat(256)}`],
+			["--download=first", "--download=second"],
 		])("rejects invalid arguments %j", async (...args) => {
-			await expect(runCf(["init", ...args])).rejects.toThrow("from-dash");
+			await expect(runCf(["init", ...args])).rejects.toThrow("download");
 			expect(runProjectCommand).not.toHaveBeenCalled();
 		});
 	});

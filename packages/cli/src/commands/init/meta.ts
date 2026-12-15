@@ -15,12 +15,12 @@ export default [
 				type: "string",
 				required: false,
 				description:
-					"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-dash; otherwise prompts.",
+					"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --download; otherwise prompts.",
 			},
 		],
 		options: [
 			{
-				name: "from-dash",
+				name: "download",
 				type: "string",
 				required: false,
 				description: "Download an existing Worker by name without deploying",

@@ -3,12 +3,13 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import pkg from "../../package.json" with { type: "json" };
 import {
 	discoverImpls,
@@ -57,6 +58,22 @@ describe("a Yarn PnP project without Yarn's runtime", () => {
 		});
 	});
 
+	it("ignores a .pnp.cjs outside the workspace", async () => {
+		// Discovery keeps the node_modules search inside the project and its
+		// workspace roots, so a marker above them is not this project's linker.
+		await seed({
+			"outer/.pnp.cjs": "",
+			"outer/app/package.json": JSON.stringify({
+				devDependencies: { wrangler: "^4.173.1" },
+			}),
+		});
+		expect(discoverImpls(resolve("outer/app"))[0]).toMatchObject({
+			installed: false,
+			binary: null,
+			needsPnpRuntime: false,
+		});
+	});
+
 	it("tells the user to run cf through Yarn", async () => {
 		await seedPnpProject();
 		let exit: CliExit | undefined;
@@ -67,6 +84,34 @@ describe("a Yarn PnP project without Yarn's runtime", () => {
 		}
 		expect(exit).toBeInstanceOf(CliExit);
 		expect(exit?.diagnostic).toMatch(/yarn cf/);
+	});
+});
+
+describe("a Yarn runtime loaded for another project", () => {
+	runInTempDir();
+
+	afterEach(() => {
+		delete (process.versions as { pnp?: unknown }).pnp;
+	});
+
+	it("keeps ignoring a parent project's installation", async () => {
+		// Yarn falls back to plain resolution for an issuer outside its project,
+		// so a runtime loaded for one project must not widen this one's search.
+		(process.versions as { pnp?: unknown }).pnp = "3";
+		await seed({
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.173.1",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+			"child/package.json": JSON.stringify({
+				devDependencies: { wrangler: "^4.173.1" },
+			}),
+		});
+		expect(discoverImpls(resolve("child"))[0]).toMatchObject({
+			installed: false,
+			binary: null,
+		});
 	});
 });
 
@@ -81,34 +126,38 @@ describe("spawnImpl from a Yarn cache zip", () => {
 		);
 		const binPath = join(pkgRoot, "bin", "cf-wrangler.js");
 		const argFile = join(root, "argv");
-		mkdirSync(join(pkgRoot, "bin"), { recursive: true });
-		writeFileSync(
-			binPath,
-			`#!/usr/bin/env node
+		try {
+			mkdirSync(join(pkgRoot, "bin"), { recursive: true });
+			writeFileSync(
+				binPath,
+				`#!/usr/bin/env node
 require("node:fs").writeFileSync(${JSON.stringify(argFile)}, JSON.stringify(process.argv.slice(2)));
 `
-		);
-		// Only Node can read a file inside a cache zip, so the delegate must not
-		// be executable in its own right for this to pin the Node invocation.
-		chmodSync(binPath, 0o644);
+			);
+			// Only Node can read a file inside a cache zip, so the delegate must not
+			// be executable in its own right for this to pin the Node invocation.
+			chmodSync(binPath, 0o644);
 
-		const impl = findKnownImpl("wrangler");
-		if (!impl) {
-			throw new Error("Missing known Node implementation");
+			const impl = findKnownImpl("wrangler");
+			if (!impl) {
+				throw new Error("Missing known Node implementation");
+			}
+			const discovered: DiscoveredImpl = {
+				impl,
+				binary: binPath,
+				manifestPath: "(test)",
+			};
+
+			expect(
+				await spawnImpl(discovered, "build", ["--label", "two words"])
+			).toEqual({ exitCode: 0 });
+			expect(JSON.parse(readFileSync(argFile, "utf-8"))).toEqual([
+				"build",
+				"--label",
+				"two words",
+			]);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
 		}
-		const discovered: DiscoveredImpl = {
-			impl,
-			binary: binPath,
-			manifestPath: "(test)",
-		};
-
-		expect(
-			await spawnImpl(discovered, "build", ["--label", "two words"])
-		).toEqual({ exitCode: 0 });
-		expect(JSON.parse(readFileSync(argFile, "utf-8"))).toEqual([
-			"build",
-			"--label",
-			"two words",
-		]);
 	});
 });

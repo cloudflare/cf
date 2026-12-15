@@ -102,7 +102,7 @@ function discoverNpm(
 ): DiscoveredImpl[] {
 	const manifestPath = join(cwd, "package.json");
 	const declared = readDeclaredNpmDependencies(cwd);
-	const pnpProject = isPnpProject(cwd);
+	const pnpProject = isPnpProject(cwd, nodeModulesPaths);
 	const pnpRuntime = "pnp" in process.versions;
 	const out: DiscoveredImpl[] = [];
 
@@ -114,7 +114,7 @@ function discoverNpm(
 
 		// Not require.resolve() for node_modules: it would walk past the
 		// workspace root into unrelated parent installations.
-		const pkgRoot = resolveNpmPackage(cwd, nodeModulesPaths, name);
+		const pkgRoot = resolveNpmPackage(cwd, nodeModulesPaths, name, pnpProject);
 		const binary = pkgRoot ? impl.binary({ cwd, pkgRoot }) : null;
 		const installedVersion = pkgRoot
 			? readInstalledNpmVersion(pkgRoot)
@@ -125,7 +125,7 @@ function discoverNpm(
 			installed: Boolean(pkgRoot),
 			installedVersion,
 			manifestPath,
-			needsPnpRuntime: pnpProject && !pnpRuntime,
+			needsPnpRuntime: pnpProject && !pnpRuntime && !pkgRoot,
 		});
 	}
 
@@ -164,7 +164,8 @@ function collectDepNames(pkg: PackageJsonShape): Set<string> {
 function resolveNpmPackage(
 	cwd: string,
 	nodeModulesPaths: readonly string[],
-	pkg: string
+	pkg: string,
+	pnpProject: boolean
 ): string | undefined {
 	for (const directory of nodeModulesPaths) {
 		const pkgRoot = join(directory, pkg);
@@ -172,19 +173,23 @@ function resolveNpmPackage(
 			return pkgRoot;
 		}
 	}
-	return resolveWithPnp(cwd, pkg);
+	return resolveWithPnp(cwd, pkg, pnpProject);
 }
 
 /**
  * Resolve a package through Node's own resolution when Yarn's Plug'n'Play
- * runtime is loaded, as it is under `yarn cf`. A PnP project has no
- * `node_modules`: the runtime patches the resolver to reach its cache, so Node
- * is the only resolver that finds the package there. Without the runtime, as in
- * any other project, the `node_modules`-only search above stands, which leaves
- * unrelated parent installations alone.
+ * runtime is loaded for this project, as it is under `yarn cf`. A PnP project
+ * has no `node_modules`: the runtime patches the resolver to reach its cache, so
+ * Node is the only resolver that finds the package there. Every other case keeps
+ * the `node_modules`-only search above: a runtime loaded for a different project
+ * falls back to plain resolution, which would leave the workspace.
  */
-function resolveWithPnp(cwd: string, pkg: string): string | undefined {
-	if (!("pnp" in process.versions)) {
+function resolveWithPnp(
+	cwd: string,
+	pkg: string,
+	pnpProject: boolean
+): string | undefined {
+	if (!pnpProject || !("pnp" in process.versions)) {
 		return undefined;
 	}
 	try {
@@ -197,16 +202,20 @@ function resolveWithPnp(cwd: string, pkg: string): string | undefined {
 	}
 }
 
-/** True when Yarn manages the project's packages with Plug'n'Play. */
-function isPnpProject(cwd: string): boolean {
-	for (let directory = cwd; ; directory = dirname(directory)) {
-		if (existsSync(join(directory, ".pnp.cjs"))) {
-			return true;
-		}
-		if (dirname(directory) === directory) {
-			return false;
-		}
-	}
+/**
+ * True when Yarn manages the project's packages with Plug'n'Play. A PnP project
+ * ships `.pnp.cjs` at its root, which is the project or a workspace root above
+ * it: the same bound the `node_modules` search keeps.
+ */
+function isPnpProject(
+	cwd: string,
+	nodeModulesPaths: readonly string[]
+): boolean {
+	const roots = [
+		cwd,
+		...nodeModulesPaths.map((directory) => dirname(directory)),
+	];
+	return roots.some((directory) => existsSync(join(directory, ".pnp.cjs")));
 }
 
 function readInstalledNpmVersion(pkgRoot: string): string | undefined {

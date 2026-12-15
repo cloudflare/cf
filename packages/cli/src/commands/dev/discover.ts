@@ -11,7 +11,8 @@
  * "declared but not installed" error with the impl's `installCommands`.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { findKnownImpl, type KnownImpl } from "./known-impls.js";
 
 /**
@@ -46,7 +47,8 @@ export interface DiscoveredImpl {
  * packages, nearest first. Callers pass autoconfig's list, which runs
  * from the project through its validated workspace root. Without it only
  * `cwd`'s own `node_modules` is searched, so a parent installation outside
- * any workspace is ignored.
+ * any workspace is ignored. A Yarn PnP project has no `node_modules` to
+ * search, so under Yarn's runtime the package is resolved through Node instead.
  */
 export function discoverImpls(
 	cwd: string,
@@ -103,9 +105,9 @@ function discoverNpm(
 			continue;
 		}
 
-		// Not require.resolve(): it would walk past the workspace root into
-		// unrelated parent installations.
-		const pkgRoot = resolveNpmPackage(nodeModulesPaths, name);
+		// Not require.resolve() for node_modules: it would walk past the
+		// workspace root into unrelated parent installations.
+		const pkgRoot = resolveNpmPackage(cwd, nodeModulesPaths, name);
 		const binary = pkgRoot ? impl.binary({ cwd, pkgRoot }) : null;
 		const installedVersion = pkgRoot
 			? readInstalledNpmVersion(pkgRoot)
@@ -149,9 +151,10 @@ function collectDepNames(pkg: PackageJsonShape): Set<string> {
  * Look up a package's installed root in the first of `nodeModulesPaths`
  * that contains it, so a project's own copy wins over one hoisted to its
  * workspace root. Returns undefined if none does (e.g. the user hasn't
- * run `npm install`).
+ * run `npm install`), or if the package can't be resolved in a PnP project.
  */
 function resolveNpmPackage(
+	cwd: string,
 	nodeModulesPaths: readonly string[],
 	pkg: string
 ): string | undefined {
@@ -161,7 +164,29 @@ function resolveNpmPackage(
 			return pkgRoot;
 		}
 	}
-	return undefined;
+	return resolveWithPnp(cwd, pkg);
+}
+
+/**
+ * Resolve a package through Node's own resolution when Yarn's Plug'n'Play
+ * runtime is loaded, as it is under `yarn cf`. A PnP project has no
+ * `node_modules`: the runtime patches the resolver to reach its cache, so Node
+ * is the only resolver that finds the package there. Without the runtime, as in
+ * any other project, the `node_modules`-only search above stands, which leaves
+ * unrelated parent installations alone.
+ */
+function resolveWithPnp(cwd: string, pkg: string): string | undefined {
+	if (!("pnp" in process.versions)) {
+		return undefined;
+	}
+	try {
+		return dirname(
+			createRequire(join(cwd, "package.json")).resolve(`${pkg}/package.json`)
+		);
+	} catch {
+		// Declared but not installed, so the caller surfaces its install hint.
+		return undefined;
+	}
 }
 
 function readInstalledNpmVersion(pkgRoot: string): string | undefined {

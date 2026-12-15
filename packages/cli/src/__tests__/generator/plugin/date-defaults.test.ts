@@ -32,6 +32,13 @@ const composed = {
 		allOf: [{ type: "string", format: "date-time" }],
 		default: "Now + 30 minutes",
 	},
+	"date-all-of-pair": {
+		allOf: [
+			{ type: "string", format: "date-time" },
+			{ type: "string", minLength: 20 },
+		],
+		default: "Now + 30 minutes",
+	},
 	"date-nullable-ref": {
 		nullable: true,
 		allOf: [timestamp],

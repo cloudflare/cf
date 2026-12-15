@@ -307,6 +307,42 @@ describe("cf build", () => {
 		expect(readArgv("argv.out")).toEqual(["build"]);
 	});
 
+	it("uses the Vite plugin declared by the workspace root for a Worker directory without a package.json", async () => {
+		await seed({
+			"package.json": JSON.stringify({
+				name: "workspace",
+				private: true,
+				workspaces: ["packages/*"],
+				devDependencies: {
+					"@cloudflare/vite-plugin": "^2.0.0",
+					vite: "^8.0.0",
+				},
+			}),
+			"node_modules/@cloudflare/vite-plugin/package.json": JSON.stringify({
+				name: "@cloudflare/vite-plugin",
+				version: "2.0.0",
+			}),
+			"node_modules/vite/package.json": JSON.stringify({
+				name: "vite",
+				version: "8.1.0",
+				bin: { vite: "bin/vite.js" },
+			}),
+			"node_modules/vite/bin/vite.js": buildScript("vite-worker"),
+			"packages/api/package.json": JSON.stringify({ name: "api" }),
+			"packages/api/src/register/cloudflare.config.ts":
+				"export default {};",
+			"packages/api/src/register/vite.config.ts": `import { cloudflare } from "@cloudflare/vite-plugin"; export default { plugins: [cloudflare()] };`,
+		});
+		chmod("node_modules/vite/bin/vite.js");
+		process.chdir(resolve("packages/api/src/register"));
+
+		const result = await runCf(["build"]);
+
+		expect(unframe(std.err)).not.toMatch(/No Cloudflare dev server/);
+		expect(result.exitCode).toBe(0);
+		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
 	it("ignores a wrangler installed in a parent that is not a workspace", async () => {
 		await seed({
 			"node_modules/wrangler/package.json": JSON.stringify({

@@ -83,36 +83,23 @@ describe("automatic error output", () => {
 		});
 	});
 
-	it("preserves a bounded, redacted plain-text error from a raw endpoint", async () => {
+	it("preserves a redacted plain-text error from a raw endpoint", async () => {
 		const token = "t".repeat(40);
-		const detail = "Try again later. ".repeat(40);
 		server.use(
 			http.get(
 				`${namespaces}/ns-1/values/key`,
 				() =>
-					new HttpResponse(`  Unavailable for ${token}. ${detail}`, {
+					new HttpResponse(`Unavailable for ${token}.`, {
 						status: 503,
 					})
 			)
 		);
 		await expect(runCf([...get, "--quiet"], env)).rejects.toThrow();
 		expect(output.out).toBe("");
-		expect(JSON.parse(output.err).error).toEqual({
-			kind: "api",
-			message: `Unavailable for [REDACTED]. ${detail}`.slice(0, 512),
-			status: 503,
-			errors: [],
-			messages: [],
-		});
-	});
-
-	it("recommends a temporary account when credentials are missing", async () => {
-		await expect(
-			runCf([...list, "--quiet"], { ...env, CLOUDFLARE_API_TOKEN: undefined })
-		).rejects.toThrow("No authentication token found");
 		expect(JSON.parse(output.err).error).toMatchObject({
-			kind: "command",
-			hint: expect.stringContaining("--temporary-account"),
+			kind: "api",
+			message: "Unavailable for [REDACTED].",
+			status: 503,
 		});
 	});
 

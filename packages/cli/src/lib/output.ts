@@ -6,6 +6,14 @@ import { getResultInfo } from "#api";
 /** Maximum JSON size (in characters) for syntax highlighting - prevents performance issues */
 const MAX_HIGHLIGHTED_JSON_SIZE = 50_000;
 
+/**
+ * The `successLabel` generated read commands (`get`, `list`) pass to
+ * `formatOutput`. A read always has something to print, so a null result
+ * from one is output as `null` rather than treated as a mutation without a
+ * payload.
+ */
+const READ_SUCCESS_LABEL = "Loaded";
+
 export interface OutputOptions {
 	quiet?: boolean;
 	/** Keep explicit machine-readable output free of terminal color codes. */
@@ -48,6 +56,8 @@ export function printSuccess(message: string): void {
  * - If data is null/undefined and options.successLabel is set, prints a ✓
  *   confirmation to stderr on TTYs (and stays silent on stdout so scripts
  *   piping to jq don't see `null`)
+ * - Except for a read (successLabel "Loaded"): a null result there prints
+ *   `null`, so `cf ... | jq` always gets JSON
  * - Otherwise outputs pretty-printed JSON (highlighted in interactive terminals)
  * - Pagination metadata is printed as a plain `result_info: {...}` line on
  *   stderr, including when redirected, unless `--quiet` is set
@@ -74,6 +84,10 @@ export function formatOutput(data: unknown, options: OutputOptions = {}): void {
 	// the literal string 'null'), and — on TTYs only — write a brief ✓
 	// line to stderr so humans know it worked.
 	if (payload === null || payload === undefined) {
+		if (payload === null && options.successLabel === READ_SUCCESS_LABEL) {
+			console.log("null");
+			return;
+		}
 		if (options.successLabel) {
 			printSuccess(options.successLabel);
 		}

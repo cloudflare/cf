@@ -763,7 +763,9 @@ allowlists — yargs is authoritative. Keep it that way.
 ### Output
 
 `formatOutput` is silent on null/undefined responses (the client unwraps
-`result`; null = `{success: true, result: null}`). Prints
+`result`; null = `{success: true, result: null}`), except for a null result
+from a read command (generated `get`/`list`, `successLabel: "Loaded"`), which
+prints `null` so stdout is always valid JSON. Prints
 `✓ <successLabel>` on stderr when TTY. For structured output it unwraps list
 envelopes, pretty-prints JSON to stdout, and syntax-highlights when color
 is supported. Non-empty `result_info` metadata is printed as a plain

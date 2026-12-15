@@ -339,6 +339,13 @@ describe("formatOutput", () => {
 		expect(stderrWrite.join("")).toBe("");
 	});
 
+	it("prints null for a null result from a read command", () => {
+		setStderrTTY(false);
+		formatOutput(null, { successLabel: "Loaded" });
+		expect(logSpy).toHaveBeenCalledWith("null");
+		expect(stderrWrite.join("")).toBe("");
+	});
+
 	it("treats undefined like null", () => {
 		setStderrTTY(true);
 		formatOutput(undefined, { successLabel: "Done" });

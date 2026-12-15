@@ -63,14 +63,18 @@ export function searchCommands(
 		idField: "command",
 	});
 	index.addAll(documents);
+	// One edit turns a short word into another common one ("look" into "lock",
+	// "read" into "head", "get" into "set"), and each such match counts as a
+	// matched query word. Write commands carry the most options, so they
+	// collected these matches and outranked the read they resemble. Fuzzy-match
+	// a short word only when no command has it, as typed or as a prefix, so a
+	// typo such as "zons" still finds `zones`.
+	const mayBeTypo = (term: string) =>
+		term.length >= 5 || index.search(term, { prefix: true }).length === 0;
 	return index
 		.search(query, {
 			prefix: true,
-			// One edit turns a short word into another common one ("look" into
-			// "lock", "read" into "head", "get" into "set"), and each such match
-			// counts as a matched query word. Write commands carry the most options,
-			// so they collected these matches and outranked the read they resemble.
-			fuzzy: (term) => (term.length >= 5 ? 0.2 : false),
+			fuzzy: (term) => (mayBeTypo(term) ? 0.2 : false),
 			boost: {
 				command: 8,
 				summary: 5,

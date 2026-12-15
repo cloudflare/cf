@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { discoverImpls } from "../../../commands/dev/discover.js";
 
 /**
@@ -155,6 +155,44 @@ describe("discoverImpls", () => {
 		it("handles malformed package.json", async () => {
 			await seed({ "package.json": "{ this is not valid JSON" });
 			expect(discoverImpls(process.cwd())).toEqual([]);
+		});
+	});
+
+	describe("Yarn PnP", () => {
+		// A PnP project has no node_modules of its own: Yarn keeps packages in a
+		// cache outside the project and patches Node's resolution to reach them,
+		// which `yarn cf` marks by loading the runtime. Seeding the package in an
+		// ancestor node_modules outside the workspace stands in for that patched
+		// resolution, since it is the only way discovery can see an installation
+		// the workspace does not contain.
+		afterEach(() => {
+			delete (process.versions as { pnp?: unknown }).pnp;
+		});
+
+		it("resolves a declared impl through Node's resolution", async () => {
+			(process.versions as { pnp?: unknown }).pnp = "3";
+			await seed({
+				"project/.pnp.cjs": "",
+				"node_modules/wrangler/package.json": JSON.stringify({
+					name: "wrangler",
+					version: "4.173.1",
+				}),
+				"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+				"project/apps/worker/package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.173.1" },
+				}),
+			});
+			const results = discoverImpls(resolve("project/apps/worker"), [
+				resolve("project/apps/worker/node_modules"),
+				resolve("project/node_modules"),
+			]);
+			expect(results).toHaveLength(1);
+			expect(results[0]).toMatchObject({
+				installed: true,
+				installedVersion: "4.173.1",
+				binary: resolve("node_modules/wrangler/bin/cf-wrangler.js"),
+				manifestPath: resolve("project/apps/worker/package.json"),
+			});
 		});
 	});
 

@@ -94,6 +94,16 @@ export function bodyPath(arg: Arg): readonly string[] | undefined {
 	return arg.origin.in === "body" ? arg.origin.path : undefined;
 }
 
+export function requiredBooleanBodyLiteral(
+	arg: Arg,
+	op: OperationInfo
+): boolean | undefined {
+	const path = bodyPath(arg);
+	return path?.length === 1
+		? op.requiredBooleanBodyLiterals?.[path[0] ?? ""]
+		: undefined;
+}
+
 /**
  * A body object that is optional but has required fields: they are only
  * required when some flag of the object is set.
@@ -178,6 +188,7 @@ export function optionDefaults(
 			a.origin.path[0] === op.bodyDiscriminator.field;
 		if (
 			a.default === undefined ||
+			requiredBooleanBodyLiteral(a, op) !== undefined ||
 			a.type === "array" ||
 			a.type === "objectArray" ||
 			a.type === "nestedArray" ||

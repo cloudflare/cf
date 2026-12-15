@@ -147,6 +147,7 @@ export interface OperationInfo {
 	bodyParams: BodyParamInfo[];
 	bodySensitivePaths?: string[][];
 	requiredObjectBodyFields?: string[];
+	requiredBooleanBodyLiterals?: Record<string, boolean>;
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -255,6 +256,10 @@ export function resolve(method: Method): OperationInfo {
 		jsonResolved !== undefined && unwrapNull(jsonResolved).kind === "array";
 	const unwrapped = jsonResolved && unwrapNull(jsonResolved);
 	const bodyParams = json ? bodyProperties(json) : [];
+	const requiredBooleanBodyLiterals: Record<string, boolean> = {};
+	if (unwrapped && isObject(unwrapped)) {
+		objectBody(unwrapped, [], obj(), requiredBooleanBodyLiterals);
+	}
 	const info: Omit<OperationInfo, "wire"> = {
 		path: method.path,
 		method: method.httpMethod.toLowerCase(),
@@ -270,6 +275,7 @@ export function resolve(method: Method): OperationInfo {
 		requiredObjectBodyFields: json
 			? requiredEmptyObjectFields(json, bodyParams)
 			: [],
+		requiredBooleanBodyLiterals,
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:
@@ -878,10 +884,16 @@ function operationParamsOf(method: Method): readonly Field[] {
 
 /**
  * Adds the required properties of an object body of type `schema` to
- * `required`, and its properties with a single allowed value to
- * `constants`. A read-only property is left out of both.
+ * `required`. String literals become client constants; boolean literals
+ * remain required inputs and can be recorded for explicit validation.
+ * Read-only properties are ignored.
  */
-function objectBody(schema: Type, required: string[], constants: Obj): void {
+function objectBody(
+	schema: Type,
+	required: string[],
+	constants: Obj,
+	booleanLiterals?: Record<string, boolean>
+): void {
 	const writableRequired = new Set(requiredNames(schema));
 	const fields: Field[] = [];
 	const collect = (t: Type, depth: number) => {
@@ -910,7 +922,10 @@ function objectBody(schema: Type, required: string[], constants: Obj): void {
 			continue;
 		}
 		const value = literal(field.type);
-		if (value !== undefined) {
+		if (typeof value === "boolean") {
+			if (booleanLiterals !== undefined)
+				booleanLiterals[field.wireName] = value;
+		} else if (value !== undefined) {
 			constants[field.wireName] = value;
 			continue;
 		}

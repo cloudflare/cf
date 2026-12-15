@@ -124,6 +124,22 @@ function isJsonObject(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+export function requireBooleanBodyLiterals<T>(
+	body: T,
+	literals: Record<string, boolean>
+): T {
+	for (const [field, expected] of Object.entries(literals)) {
+		if (
+			!isJsonObject(body) ||
+			!Object.hasOwn(body, field) ||
+			body[field] !== expected
+		) {
+			throw new Error(`The request body must set ${field} to ${expected}.`);
+		}
+	}
+	return body;
+}
+
 /** Body positionals still identify the subject when --body supplies other fields. */
 export function mergeBodyPositionals(
 	body: unknown,

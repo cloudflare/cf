@@ -1343,6 +1343,36 @@ describe("the forge model", () => {
 		}
 	);
 
+	it("demands explicit boolean literals even when the schema supplies a default", () => {
+		const document = create({
+			type: "object",
+			required: ["accepted"],
+			properties: {
+				accepted: { type: "boolean", enum: [true], default: true },
+				notify: { type: "boolean", default: true },
+			},
+		});
+		const files = generateFiles(document);
+		const code = files.get("things/create.ts");
+		expect(code).toMatch(/\.option\('accepted', \{[^}]*\}\)/);
+		expect(code).not.toMatch(/\.option\('accepted', \{[^}]*"default"/);
+		expect(code).toMatch(/\.option\('notify', \{[^}]*"default":true/);
+		const options = meta(document, "cf things create")["options"] as Json[];
+		expect(
+			options.find((option) => option["name"] === "accepted")
+		).not.toHaveProperty("default");
+		expect(
+			options.find((option) => option["name"] === "notify")
+		).toHaveProperty("default", true);
+		expect(code).toContain("--accepted must be explicitly set to true");
+		expect(
+			code?.match(
+				/requireBooleanBodyLiterals\(parseBody\(argv.body\), \{"accepted":true\}\)/g
+			)
+		).toHaveLength(2);
+		expect(operation(files, "things/create")).not.toContain("constants:");
+	});
+
 	it("still sends an object body without properties", () => {
 		const code = file(
 			create({ type: "object", required: ["id"] }),

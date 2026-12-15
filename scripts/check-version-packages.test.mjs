@@ -10,51 +10,40 @@ const script = fileURLToPath(
 	new URL("./check-version-packages.mjs", import.meta.url)
 );
 
-await test("checks the combined cf release against the queue's base", (context) => {
+await test("blocks leftover changesets in stable and prerelease merge groups", (context) => {
 	const cwd = mkdtempSync(join(tmpdir(), "cf-version-packages-"));
 	context.after(() => rmSync(cwd, { recursive: true, force: true }));
-	const manifest = join(cwd, "packages/cli/package.json");
-	const changesets = join(cwd, ".changeset");
-	mkdirSync(join(cwd, "packages/cli"), { recursive: true });
-	mkdirSync(changesets);
-	writeFileSync(join(changesets, "README.md"), "# Changesets");
-	writeFileSync(join(changesets, "config.json"), "{}");
-	writeFileSync(manifest, JSON.stringify({ name: "cf", version: "1.0.0" }));
 	const git = (args) =>
 		execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+	const write = (file, text) => writeFileSync(join(cwd, file), text);
 	git(["init", "--quiet"]);
+	mkdirSync(join(cwd, "packages/cli"), { recursive: true });
+	mkdirSync(join(cwd, ".changeset"));
+	write(".changeset/README.md", "# Changesets");
+	write(".changeset/old.md", "Previous change");
+	write("packages/cli/CHANGELOG.md", "## 1.0.0");
 	git(["add", "."]);
 	const base = git(["write-tree"]);
-	const check = () =>
-		spawnSync(process.execPath, [script, base], { cwd, encoding: "utf8" });
+	const check = (sha = base) =>
+		spawnSync(process.execPath, [script, sha], { cwd, encoding: "utf8" });
 
-	// A dependency edit and an ordinary changeset must be able to land.
-	writeFileSync(
-		manifest,
-		JSON.stringify({ name: "cf", version: "1.0.0", dependencies: { foo: "2" } })
-	);
-	const extra = join(changesets, "new-fix.md");
-	writeFileSync(extra, '---\n"cf": patch\n---\n\nA fix\n');
+	write(".changeset/new.md", "New fix");
+	assert.equal(check().status, 0);
+	assert.match(check("").stderr, /Pending changesets:/);
+
+	rmSync(join(cwd, ".changeset/old.md"));
+	write("packages/cli/CHANGELOG.md", "## 1.1.0");
+	assert.match(check().stderr, /Pending changesets: new\.md\r?\n/);
+	rmSync(join(cwd, ".changeset/new.md"));
 	assert.equal(check().status, 0);
 
-	// VP prepared before the fix consumed its own files but missed new-fix.
-	writeFileSync(manifest, JSON.stringify({ name: "cf", version: "1.1.0" }));
-	const stale = check();
-	assert.equal(stale.status, 1);
-	assert.match(stale.stderr, /Pending changesets: new-fix\.md/);
-	rmSync(extra);
-	assert.equal(check().status, 0);
-
-	// In pre mode, versioning records consumed IDs while retaining the files.
-	writeFileSync(
-		join(changesets, "previous.md"),
-		'---\n"cf": patch\n---\n\nPrevious\n'
+	write(".changeset/old.md", "Previous change");
+	write(
+		".changeset/pre.json",
+		JSON.stringify({ mode: "pre", changesets: ["old"] })
 	);
-	writeFileSync(
-		join(changesets, "pre.json"),
-		JSON.stringify({ mode: "pre", changesets: ["previous"] })
-	);
+	git(["add", "."]);
 	assert.equal(check().status, 0);
-	writeFileSync(extra, '---\n"cf": patch\n---\n\nA fix\n');
-	assert.match(check().stderr, /Pending changesets: new-fix\.md\n/);
+	write(".changeset/new.md", "New fix");
+	assert.match(check().stderr, /Pending changesets: new\.md\r?\n/);
 });

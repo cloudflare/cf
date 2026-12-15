@@ -1154,10 +1154,10 @@ Packages PR when changesets exist and publishes to npm after that PR is merged.
 Publishing uses npm trusted publishing (OIDC), not a long-lived `NPM_TOKEN`.
 
 The required `check` job inspects the Version Packages PR and each merge group.
-If the candidate changes the CLI version with a pending changeset still present,
-Handle Changesets would open another PR and skip publishing. Wait for it to
-refresh Version Packages before retrying. During prereleases the check excludes
-the changesets already recorded in `.changeset/pre.json`.
+In a group, a changelog update alongside changeset consumption identifies a
+release. Pending changesets would cause Handle Changesets to skip publishing.
+Wait for it to refresh Version Packages before retrying. Prereleases keep the
+files whose IDs are recorded in `.changeset/pre.json`.
 
 Use `pnpm changeset:version` to prepare releases. Before Changesets runs, it
 resets cf's prerelease counter when the channel changes: `1.0.0-beta.32`

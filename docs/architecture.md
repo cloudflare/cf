@@ -477,7 +477,9 @@ is reserved for the Wrangler implementation. A Yarn PnP project has no
 patched resolution, which points into Yarn's cache zip, and runs it through Node
 because a zip entry cannot be executed. cf's manifest asks Yarn to unplug cf
 itself, so Node loads cf from a real directory rather than a zip, which some Node
-versions cannot read. Binding defaults
+versions cannot read. A cf started outside Yarn, such as `npx cf`, cannot reach
+that cache, so it says to run cf through Yarn rather than suggesting an install.
+Binding defaults
 remain unchanged. To explicitly disable remote bindings, configure
 `cloudflare({ remoteBindings: false })` in the Vite configuration; the internal
 Vite delegate's `--local` flag is no longer available.

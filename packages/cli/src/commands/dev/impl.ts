@@ -88,6 +88,12 @@ function multipleImplsError(discovered: DiscoveredImpl[]): CliExit {
 }
 
 function notInstalledError(d: DiscoveredImpl): CliExit {
+	if (d.needsPnpRuntime) {
+		return projectImplError(
+			`${d.impl.pkg} is declared in ${d.manifestPath} but this project's packages are only readable through Yarn.`,
+			"This project uses Yarn's Plug'n'Play linker. Run cf through Yarn, such as `yarn cf deploy`, so Yarn's runtime can find and load Wrangler."
+		);
+	}
 	if (d.installed && d.impl.versionConstraint) {
 		return installError(
 			`${d.impl.pkg} is declared in ${d.manifestPath}, but this installation does not include the cf delegate.`,

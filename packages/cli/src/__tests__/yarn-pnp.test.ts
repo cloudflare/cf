@@ -1,5 +1,23 @@
+import {
+	chmodSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it } from "vite-plus/test";
 import pkg from "../../package.json" with { type: "json" };
+import {
+	discoverImpls,
+	type DiscoveredImpl,
+} from "../commands/dev/discover.js";
+import { resolveProjectImpl } from "../commands/dev/impl.js";
+import { findKnownImpl } from "../commands/dev/known-impls.js";
+import { spawnImpl } from "../commands/dev/spawn.js";
+import { CliExit } from "../lib/cli-exit.js";
 
 /**
  * Yarn's Plug'n'Play linker serves packages from its zip cache, but Node loads
@@ -10,5 +28,87 @@ import pkg from "../../package.json" with { type: "json" };
 describe("Yarn PnP packaging", () => {
 	it("asks Yarn to unplug cf", () => {
 		expect(pkg.preferUnplugged).toBe(true);
+	});
+});
+
+/**
+ * Without Yarn's runtime in the cf process, which is how `npx cf` or a global
+ * cf runs inside such a project, the PnP cache is unreachable, so cf says how
+ * to reach it rather than suggesting an install that already happened.
+ */
+describe("a Yarn PnP project without Yarn's runtime", () => {
+	runInTempDir();
+
+	async function seedPnpProject() {
+		await seed({
+			"project/.pnp.cjs": "",
+			"project/package.json": JSON.stringify({
+				devDependencies: { wrangler: "^4.173.1" },
+			}),
+		});
+	}
+
+	it("reports the declared impl as readable only through Yarn", async () => {
+		await seedPnpProject();
+		expect(discoverImpls(resolve("project"))[0]).toMatchObject({
+			installed: false,
+			binary: null,
+			needsPnpRuntime: true,
+		});
+	});
+
+	it("tells the user to run cf through Yarn", async () => {
+		await seedPnpProject();
+		let exit: CliExit | undefined;
+		try {
+			resolveProjectImpl(resolve("project"));
+		} catch (error) {
+			exit = error as CliExit;
+		}
+		expect(exit).toBeInstanceOf(CliExit);
+		expect(exit?.diagnostic).toMatch(/yarn cf/);
+	});
+});
+
+describe("spawnImpl from a Yarn cache zip", () => {
+	it("runs a delegate that cannot be executed itself through Node", async () => {
+		const root = mkdtempSync(join(tmpdir(), "cf-pnp-spawn-"));
+		const pkgRoot = join(
+			root,
+			"wrangler-npm-4.173.1-abc-10c0.zip",
+			"node_modules",
+			"wrangler"
+		);
+		const binPath = join(pkgRoot, "bin", "cf-wrangler.js");
+		const argFile = join(root, "argv");
+		mkdirSync(join(pkgRoot, "bin"), { recursive: true });
+		writeFileSync(
+			binPath,
+			`#!/usr/bin/env node
+require("node:fs").writeFileSync(${JSON.stringify(argFile)}, JSON.stringify(process.argv.slice(2)));
+`
+		);
+		// Only Node can read a file inside a cache zip, so the delegate must not
+		// be executable in its own right for this to pin the Node invocation.
+		chmodSync(binPath, 0o644);
+
+		const impl = findKnownImpl("wrangler");
+		if (!impl) {
+			throw new Error("Missing known Node implementation");
+		}
+		const discovered: DiscoveredImpl = {
+			impl,
+			binary: binPath,
+			manifestPath: "(test)",
+		};
+
+		expect(
+			await spawnImpl(discovered, "build", ["--label", "two words"])
+		).toEqual({ exitCode: 0 });
+		expect(JSON.parse(readFileSync(argFile, "utf-8"))).toEqual([
+			"build",
+			"--label",
+			"two words",
+		]);
 	});
 });

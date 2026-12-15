@@ -33,6 +33,11 @@ export interface DiscoveredImpl {
 	installedVersion?: string;
 	/** Path to the manifest that declared the impl (relative or absolute). */
 	manifestPath: string;
+	/**
+	 * True when Yarn's Plug'n'Play linker manages the project but this cf
+	 * process has no Yarn runtime, so the packages it installed are unreachable.
+	 */
+	needsPnpRuntime?: boolean;
 }
 
 /**
@@ -97,6 +102,8 @@ function discoverNpm(
 ): DiscoveredImpl[] {
 	const manifestPath = join(cwd, "package.json");
 	const declared = readDeclaredNpmDependencies(cwd);
+	const pnpProject = isPnpProject(cwd);
+	const pnpRuntime = "pnp" in process.versions;
 	const out: DiscoveredImpl[] = [];
 
 	for (const name of declared) {
@@ -118,6 +125,7 @@ function discoverNpm(
 			installed: Boolean(pkgRoot),
 			installedVersion,
 			manifestPath,
+			needsPnpRuntime: pnpProject && !pnpRuntime,
 		});
 	}
 
@@ -186,6 +194,18 @@ function resolveWithPnp(cwd: string, pkg: string): string | undefined {
 	} catch {
 		// Declared but not installed, so the caller surfaces its install hint.
 		return undefined;
+	}
+}
+
+/** True when Yarn manages the project's packages with Plug'n'Play. */
+function isPnpProject(cwd: string): boolean {
+	for (let directory = cwd; ; directory = dirname(directory)) {
+		if (existsSync(join(directory, ".pnp.cjs"))) {
+			return true;
+		}
+		if (dirname(directory) === directory) {
+			return false;
+		}
 	}
 }
 

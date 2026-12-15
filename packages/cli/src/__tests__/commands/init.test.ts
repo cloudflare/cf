@@ -209,7 +209,8 @@ describe("cf init", () => {
 			await runCf(["init", "my-app", "--no-install"]);
 
 			expect(readJson("my-app/package.json").devDependencies).toHaveProperty(
-				"@cloudflare/oxlint-config"
+				"@cloudflare/oxlint-config",
+				"0.3.0"
 			);
 			const vite = readFileSync("my-app/vite.config.ts", "utf8");
 			expect(vite).toContain(

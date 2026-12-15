@@ -4,7 +4,7 @@ import type { PackageManager } from "./workers.js";
 // to avoid duplicate Vite instances and split test runner state.
 // https://viteplus.dev/guide/local-cli#manual-installation
 export const WORKER_TEMPLATE_DEV_DEPENDENCIES = {
-	"@cloudflare/oxlint-config": "^0.3.0",
+	"@cloudflare/oxlint-config": "0.3.0",
 	"@cloudflare/vite-plugin": "^2.0.0",
 	"@cloudflare/vitest-plugin": "^1.8.3",
 	typescript: "^7.0.2",
@@ -95,7 +95,8 @@ export default defineConfig({
 		options: { typeAware: true, typeCheck: true },
 		overrides: [
 			{
-				// The cf-worker import passes the entire module to defineConfig.
+				// \`import * as entrypoint\` lets defineConfig infer the Worker's types.
+				// cf only reads the entrypoint's path and doesn't load the module.
 				files: ["cloudflare.config.ts"],
 				rules: { "import/no-namespace": "off" },
 			},

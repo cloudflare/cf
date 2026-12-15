@@ -478,7 +478,8 @@ patched resolution, which points into Yarn's cache zip, and runs it through Node
 because a zip entry cannot be executed. cf's manifest asks Yarn to unplug cf
 itself, so Node loads cf from a real directory rather than a zip, which some Node
 versions cannot read. A cf started outside Yarn, such as `npx cf`, cannot reach
-that cache, so it says to run cf through Yarn rather than suggesting an install.
+that cache, so it says to install cf in the project and run it through Yarn rather
+than suggesting that Wrangler be installed.
 Binding defaults
 remain unchanged. To explicitly disable remote bindings, configure
 `cloudflare({ remoteBindings: false })` in the Vite configuration; the internal

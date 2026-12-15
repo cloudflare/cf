@@ -91,7 +91,7 @@ function notInstalledError(d: DiscoveredImpl): CliExit {
 	if (d.needsPnpRuntime) {
 		return projectImplError(
 			`${d.impl.pkg} is declared in ${d.manifestPath} but this project's packages are only readable through Yarn.`,
-			"This project uses Yarn's Plug'n'Play linker. Run cf through Yarn, such as `yarn cf deploy`, so Yarn's runtime can find and load Wrangler."
+			"This project uses Yarn's Plug'n'Play linker. Install cf in this project (`yarn add -D cf`) and run it through Yarn, such as `yarn cf dev`, so Yarn's runtime can find and load Wrangler."
 		);
 	}
 	if (d.installed && d.impl.versionConstraint) {

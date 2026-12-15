@@ -74,7 +74,7 @@ describe("a Yarn PnP project without Yarn's runtime", () => {
 		});
 	});
 
-	it("tells the user to run cf through Yarn", async () => {
+	it("tells the user to install cf in the project and run it through Yarn", async () => {
 		await seedPnpProject();
 		let exit: CliExit | undefined;
 		try {
@@ -83,7 +83,10 @@ describe("a Yarn PnP project without Yarn's runtime", () => {
 			exit = error as CliExit;
 		}
 		expect(exit).toBeInstanceOf(CliExit);
-		expect(exit?.diagnostic).toMatch(/yarn cf/);
+		// `yarn cf` resolves only the project's own dependencies, and this advice
+		// reaches users whose cf came from npx or a global install.
+		expect(exit?.diagnostic).toMatch(/yarn add -D cf/);
+		expect(exit?.diagnostic).toMatch(/yarn cf dev/);
 	});
 });
 

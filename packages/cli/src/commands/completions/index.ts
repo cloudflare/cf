@@ -115,6 +115,9 @@ export function registerCompletions(
 	commands: CommandMeta[]
 ): void {
 	// Register global flags on the root so they complete on every command.
+	// Tab only looks up the matched command's own options by default, so make
+	// it walk up to the root as well.
+	root.optionLookupMode = "parent-first";
 	for (const flag of GLOBAL_FLAGS) {
 		root.option(flag.name, flag.desc);
 		if (flag.alias) {

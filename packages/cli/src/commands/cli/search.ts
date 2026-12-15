@@ -65,9 +65,7 @@ export function searchCommands(
 	index.addAll(documents);
 	return index
 		.search(query, {
-			// A one-letter word such as "a" would prefix-match every word that
-			// starts with it, such as `ack` in a command path.
-			prefix: (term) => term.length > 1,
+			prefix: true,
 			fuzzy: 0.2,
 			boost: {
 				command: 8,

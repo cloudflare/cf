@@ -13,14 +13,18 @@
  */
 export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	"cf accounts list": ["account"],
-	// Agents also ask to "add" a database.
+	// "add" also outranks `d1 migrations apply`, whose summary matches the
+	// query word "a" by prefix ("create a D1 database").
 	"cf d1 create": ["add"],
 	// Already in the summary, but `d1 insights databases` has it in its path.
 	"cf d1 list": ["databases"],
 	// Workers Logs. Its path and descriptions only say "o11y" and "telemetry".
 	"cf o11y telemetry query": ["workers", "worker", "logs", "observability"],
-	// Agents ask to "send" or "publish" a message to a queue.
-	"cf queues messages push": ["send", "publish"],
+	// Agents ask to "send" or "publish" a message to a queue. "queue" matches
+	// the query word exactly, where the path's "queues" matches it only by
+	// prefix, so this outranks `queues messages ack`, whose path matches the
+	// query word "a" by prefix.
+	"cf queues messages push": ["send", "publish", "queue"],
 	// Worker-level settings. Bindings are per version.
 	"cf workers get": ["script", "settings", "worker"],
 	// Lists every script when given no filters. "listing" matches the query

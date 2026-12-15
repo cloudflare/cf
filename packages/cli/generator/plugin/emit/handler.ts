@@ -12,6 +12,7 @@ import {
 	pathParamReadKey,
 	positionals,
 	queryArgs,
+	requiredBooleanBodyLiteral,
 	ZONE_PATH_PARAMS,
 } from "../args.js";
 import {
@@ -162,13 +163,23 @@ function parseBodyExpression(ctx: Ctx): string {
 	const parsed = `parseBody(${args.join(", ")})`;
 	const positional = bodyFieldArgs(ctx);
 	if (positional.length === 0) {
-		return parsed;
+		return validateBooleanBodyLiterals(ctx, parsed);
 	}
 	const values = positional.map(
 		([arg, field]) =>
 			`{ name: ${quote(arg.name)}, field: ${quote(field)}, value: ${bodyArgValue(arg, argvKey(arg.name))} }`
 	);
-	return `mergeBodyPositionals(${parsed}, [${values.join(", ")}])`;
+	return validateBooleanBodyLiterals(
+		ctx,
+		`mergeBodyPositionals(${parsed}, [${values.join(", ")}])`
+	);
+}
+
+function validateBooleanBodyLiterals(ctx: Ctx, body: string): string {
+	const literals = ctx.op.requiredBooleanBodyLiterals;
+	return literals && Object.keys(literals).length > 0
+		? `requireBooleanBodyLiterals(${body}, ${stringify(literals)})`
+		: body;
 }
 
 /** A multipart-only operation appends `--body` to its form as given. */
@@ -208,7 +219,12 @@ function preservedBodyPaths(ctx: Ctx): string {
 	const paths = bodyOptions(ctx.derived)
 		.filter((arg) => arg.type === "objectMap")
 		.map((arg) => bodyPath(arg) ?? []);
-	return paths.length > 0 ? `, ${stringify(paths)}` : "";
+	const emptyFields = ctx.op.requiredObjectBodyFields ?? [];
+	return emptyFields.length > 0
+		? `, ${stringify(paths)}, ${stringify(emptyFields)}`
+		: paths.length > 0
+			? `, ${stringify(paths)}`
+			: "";
 }
 
 function dryRunPrompts(ctx: Ctx): string[] {
@@ -236,7 +252,7 @@ export function dryRun(ctx: Ctx): string[] {
 	const op = ctx.op;
 	const positional = positionals(d);
 	const sensitive =
-		op.arrayBodySensitivePaths ??
+		op.bodySensitivePaths ??
 		op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath]);
 	const param = (name: string) => {
 		const q = quote(name);
@@ -267,32 +283,47 @@ export function dryRun(ctx: Ctx): string[] {
 			return `${quote(key)}: String(${read} ?? '')`;
 		})
 		.join(", ");
-	const bodyKeys: string[] = [];
+	const bodyFields: [string, string][] = [];
+	const pushBodyField = (key: string, flag = key): void => {
+		if (!bodyFields.some(([existing]) => existing === key)) {
+			bodyFields.push([key, flag]);
+		}
+	};
 	if (d.isMutating) {
 		for (const a of positional) {
 			if (!isPath(a)) {
-				pushUnique(bodyKeys, a.name);
+				const key =
+					a.origin.in === "body" && a.origin.path.length === 1
+						? (a.origin.path[0] as string)
+						: a.name;
+				pushBodyField(key, a.name);
 			}
 		}
 		if (d.hasBodyParams) {
 			for (const a of bodyOptions(d)) {
-				pushUnique(bodyKeys, a.name);
+				const key =
+					a.origin.in === "body" && a.origin.path.length === 1
+						? (a.origin.path[0] as string)
+						: a.name;
+				pushBodyField(key, a.name);
 			}
 		}
 		if (d.hasBody) {
-			pushUnique(bodyKeys, "body");
+			pushBodyField("body");
 		}
 		if (d.hasFileUpload) {
-			pushUnique(bodyKeys, "file");
+			pushBodyField("file");
 		}
 		for (const f of d.multipartFlagFields) {
-			pushUnique(bodyKeys, f.flag);
+			pushBodyField(f.field.name, f.flag);
 		}
 		for (const f of d.multipartFileFields) {
-			pushUnique(bodyKeys, f.flag);
+			pushBodyField(f.field.name, f.flag);
 		}
 	}
-	const bodyEntries = bodyKeys.map((k) => `${quote(k)}: ${argvKey(k)}`);
+	const bodyEntries = bodyFields.map(
+		([key, flag]) => `${quote(key)}: ${argvKey(flag)}`
+	);
 	const json = acceptsJson(ctx);
 	const multipartOnly =
 		d.multipart !== undefined &&
@@ -710,6 +741,15 @@ export function bodyPrompts(ctx: Ctx): string[] {
 			}
 			const desc = escapeSingle(arg.description);
 			const read = argvKey(arg.name);
+			const literal = requiredBooleanBodyLiteral(arg, ctx.op);
+			if (literal !== undefined) {
+				lines.push(`      if (${read} !== ${literal}) {`);
+				lines.push(
+					`        throw new Error(${quote(`--${arg.name} must be explicitly set to ${literal} (or passed in --body).`)});`
+				);
+				lines.push("      }");
+				continue;
+			}
 			lines.push(`      if (${read} === undefined) {`);
 			if (arg.choices !== undefined && arg.choices.length > 0) {
 				const list = arg.choices.map((c) => `'${escapeSingle(c)}'`).join(", ");
@@ -803,6 +843,9 @@ export function bodyObject(ctx: Ctx, indent: string): string[] {
 	for (const [arg, field] of bodyFieldArgs(ctx)) {
 		add([field], bodyArgValue(arg, argvKey(arg.name)));
 	}
+	for (const field of ctx.op.requiredObjectBodyFields ?? []) {
+		if (!root.children.some(([name]) => name === field)) add([field], "{}");
+	}
 	const emit = (tree: Tree, ind: string): string[] => {
 		const lines = ["{"];
 		for (const [name, child] of tree.children) {
@@ -879,7 +922,12 @@ function bodyAssembly(ctx: Ctx): string[] {
 		}
 		lines.push("      );");
 	} else {
-		lines.push("      const bodyData: Record<string, unknown> = {};");
+		const fields = (ctx.op.requiredObjectBodyFields ?? []).map(
+			(field) => `${quote(field)}: {}`
+		);
+		lines.push(
+			`      const bodyData: Record<string, unknown> = {${fields.join(", ")}};`
+		);
 		for (const arg of bodyOptions(ctx.derived)) {
 			const path = bodyPath(arg);
 			if (path === undefined) {
@@ -1177,6 +1225,12 @@ export function imports(ctx: Ctx): Imports {
 		const names: string[] = [];
 		if (d.hasBody && acceptsJson(ctx)) {
 			names.push("parseBody");
+			if (
+				ctx.op.requiredBooleanBodyLiterals &&
+				Object.keys(ctx.op.requiredBooleanBodyLiterals).length > 0
+			) {
+				names.push("requireBooleanBodyLiterals");
+			}
 			if (bodyFieldArgs(ctx).length > 0) {
 				names.push("mergeBodyPositionals");
 			}

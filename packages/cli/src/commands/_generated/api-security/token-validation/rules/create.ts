@@ -132,25 +132,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										action: argv["action"],
-										description: argv["description"],
-										enabled: argv["enabled"],
-										expression: argv["expression"],
-										selector: {
-											exclude: parseObjectArray(
-												argv["selector-exclude"],
-												"selector-exclude",
-												true
-											),
-											include: parseObjectArray(
-												argv["selector-include"],
-												"selector-include",
-												true
-											),
+								: compactBody(
+										{
+											action: argv["action"],
+											description: argv["description"],
+											enabled: argv["enabled"],
+											expression: argv["expression"],
+											selector: {
+												exclude: parseObjectArray(
+													argv["selector-exclude"],
+													"selector-exclude",
+													true
+												),
+												include: parseObjectArray(
+													argv["selector-include"],
+													"selector-include",
+													true
+												),
+											},
+											title: argv["title"],
 										},
-										title: argv["title"],
-									}),
+										[],
+										["selector"]
+									),
 					});
 					return;
 				}
@@ -173,25 +177,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					action: argv["action"],
-					description: argv["description"],
-					enabled: argv["enabled"],
-					expression: argv["expression"],
-					selector: {
-						exclude: parseObjectArray(
-							argv["selector-exclude"],
-							"selector-exclude",
-							true
-						),
-						include: parseObjectArray(
-							argv["selector-include"],
-							"selector-include",
-							true
-						),
+				const bodyData = compactBody(
+					{
+						action: argv["action"],
+						description: argv["description"],
+						enabled: argv["enabled"],
+						expression: argv["expression"],
+						selector: {
+							exclude: parseObjectArray(
+								argv["selector-exclude"],
+								"selector-exclude",
+								true
+							),
+							include: parseObjectArray(
+								argv["selector-include"],
+								"selector-include",
+								true
+							),
+						},
+						title: argv["title"],
 					},
-					title: argv["title"],
-				});
+					[],
+					["selector"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

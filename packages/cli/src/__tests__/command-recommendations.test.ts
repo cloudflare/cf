@@ -9,6 +9,11 @@ import {
 import { captureOutput } from "./helpers/capture-output.js";
 import { runCf } from "./helpers/run-cf.js";
 
+vi.mock("../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: () => false,
+}));
+
 describe("command recommendations", () => {
 	let output: ReturnType<typeof captureOutput>;
 	let consoleError: ReturnType<typeof vi.spyOn>;

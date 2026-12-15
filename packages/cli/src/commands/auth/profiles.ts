@@ -26,6 +26,8 @@ interface DeactivateArgs extends CommonYargsOptions {
 	dir?: string;
 }
 
+// Every command that calls this hides `profile` in its builder too, so its
+// help doesn't advertise a flag it rejects.
 export function assertNoProfileFlag(
 	args: Pick<CommonYargsOptions, "profile">,
 	command: string,
@@ -57,6 +59,7 @@ export const createCommand: CommandModule<object, CreateArgs> = {
 
 	builder: (yargs: Argv): Argv<CreateArgs> =>
 		yargs
+			.hide("profile")
 			.positional("name", {
 				type: "string",
 				description: "Name for the auth profile",
@@ -116,7 +119,7 @@ export const deleteCommand: CommandModule<object, NamedProfileArgs> = {
 	describe: "Delete a named auth profile",
 
 	builder: (yargs: Argv): Argv<NamedProfileArgs> =>
-		yargs.positional("name", {
+		yargs.hide("profile").positional("name", {
 			type: "string",
 			description: "Name of the auth profile to delete",
 			demandOption: true,
@@ -171,6 +174,7 @@ export const activateCommand: CommandModule<object, ActivateArgs> = {
 
 	builder: (yargs: Argv): Argv<ActivateArgs> =>
 		yargs
+			.hide("profile")
 			.positional("name", {
 				type: "string",
 				description: "Name of the auth profile to activate",
@@ -211,7 +215,7 @@ export const deactivateCommand: CommandModule<object, DeactivateArgs> = {
 	describe: "Remove the auth profile binding from a directory",
 
 	builder: (yargs: Argv): Argv<DeactivateArgs> =>
-		yargs.positional("dir", {
+		yargs.hide("profile").positional("dir", {
 			type: "string",
 			description:
 				"Directory to unbind (defaults to current directory). Must be the exact directory the profile was bound to.",
@@ -246,6 +250,8 @@ export const deactivateCommand: CommandModule<object, DeactivateArgs> = {
 export const listCommand: CommandModule<object, CommonYargsOptions> = {
 	command: "list",
 	describe: "List all auth profiles",
+	builder: (yargs: Argv): Argv<CommonYargsOptions> =>
+		yargs.hide("profile") as Argv<CommonYargsOptions>,
 
 	handler: (argv: ArgumentsCamelCase<CommonYargsOptions>): void => {
 		assertNoProfileFlag(argv, "list");

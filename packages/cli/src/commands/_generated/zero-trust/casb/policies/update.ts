@@ -124,24 +124,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										actions: {
-											remediation_types: parseObjectArray(
-												argv["actions-remediation-types"],
-												"actions-remediation-types"
-											),
-											webhook_configs: parseObjectArray(
-												argv["actions-webhook-configs"],
-												"actions-webhook-configs"
-											),
+								: compactBody(
+										{
+											actions: {
+												remediation_types: parseObjectArray(
+													argv["actions-remediation-types"],
+													"actions-remediation-types"
+												),
+												webhook_configs: parseObjectArray(
+													argv["actions-webhook-configs"],
+													"actions-webhook-configs"
+												),
+											},
+											applies_to_all_integrations:
+												argv["applies-to-all-integrations"],
+											description: argv["description"],
+											display_name: argv["display-name"],
+											enabled: argv["enabled"],
+											integration_ids: argv["integration-ids"],
 										},
-										applies_to_all_integrations:
-											argv["applies-to-all-integrations"],
-										description: argv["description"],
-										display_name: argv["display-name"],
-										enabled: argv["enabled"],
-										integration_ids: argv["integration-ids"],
-									}),
+										[],
+										["actions"]
+									),
 					});
 					return;
 				}
@@ -166,23 +170,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					actions: {
-						remediation_types: parseObjectArray(
-							argv["actions-remediation-types"],
-							"actions-remediation-types"
-						),
-						webhook_configs: parseObjectArray(
-							argv["actions-webhook-configs"],
-							"actions-webhook-configs"
-						),
+				const bodyData = compactBody(
+					{
+						actions: {
+							remediation_types: parseObjectArray(
+								argv["actions-remediation-types"],
+								"actions-remediation-types"
+							),
+							webhook_configs: parseObjectArray(
+								argv["actions-webhook-configs"],
+								"actions-webhook-configs"
+							),
+						},
+						applies_to_all_integrations: argv["applies-to-all-integrations"],
+						description: argv["description"],
+						display_name: argv["display-name"],
+						enabled: argv["enabled"],
+						integration_ids: argv["integration-ids"],
 					},
-					applies_to_all_integrations: argv["applies-to-all-integrations"],
-					description: argv["description"],
-					display_name: argv["display-name"],
-					enabled: argv["enabled"],
-					integration_ids: argv["integration-ids"],
-				});
+					[],
+					["actions"]
+				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

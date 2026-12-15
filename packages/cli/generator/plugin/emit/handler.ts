@@ -5,6 +5,7 @@ import {
 	type Arg,
 	bodyOptions,
 	bodyPath,
+	hasNumberArrayInputs,
 	hasNumberInputs,
 	headerArgs,
 	isBody,
@@ -1172,6 +1173,9 @@ export function imports(ctx: Ctx): Imports {
 	}
 	if (hasNumberInputs(d)) {
 		i.from(`${lib}/input-validation.js`, ["finiteNumber"]);
+	}
+	if (hasNumberArrayInputs(d)) {
+		i.from(`${lib}/input-validation.js`, ["finiteNumbers"]);
 	}
 	if (d.hasBody || d.hasBodyParams) {
 		const names: string[] = [];

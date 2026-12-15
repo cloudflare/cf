@@ -5,7 +5,7 @@ import yargs, { type CommandModule } from "yargs";
 import { builderLines } from "../../../../generator/plugin/emit/builder.js";
 import { imports } from "../../../../generator/plugin/emit/handler.js";
 import * as bodyParser from "../../../lib/body-parser.js";
-import { finiteNumber } from "../../../lib/input-validation.js";
+import { finiteNumber, finiteNumbers } from "../../../lib/input-validation.js";
 import {
 	bodyParam,
 	context,
@@ -14,6 +14,7 @@ import {
 	operation,
 } from "../../helpers/cli-plugin.js";
 import type { MultipartField } from "../../../../generator/plugin/operation.js";
+import type { CommandMeta } from "../../../lib/command-meta.js";
 
 const ok = {
 	"200": {
@@ -39,6 +40,7 @@ function setup(code: string) {
 	const command = new Script(source).runInNewContext({
 		...bodyParser,
 		finiteNumber,
+		finiteNumbers,
 		URLSearchParams,
 		operation: {},
 		createCommandClient: async () => ({ send }),
@@ -199,6 +201,118 @@ describe("generated number inputs", () => {
 			"--weight expects a finite number."
 		);
 		expect(send).not.toHaveBeenCalled();
+	});
+});
+
+describe("generated number array inputs", () => {
+	// cloudflare/cf#860: yargs read these as strings, which JSON sent quoted.
+	const spec = (params: Record<string, unknown> = {}) => ({
+		openapi: "3.0.3",
+		info: { title: "Number arrays", version: "1" },
+		paths: {
+			"/things": {
+				post: {
+					operationId: "saveThing",
+					summary: "Save a thing",
+					"x-fern-sdk-group-name": "things",
+					"x-fern-sdk-method-name": "save",
+					"x-forge-params": params,
+					requestBody: {
+						required: true,
+						content: {
+							"application/json": {
+								schema: {
+									type: "object",
+									properties: {
+										vector: { type: "array", items: { type: "number" } },
+										ports: { type: "array", items: { type: "integer" } },
+										tags: { type: "array", items: { type: "string" } },
+									},
+								},
+							},
+						},
+					},
+					responses: ok,
+				},
+			},
+		},
+	});
+	let files: Map<string, string>;
+	beforeAll(() => {
+		files = generateFiles(spec());
+	});
+	const save = () => files.get("things/save.ts") ?? "";
+
+	it("sends and previews each value as a number", async () => {
+		const args = [
+			"--vector",
+			"0.1",
+			"-0.2",
+			"3",
+			"--ports",
+			"80",
+			"--ports",
+			"443",
+			"--tags",
+			"1",
+			"2",
+		];
+		const body = { vector: [0.1, -0.2, 3], ports: [80, 443], tags: ["1", "2"] };
+		const { run, send, formatDryRun } = setup(save());
+		await run(args);
+		expect(send).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ body })
+		);
+		await run([...args, "--dry-run"]);
+		expect(formatDryRun).toHaveBeenCalledWith(
+			expect.objectContaining({ body })
+		);
+	});
+
+	it.each(["abc", "1,5", "Infinity", "[0.1,0.2]"])(
+		"rejects %s before a request or dry run",
+		async (value) => {
+			for (const dryRun of [false, true]) {
+				const { run, send, formatDryRun } = setup(save());
+				await expect(
+					run(["--vector", "1", value, ...(dryRun ? ["--dry-run"] : [])])
+				).rejects.toThrow("--vector expects finite numbers.");
+				expect(send).not.toHaveBeenCalled();
+				expect(formatDryRun).not.toHaveBeenCalled();
+			}
+		}
+	);
+
+	it("lists number arrays as numbers in metadata", () => {
+		const { commands } = JSON.parse(files.get("_meta/commands.json") ?? "") as {
+			commands: CommandMeta[];
+		};
+		const options = commands.find(
+			(c) => c.command === "cf things save"
+		)?.options;
+		const type = (name: string) =>
+			options?.find((option) => option.name === name)?.type;
+		expect(type("vector")).toBe("number");
+		expect(type("ports")).toBe("number");
+		expect(type("tags")).toBe("string");
+	});
+
+	it("parses a positional number array as numbers", async () => {
+		const code =
+			generateFiles(spec({ vector: { positional: true } })).get(
+				"things/save.ts"
+			) ?? "";
+		expect(code).toContain('finiteNumbers("<vector>")');
+		const { run, send } = setup(code);
+		await run(["0.5", "1"]);
+		expect(send).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ body: { vector: [0.5, 1] } })
+		);
+		await expect(run(["0.5", "x"])).rejects.toThrow(
+			"<vector> expects finite numbers."
+		);
 	});
 });
 

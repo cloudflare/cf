@@ -604,6 +604,9 @@ to know before editing `generator/plugin/`.
 - Array-typed body and query params (e.g. KV bulk-get's `--keys`) emit
   `type: "string", array: true` so users can do `--keys k1 k2` or repeat
   the flag. Query serialization follows the operation's `explode` setting.
+  Body arrays of numbers (e.g. `cf vectorize vectors query --vector`) emit
+  `type: "number", array: true` instead, so the request carries JSON numbers;
+  like single number inputs, they reject values that are not finite numbers.
 
 JSON-valued array and map flags include a shallow `Shape:` sketch in help and
 metadata, including `cf schema`. Sketches use wire keys, scalar types, literal

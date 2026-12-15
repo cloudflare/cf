@@ -45,9 +45,22 @@ export type ArgType =
 	| "nestedArray"
 	| "objectMap";
 
-/** The type yargs is told, and that the metadata lists: enums and arrays are strings. */
-export function scalar(type: ArgType): "number" | "boolean" | "string" {
-	return type === "number" || type === "boolean" ? type : "string";
+/** Whether an argument takes repeated number values. */
+export function isNumberArray(arg: Pick<Arg, "type" | "itemType">): boolean {
+	return arg.type === "array" && arg.itemType === "number";
+}
+
+/**
+ * The type yargs is told, and that the metadata lists: enums and arrays are
+ * strings, except arrays of numbers.
+ */
+export function scalar(
+	arg: Pick<Arg, "type" | "itemType">
+): "number" | "boolean" | "string" {
+	if (isNumberArray(arg)) {
+		return "number";
+	}
+	return arg.type === "number" || arg.type === "boolean" ? arg.type : "string";
 }
 
 /** Where an argument's value goes. */
@@ -63,6 +76,8 @@ export interface Arg {
 	name: string;
 	description: string;
 	type: ArgType;
+	/** What an `array` holds, when its values are numbers rather than strings. */
+	itemType?: "number";
 	choices?: string[];
 	default?: Value;
 	nullable?: boolean;
@@ -153,6 +168,10 @@ export const ownMultipartFlagFields = (d: Derived): MultipartFieldFlag[] =>
 export const hasNumberInputs = (d: Derived): boolean =>
 	d.args.some((a) => a.type === "number") ||
 	ownMultipartFlagFields(d).some(({ field }) => field.type === "number");
+
+/** Whether yargs parses any of the command's inputs as repeated numbers. */
+export const hasNumberArrayInputs = (d: Derived): boolean =>
+	d.args.some(isNumberArray);
 
 /** Defaults applied by yargs and advertised to metadata consumers. */
 export function optionDefaults(
@@ -935,6 +954,9 @@ function bodyParams(
 			if (bp.optionalParentPath !== null) {
 				a.optionalParentPath = bp.optionalParentPath;
 			}
+			if (type === "array" && bp.itemType === "number") {
+				a.itemType = "number";
+			}
 			a.choices = enumValues;
 			out.push(a);
 			continue;
@@ -1004,6 +1026,9 @@ function bodyParams(
 		}
 		if (type === "enum") {
 			a.choices = enumValues;
+		}
+		if (type === "array" && bp.itemType === "number") {
+			a.itemType = "number";
 		}
 		a.nullable = type === "objectArray" && bp.nullable;
 		a.default = dflt;

@@ -48,6 +48,21 @@ export function finiteNumber(name: string): (value: unknown) => number {
 	};
 }
 
+/**
+ * The yargs `coerce` of a number array positional or flag. Like
+ * {@link finiteNumber}, it rejects values yargs read as `NaN` or
+ * `Infinity`, which a JSON body would send as `null`.
+ */
+export function finiteNumbers(name: string): (value: unknown) => number[] {
+	return (value) => {
+		const values: unknown[] = Array.isArray(value) ? value : [value];
+		if (!values.every((v) => typeof v === "number" && Number.isFinite(v))) {
+			throw new Error(`${name} expects finite numbers.`);
+		}
+		return values as number[];
+	};
+}
+
 /** Read a multipart field's file, preserving its name and accepting empty files. */
 export function readMultipartFile(filePath: string, flagName: string): File {
 	try {

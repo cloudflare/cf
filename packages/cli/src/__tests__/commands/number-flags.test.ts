@@ -75,4 +75,37 @@ describe("generated number flags", () => {
 		await runCf(command("30"), env);
 		expect(sent).toEqual(preview.body);
 	});
+
+	// cloudflare/cf#860: the schema's `vector` is an array of numbers.
+	describe("number array flags", () => {
+		const queryUrl = `${TEST_BASE_URL}/accounts/${accountId}/vectorize/v2/indexes/test-idx/query`;
+		const query = ["vectorize", "vectors", "query", "test-idx"];
+
+		it("previews --vector values as numbers", async () => {
+			const output = captureOutput();
+			await runCf(
+				[...query, "--vector", "0.1", "0.2", "0.3", "--dry-run"],
+				env
+			);
+			const preview = JSON.parse(output.stdout()) as {
+				body: { vector: unknown };
+			};
+			expect(preview.body.vector).toEqual([0.1, 0.2, 0.3]);
+		});
+
+		it("sends --vector values as numbers", async () => {
+			let sent: unknown;
+			server.use(
+				http.post(queryUrl, async ({ request }) => {
+					sent = await request.json();
+					return HttpResponse.json({
+						success: true,
+						result: { count: 0, matches: [] },
+					});
+				})
+			);
+			await runCf([...query, "--vector", "0.1", "0.2", "0.3"], env);
+			expect(sent).toMatchObject({ vector: [0.1, 0.2, 0.3] });
+		});
+	});
 });

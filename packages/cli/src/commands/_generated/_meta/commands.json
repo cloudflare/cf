@@ -23596,7 +23596,7 @@
 				},
 				{
 					"name": "match-ids",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Legacy format; prefer `matches`. Match IDs to update. Each ID changes the match for every query that shares it, not just one query. 1 to 100 items; duplicate IDs are rejected."
 				},
@@ -57878,7 +57878,7 @@
 				},
 				{
 					"name": "client-last-command-error-codes",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Cloudflare API error codes returned."
 				},
@@ -59862,7 +59862,7 @@
 				},
 				{
 					"name": "authentication-settings-failure-criteria-status-codes",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "HTTP status codes to match against the origin response.\n- Maximum of 10 codes per criterion.\n- Each code must be a valid HTTP status code (100-599).\n- Codes are deduplicated and sorted on save.\n- Omit to leave unchanged on update.\n- Provide an empty array `[]` to clear codes on update.\n"
 				},
@@ -59875,7 +59875,7 @@
 				},
 				{
 					"name": "authentication-settings-success-criteria-status-codes",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "HTTP status codes to match against the origin response.\n- Maximum of 10 codes per criterion.\n- Each code must be a valid HTTP status code (100-599).\n- Codes are deduplicated and sorted on save.\n- Omit to leave unchanged on update.\n- Provide an empty array `[]` to clear codes on update.\n"
 				},
@@ -65144,13 +65144,13 @@
 			"options": [
 				{
 					"name": "content-adds",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Content category IDs to add."
 				},
 				{
 					"name": "content-removes",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Content category IDs to remove."
 				},
@@ -65169,13 +65169,13 @@
 				},
 				{
 					"name": "security-adds",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Security category IDs to add."
 				},
 				{
 					"name": "security-removes",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Security category IDs to remove."
 				},
@@ -77324,7 +77324,7 @@
 				},
 				{
 					"name": "lan-1-ports",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed."
 				},
@@ -77348,7 +77348,7 @@
 				},
 				{
 					"name": "lan-2-ports",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed."
 				},
@@ -77492,7 +77492,7 @@
 				},
 				{
 					"name": "lan-1-ports",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed."
 				},
@@ -77516,7 +77516,7 @@
 				},
 				{
 					"name": "lan-2-ports",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed."
 				},
@@ -77682,7 +77682,7 @@
 				},
 				{
 					"name": "lan-1-ports",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed."
 				},
@@ -77706,7 +77706,7 @@
 				},
 				{
 					"name": "lan-2-ports",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed."
 				},
@@ -116881,7 +116881,7 @@
 			"options": [
 				{
 					"name": "preset-config-livestream-viewer-qualities",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Livestream viewer quality levels."
 				},
@@ -117392,7 +117392,7 @@
 				},
 				{
 					"name": "preset-config-livestream-viewer-qualities",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Livestream viewer quality levels."
 				},
@@ -117942,7 +117942,7 @@
 				},
 				{
 					"name": "preset-config-livestream-viewer-qualities",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Livestream viewer quality levels."
 				},
@@ -140623,7 +140623,7 @@
 				},
 				{
 					"name": "vector",
-					"type": "string",
+					"type": "number",
 					"required": true,
 					"description": "The search vector that will be used to find the nearest neighbors."
 				},
@@ -172123,7 +172123,7 @@
 				},
 				{
 					"name": "mfa-piv-key-requirements-ssh-key-size",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter."
 				},
@@ -172428,7 +172428,7 @@
 				},
 				{
 					"name": "mfa-piv-key-requirements-ssh-key-size",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter."
 				},
@@ -172829,7 +172829,7 @@
 				},
 				{
 					"name": "mfa-piv-key-requirements-ssh-key-size",
-					"type": "string",
+					"type": "number",
 					"required": false,
 					"description": "Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter."
 				},

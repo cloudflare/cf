@@ -44,5 +44,7 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 		"env var",
 	],
 	"cf workers versions get": ["script", "settings", "bindings"],
-	"cf zero-trust organization get": ["organizations", "org"],
+	// Read and lookup wording. Without it the writes, whose options mention
+	// "read" (`--is-ui-read-only`), win "read Zero Trust organization".
+	"cf zero-trust organization get": ["organizations", "org", "read", "look"],
 };

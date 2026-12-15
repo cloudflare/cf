@@ -66,7 +66,11 @@ export function searchCommands(
 	return index
 		.search(query, {
 			prefix: true,
-			fuzzy: 0.2,
+			// One edit turns a short word into another common one ("look" into
+			// "lock", "read" into "head", "get" into "set"), and each such match
+			// counts as a matched query word. Write commands carry the most options,
+			// so they collected these matches and outranked the read they resemble.
+			fuzzy: (term) => (term.length >= 5 ? 0.2 : false),
 			boost: {
 				command: 8,
 				summary: 5,

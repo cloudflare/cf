@@ -44,7 +44,8 @@ describe("the cloudflare bin", () => {
 		expect(existsSync(join(packageDir, pkg.bin.cloudflare ?? ""))).toBe(true);
 
 		const source = readFileSync(join(packageDir, "bin/cloudflare"), "utf-8");
-		expect(source.startsWith("#!/usr/bin/env node\n")).toBe(true);
+		// Windows checkouts may convert line endings.
+		expect(source).toMatch(/^#!\/usr\/bin\/env node\r?\n/);
 		expect(source).toContain('await import("./cf");');
 	});
 });

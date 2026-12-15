@@ -32,6 +32,18 @@ describe("cf cli search fuzzy matching", () => {
 		).toEqual(["cf zones list"]);
 	});
 
+	it("corrects a short word that only starts other words", () => {
+		expect(
+			search(
+				[
+					command("secrets list", "List secrets"),
+					command("literals set", "Set a literal"),
+				],
+				"lit"
+			)
+		).toContain("cf secrets list");
+	});
+
 	it("does not turn a short word that a command uses into another one", () => {
 		expect(
 			search(
@@ -50,14 +62,15 @@ describe("cf cli search fuzzy matching", () => {
 		]);
 	});
 
-	it("ranks cf zones list first for a misspelt zones", async () => {
+	it.each([
+		["list zons", "cf zones list"],
+		["lit worker secrets", "cf workers secrets list"],
+	])("ranks %j to %s despite the typo", async (query, expected) => {
 		const metadata = (
 			await import("../../commands/_generated/_meta/commands.json", {
 				with: { type: "json" },
 			})
 		).default as CommandsMetadata;
-		expect(searchCommands(metadata, "list zons")[0]?.command).toBe(
-			"cf zones list"
-		);
+		expect(searchCommands(metadata, query)[0]?.command).toBe(expected);
 	});
 });

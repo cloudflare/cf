@@ -23,6 +23,23 @@ const TCP_META = {
 	],
 } satisfies CommandMeta;
 
+const DNS_RECORDS_LIST_META = {
+	command: "cf dns records list",
+	name: "list",
+	fullPath: ["dns", "records", "list"],
+	description: "List DNS records",
+	usage: "cf dns records list [options]",
+	arguments: [],
+	options: [
+		{
+			name: "name",
+			type: "string",
+			required: false,
+			description: "DNS record name",
+		},
+	],
+} satisfies CommandMeta;
+
 function parseCompletions(root: RootCommand, args: string[]): string[] {
 	const lines: string[] = [];
 	vi.spyOn(console, "log").mockImplementation((line) => {
@@ -46,6 +63,25 @@ describe("metadata-backed completions", () => {
 				"ssh\tProxy a TCP connection through Access",
 				"smb\tProxy a TCP connection through Access",
 			])
+		);
+	});
+
+	it("offers global flags after a command path, as well as at the root and its own flags", () => {
+		const root = new RootCommand();
+		registerCompletions(root, [DNS_RECORDS_LIST_META]);
+
+		expect(parseCompletions(root, ["--zo"])).toEqual(
+			expect.arrayContaining([expect.stringMatching(/^--zone\t/)])
+		);
+
+		vi.restoreAllMocks();
+		expect(parseCompletions(root, ["dns", "records", "list", "--na"])).toEqual(
+			expect.arrayContaining([expect.stringMatching(/^--name\t/)])
+		);
+
+		vi.restoreAllMocks();
+		expect(parseCompletions(root, ["dns", "records", "list", "--zo"])).toEqual(
+			expect.arrayContaining([expect.stringMatching(/^--zone\t/)])
 		);
 	});
 

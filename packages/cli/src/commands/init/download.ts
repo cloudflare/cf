@@ -259,10 +259,9 @@ async function downloadWorker(worker: string) {
 
 async function readWorkerModules(response: Response) {
 	if (!response.headers.get("content-type")?.startsWith("multipart/")) {
-		return {
-			entrypoint: "index.js",
-			modules: new Map([["index.js", await response.blob()]]),
-		};
+		throw new Error(
+			"cf init --download only supports ES module Workers, not service-worker-format Workers."
+		);
 	}
 
 	const form = await response.formData();

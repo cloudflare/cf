@@ -1026,8 +1026,8 @@ in the Vite-based cf scaffold without producing a Wrangler config. Local
 Durable Object bindings use declarative exports with the deployed storage
 backend, not legacy migration tags. Script tags are not copied to the project;
 deployment reads existing tags from the target Worker. `--no-install` skips
-project dependency installation, not the API download. Workers with static
-assets are not supported by this command.
+project dependency installation, not the API download. This command supports
+ES module Workers without static assets.
 
 ### Reserved names
 

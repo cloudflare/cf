@@ -428,13 +428,17 @@ export function renderDownloadedConfig({
 			worker: workerName(service, environment),
 		})),
 		domains: domains.length
-			? domains.flatMap<string | CustomDomain>(
-					({ hostname, enabled = true, previews_enabled = false }) =>
-						previews_enabled
-							? [{ hostname, production: enabled, previews: true }]
-							: enabled
-								? [hostname]
-								: []
+			? domains.map<string | CustomDomain>(
+					({ hostname, enabled = true, previews_enabled = false }) => {
+						if (!enabled && !previews_enabled) {
+							throw new Error(
+								`Cannot download custom domain ${JSON.stringify(hostname)}: cloudflare.config.ts cannot preserve a domain with both production and previews disabled.`
+							);
+						}
+						return previews_enabled
+							? { hostname, production: enabled, previews: true }
+							: hostname;
+					}
 				)
 			: undefined,
 	} satisfies Omit<WorkerConfig, "env" | "exports" | "triggers">;

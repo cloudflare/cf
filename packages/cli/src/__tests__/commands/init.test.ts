@@ -531,10 +531,7 @@ describe("cf init", () => {
 		it.each([`--${"Custom-Worker".repeat(6)}-`, "my_worker"])(
 			"preserves deployed Worker name %s",
 			async (worker) => {
-				mockDownload({
-					worker,
-					content: () => HttpResponse.text(downloadedSource),
-				});
+				mockDownload({ worker });
 				const result = await runCf(
 					["init", `--download=${worker}`, "--no-install"],
 					authEnv
@@ -543,7 +540,7 @@ describe("cf init", () => {
 				expect(
 					readFileSync(`${worker}/cloudflare.config.ts`, "utf8")
 				).toContain(`name: "${worker}"`);
-				expect(readFileSync(`${worker}/src/index.js`, "utf8")).toBe(
+				expect(readFileSync(`${worker}/src/worker.js`, "utf8")).toBe(
 					downloadedSource
 				);
 			}
@@ -679,6 +676,50 @@ describe("cf init", () => {
 					authEnv
 				)
 			).rejects.toThrow("unsafe module path");
+			expect(existsSync("deployed-worker")).toBe(false);
+		});
+
+		it("rejects service-worker-format scripts before writing files", async () => {
+			mockDownload({
+				content: () =>
+					HttpResponse.text('addEventListener("fetch", () => {});'),
+			});
+			await expect(
+				runCf(
+					["init", "--download", "deployed-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow("not service-worker-format Workers");
+			expect(existsSync("deployed-worker")).toBe(false);
+		});
+
+		it("rejects a custom domain disabled for both production and previews", async () => {
+			mockDownload();
+			server.use(
+				http.get(
+					`${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}/workers/domains/records`,
+					({ request }) =>
+						HttpResponse.json(
+							createFetchResult(
+								new URL(request.url).searchParams.get("page") === "0"
+									? [
+											{
+												hostname: "disabled.example.com",
+												enabled: false,
+												previews_enabled: false,
+											},
+										]
+									: []
+							)
+						)
+				)
+			);
+			await expect(
+				runCf(
+					["init", "--download", "deployed-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow('Cannot download custom domain "disabled.example.com"');
 			expect(existsSync("deployed-worker")).toBe(false);
 		});
 

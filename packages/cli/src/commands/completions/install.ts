@@ -13,7 +13,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import t from "@bomb.sh/tab";
 import { getCfConfigPath } from "@cloudflare/workers-auth/cf";
 
@@ -32,12 +32,40 @@ interface LoadInstructions {
 	message: string;
 }
 
-export function getScriptPath(shell: Shell): string {
-	return join(getCfConfigPath(), "completions", `cf.${EXTENSIONS[shell]}`);
+/** The names the CLI is installed under; both are fully supported. */
+export const EXECUTABLES = ["cf", "cloudflare"] as const;
+export type Executable = (typeof EXECUTABLES)[number];
+
+/**
+ * The name the user ran. `cloudflare` is the same CLI for machines where
+ * another `cf` is on PATH, so a script must register and call back the name
+ * in use, never touch the other one. Shims that run the bundle by its real
+ * path (some Windows and pnpm shims) can't tell, and count as `cf`.
+ */
+export function getExecutableName(): Executable {
+	const name = basename(process.argv[1] ?? "").replace(
+		/\.(?:cmd|exe|ps1|bat|[cm]?js)$/i,
+		""
+	);
+	return name.toLowerCase() === "cloudflare" ? "cloudflare" : "cf";
 }
 
-/** The init script `cf complete <shell>` prints. */
-export function renderScript(shell: Shell): string {
+export function getScriptPath(
+	shell: Shell,
+	executable: Executable = getExecutableName()
+): string {
+	return join(
+		getCfConfigPath(),
+		"completions",
+		`${executable}.${EXTENSIONS[shell]}`
+	);
+}
+
+/** The init script `cf complete <shell>` prints for the executable in use. */
+export function renderScript(
+	shell: Shell,
+	executable: Executable = getExecutableName()
+): string {
 	// tab only prints scripts; its setup is synchronous, so capture the
 	// console.log call it makes.
 	const log = console.log;
@@ -46,7 +74,7 @@ export function renderScript(shell: Shell): string {
 		script += `${String(line)}\n`;
 	};
 	try {
-		t.setup("cf", "cf", shell);
+		t.setup(executable, executable, shell);
 	} finally {
 		console.log = log;
 	}
@@ -64,7 +92,8 @@ export function renderScript(shell: Shell): string {
  */
 export function getLoadInstructions(
 	shell: Shell,
-	path: string
+	path: string,
+	executable: Executable = "cf"
 ): LoadInstructions {
 	switch (shell) {
 		case "fish": {
@@ -73,7 +102,7 @@ export function getLoadInstructions(
 			const quoted = `'${path.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
 			const directory = "$__fish_config_dir/completions";
 			return {
-				command: `mkdir -p ${directory}; and ln -sf ${quoted} ${directory}/cf.fish`,
+				command: `mkdir -p ${directory}; and ln -sf ${quoted} ${directory}/${executable}.fish`,
 				message:
 					"Run this in fish to link it into fish's completions directory:",
 			};
@@ -113,9 +142,12 @@ function writeScript(path: string, script: string): void {
 	}
 }
 
-export function installScript(shell: Shell): string {
-	const path = getScriptPath(shell);
-	writeScript(path, renderScript(shell));
+export function installScript(
+	shell: Shell,
+	executable: Executable = getExecutableName()
+): string {
+	const path = getScriptPath(shell, executable);
+	writeScript(path, renderScript(shell, executable));
 	return path;
 }
 
@@ -125,15 +157,17 @@ export function installScript(shell: Shell): string {
  */
 export function refreshInstalledScripts(): void {
 	for (const shell of SHELLS) {
-		try {
-			const path = getScriptPath(shell);
-			const installed = readFileSync(path, "utf-8");
-			const script = renderScript(shell);
-			if (installed !== script) {
-				writeScript(path, script);
+		for (const executable of EXECUTABLES) {
+			try {
+				const path = getScriptPath(shell, executable);
+				const installed = readFileSync(path, "utf-8");
+				const script = renderScript(shell, executable);
+				if (installed !== script) {
+					writeScript(path, script);
+				}
+			} catch {
+				// Not installed, or not writable: never disturb completion output.
 			}
-		} catch {
-			// Not installed, or not writable: never disturb completion output.
 		}
 	}
 }

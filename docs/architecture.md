@@ -195,7 +195,9 @@ Shell completions are no longer generated — `cf complete` is backed by
 `@bomb.sh/tab`, which parses the command/option tree at runtime from
 the complete generated and hand-written `_meta/commands.json` catalogue (see
 `src/commands/completions/index.ts`). The init script itself is static, so
-`cf complete <shell> --install` writes it to `completions/cf.<ext>` under
+`cf complete <shell> --install` writes it to `completions/<name>.<ext>`, where
+`<name>` is the executable in use (`cf` or `cloudflare`, each registering and
+calling back only itself), under
 cf's config directory (`getCfConfigPath()`) for the shell to load without
 spawning cf (an rc line that skips a missing file, or a symlink into fish's
 autoloaded completions); TAB callbacks rewrite installed scripts whose content differs

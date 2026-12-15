@@ -208,7 +208,12 @@ function preservedBodyPaths(ctx: Ctx): string {
 	const paths = bodyOptions(ctx.derived)
 		.filter((arg) => arg.type === "objectMap")
 		.map((arg) => bodyPath(arg) ?? []);
-	return paths.length > 0 ? `, ${stringify(paths)}` : "";
+	const emptyFields = ctx.op.requiredObjectBodyFields ?? [];
+	return emptyFields.length > 0
+		? `, ${stringify(paths)}, ${stringify(emptyFields)}`
+		: paths.length > 0
+			? `, ${stringify(paths)}`
+			: "";
 }
 
 function dryRunPrompts(ctx: Ctx): string[] {
@@ -818,6 +823,9 @@ export function bodyObject(ctx: Ctx, indent: string): string[] {
 	for (const [arg, field] of bodyFieldArgs(ctx)) {
 		add([field], bodyArgValue(arg, argvKey(arg.name)));
 	}
+	for (const field of ctx.op.requiredObjectBodyFields ?? []) {
+		if (!root.children.some(([name]) => name === field)) add([field], "{}");
+	}
 	const emit = (tree: Tree, ind: string): string[] => {
 		const lines = ["{"];
 		for (const [name, child] of tree.children) {
@@ -894,7 +902,12 @@ function bodyAssembly(ctx: Ctx): string[] {
 		}
 		lines.push("      );");
 	} else {
-		lines.push("      const bodyData: Record<string, unknown> = {};");
+		const fields = (ctx.op.requiredObjectBodyFields ?? []).map(
+			(field) => `${quote(field)}: {}`
+		);
+		lines.push(
+			`      const bodyData: Record<string, unknown> = {${fields.join(", ")}};`
+		);
 		for (const arg of bodyOptions(ctx.derived)) {
 			const path = bodyPath(arg);
 			if (path === undefined) {

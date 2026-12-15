@@ -230,33 +230,37 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										action: argv["action"],
-										comment: argv["comment"],
-										destination: argv["destination"],
-										expected_disposition: argv["expected-disposition"],
-										search_params: {
-											action_log: argv["search-params-action-log"],
-											alert_id: argv["search-params-alert-id"],
-											delivery_status: argv["search-params-delivery-status"],
-											detections_only: argv["search-params-detections-only"],
-											domain: argv["search-params-domain"],
-											end: argv["search-params-end"],
-											exact_subject: argv["search-params-exact-subject"],
-											final_disposition:
-												argv["search-params-final-disposition"],
-											message_action: argv["search-params-message-action"],
-											message_id: argv["search-params-message-id"],
-											metric: argv["search-params-metric"],
-											query: argv["search-params-query"],
-											recipient: argv["search-params-recipient"],
-											sender: argv["search-params-sender"],
-											smtp_helo_ip: argv["search-params-smtp-helo-ip"],
-											start: argv["search-params-start"],
-											subject: argv["search-params-subject"],
-											submissions: argv["search-params-submissions"],
+								: compactBody(
+										{
+											action: argv["action"],
+											comment: argv["comment"],
+											destination: argv["destination"],
+											expected_disposition: argv["expected-disposition"],
+											search_params: {
+												action_log: argv["search-params-action-log"],
+												alert_id: argv["search-params-alert-id"],
+												delivery_status: argv["search-params-delivery-status"],
+												detections_only: argv["search-params-detections-only"],
+												domain: argv["search-params-domain"],
+												end: argv["search-params-end"],
+												exact_subject: argv["search-params-exact-subject"],
+												final_disposition:
+													argv["search-params-final-disposition"],
+												message_action: argv["search-params-message-action"],
+												message_id: argv["search-params-message-id"],
+												metric: argv["search-params-metric"],
+												query: argv["search-params-query"],
+												recipient: argv["search-params-recipient"],
+												sender: argv["search-params-sender"],
+												smtp_helo_ip: argv["search-params-smtp-helo-ip"],
+												start: argv["search-params-start"],
+												subject: argv["search-params-subject"],
+												submissions: argv["search-params-submissions"],
+											},
 										},
-									}),
+										[],
+										["search_params"]
+									),
 					});
 					return;
 				}
@@ -277,32 +281,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					action: argv["action"],
-					comment: argv["comment"],
-					destination: argv["destination"],
-					expected_disposition: argv["expected-disposition"],
-					search_params: {
-						action_log: argv["search-params-action-log"],
-						alert_id: argv["search-params-alert-id"],
-						delivery_status: argv["search-params-delivery-status"],
-						detections_only: argv["search-params-detections-only"],
-						domain: argv["search-params-domain"],
-						end: argv["search-params-end"],
-						exact_subject: argv["search-params-exact-subject"],
-						final_disposition: argv["search-params-final-disposition"],
-						message_action: argv["search-params-message-action"],
-						message_id: argv["search-params-message-id"],
-						metric: argv["search-params-metric"],
-						query: argv["search-params-query"],
-						recipient: argv["search-params-recipient"],
-						sender: argv["search-params-sender"],
-						smtp_helo_ip: argv["search-params-smtp-helo-ip"],
-						start: argv["search-params-start"],
-						subject: argv["search-params-subject"],
-						submissions: argv["search-params-submissions"],
+				const bodyData = compactBody(
+					{
+						action: argv["action"],
+						comment: argv["comment"],
+						destination: argv["destination"],
+						expected_disposition: argv["expected-disposition"],
+						search_params: {
+							action_log: argv["search-params-action-log"],
+							alert_id: argv["search-params-alert-id"],
+							delivery_status: argv["search-params-delivery-status"],
+							detections_only: argv["search-params-detections-only"],
+							domain: argv["search-params-domain"],
+							end: argv["search-params-end"],
+							exact_subject: argv["search-params-exact-subject"],
+							final_disposition: argv["search-params-final-disposition"],
+							message_action: argv["search-params-message-action"],
+							message_id: argv["search-params-message-id"],
+							metric: argv["search-params-metric"],
+							query: argv["search-params-query"],
+							recipient: argv["search-params-recipient"],
+							sender: argv["search-params-sender"],
+							smtp_helo_ip: argv["search-params-smtp-helo-ip"],
+							start: argv["search-params-start"],
+							subject: argv["search-params-subject"],
+							submissions: argv["search-params-submissions"],
+						},
 					},
-				});
+					[],
+					["search_params"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

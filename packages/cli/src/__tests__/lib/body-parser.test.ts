@@ -277,6 +277,16 @@ describe("compactBody", () => {
 		).toEqual({ name: "example" });
 	});
 
+	it("keeps only the selected empty root object", () => {
+		expect(
+			compactBody(
+				{ identity: { identity: {} }, optional: {} },
+				[],
+				["identity"]
+			)
+		).toEqual({ identity: {} });
+	});
+
 	it("preserves arrays, null, false, and zero", () => {
 		expect(
 			compactBody<{

@@ -20,6 +20,9 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	"cf d1 list": ["databases"],
 	// Workers Logs. Its path and descriptions only say "o11y" and "telemetry".
 	"cf o11y telemetry query": ["workers", "worker", "logs", "observability"],
+	// "list Workers in my account": `workers-vpc services list` also says
+	// "workers" and "account" ("in the account") and won on the extra "in".
+	"cf workers list": ["account"],
 	// Worker-level settings. Bindings are per version.
 	"cf workers get": ["script", "settings", "worker"],
 	// Lists every script when given no filters. "listing" matches the query

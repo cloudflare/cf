@@ -37,7 +37,7 @@ export async function unpackExport(
 				await pipeline(stream, createWriteStream(target));
 			} else if (entry.fileName === "BOOKMARK.txt") {
 				const stream = await zip.openReadStreamPromise(entry);
-				bookmark = (await text(stream)).trim();
+				bookmark = (await text(stream)).trim() || null;
 			}
 		}
 		if (!names.has("main.sqlite") || !names.has("main.sqlite-wal")) {

@@ -71,6 +71,7 @@ cf/
 │   │   └── openapi-overlay.ts  # validates and applies overlays with forge
 │   ├── bin/cf                  # binary entry — loads lightweight delegation,
 │   │                           # then imports dist/index.mjs when staying local
+│   ├── bin/cloudflare          # the `cloudflare` bin: records CF_EXECUTABLE_NAME, then loads bin/cf
 │   ├── dist/                   # gitignored, written by Vite+ Pack (chunked ESM)
 │   ├── generate.ts             # OpenAPI fetch + preparation → forge generate --target wasm://<plugin>
 │   ├── vite.config.ts          # test and production ESM bundle config

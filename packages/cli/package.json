@@ -34,7 +34,7 @@
 	},
 	"bin": {
 		"cf": "./bin/cf",
-		"cloudflare": "./bin/cf"
+		"cloudflare": "./bin/cloudflare"
 	},
 	"files": [
 		"bin",

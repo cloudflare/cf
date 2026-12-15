@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+
+// `cloudflare` is the same CLI as `cf`, installed for machines where another
+// `cf` is already on PATH. Package-manager shims run the real file, not the
+// name the user typed, so record the name here, before loading `cf`. The
+// variable is inherited by a project-local copy cf delegates to, and shell
+// completion scripts read it to register the name in use.
+process.env.CF_EXECUTABLE_NAME = "cloudflare";
+
+await import("./cf");

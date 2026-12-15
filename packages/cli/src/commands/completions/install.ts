@@ -39,15 +39,18 @@ export type Executable = (typeof EXECUTABLES)[number];
 /**
  * The name the user ran. `cloudflare` is the same CLI for machines where
  * another `cf` is on PATH, so a script must register and call back the name
- * in use, never touch the other one. Shims that run the bundle by its real
- * path (some Windows and pnpm shims) can't tell, and count as `cf`.
+ * in use, never touch the other one. `bin/cloudflare` records its name in
+ * `CF_EXECUTABLE_NAME`, which survives package-manager shims and delegation
+ * to a project-local cf; a bin linked under that name also shows in argv[1].
  */
 export function getExecutableName(): Executable {
-	const name = basename(process.argv[1] ?? "").replace(
-		/\.(?:cmd|exe|ps1|bat|[cm]?js)$/i,
-		""
-	);
-	return name.toLowerCase() === "cloudflare" ? "cloudflare" : "cf";
+	if (
+		process.env.CF_EXECUTABLE_NAME === "cloudflare" ||
+		basename(process.argv[1] ?? "") === "cloudflare"
+	) {
+		return "cloudflare";
+	}
+	return "cf";
 }
 
 export function getScriptPath(

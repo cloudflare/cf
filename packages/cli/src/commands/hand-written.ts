@@ -162,7 +162,7 @@ const registry = [
 	},
 	{
 		kind: "leaf",
-		dryRun: "preview",
+		dryRun: "native",
 		parent: "previews",
 		name: "deploy",
 		dir: "previews/deploy",

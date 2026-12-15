@@ -501,7 +501,7 @@ describe("cf previews deploy", () => {
 
 		expect(mocks.runBuild).toHaveBeenCalledWith(
 			undefined,
-			{ output: "silent", worker: "api" },
+			{ output: "silent", worker: "api", dryRun: false },
 			{ isPreview: true }
 		);
 		expect(mocks.assembleBuildResult).toHaveBeenCalledWith(

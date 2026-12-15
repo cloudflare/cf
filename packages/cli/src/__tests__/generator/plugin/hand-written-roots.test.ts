@@ -90,7 +90,7 @@ describe("created roots", () => {
 		const index = read(files, "previews/index.ts");
 		expect(index).toContain(".command($delete)");
 		expect(index).toContain(
-			".command(withHandWrittenDryRun($deploy, 'preview'))"
+			".command(withHandWrittenDryRun($deploy, 'native'))"
 		);
 		const root = read(files, "index.ts");
 		expect(root.match(/lazyCommand<CommonYargsOptions>\('previews'/g)).toEqual([

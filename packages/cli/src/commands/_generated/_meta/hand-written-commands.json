@@ -1571,7 +1571,7 @@
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
-					"description": "Parse arguments and show the command without executing it",
+					"description": "Build a project and run checks without actually deploying the Preview",
 					"default": false
 				}
 			],

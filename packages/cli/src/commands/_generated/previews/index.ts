@@ -15,7 +15,7 @@ const command: CommandModule<CommonYargsOptions> = {
 	builder: (yargs) => {
 		return yargs
 			.command($delete)
-			.command(withHandWrittenDryRun($deploy, "preview"))
+			.command(withHandWrittenDryRun($deploy, "native"))
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

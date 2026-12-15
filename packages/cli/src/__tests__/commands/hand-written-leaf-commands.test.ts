@@ -233,7 +233,7 @@ describe("hand-written leaf commands", () => {
 		assert(registered, "previews deploy is not registered");
 		expect(registered).toEqual({
 			kind: "leaf",
-			dryRun: "preview",
+			dryRun: "native",
 			parent: "previews",
 			name: "deploy",
 			dir: "previews/deploy",
@@ -259,7 +259,7 @@ describe("hand-written leaf commands", () => {
 			expect(generated).not.toContain(".command($delete)");
 		}
 		expect(generated).toContain(
-			".command(withHandWrittenDryRun($deploy, 'preview'))"
+			".command(withHandWrittenDryRun($deploy, 'native'))"
 		);
 	});
 

@@ -27,6 +27,7 @@ import {
 import { createDeployContext } from "../../lib/deploy-context.js";
 import { assembleBuildResult } from "../../lib/deploy-input.js";
 import { formatOutput } from "../../lib/output.js";
+import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import {
 	createContainerDeployConfig,
@@ -62,6 +63,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: previewSecretsFileDescription,
 			requiresArg: true,
+		})
+		.option("dry-run", {
+			type: "boolean",
+			description:
+				"Build a project and run checks without actually deploying the Preview",
+			default: false,
 		});
 }
 
@@ -80,9 +87,13 @@ export function createPreviewDeployOutput(result: PreviewResult) {
 	} as const;
 }
 
+/**
+ * Returns `undefined` for a dry run, which builds the project and checks the
+ * Build Output without resolving credentials or making API requests.
+ */
 export async function runPreviewDeploy(
 	argv: PreviewDeployArgs
-): Promise<PreviewResult> {
+): Promise<PreviewResult | undefined> {
 	const explicitPreviewName = argv["preview-name"];
 	const previewName = explicitPreviewName ?? getBranchName();
 	// deploy-helpers checks Workers CI, GitHub, and GitLab before falling back to Git.
@@ -97,11 +108,19 @@ export async function runPreviewDeploy(
 		isPreview: true,
 	});
 	if (!argv.prebuilt && !preparedStaticAssets) {
-		await runBuild(
+		const build = await runBuild(
 			argv.mode,
-			{ output: argv.quiet ? "silent" : "stderr", worker: argv.worker },
+			{
+				output: argv.quiet ? "silent" : "stderr",
+				worker: argv.worker,
+				dryRun: argv["dry-run"],
+			},
 			{ isPreview: true }
 		);
+		if (build === "setup-needed") {
+			log.success("--dry-run: exiting now.");
+			return undefined;
+		}
 	}
 
 	return withBuildOutputDotEnv((output) =>
@@ -113,7 +132,7 @@ async function deployPreviewBuildOutput(
 	argv: PreviewDeployArgs,
 	previewName: string,
 	output: BuildOutput
-): Promise<PreviewResult> {
+): Promise<PreviewResult | undefined> {
 	assertPreviewBuildOutputRootConfig(output.rootConfig);
 	validateBuildOutputMode(argv.mode, output.rootConfig.buildContext.mode);
 	const { complianceRegion } = resolveBuildOutputSettings(
@@ -127,6 +146,24 @@ async function deployPreviewBuildOutput(
 		worker,
 		output.rootConfig
 	);
+
+	// Everything above checks the Build Output against the environment without
+	// credentials or API requests, so a dry run stops here.
+	if (argv["dry-run"]) {
+		console.log(
+			JSON.stringify(
+				{
+					command: "cf previews deploy",
+					dryRun: true,
+					executed: false,
+					validated: "build output",
+				},
+				null,
+				2
+			)
+		);
+		return undefined;
+	}
 
 	const { authToken, accountId } = await resolveBuildOutputAuth({
 		accountId: output.rootConfig.settings?.accountId,
@@ -233,6 +270,9 @@ const command: CommandModule<CommonYargsOptions, PreviewDeployArgs> = {
 			throw new Error("--local is not supported by cf previews deploy.");
 		}
 		const result = await runPreviewDeploy(argv);
+		if (!result) {
+			return;
+		}
 		formatOutput(createPreviewDeployOutput(result), { quiet: argv.quiet });
 	},
 };

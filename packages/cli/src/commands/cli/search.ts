@@ -15,6 +15,20 @@ interface SearchDocument {
 	context: string;
 }
 
+// Articles and prepositions say nothing about which command is wanted, yet
+// matched exactly, by prefix and fuzzily they favour summaries that happen to
+// contain them: "a" in "create a queue" matched "Create a Queue Consumer".
+const queryStopWords = new Set([
+	"a",
+	"an",
+	"the",
+	"for",
+	"of",
+	"in",
+	"on",
+	"to",
+]);
+
 interface SearchArgs {
 	query: string;
 }
@@ -65,6 +79,10 @@ export function searchCommands(
 	index.addAll(documents);
 	return index
 		.search(query, {
+			processTerm: (term) => {
+				const word = term.toLowerCase();
+				return queryStopWords.has(word) ? null : word;
+			},
 			prefix: true,
 			fuzzy: 0.2,
 			boost: {

@@ -13,14 +13,10 @@
  */
 export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	"cf accounts list": ["account"],
-	// "add" also outranks `d1 migrations apply`, whose summary matches the
-	// query word "a" by prefix ("create a D1 database").
+	// "add a D1 database".
 	"cf d1 create": ["add"],
 	// Already in the summary, but `d1 insights databases` has it in its path.
 	"cf d1 list": ["databases"],
-	// As for `d1 create`: `queues consumers create`'s summary matches the query
-	// word "a" exactly ("create a queue").
-	"cf queues create": ["add"],
 	// Workers Logs. Its path and descriptions only say "o11y" and "telemetry".
 	"cf o11y telemetry query": ["workers", "worker", "logs", "observability"],
 	// Worker-level settings. Bindings are per version.

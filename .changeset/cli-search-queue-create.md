@@ -2,6 +2,6 @@
 "cf": patch
 ---
 
-Rank `cf queues create` first when searching for how to create a queue
+Ignore articles and prepositions in `cf cli search` queries
 
-`cf cli search "create a queue"` ranked `cf queues consumers create` above `cf queues create`. Searches for a queue consumer still lead with `cf queues consumers create`.
+Words such as "a", "the" and "for" were matched like any other query word, so they favoured commands whose summary happened to contain them: `cf cli search "create a queue"` ranked `cf queues consumers create` ("Create a Queue Consumer") above `cf queues create`. Search now leaves these words out of the query.

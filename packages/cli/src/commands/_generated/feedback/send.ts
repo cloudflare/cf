@@ -14,7 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { finiteNumber } from "#lib/input-validation.js";
+import { finiteNumber, finiteNumbers } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -137,10 +137,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The command path, such as `workers deploy`.",
 		})
 		.option("client-last-command-error-codes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description: "Cloudflare API error codes returned.",
 		})
+		.coerce(
+			"client-last-command-error-codes",
+			finiteNumbers("--client-last-command-error-codes")
+		)
 		.option("client-last-command-error-type", {
 			type: "string",
 			description: "The kind of error, if any.",

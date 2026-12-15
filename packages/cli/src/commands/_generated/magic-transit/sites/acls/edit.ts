@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumbers } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -58,11 +59,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
 		})
 		.option("lan-1-ports", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
 		})
+		.coerce("lan-1-ports", finiteNumbers("--lan-1-ports"))
 		.option("lan-2-lan-id", {
 			type: "string",
 			description:
@@ -79,11 +81,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
 		})
 		.option("lan-2-ports", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
 		})
+		.coerce("lan-2-ports", finiteNumbers("--lan-2-ports"))
 		.option("name", { type: "string", description: "The name of the ACL." })
 		.option("protocols", {
 			type: "string",

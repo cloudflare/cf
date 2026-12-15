@@ -14,7 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { finiteNumber } from "#lib/input-validation.js";
+import { finiteNumber, finiteNumbers } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -118,11 +118,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Requires the PIV key to be stored on a FIPS 140-2 Level 1 or higher validated device.",
 		})
 		.option("mfa-piv-key-requirements-ssh-key-size", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter.",
 		})
+		.coerce(
+			"mfa-piv-key-requirements-ssh-key-size",
+			finiteNumbers("--mfa-piv-key-requirements-ssh-key-size")
+		)
 		.option("mfa-piv-key-requirements-ssh-key-type", {
 			type: "string",
 			array: true,

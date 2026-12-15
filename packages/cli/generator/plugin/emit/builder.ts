@@ -2,11 +2,13 @@
 import {
 	hasChoices,
 	isBody,
+	isNumberArray,
 	multipartFileFlagDescription,
 	optionDefaults,
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
+	scalar,
 	WORKER_ALIASES,
 } from "../args.js";
 import { kebab, obj, quote, stringify, type Value } from "../js.js";
@@ -25,6 +27,10 @@ function option(name: string, fields: [string, Value | undefined][]): string {
 /** Rejects a number input's non-finite value, naming the input `label`. */
 const coerceFiniteNumber = (name: string, label: string) =>
 	`.coerce(${quote(name)}, finiteNumber(${quote(label)}))`;
+
+/** Rejects a number array input's non-finite values, naming the input `label`. */
+const coerceFiniteNumbers = (name: string, label: string) =>
+	`.coerce(${quote(name)}, finiteNumbers(${quote(label)}))`;
 
 const quoted = (v: readonly string[]) => v.map((c) => `'${c}'`).join(", ");
 
@@ -52,9 +58,7 @@ export function builderLines(ctx: Ctx): string[] {
 	const lines: string[] = [];
 	for (const arg of positional) {
 		lines.push(`      .positional('${kebab(arg.name)}', {`);
-		lines.push(
-			`        type: '${arg.type === "number" || arg.type === "boolean" ? arg.type : "string"}',`
-		);
+		lines.push(`        type: '${scalar(arg)}',`);
 		if (arg.type === "array") {
 			lines.push("        array: true,");
 		}
@@ -69,21 +73,16 @@ export function builderLines(ctx: Ctx): string[] {
 			const name = kebab(arg.name);
 			lines.push(coerceFiniteNumber(name, `<${name}>`));
 		}
+		if (isNumberArray(arg)) {
+			const name = kebab(arg.name);
+			lines.push(coerceFiniteNumbers(name, `<${name}>`));
+		}
 	}
 	for (const arg of options) {
 		const name = kebab(arg.name);
 		const scalarArray = arg.type === "array";
-		const json =
-			arg.type === "objectArray" ||
-			arg.type === "nestedArray" ||
-			arg.type === "objectMap";
 		const skipDemand = isBody(arg) && d.hasBody;
-		const type =
-			scalarArray || json
-				? "string"
-				: arg.type === "number" || arg.type === "boolean"
-					? arg.type
-					: "string";
+		const type = scalar(arg);
 		const demand =
 			arg.required && !arg.isZone && !arg.isWorkerName && !skipDemand;
 		lines.push(
@@ -98,7 +97,11 @@ export function builderLines(ctx: Ctx): string[] {
 			])
 		);
 		if (type === "number") {
-			lines.push(coerceFiniteNumber(name, `--${name}`));
+			lines.push(
+				scalarArray
+					? coerceFiniteNumbers(name, `--${name}`)
+					: coerceFiniteNumber(name, `--${name}`)
+			);
 		}
 		if (scalarArray && arg.origin.in === "query" && hasChoices(arg)) {
 			const commaChoices =

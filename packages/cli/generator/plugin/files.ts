@@ -269,7 +269,7 @@ class Walk {
 			const m = obj();
 			m["name"] = a.name;
 			m["position"] = i;
-			m["type"] = scalar(a.type);
+			m["type"] = scalar(a);
 			m["required"] = a.required && !a.isWorkerName;
 			m["description"] = a.description;
 			if (a.choices !== undefined && a.choices.length > 0) {
@@ -280,7 +280,7 @@ class Walk {
 		const optionMetas: Value[] = options.map((a) => {
 			const m = obj();
 			m["name"] = kebab(a.name);
-			m["type"] = scalar(a.type);
+			m["type"] = scalar(a);
 			m["required"] = a.required;
 			m["description"] = a.description;
 			if (a.isWorkerName) {
@@ -430,7 +430,7 @@ class Walk {
 		const fields: Value[] = derived.args.filter(isBody).map((a) =>
 			obj([
 				["name", a.name],
-				["type", scalar(a.type)],
+				["type", scalar(a)],
 				["required", a.required],
 				["description", a.description],
 			])

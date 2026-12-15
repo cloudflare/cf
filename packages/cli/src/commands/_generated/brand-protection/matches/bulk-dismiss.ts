@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumbers } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -31,11 +32,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["dismiss", "undismiss"],
 		})
 		.option("match-ids", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"Legacy format; prefer `matches`. Match IDs to update. Each ID changes the match for every query that shares it, not just one query. 1 to 100 items; duplicate IDs are rejected.",
 		})
+		.coerce("match-ids", finiteNumbers("--match-ids"))
 		.option("matches", {
 			type: "string",
 			description:

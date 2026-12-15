@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumbers } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -25,11 +26,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["status_code"],
 		})
 		.option("authentication-settings-failure-criteria-status-codes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"HTTP status codes to match against the origin response.\n- Maximum of 10 codes per criterion.\n- Each code must be a valid HTTP status code (100-599).\n- Codes are deduplicated and sorted on save.\n- Omit to leave unchanged on update.\n- Provide an empty array `[]` to clear codes on update.\n",
 		})
+		.coerce(
+			"authentication-settings-failure-criteria-status-codes",
+			finiteNumbers("--authentication-settings-failure-criteria-status-codes")
+		)
 		.option("authentication-settings-success-criteria-kind", {
 			type: "string",
 			description:
@@ -37,11 +42,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			choices: ["status_code"],
 		})
 		.option("authentication-settings-success-criteria-status-codes", {
-			type: "string",
+			type: "number",
 			array: true,
 			description:
 				"HTTP status codes to match against the origin response.\n- Maximum of 10 codes per criterion.\n- Each code must be a valid HTTP status code (100-599).\n- Codes are deduplicated and sorted on save.\n- Omit to leave unchanged on update.\n- Provide an empty array `[]` to clear codes on update.\n",
 		})
+		.coerce(
+			"authentication-settings-success-criteria-status-codes",
+			finiteNumbers("--authentication-settings-success-criteria-status-codes")
+		)
 		.option("user-profiles", {
 			type: "string",
 			description: "Whether Fraud User Profiles is enabled for the zone.",

@@ -67,10 +67,14 @@ export function searchCommands(
 	// "read" into "head", "get" into "set"), and each such match counts as a
 	// matched query word. Write commands carry the most options, so they
 	// collected these matches and outranked the read they resemble. Fuzzy-match
-	// a short word only when no command has it as a whole word, so a typo such
-	// as "zons" or "lit" still finds `zones` or `list`.
+	// a short word only when no command's path, summary or keywords have it as
+	// a whole word, so a typo such as "zons", "lit" or "red" still finds
+	// `zones`, `list` or `read` even where an option or description happens to
+	// contain it.
 	const mayBeTypo = (term: string) =>
-		term.length >= 5 || index.search(term).length === 0;
+		term.length >= 5 ||
+		index.search(term, { fields: ["command", "summary", "keywords"] })
+			.length === 0;
 	return index
 		.search(query, {
 			prefix: true,

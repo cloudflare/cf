@@ -44,6 +44,21 @@ describe("cf cli search fuzzy matching", () => {
 		).toContain("cf secrets list");
 	});
 
+	it("corrects a short word that only a description uses", () => {
+		expect(
+			search(
+				[
+					command("servers read", "Read a server"),
+					command(
+						"indicators list",
+						"List indicators\nIndicators include red flags."
+					),
+				],
+				"red"
+			)
+		).toContain("cf servers read");
+	});
+
 	it("does not turn a short word that a command uses into another one", () => {
 		expect(
 			search(
@@ -65,6 +80,8 @@ describe("cf cli search fuzzy matching", () => {
 	it.each([
 		["list zons", "cf zones list"],
 		["lit worker secrets", "cf workers secrets list"],
+		["mcp servers red", "cf mcp servers read"],
+		["list ones", "cf zones list"],
 	])("ranks %j to %s despite the typo", async (query, expected) => {
 		const metadata = (
 			await import("../../commands/_generated/_meta/commands.json", {

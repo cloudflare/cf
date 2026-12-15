@@ -177,6 +177,9 @@ export async function resolveSchemaFileOptions(
 			throw new Error(`Use either --${name} or --${option}, not both.`);
 		}
 		const text = await readValue(option, paths[0]);
+		if (type === "number" && text.trim() === "") {
+			throw new Error(`--${option} expects a finite number.`);
+		}
 		const schemaType = schema.type;
 		const nullOnly =
 			schemaType === "null" ||

@@ -28,9 +28,6 @@ concurrency:
 
 jobs:
   check:
-    permissions:
-      contents: read
-      pull-requests: read
     if: ${{ github.repository_owner == 'cloudflare' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -38,7 +35,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 1
+          # Include the queue base even when several PRs are batched.
+          fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '1' }}
           persist-credentials: false
 
       - name: Install dependencies
@@ -49,7 +47,7 @@ jobs:
           github.event_name == 'merge_group' ||
           (github.base_ref == 'main' && github.head_ref == 'changeset-release/main' && github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: node scripts/check-version-packages.mjs
 
       - name: Lint, type-check, and format-check

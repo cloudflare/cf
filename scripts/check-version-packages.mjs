@@ -1,54 +1,28 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
-// Each candidate includes its own PR and the PRs ahead of it in the queue.
-export function includesVersionPackages(entries, sha) {
-	const candidate = entries.find((entry) => entry.headCommit?.oid === sha);
-	if (!candidate) {
-		throw new Error(
-			`No merge queue entry for ${sha}. Check the latest candidate.`
-		);
+// Compare the whole candidate to its base so VP can be anywhere in the batch.
+// A first-release version reset or a changelog-only hotfix cleanup isn't a release.
+export function includesVersionPackages(base, cwd = process.cwd()) {
+	if (!/^[0-9a-f]{40}$/.test(base)) {
+		throw new Error("Expected the merge group's base SHA");
 	}
-	return entries.some(
-		({ position, pullRequest }) =>
-			position <= candidate.position &&
-			!pullRequest.isCrossRepository &&
-			pullRequest.headRefName === "changeset-release/main"
+	const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" });
+	const version = (ref) =>
+		JSON.parse(git("show", `${ref}:packages/cli/package.json`)).version;
+	const next = version("HEAD");
+	if (next === version(base)) {
+		return false;
+	}
+	const diff = git(
+		"diff",
+		"--unified=0",
+		base,
+		"HEAD",
+		"--",
+		"packages/cli/CHANGELOG.md"
 	);
-}
-
-async function releaseInQueue() {
-	const [owner, repo] = process.env.GITHUB_REPOSITORY.split("/");
-	// GitHub builds at most 100 queue entries concurrently.
-	const response = await fetch("https://api.github.com/graphql", {
-		method: "POST",
-		headers: {
-			Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-			"Content-Type": "application/json",
-		},
-		body: JSON.stringify({
-			query: `query($owner: String!, $repo: String!) {
-				repository(owner: $owner, name: $repo) {
-					mergeQueue(branch: "main") {
-						entries(first: 100) {
-							nodes { position headCommit { oid } pullRequest { headRefName isCrossRepository } }
-						}
-					}
-				}
-			}`,
-			variables: { owner, repo },
-		}),
-	});
-	if (!response.ok) {
-		throw new Error(`Failed to read the merge queue: HTTP ${response.status}`);
-	}
-	const { data, errors } = await response.json();
-	if (errors?.length) {
-		throw new Error(errors[0].message);
-	}
-	return includesVersionPackages(
-		data.repository.mergeQueue.entries.nodes,
-		process.env.GITHUB_SHA
-	);
+	return diff.split(/\r?\n/).includes(`+## ${next}`);
 }
 
 // Changesets retains files already consumed during a prerelease.
@@ -71,7 +45,7 @@ if (import.meta.main) {
 	if (
 		pending.length &&
 		(process.env.GITHUB_EVENT_NAME === "pull_request" ||
-			(await releaseInQueue()))
+			includesVersionPackages(process.env.BASE_SHA))
 	) {
 		throw new Error(
 			`Version Packages would skip publishing. Wait for Handle Changesets to refresh it. Pending changesets: ${pending.join(", ")}`

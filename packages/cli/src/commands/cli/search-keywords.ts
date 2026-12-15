@@ -20,6 +20,11 @@ export const searchKeywords: Readonly<Record<string, readonly string[]>> = {
 	"cf d1 list": ["databases"],
 	// Workers Logs. Its path and descriptions only say "o11y" and "telemetry".
 	"cf o11y telemetry query": ["workers", "worker", "logs", "observability"],
+	// Deletes the Worker itself. Without these, `workers secrets delete`
+	// ("Delete Worker script secret") wins "delete a Worker script", and
+	// `zero-trust dlp validators worker delete`, whose path has the exact word
+	// "worker", wins "delete a Worker".
+	"cf workers delete": ["script", "worker"],
 	// Worker-level settings. Bindings are per version.
 	"cf workers get": ["script", "settings", "worker"],
 	// Lists every script when given no filters. "listing" matches the query

@@ -10,8 +10,7 @@ To learn more about cf, see the [announcement blog post](https://blog.cloudflare
 npm install -g cf
 ```
 
-cf supports the latest minor release of each supported Node.js major version.
-See [package.json](package.json) for the supported versions.
+cf requires Node.js 22.19.0 or later.
 
 Run `cf self-update` to install the `latest` release using the package manager that
 owns the running installation (npm, pnpm, Yarn, Bun, or Vite+). If your project pins

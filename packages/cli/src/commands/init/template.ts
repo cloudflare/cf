@@ -181,7 +181,8 @@ function renderPackageJson(options: WorkerTemplateOptions): string {
 						vitest: WORKER_TEMPLATE_DEV_DEPENDENCIES.vitest,
 					},
 				}),
-		engines: { node: "^22.23.0 || ^24.22.0 || ^26.12.0" },
+		// Stricter than cf's own range: vite-plus requires ^24.11.0 on Node.js 24.
+		engines: { node: "^22.19.0 || ^24.11.0 || >=26.0.0" },
 	};
 	return `${JSON.stringify(packageJson, null, "\t")}\n`;
 }

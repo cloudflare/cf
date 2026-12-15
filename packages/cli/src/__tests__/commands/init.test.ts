@@ -99,7 +99,7 @@ describe("cf init", () => {
 				name: "my-app",
 				private: true,
 				type: "module",
-				engines: { node: "^22.23.0 || ^24.22.0 || ^26.12.0" },
+				engines: { node: "^22.19.0 || ^24.11.0 || >=26.0.0" },
 				scripts: {
 					dev: "cf dev",
 					build: "cf build",

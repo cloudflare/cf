@@ -1,12 +1,28 @@
 #!/usr/bin/env node
 
-// Keep in sync with `engines.node` in packages/cli/package.json.
-const REQUIRED_NODE_MAJOR = 22;
+// Must equal the `>=` floor of `engines.node` in packages/cli/package.json;
+// bin-node-version.test.ts enforces this.
+const MIN_NODE_VERSION = "22.19.0";
 
-const major = parseInt(process.versions.node.split(".")[0], 10);
-if (Number.isNaN(major) || major < REQUIRED_NODE_MAJOR) {
+// `parseInt` drops prerelease suffixes such as `0-nightly2026…`; a missing or
+// unparseable part counts as too old.
+function isBelowMinimum(version, minimum) {
+	const current = version.split(".").map((part) => parseInt(part, 10));
+	const required = minimum.split(".").map(Number);
+	for (let i = 0; i < required.length; i++) {
+		if (!Number.isInteger(current[i])) {
+			return true;
+		}
+		if (current[i] !== required[i]) {
+			return current[i] < required[i];
+		}
+	}
+	return false;
+}
+
+if (isBelowMinimum(process.versions.node, MIN_NODE_VERSION)) {
 	console.error(
-		`cf requires Node.js v${REQUIRED_NODE_MAJOR} or newer. You are using v${process.versions.node}. Please update your version of Node.js.\n\n` +
+		`cf requires Node.js v${MIN_NODE_VERSION} or newer. You are using v${process.versions.node}. Please update your version of Node.js.\n\n` +
 			`Consider using a Node.js version manager such as https://github.com/nvm-sh/nvm.`
 	);
 	process.exit(1);

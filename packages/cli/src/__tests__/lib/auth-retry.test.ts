@@ -228,4 +228,59 @@ describe("withTokenRecovery", () => {
 		expect(retried.get("X-Custom")).toBe("1");
 		expect(fetchImpl.mock.calls[1]?.[1]?.body).toBe("{}");
 	});
+
+	it("stops waiting for recovery when the request is aborted", async () => {
+		const fetchImpl = vi.fn(async () => rejected());
+		const recover = vi.fn(() => new Promise<string>(() => {}));
+		const fetch = withTokenRecovery(fetchImpl, recover);
+
+		await expect(
+			fetch("https://example.test", {
+				headers: { Authorization: "Bearer token-a" },
+				signal: AbortSignal.timeout(20),
+			})
+		).rejects.toThrow();
+
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+	});
+
+	it("starts a later attempt with the token that replaced a rejected one", async () => {
+		const sent: Array<string | null> = [];
+		const fetchImpl = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+			const auth = new Headers(init?.headers).get("Authorization");
+			sent.push(auth);
+			return auth === "Bearer token-b" ? new Response("ok") : rejected();
+		});
+		const recover = vi.fn(async () => "token-b");
+		const fetch = withTokenRecovery(fetchImpl, recover);
+		const init = { headers: { Authorization: "Bearer token-a" } };
+
+		await fetch("https://example.test", init);
+		await fetch("https://example.test", init);
+
+		expect(sent).toEqual([
+			"Bearer token-a",
+			"Bearer token-b",
+			"Bearer token-b",
+		]);
+		expect(recover).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves an Authorization header set by CLOUDFLARE_API_HEADERS alone", async () => {
+		vi.stubEnv(
+			"CLOUDFLARE_API_HEADERS",
+			JSON.stringify({ Authorization: "Custom configured-token" })
+		);
+		const fetchImpl = vi.fn(async () => rejected());
+		const recover = vi.fn(async () => "token-b");
+		const fetch = withTokenRecovery(fetchImpl, recover);
+
+		const response = await fetch("https://example.test", {
+			headers: { Authorization: "Bearer token-a" },
+		});
+
+		expect(response.status).toBe(401);
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+		expect(recover).not.toHaveBeenCalled();
+	});
 });

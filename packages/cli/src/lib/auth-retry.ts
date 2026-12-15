@@ -1,3 +1,5 @@
+import { getCustomApiHeaders } from "@cloudflare/workers-utils/custom-api-headers";
+
 /**
  * Retry a request once when its bearer token was rejected but a different
  * token is now current.
@@ -21,26 +23,85 @@ function isReplayable(input: RequestInfo | URL, init?: RequestInit): boolean {
 	return !(input instanceof Request) && !(init?.body instanceof ReadableStream);
 }
 
+// `CLOUDFLARE_API_HEADERS` can replace the Authorization header after this
+// layer has read it, so the token seen here may not be the one that was sent.
+function authorizationIsOverridden(): boolean {
+	try {
+		return "authorization" in getCustomApiHeaders();
+	} catch {
+		return false;
+	}
+}
+
+/** Wait for `promise`, but stop waiting when `signal` aborts. */
+function abortable<T>(promise: Promise<T>, signal?: AbortSignal | null) {
+	if (!signal) {
+		return promise;
+	}
+	return new Promise<T>((resolve, reject) => {
+		const onAbort = () => reject(signal.reason);
+		if (signal.aborted) {
+			onAbort();
+			return;
+		}
+		signal.addEventListener("abort", onAbort, { once: true });
+		promise.then(resolve, reject).finally(() => {
+			signal.removeEventListener("abort", onAbort);
+		});
+	});
+}
+
 export function withTokenRecovery(
 	fetchImpl: typeof globalThis.fetch,
 	recover: TokenRecovery,
 	onRecovered?: (token: string) => void
 ): typeof globalThis.fetch {
+	// Rejected token -> the token that replaced it. A later attempt of the same
+	// request, such as a rate-limit retry that rebuilds its headers from the
+	// original credentials, starts with the replacement.
+	const replacements = new Map<string, string>();
+
 	return async (input, init) => {
+		let headers: Headers | undefined;
+		let sentToken: string | undefined;
+		if (isReplayable(input, init) && !authorizationIsOverridden()) {
+			headers = new Headers(init?.headers);
+			sentToken = bearerToken(headers);
+			let replacement = sentToken;
+			while (replacement !== undefined && replacements.has(replacement)) {
+				replacement = replacements.get(replacement);
+			}
+			if (sentToken !== undefined && replacement !== sentToken) {
+				sentToken = replacement;
+				headers.set("Authorization", `Bearer ${sentToken}`);
+				init = { ...init, headers };
+			}
+		}
+
 		const response = await fetchImpl(input, init);
-		if (!REJECTED_STATUSES.has(response.status) || !isReplayable(input, init)) {
+		if (
+			!REJECTED_STATUSES.has(response.status) ||
+			headers === undefined ||
+			sentToken === undefined
+		) {
 			return response;
 		}
-		const headers = new Headers(init?.headers);
-		const rejected = bearerToken(headers);
-		if (rejected === undefined) {
-			return response;
+		const rejected = sentToken;
+		let current: string | undefined;
+		try {
+			current = await abortable(
+				recover(rejected).catch(() => undefined),
+				init?.signal
+			);
+		} catch (error) {
+			await response.body?.cancel();
+			throw error;
 		}
-		const current = await recover(rejected).catch(() => undefined);
 		if (current === undefined || current === rejected) {
 			return response;
 		}
 		await response.body?.cancel();
+		replacements.set(rejected, current);
 		onRecovered?.(current);
 		headers.set("Authorization", `Bearer ${current}`);
 		return fetchImpl(input, { ...init, headers });

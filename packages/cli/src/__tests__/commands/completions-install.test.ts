@@ -25,6 +25,8 @@ import {
 	refreshInstalledScripts,
 	renderScript,
 } from "../../commands/completions/install.js";
+import { main } from "../../index.js";
+import { CliExit } from "../../lib/cli-exit.js";
 import { captureOutput } from "../helpers/capture-output.js";
 import { runCf } from "../helpers/run-cf.js";
 
@@ -132,6 +134,90 @@ describe("installed completion scripts", () => {
 		expect(getLoadInstructions("fish", "C:\\o'brien\\cf.fish").command).toBe(
 			"mkdir -p $__fish_config_dir/completions; and ln -sf 'C:\\\\o\\'brien\\\\cf.fish' $__fish_config_dir/completions/cf.fish"
 		);
+	});
+});
+
+// `cloudflare` and `cf` are equally supported names for the same CLI, and
+// completions are set up for whichever one the user runs, so another `cf` on
+// PATH is never registered, called back or replaced.
+describe("cf complete when run as cloudflare", () => {
+	runInTempDir();
+	let output: ReturnType<typeof captureOutput>;
+	const completionsDir = () => join(getCfConfigPath(), "completions");
+
+	// `runCf` names the executable `cf`, so run main() as the `cloudflare`
+	// bin shim would: with its own path in process.argv[1].
+	async function runCloudflare(args: string[]): Promise<void> {
+		const original = process.argv;
+		process.argv = [
+			original[0] ?? "node",
+			join("/usr/local/bin", "cloudflare"),
+			...args,
+		];
+		try {
+			await main();
+		} catch (err) {
+			if (!(err instanceof CliExit)) {
+				throw err;
+			}
+		} finally {
+			process.argv = original;
+		}
+	}
+
+	beforeEach(() => {
+		output = captureOutput();
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	const CLOUDFLARE_REGISTRATIONS = {
+		bash: "complete -F __cloudflare_complete cloudflare",
+		fish: "complete -c cloudflare -e",
+		powershell: "Register-ArgumentCompleter -CommandName 'cloudflare'",
+		zsh: "compdef _cloudflare cloudflare",
+	} satisfies Record<(typeof SHELLS)[number], string>;
+
+	it.each(SHELLS)(
+		"prints a %s script that registers and calls back cloudflare only",
+		async (shell) => {
+			await runCloudflare(["complete", shell]);
+
+			const script = output.stdout();
+			expect(script).toContain(CLOUDFLARE_REGISTRATIONS[shell]);
+			expect(script).toMatch(/cloudflare complete ('?)--\1/);
+			expect(script).not.toContain(REGISTRATIONS[shell]);
+			expect(script).not.toMatch(/\bcf complete\b/);
+		}
+	);
+
+	it("installs the script as its own cloudflare file", async () => {
+		await runCloudflare(["complete", "zsh", "--install"]);
+
+		const path = join(completionsDir(), "cloudflare.zsh");
+		expect(output.stdout()).toBe(path);
+		expect(readFileSync(path, "utf-8")).toContain(CLOUDFLARE_REGISTRATIONS.zsh);
+		expect(existsSync(join(completionsDir(), "cf.zsh"))).toBe(false);
+		expect(output.stderr()).toContain(getLoadInstructions("zsh", path).command);
+	});
+
+	it("links the installed fish script under the cloudflare name", async () => {
+		await runCloudflare(["complete", "fish", "--install"]);
+
+		expect(output.stderr()).toContain("completions/cloudflare.fish");
+		expect(output.stderr()).not.toContain("completions/cf.fish");
+	});
+
+	it("refreshes an installed cloudflare script on TAB callbacks", async () => {
+		const path = join(completionsDir(), "cloudflare.zsh");
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, "stale\n");
+
+		await runCloudflare(["complete", "--", "dn"]);
+
+		expect(readFileSync(path, "utf-8")).toContain(CLOUDFLARE_REGISTRATIONS.zsh);
 	});
 });
 

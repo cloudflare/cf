@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 zero-trust organization trust-settings delete\n\nResets the trust settings for your Zero Trust organization."
+			"$0 zero-trust organization trust-settings delete\n\nResets the trust settings for your Zero Trust organization. Requires the `tenant.unit.update` permission."
 		)
 		.option("dry-run", {
 			type: "boolean",

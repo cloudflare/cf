@@ -29,4 +29,8 @@ catalog:
 overrides:
   vite@*: "catalog:"
   vitest@*: 5.1.2
-  vite:peer: "*"
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: "*"

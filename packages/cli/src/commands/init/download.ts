@@ -16,6 +16,7 @@ import { writeWorkerFiles } from "./template.js";
 import type { Client } from "#api";
 import type {
 	DeployedDomain,
+	DeployedPlacement,
 	DeployedRoute,
 	DeployedSubdomain,
 } from "./downloaded-config.js";
@@ -33,6 +34,7 @@ type DeployedVersion = {
 	compatibility_date?: string;
 	compatibility_flags?: string[];
 	limits?: { cpu_ms?: number; subrequests?: number };
+	placement?: DeployedPlacement | null;
 	assets?: object;
 	containers?: { class_name: string }[];
 	cache_options?: { enabled: boolean; cross_version_cache?: boolean };
@@ -235,6 +237,7 @@ async function downloadWorker(worker: string) {
 			enabled: cache.enabled,
 			crossVersionCache: cache.cross_version_cache,
 		},
+		placement: version.placement,
 		bindings,
 		routes,
 		domains,

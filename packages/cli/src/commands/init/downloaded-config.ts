@@ -23,6 +23,14 @@ export type DeployedSubdomain = {
 	previews_enabled: boolean;
 };
 
+type PlacementTarget = { region?: string; host?: string; hostname?: string };
+
+export type DeployedPlacement = PlacementTarget & {
+	mode?: string;
+	hint?: string;
+	target?: PlacementTarget[];
+};
+
 type DownloadedConfig = {
 	worker: string;
 	entrypoint: string;
@@ -39,6 +47,7 @@ type DownloadedConfig = {
 	crons: string[];
 	exports: ReadonlyMap<string, DownloadedExport>;
 	cache?: WorkerConfig["cache"];
+	placement?: DeployedPlacement | null;
 	environments: ReadonlyMap<string, string>;
 };
 
@@ -385,6 +394,58 @@ function renderObservability(
 	};
 }
 
+function renderPlacement(
+	placement: DownloadedConfig["placement"],
+	legacyMode: string | undefined
+): WorkerConfig["placement"] {
+	if (placement === null || (placement === undefined && !legacyMode)) {
+		return undefined;
+	}
+	const { mode, hint, target, ...directTarget } = placement ?? {
+		mode: legacyMode,
+	};
+	const targets: PlacementTarget[] = [];
+	if (
+		directTarget.region !== undefined ||
+		directTarget.host !== undefined ||
+		directTarget.hostname !== undefined
+	) {
+		targets.push(directTarget);
+	}
+	if (target) {
+		targets.push(...target);
+	}
+	if (targets.length === 0) {
+		if (mode === "smart") {
+			return { mode, hint };
+		}
+		if (mode === "off" && hint === undefined) {
+			return { mode };
+		}
+	}
+	const [singleTarget] = targets;
+	if (
+		singleTarget &&
+		targets.length === 1 &&
+		hint === undefined &&
+		(mode === undefined || mode === "targeted")
+	) {
+		const { region, host, hostname } = singleTarget;
+		if (region && host === undefined && hostname === undefined) {
+			return { region };
+		}
+		if (host && region === undefined && hostname === undefined) {
+			return { host };
+		}
+		if (hostname && region === undefined && host === undefined) {
+			return { hostname };
+		}
+	}
+	throw new Error(
+		"cf init --download cannot preserve this Worker placement in cloudflare.config.ts."
+	);
+}
+
 export function renderDownloadedConfig({
 	worker,
 	entrypoint,
@@ -396,6 +457,7 @@ export function renderDownloadedConfig({
 	crons,
 	exports,
 	cache,
+	placement,
 	environments,
 }: DownloadedConfig): string {
 	const workerName = (service: string, environment?: string) =>
@@ -410,8 +472,7 @@ export function renderDownloadedConfig({
 		workersDev: subdomain.enabled,
 		previewUrls: subdomain.previews_enabled,
 		cache,
-		placement:
-			script.placement_mode === "smart" ? { mode: "smart" } : undefined,
+		placement: renderPlacement(placement, script.placement_mode),
 		limits: script.limits
 			? { cpuMs: script.limits.cpu_ms, subrequests: script.limits.subrequests }
 			: undefined,

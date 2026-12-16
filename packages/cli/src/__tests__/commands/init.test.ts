@@ -125,6 +125,7 @@ describe("cf init", () => {
 			worker = "deployed-worker",
 			additionalBindings = [],
 			migrationTag,
+			placementMode,
 			version = {},
 			versionError,
 			activeVersions = [{ version_id: versionId, percentage: 100 }],
@@ -132,6 +133,7 @@ describe("cf init", () => {
 			worker?: string;
 			additionalBindings?: DeployedBinding[];
 			migrationTag?: string;
+			placementMode?: string;
 			version?: Record<string, unknown>;
 			versionError?: Response;
 			activeVersions?: { version_id: string; percentage: number }[];
@@ -203,6 +205,7 @@ describe("cf init", () => {
 							compatibility_flags: [],
 							tags: ["deployed-script-tag"],
 							migration_tag: migrationTag,
+							placement_mode: placementMode,
 							limits: { cpu_ms: 50 },
 							observability: {
 								enabled: true,
@@ -350,6 +353,56 @@ describe("cf init", () => {
 			});
 			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(stdout()).toBe("");
+		});
+
+		it.each([
+			[{ region: "aws:us-east-1" }, { region: "aws:us-east-1" }],
+			[
+				{ mode: "targeted", host: "db.example.com:5432" },
+				{ host: "db.example.com:5432" },
+			],
+			[
+				{ mode: "targeted", target: [{ hostname: "api.example.com" }] },
+				{ hostname: "api.example.com" },
+			],
+			[
+				{ mode: "smart", hint: "aws:us-east-1" },
+				{ mode: "smart", hint: "aws:us-east-1" },
+			],
+			[{ mode: "off" }, { mode: "off" }],
+			[undefined, { mode: "smart" }],
+			[null, undefined],
+		])(
+			"preserves placement from the active version (%j)",
+			async (placement, expected) => {
+				mockDownload({ placementMode: "smart", version: { placement } });
+				await runCf(
+					["init", "--download", "deployed-worker", "--no-install"],
+					authEnv
+				);
+				expect(
+					(await loadScaffoldWorker("deployed-worker"))?.placement
+				).toEqual(expected);
+			}
+		);
+
+		it.each([
+			{ mode: "targeted" },
+			{
+				mode: "targeted",
+				target: [{ region: "aws:us-east-1" }, { region: "aws:us-west-2" }],
+			},
+			{ region: "aws:us-east-1", host: "db.example.com:5432" },
+			{ mode: "unknown" },
+		])("rejects placement it cannot preserve (%j)", async (placement) => {
+			mockDownload({ version: { placement } });
+			await expect(
+				runCf(
+					["init", "--download", "deployed-worker", "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow("cannot preserve this Worker placement");
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("uses the deployed storage backend instead of a legacy migration tag", async () => {

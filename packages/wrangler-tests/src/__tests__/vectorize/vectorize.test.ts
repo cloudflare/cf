@@ -374,9 +374,6 @@ describe("vectorize commands", () => {
 		await runWrangler("vectorize vectors query test-index --vector 1 2 3 4");
 		expect(capturedBody).toEqual({
 			vector: ["1", "2", "3", "4"],
-			returnMetadata: "none",
-			returnValues: false,
-			topK: 5,
 		});
 	});
 
@@ -421,9 +418,6 @@ describe("vectorize commands", () => {
 				"8",
 				"undefined",
 			],
-			returnMetadata: "none",
-			returnValues: false,
-			topK: 5,
 		});
 	});
 

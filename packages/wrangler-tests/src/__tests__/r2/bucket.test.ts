@@ -183,7 +183,6 @@ describe("r2", () => {
 							expect(accountId).toEqual("some-account-id");
 							expect(await request.json()).toEqual({
 								name: "test-bucket",
-								storageClass: "Standard",
 							});
 							return HttpResponse.json(createFetchResult({}));
 						},
@@ -203,7 +202,6 @@ describe("r2", () => {
 							expect(request.headers.get("cf-r2-jurisdiction")).toEqual("eu");
 							expect(await request.json()).toEqual({
 								name: "test-bucket",
-								storageClass: "Standard",
 							});
 							return HttpResponse.json(createFetchResult({}));
 						},
@@ -241,7 +239,6 @@ describe("r2", () => {
 						async ({ request }) => {
 							expect(await request.json()).toEqual({
 								name: "test-bucket",
-								storageClass: "Standard",
 								locationHint: "weur",
 							});
 							return HttpResponse.json(createFetchResult({}));

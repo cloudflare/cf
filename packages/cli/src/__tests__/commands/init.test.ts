@@ -953,6 +953,25 @@ describe("cf init", () => {
 			}
 		);
 
+		it.runIf(process.platform === "win32").each(["con", "COM1", "lpt9"])(
+			"requires an explicit directory for Worker name %s on Windows",
+			async (worker) => {
+				await expect(
+					runCf(["init", "--download", worker, "--no-install"], authEnv)
+				).rejects.toThrow("Pass an explicit directory.");
+			}
+		);
+
+		it("downloads a Worker with a reserved directory name into an explicit directory", async () => {
+			mockDownload({ worker: "con" });
+			const result = await runCf(
+				["init", "imported-worker", "--download", "con", "--no-install"],
+				authEnv
+			);
+			expect(result.exitCode).toBe(0);
+			expect((await loadScaffoldWorker("imported-worker"))?.name).toBe("con");
+		});
+
 		it.each(["production", "staging"])(
 			"downloads a service reference to %s only if it is the default",
 			async (environment) => {

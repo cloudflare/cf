@@ -74,6 +74,16 @@ interface NextStep {
 }
 
 export async function initWorkers(options: InitWorkersOptions): Promise<void> {
+	if (
+		options.directory === undefined &&
+		options.download !== undefined &&
+		process.platform === "win32" &&
+		/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(options.download)
+	) {
+		throw new Error(
+			`Cannot use Worker name "${options.download}" as a directory name on Windows. Pass an explicit directory.`
+		);
+	}
 	const target = resolve(
 		options.directory ?? options.download ?? (await promptForDirectory())
 	);

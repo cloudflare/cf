@@ -586,6 +586,7 @@ to know before editing `generator/plugin/`.
   with all flags + positional). Positional name is the param's
   `apiFieldPath[0]` lowercased.
 - `--body` is emitted for almost every request-body operation, including as an escape hatch alongside derived per-field flags. Explicit `--file` is much narrower: it appears on eligible binary, multipart, and other non-JSON upload paths (48 current leaves), not every operation with a body. Non-JSON binary content sends raw bytes with `Content-Type: application/octet-stream`.
+- For a root `anyOf` of objects, the generator exposes fields with a compatible flag mapping across alternatives. It does not infer flag conflicts or inject schema defaults. The assembled JSON must match at least one projected alternative; the API still validates constraints not preserved by Forge. `--body` bypasses flag validation and remains the only form for incompatible mappings.
 - Multipart endpoints get **per-field flags** if the schema is
   introspectable: `--metadata`, `--creator`, etc. (`extractMultipartFields`
   returns `{fields, payloadField}`). The payload field detection

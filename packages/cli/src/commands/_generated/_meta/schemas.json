@@ -18133,27 +18133,39 @@
 				},
 				{
 					"name": "add-script-tag",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"id\"?: string, \"type\"?: string, \"url\"?: string}]. ? marks optional keys."
+					"description": "Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"id\"?: string, \"type\"?: string, \"url\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "add-style-tag",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Adds a `<link rel=\"stylesheet\">` tag into the page with the desired URL or a `<style type=\"text/css\">` tag with the content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"url\"?: string}]. ? marks optional keys."
+					"description": "Adds a `<link rel=\"stylesheet\">` tag into the page with the desired URL or a `<style type=\"text/css\">` tag with the content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"url\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "allow-request-pattern",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first."
+					"description": "Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "allow-resource-types",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first."
+					"description": "Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "authenticate-password",
@@ -18187,15 +18199,21 @@
 				},
 				{
 					"name": "cookies",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{\"name\": string, \"value\": string, \"domain\"?: string, \"expires\"?: number, \"httpOnly\"?: boolean, ...more}]. ? marks optional keys."
+					"description": "Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{\"name\": string, \"value\": string, \"domain\"?: string, \"expires\"?: number, \"httpOnly\"?: boolean, ...more}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "crawl-purposes",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "List of crawl purposes to respect Content-Signal directives in robots.txt. Allowed values: 'search', 'ai-input', 'ai-train'. Learn more: https://contentsignals.org/. Default: ['search', 'ai-input', 'ai-train']."
+					"description": "List of crawl purposes to respect Content-Signal directives in robots.txt. Allowed values: 'search', 'ai-input', 'ai-train'. Learn more: https://contentsignals.org/. Default: ['search', 'ai-input', 'ai-train'].",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "depth",
@@ -18211,9 +18229,12 @@
 				},
 				{
 					"name": "formats",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Formats to return. Default is `html`."
+					"description": "Formats to return. Default is `html`.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "goto-options-referer",
@@ -18235,9 +18256,12 @@
 				},
 				{
 					"name": "json-options-custom-ai",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Optional list of custom AI models to use for the request. The models will be tried in the order provided, and in case a model returns an error, the next one will be used as fallback. Provide as a JSON array of objects. Shape: [{\"model\": string, \"authorization\"?: string}]. ? marks optional keys."
+					"description": "Optional list of custom AI models to use for the request. The models will be tried in the order provided, and in case a model returns an error, the next one will be used as fallback. Provide as a JSON array of objects. Shape: [{\"model\": string, \"authorization\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "json-options-prompt",
@@ -18277,9 +18301,12 @@
 				},
 				{
 					"name": "options-exclude-patterns",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Exclude links matching the provided wildcard patterns in the crawl job. Example: 'https://example.com/privacy/**'."
+					"description": "Exclude links matching the provided wildcard patterns in the crawl job. Example: 'https://example.com/privacy/**'.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "options-include-external-links",
@@ -18289,9 +18316,12 @@
 				},
 				{
 					"name": "options-include-patterns",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Include only links matching the provided wildcard patterns in the crawl job. Include patterns are evaluated before exclude patterns. URLs that match any of the specified include patterns will be included in the crawl job. Example: 'https://example.com/blog/**'."
+					"description": "Include only links matching the provided wildcard patterns in the crawl job. Include patterns are evaluated before exclude patterns. URLs that match any of the specified include patterns will be included in the crawl job. Example: 'https://example.com/blog/**'.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "options-include-subdomains",
@@ -18301,15 +18331,21 @@
 				},
 				{
 					"name": "reject-request-pattern",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'."
+					"description": "Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "reject-resource-types",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Block undesired requests that match the provided resource types, eg. 'image' or 'script'."
+					"description": "Block undesired requests that match the provided resource types, eg. 'image' or 'script'.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "render",
@@ -25514,27 +25550,39 @@
 				},
 				{
 					"name": "organization-facts-brands",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.brands field"
+					"description": "The organization.facts.brands field",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "organization-facts-domains",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.domains field"
+					"description": "The organization.facts.domains field",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "organization-facts-key-suppliers",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.key_suppliers field. Provide as a JSON array of objects. Shape: [{\"name\": string, \"domains\"?: [string]}]. ? marks optional keys."
+					"description": "The organization.facts.key_suppliers field. Provide as a JSON array of objects. Shape: [{\"name\": string, \"domains\"?: [string]}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "organization-facts-operating-countries",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.operating_countries field"
+					"description": "The organization.facts.operating_countries field",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "organization-facts-organization-name",
@@ -25544,27 +25592,39 @@
 				},
 				{
 					"name": "organization-facts-peers",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.peers field. Provide as a JSON array of objects. Shape: [{\"name\": string, \"domains\"?: [string]}]. ? marks optional keys."
+					"description": "The organization.facts.peers field. Provide as a JSON array of objects. Shape: [{\"name\": string, \"domains\"?: [string]}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "organization-facts-protected-targets",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.protected_targets field"
+					"description": "The organization.facts.protected_targets field",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "organization-facts-sectors",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.sectors field"
+					"description": "The organization.facts.sectors field",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "organization-facts-technologies",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The organization.facts.technologies field"
+					"description": "The organization.facts.technologies field",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "organization-schema-version",

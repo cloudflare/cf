@@ -55,7 +55,6 @@ function toSchemaProperty(meta: ArgumentMeta | OptionMeta): MCPSchemaProperty {
 		description: meta.description,
 	};
 
-	// Add default value if present (only for options)
 	if ("default" in meta && meta.default !== undefined) {
 		property.default = meta.default;
 	}

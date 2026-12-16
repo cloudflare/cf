@@ -608,6 +608,9 @@ to know before editing `generator/plugin/`.
 - Array-typed body and query params (e.g. KV bulk-get's `--keys`) emit
   `type: "string", array: true` so users can do `--keys k1 k2` or repeat
   the flag. Query serialization follows the operation's `explode` setting.
+- Generated API commands show defaults for optional inputs in help and
+  metadata only. Requests omit absent optional fields, and required inputs
+  still need an explicit value. CLI-only flags retain their own defaults.
 
 JSON-valued array and map flags include a shallow `Shape:` sketch in help and
 metadata, including `cf schema`. Sketches use wire keys, scalar types, literal
@@ -1152,7 +1155,7 @@ over adding switches in cf src/.
 | `paramOverride.hidden`                                                             | live   | Param accepted but not surfaced in `--help`                                                                  |
 | `paramOverride.required`                                                           | live   | Promote optional OpenAPI param to required CLI flag                                                          |
 | `paramOverride.positional: true`                                                   | live   | Promote top-level body field to positional (NOT for path params)                                             |
-| `paramOverride.default`                                                            | live   | CLI default                                                                                                  |
+| `paramOverride.default`                                                            | live   | Informational default for optional API inputs; keeps existing path flags in place without filling them in    |
 | `paramOverride.description`                                                        | live   | Override OpenAPI prose                                                                                       |
 | `x-fern-sdk-method-name`                                                           | live   | Resolved leaf command name                                                                                   |
 | `x-fern-sdk-group-name`                                                            | live   | Dot-separated command/group placement                                                                        |

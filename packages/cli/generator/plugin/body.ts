@@ -145,27 +145,19 @@ function makeView(type: Type): Schema {
 			return {
 				kind: "object",
 				map: type.fields.length === 0 && type.extra !== undefined,
-				properties: type.fields.map((f) => {
-					const d = f.default;
-					return {
-						name: f.wireName,
-						schema: view(f.type),
-						type: f.type,
-						description:
-							f.description.trim() === ""
-								? referencedDescription(f.type, 0)
-								: f.description,
-						default:
-							typeof d === "string" ||
-							typeof d === "number" ||
-							typeof d === "boolean"
-								? d
-								: undefined,
-						readOnly: f.readOnly,
-						sensitive: f.sensitive,
-						fernName: renamed(f),
-					};
-				}),
+				properties: type.fields.map((f) => ({
+					name: f.wireName,
+					schema: view(f.type),
+					type: f.type,
+					description:
+						f.description.trim() === ""
+							? referencedDescription(f.type, 0)
+							: f.description,
+					default: f.default,
+					readOnly: f.readOnly,
+					sensitive: f.sensitive,
+					fernName: renamed(f),
+				})),
 				required: type.fields
 					.filter((f) => f.required && !f.readOnly)
 					.map((f) => f.wireName),

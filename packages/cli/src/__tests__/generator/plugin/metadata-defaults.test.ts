@@ -6,11 +6,12 @@ type Json = Record<string, unknown>;
 
 const defaultSchema = {
 	type: "object",
-	required: ["settings"],
+	required: ["settings", "limit"],
 	properties: {
 		enabled: { type: "boolean", default: false },
 		retries: { type: "integer", default: 0 },
 		label: { type: "string", default: "" },
+		limit: { type: "integer", default: 10 },
 		settings: {
 			type: "object",
 			properties: { enabled: { type: "boolean", default: true } },
@@ -82,6 +83,17 @@ function fixture(
 				"x-forge-params": { page: { default: 1 }, ...overrides },
 				parameters: [
 					{ name: "page", in: "query", schema: { type: "integer" } },
+					{
+						name: "sort",
+						in: "query",
+						schema: { type: "string", default: "name" },
+					},
+					{
+						name: "strategy",
+						in: "query",
+						required: true,
+						schema: { type: "string", default: "auto" },
+					},
 				],
 				requestBody: { content: { "application/json": { schema } } },
 				responses: {
@@ -143,48 +155,55 @@ function expectDefault(
 	expect(metadata, `metadata for --${flag}`).toBeDefined();
 	expect(match, `builder for --${flag}`).not.toBeNull();
 	const builder = JSON.parse(match?.[1] ?? "") as Json;
-	for (const option of [metadata, builder]) {
-		if (value === undefined) {
-			expect(option).not.toHaveProperty("default");
-		} else {
-			expect(option).toHaveProperty("default", value);
-		}
+	expect(builder).not.toHaveProperty("default");
+	if (value === undefined) {
+		expect(metadata).not.toHaveProperty("default");
+		expect(builder).not.toHaveProperty("defaultDescription");
+	} else {
+		expect(metadata).toHaveProperty("default", value);
+		expect(builder).toHaveProperty("defaultDescription", JSON.stringify(value));
 	}
 }
 
 describe("command metadata defaults", () => {
 	it.each(methods)(
-		"matches the defaults applied by the %s command builder",
+		"only advertises optional defaults for %s commands",
 		(httpMethod) => {
 			const generated = generatedCommand(`defaults-${httpMethod}`);
-			const create = httpMethod === "post";
-			expectDefault(generated, "enabled", create ? false : undefined);
-			expectDefault(generated, "retries", create ? 0 : undefined);
-			expectDefault(generated, "label", create ? "" : undefined);
-			expectDefault(generated, "settings-enabled", create ? true : undefined);
+			expectDefault(generated, "enabled", false);
+			expectDefault(generated, "retries", 0);
+			expectDefault(generated, "label", "");
+			expectDefault(generated, "settings-enabled", true);
 			expectDefault(generated, "page", 1);
+			expectDefault(generated, "sort", "name");
+			expectDefault(generated, "limit", undefined);
+			expectDefault(generated, "strategy", undefined);
+			expect(generated.code).toContain("--limit is required");
+			expect(generated.code).toMatch(
+				/\.option\('strategy', \{[^\n]*"demandOption":true/
+			);
 		}
 	);
 
 	it.each(updateMethods)(
-		"retains the discriminator default for %s bodies",
+		"does not default a required discriminator for %s bodies",
 		(httpMethod) => {
 			const generated = generatedCommand(`discriminator-${httpMethod}`);
-			expectDefault(generated, "kind", "a");
-			expectDefault(generated, "enabled", undefined);
+			expectDefault(generated, "kind", undefined);
+			expectDefault(generated, "enabled", false);
 		}
 	);
 
-	it("omits defaults on both sides of conflicting flags", () => {
+	it("only advertises defaults on both sides of conflicting flags", () => {
 		const generated = generatedCommand("conflicting");
-		expectDefault(generated, "certificate-id", undefined);
-		expectDefault(generated, "token", undefined);
+		expectDefault(generated, "certificate-id", "default-certificate");
+		expectDefault(generated, "token", "default-token");
 	});
 
-	it("omits defaults for repeated and JSON-valued flags", () => {
+	it("only advertises defaults for repeated and JSON-valued flags", () => {
 		const generated = generatedCommand("repeated-and-json");
-		for (const flag of ["tags", "entries", "labels"]) {
-			expectDefault(generated, flag, undefined);
-		}
+		expectDefault(generated, "tags", ["default-tag"]);
+		expectDefault(generated, "entries", [{ name: "default-entry" }]);
+		expectDefault(generated, "labels", { name: "default-label" });
 	});
 });

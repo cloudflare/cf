@@ -12,7 +12,6 @@ import {
 	downgradeOptionalParents,
 	isZonePathParam,
 	multipartFileFlagDescription,
-	optionDefaults,
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
@@ -245,7 +244,6 @@ class Walk {
 		downgradeOptionalParents(derived);
 		const positional = positionals(derived);
 		const options = optionArgs(derived);
-		const defaults = optionDefaults(derived, op);
 		const fullPath = [resource];
 		if (group !== undefined) {
 			fullPath.push(...group.split("/"));
@@ -273,6 +271,9 @@ class Walk {
 			if (a.deprecated) {
 				m["deprecated"] = true;
 			}
+			if (a.default !== undefined) {
+				m["default"] = a.default;
+			}
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;
 			}
@@ -290,9 +291,8 @@ class Walk {
 			if (a.isWorkerName) {
 				m["alias"] = WORKER_ALIASES;
 			}
-			const dflt = defaults.get(a.name);
-			if (dflt !== undefined) {
-				m["default"] = dflt;
+			if (a.default !== undefined) {
+				m["default"] = a.default;
 			}
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;

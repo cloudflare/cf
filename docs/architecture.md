@@ -1020,14 +1020,18 @@ and `CLOUDFLARE_AUTH_USE_KEYRING=true` requires the keyring without fallback.
 `cf init [directory] --download <worker>` downloads a copy of a deployed
 Worker without deploying or syncing it. The default directory is the Worker
 name; another destination must be new, empty, or contain only `.git`.
-The command uses cf credentials and account selection to download the source
-and settings directly from the Cloudflare API, then writes `cloudflare.config.ts`
-in the Vite-based cf scaffold without producing a Wrangler config. Local
-Durable Object bindings use declarative exports with the deployed storage
-backend, not legacy migration tags. Script tags are not copied to the project;
+The command uses cf credentials and account selection to download the modules,
+bindings, and exports of the single version serving production traffic directly
+from the Cloudflare API, then writes `cloudflare.config.ts` in the Vite-based cf
+scaffold without producing a Wrangler config. It restores local Durable Object
+and Workflow exports even without an environment binding, and preserves
+configured per-entrypoint cache settings. Durable Object exports use the deployed
+storage backend, not legacy migration tags. Script tags are not copied to the project;
 deployment reads existing tags from the target Worker. `--no-install` skips
-project dependency installation, not the API download. This command supports
-ES module Workers without static assets.
+project dependency installation, not the API download. Downloads require an ES
+module Worker and do not support split deployments, static assets, or
+container-backed Durable Objects. They do not reconstruct the original source
+repository, copy remote resource data, or retrieve secret values.
 
 ### Reserved names
 

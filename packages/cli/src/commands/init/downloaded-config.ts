@@ -2,11 +2,10 @@ import { DEFAULT_COMPAT_DATE } from "@cloudflare/workers-utils";
 import type {
 	Bindings,
 	CustomDomain,
-	DurableObjectCreatedExportOptions,
-	Exports,
 	Triggers,
 	WorkerConfig,
 } from "../../config.js";
+import type { DownloadedExport } from "./downloaded-exports.js";
 import type {
 	ServiceMetadataRes,
 	WorkerMetadataBinding,
@@ -27,30 +26,21 @@ export type DeployedSubdomain = {
 type DownloadedConfig = {
 	worker: string;
 	entrypoint: string;
-	script: NonNullable<ServiceMetadataRes["default_environment"]["script"]>;
+	script: Omit<
+		NonNullable<ServiceMetadataRes["default_environment"]["script"]>,
+		"limits"
+	> & {
+		limits?: { cpu_ms?: number; subrequests?: number };
+	};
 	bindings: WorkerMetadataBinding[];
 	routes: DeployedRoute[];
 	domains: DeployedDomain[];
 	subdomain: DeployedSubdomain;
 	crons: string[];
-	storage: ReadonlyMap<string, "sqlite" | "legacy-kv">;
+	exports: ReadonlyMap<string, DownloadedExport>;
+	cache?: WorkerConfig["cache"];
 	environments: ReadonlyMap<string, string>;
 };
-
-export function isLocalDurableObject(
-	binding: WorkerMetadataBinding,
-	worker: string,
-	environment: string | undefined
-): binding is Extract<
-	WorkerMetadataBinding,
-	{ type: "durable_object_namespace" }
-> {
-	return (
-		binding.type === "durable_object_namespace" &&
-		(!binding.script_name || binding.script_name === worker) &&
-		(!binding.environment || binding.environment === environment)
-	);
-}
 
 function renderKey(key: string): string {
 	if (key === "__proto__") {
@@ -404,7 +394,8 @@ export function renderDownloadedConfig({
 	domains,
 	subdomain,
 	crons,
-	storage,
+	exports,
+	cache,
 	environments,
 }: DownloadedConfig): string {
 	const workerName = (service: string, environment?: string) =>
@@ -418,6 +409,7 @@ export function renderDownloadedConfig({
 		entrypoint,
 		workersDev: subdomain.enabled,
 		previewUrls: subdomain.previews_enabled,
+		cache,
 		placement:
 			script.placement_mode === "smart" ? { mode: "smart" } : undefined,
 		limits: script.limits
@@ -458,36 +450,17 @@ export function renderDownloadedConfig({
 			)}`
 		);
 	}
-	const exports = new Map<string, string>();
-	for (const binding of bindings) {
-		if (isLocalDurableObject(binding, worker, environments.get(worker))) {
-			const backend = storage.get(binding.class_name);
-			if (!backend) {
-				throw new Error(
-					`Could not determine the storage backend of Durable Object ${JSON.stringify(binding.class_name)}.`
-				);
-			}
-			exports.set(
-				binding.class_name,
-				`exports.durableObject(${renderValue({ storage: backend } satisfies DurableObjectCreatedExportOptions, 3)})`
-			);
-		} else if (
-			binding.type === "workflow" &&
-			(!binding.script_name || binding.script_name === worker)
-		) {
-			exports.set(
-				binding.class_name,
-				`exports.workflow(${renderValue({ name: binding.workflow_name } satisfies Parameters<Exports["workflow"]>[0], 3)})`
-			);
-		}
-	}
 	if (exports.size) {
 		helpers.push("exports");
 		fields.push(
 			`exports: ${renderBlock(
 				"{",
 				"}",
-				[...exports].map(([name, value]) => `${renderKey(name)}: ${value}`),
+				[...exports].map(([name, { type, options }]) => {
+					const argument =
+						type === "worker" && !options.cache ? "" : renderValue(options, 3);
+					return `${renderKey(name)}: exports.${type}(${argument})`;
+				}),
 				2
 			)}`
 		);

@@ -32,11 +32,11 @@ import {
 	TEST_BASE_URL,
 } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
+import type { DeployedBinding } from "../../commands/init/downloaded-exports.js";
 import type {
 	AutoConfigDetails,
 	AutoConfigSummary,
 } from "@cloudflare/autoconfig";
-import type { WorkerMetadataBinding } from "@cloudflare/workers-utils";
 
 vi.mock("../../lib/autoconfig.js", { spy: true });
 vi.mock("../../lib/auth-token.js", { spy: true });
@@ -107,44 +107,83 @@ describe("cf init", () => {
 		const downloadedSource =
 			'export default { fetch: () => new Response("from deployment") };';
 		const wasm = Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0);
+		const versionId = "023e105f-2a42-4f8b-a1c1-73f6a2a30c0f";
+		const downloadArgs = [
+			"init",
+			"--download",
+			"deployed-worker",
+			"--no-install",
+		];
 		const authEnv = {
 			CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
 			CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
 			CLOUDFLARE_API_TOKEN: "test-token",
 		};
+		const accountUrl = `${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}`;
 
 		function mockDownload({
 			worker = "deployed-worker",
-			content,
-			hasAssets = false,
 			additionalBindings = [],
 			migrationTag,
+			version = {},
+			versionError,
+			activeVersions = [{ version_id: versionId, percentage: 100 }],
 		}: {
 			worker?: string;
-			content?: () => Response;
-			hasAssets?: boolean;
-			additionalBindings?: WorkerMetadataBinding[];
+			additionalBindings?: DeployedBinding[];
 			migrationTag?: string;
+			version?: Record<string, unknown>;
+			versionError?: Response;
+			activeVersions?: { version_id: string; percentage: number }[];
 		} = {}) {
 			const account = `${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}`;
 			const service = `${account}/workers/services/${worker}`;
 			const environment = `${service}/environments/live`;
 			const result = (value: unknown) =>
 				HttpResponse.json(createFetchResult(value));
-			const fetchContent = vi.fn(
-				content ??
-					(() => {
-						const form = new FormData();
-						form.append("worker.js", new Blob([downloadedSource]), "worker.js");
-						form.append(
-							"modules/extra.js",
-							new Blob(["export default 42;"]),
-							"modules/extra.js"
-						);
-						form.append("module.wasm", new Blob([wasm]), "module.wasm");
-						return HttpResponse.formData(form, {
-							headers: { "cf-entrypoint": "./worker.js" },
-						});
+			const fetchVersion = vi.fn(
+				() =>
+					versionError ??
+					result({
+						main_module: "./worker.js",
+						modules: [
+							{
+								name: "worker.js",
+								content_base64:
+									Buffer.from(downloadedSource).toString("base64"),
+							},
+							{
+								name: "modules/extra.js",
+								content_base64:
+									Buffer.from("export default 42;").toString("base64"),
+							},
+							{
+								name: "module.wasm",
+								content_base64: Buffer.from(wasm).toString("base64"),
+							},
+						],
+						compatibility_date: "2026-01-01",
+						compatibility_flags: ["nodejs_compat"],
+						limits: { cpu_ms: 50 },
+						bindings: [
+							{ type: "plain_text", name: "GREETING", text: "from deployment" },
+							{ type: "secret_text", name: "HIDDEN", text: "not-for-disk" },
+							{ type: "otlp", name: "TRACES" },
+							{
+								type: "kv_namespace",
+								name: "WORKER_KV",
+								namespace_id: "b".repeat(32),
+							},
+							{
+								type: "json",
+								name: "OPTIONS",
+								json: JSON.parse(
+									'{"__proto__":{"enabled":true},"quoted-key":42}'
+								),
+							},
+							...additionalBindings,
+						],
+						...version,
 					})
 			);
 			const expectAuth = (request: Request) => {
@@ -160,8 +199,8 @@ describe("cf init", () => {
 				http.get(environment, () =>
 					result({
 						script: {
-							compatibility_date: "2026-01-01",
-							compatibility_flags: ["nodejs_compat"],
+							compatibility_date: "2026-01-02",
+							compatibility_flags: [],
 							tags: ["deployed-script-tag"],
 							migration_tag: migrationTag,
 							limits: { cpu_ms: 50 },
@@ -172,26 +211,18 @@ describe("cf init", () => {
 						},
 					})
 				),
-				http.get(`${environment}/bindings`, () =>
-					result([
-						{ type: "plain_text", name: "GREETING", text: "from deployment" },
-						{ type: "secret_text", name: "HIDDEN", text: "not-for-disk" },
-						{ type: "otlp", name: "TRACES" },
-						{
-							type: "kv_namespace",
-							name: "WORKER_KV",
-							namespace_id: "b".repeat(32),
-						},
-						{
-							type: "json",
-							name: "OPTIONS",
-							json: JSON.parse(
-								'{"__proto__":{"enabled":true},"quoted-key":42}'
-							),
-						},
-						...additionalBindings,
-						...(hasAssets ? [{ type: "assets", name: "ASSETS" }] : []),
-					])
+				http.get(`${account}/workers/scripts/${worker}/deployments`, () =>
+					result({ deployments: [{ versions: activeVersions }] })
+				),
+				http.get(
+					`${account}/workers/workers/${worker}/versions/${versionId}`,
+					({ request }) => {
+						expectAuth(request);
+						expect(new URL(request.url).searchParams.get("include")).toBe(
+							"modules"
+						);
+						return fetchVersion();
+					}
 				),
 				http.get(`${environment}/routes`, ({ request }) => {
 					expect(new URL(request.url).searchParams.get("show_zonename")).toBe(
@@ -227,12 +258,15 @@ describe("cf init", () => {
 				http.get(`${account}/workers/scripts/${worker}/schedules`, () =>
 					result({ schedules: [{ cron: "0 * * * *" }] })
 				),
-				http.get(`${environment}/content/v2`, ({ request }) => {
-					expectAuth(request);
-					return fetchContent();
-				})
+				http.get(`${account}/workers/durable_objects/namespaces`, () =>
+					result([])
+				),
+				http.get(`${account}/workflows`, () => result([])),
+				http.get(`${account}/triggers/${worker}`, () =>
+					result({ script_name: worker, triggers: [] })
+				)
 			);
-			return fetchContent;
+			return fetchVersion;
 		}
 
 		it("imports the source and a native configuration, defaulting to the Worker name", async () => {
@@ -364,6 +398,219 @@ describe("cf init", () => {
 			expect(
 				readFileSync("deployed-worker/cloudflare.config.ts", "utf8")
 			).not.toContain("legacy-migration-tag");
+		});
+
+		it("recovers unbound Durable Objects and per-entrypoint cache from the deployed version", async () => {
+			mockDownload({
+				version: {
+					cache_options: { enabled: true, cross_version_cache: true },
+					exports: {
+						Counter: {
+							type: "durable-object",
+							state: "created",
+							storage: "sqlite",
+						},
+						Uncached: { type: "worker", cache: { enabled: false } },
+						PlainRpc: { type: "worker" },
+					},
+				},
+			});
+			const listNamespaces = vi.fn(() => HttpResponse.error());
+			server.use(
+				http.get(
+					`${accountUrl}/workers/durable_objects/namespaces`,
+					listNamespaces
+				)
+			);
+
+			await runCf(downloadArgs, authEnv);
+			const config = await loadScaffoldWorker("deployed-worker");
+			expect(config).toMatchObject({
+				cache: { enabled: true, crossVersionCache: true },
+				exports: {
+					Counter: { type: "durable-object", storage: "sqlite" },
+					Uncached: { type: "worker", cache: { enabled: false } },
+					PlainRpc: { type: "worker" },
+				},
+			});
+			expect(config?.env).not.toHaveProperty("COUNTER");
+			expect(listNamespaces).not.toHaveBeenCalled();
+		});
+
+		it("recovers unbound legacy Durable Objects across namespace pages", async () => {
+			mockDownload();
+			server.use(
+				http.get(
+					`${accountUrl}/workers/durable_objects/namespaces`,
+					({ request }) => {
+						const page = new URL(request.url).searchParams.get("page");
+						const namespaces =
+							page === "1"
+								? [
+										{
+											id: "preview-id",
+											class: "PreviewOnly",
+											script: "deployed-worker",
+											use_sqlite: true,
+											preview: "stage",
+										},
+									]
+								: [
+										{
+											id: "legacy-id",
+											class: "LegacyCounter",
+											script: "deployed-worker",
+											use_sqlite: false,
+										},
+									];
+						return HttpResponse.json({
+							...createFetchResult(namespaces),
+							result_info: { total_pages: 2 },
+						});
+					}
+				)
+			);
+
+			await runCf(downloadArgs, authEnv);
+			expect((await loadScaffoldWorker("deployed-worker"))?.exports).toEqual({
+				LegacyCounter: { type: "durable-object", storage: "legacy-kv" },
+			});
+		});
+
+		it("recovers an unbound Workflow with settings and leaves a foreign Workflow as a binding", async () => {
+			mockDownload({
+				additionalBindings: [
+					{
+						type: "workflow",
+						name: "EXTERNAL",
+						workflow_name: "external-workflow",
+					},
+				],
+			});
+			server.use(
+				http.get(`${accountUrl}/workflows`, () =>
+					HttpResponse.json(
+						createFetchResult([
+							{
+								name: "repo-jobs",
+								script_name: "deployed-worker",
+								class_name: "RepoJobs",
+								jurisdiction: "eu",
+								schedules: [{ cron: "0 2 * * *" }],
+							},
+							{
+								name: "external-workflow",
+								script_name: "other-worker",
+								class_name: "ExternalWorkflow",
+							},
+						])
+					)
+				),
+				http.get(`${accountUrl}/workflows/repo-jobs/versions`, () =>
+					HttpResponse.json(
+						createFetchResult([
+							{
+								created_on: "2026-11-01T00:00:00Z",
+								class_name: "RepoJobs",
+								limits: { steps: 10 },
+							},
+							{
+								created_on: "2026-12-01T00:00:00Z",
+								class_name: "RepoJobs",
+								limits: { steps: 50 },
+								concurrency: { limit: 3 },
+								default_retention: {
+									success_retention: 7,
+									error_retention: 14,
+								},
+							},
+						])
+					)
+				),
+				http.get(`${accountUrl}/triggers/deployed-worker`, () =>
+					HttpResponse.json(
+						createFetchResult({
+							triggers: [
+								{
+									type: "cf.artifacts.repo.pushed",
+									filter: { namespace: "builds", repo_name: "cf" },
+									targets: [
+										{
+											type: "workflow",
+											script_name: "deployed-worker",
+											workflow_name: "repo-jobs",
+										},
+									],
+								},
+							],
+						})
+					)
+				)
+			);
+
+			await runCf(downloadArgs, authEnv);
+			const config = await loadScaffoldWorker("deployed-worker");
+			expect(config?.exports).toEqual({
+				RepoJobs: {
+					type: "workflow",
+					name: "repo-jobs",
+					jurisdiction: "eu",
+					schedules: ["0 2 * * *"],
+					limits: { steps: 50 },
+					concurrency: { limit: 3 },
+					defaultRetention: { successRetention: 7, errorRetention: 14 },
+					events: [
+						{
+							type: "cf.artifacts.repo.pushed",
+							filter: { namespace: "builds", repoName: "cf" },
+						},
+					],
+				},
+			});
+			expect(config?.env).toMatchObject({
+				EXTERNAL: {
+					type: "workflow",
+					name: "external-workflow",
+					worker: "other-worker",
+					exportName: "ExternalWorkflow",
+				},
+			});
+		});
+
+		it("rejects split deployments rather than choosing a version", async () => {
+			const fetchVersion = mockDownload({
+				activeVersions: [
+					{ version_id: versionId, percentage: 80 },
+					{
+						version_id: "6bb4b7ba-8115-484e-b13c-08c74174844b",
+						percentage: 20,
+					},
+				],
+			});
+			await expect(runCf(downloadArgs, authEnv)).rejects.toThrow(
+				"traffic is split"
+			);
+			expect(fetchVersion).not.toHaveBeenCalled();
+			expect(existsSync("deployed-worker")).toBe(false);
+		});
+
+		it("rejects container-backed Durable Objects instead of losing the attachment", async () => {
+			mockDownload({
+				version: {
+					exports: {
+						Container: {
+							type: "durable-object",
+							state: "created",
+							storage: "sqlite",
+							container: "app",
+						},
+					},
+				},
+			});
+			await expect(runCf(downloadArgs, authEnv)).rejects.toThrow(
+				"container-backed Durable Objects"
+			);
+			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
 		it("does not leave a Wrangler config when a binding cannot be downloaded", async () => {
@@ -638,13 +885,12 @@ describe("cf init", () => {
 
 		it("does not populate the destination when the content request fails", async () => {
 			mockDownload({
-				content: () =>
-					HttpResponse.json(
-						createFetchResult(null, false, [
-							{ code: 10000, message: "Cannot download Worker" },
-						]),
-						{ status: 403 }
-					),
+				versionError: HttpResponse.json(
+					createFetchResult(null, false, [
+						{ code: 10000, message: "Cannot download Worker" },
+					]),
+					{ status: 403 }
+				),
 			});
 			await expect(
 				runCf(
@@ -657,17 +903,8 @@ describe("cf init", () => {
 
 		it("rejects unsafe module names before writing files", async () => {
 			mockDownload({
-				content: () => {
-					const form = new FormData();
-					form.append("worker.js", new Blob([downloadedSource]), "worker.js");
-					form.append(
-						"invalid",
-						new Blob(["invalid"]),
-						"modules/../invalid.js"
-					);
-					return HttpResponse.formData(form, {
-						headers: { "cf-entrypoint": "worker.js" },
-					});
+				version: {
+					modules: [{ name: "modules/../invalid.js", content_base64: "" }],
 				},
 			});
 			await expect(
@@ -681,8 +918,7 @@ describe("cf init", () => {
 
 		it("rejects service-worker-format scripts before writing files", async () => {
 			mockDownload({
-				content: () =>
-					HttpResponse.text('addEventListener("fetch", () => {});'),
+				version: { main_script_base64: "" },
 			});
 			await expect(
 				runCf(
@@ -723,17 +959,22 @@ describe("cf init", () => {
 			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
-		it("rejects static assets without downloading content", async () => {
-			const fetchContent = mockDownload({ hasAssets: true });
-			await expect(
-				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
-					authEnv
-				)
-			).rejects.toThrow("does not support Workers with static assets");
-			expect(fetchContent).not.toHaveBeenCalled();
-			expect(existsSync("deployed-worker")).toBe(false);
-		});
+		it.each([
+			{ assets: { config: {} } },
+			{ bindings: [{ type: "assets", name: "ASSETS" }] },
+		])(
+			"rejects Workers with static assets before writing files (%j)",
+			async (version) => {
+				mockDownload({ version });
+				await expect(
+					runCf(
+						["init", "--download", "deployed-worker", "--no-install"],
+						authEnv
+					)
+				).rejects.toThrow("does not support Workers with static assets");
+				expect(existsSync("deployed-worker")).toBe(false);
+			}
+		);
 
 		it("does not overwrite a non-empty target", async () => {
 			await seed({ "existing/src/index.js": "keep this" });

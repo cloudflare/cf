@@ -9,12 +9,9 @@ import {
 } from "../../lib/auth.js";
 import { withCloudflareDotEnv } from "../../lib/dotenv.js";
 import { CLOUDFLARE_CONFIG_FILENAME } from "../../lib/project-settings.js";
-import { fetchRawResponse } from "../../lib/raw-fetch.js";
 import { log } from "../../lib/ui/log.js";
-import {
-	isLocalDurableObject,
-	renderDownloadedConfig,
-} from "./downloaded-config.js";
+import { renderDownloadedConfig } from "./downloaded-config.js";
+import { downloadWorkerExports } from "./downloaded-exports.js";
 import { writeWorkerFiles } from "./template.js";
 import type { Client } from "#api";
 import type {
@@ -22,83 +19,55 @@ import type {
 	DeployedRoute,
 	DeployedSubdomain,
 } from "./downloaded-config.js";
-import type {
-	ServiceMetadataRes,
-	WorkerMetadataBinding,
-} from "@cloudflare/workers-utils";
+import type { DeployedBinding, DeployedExport } from "./downloaded-exports.js";
+import type { ServiceMetadataRes } from "@cloudflare/workers-utils";
 import { path } from "#api";
-import listNamespaces from "#operations/durable-objects/namespaces/list.js";
+import listDeployments from "#operations/workers/deployments/list.js";
+import getVersion from "#operations/workers/versions/get.js";
 
-type DurableObjectNamespace = {
-	id?: string;
-	class?: string;
-	script?: string;
-	use_sqlite?: boolean;
-	preview?: unknown;
-	dispatch_namespace?: string;
+type DeployedVersion = {
+	main_module?: string;
+	main_script_base64?: string;
+	modules?: { name: string; content_base64: string }[];
+	bindings?: DeployedBinding[];
+	compatibility_date?: string;
+	compatibility_flags?: string[];
+	limits?: { cpu_ms?: number; subrequests?: number };
+	assets?: object;
+	containers?: { class_name: string }[];
+	cache_options?: { enabled: boolean; cross_version_cache?: boolean };
+	exports?: Record<string, DeployedExport>;
 };
 
-async function downloadDurableObjectStorage(
+async function downloadDeployedVersion(
 	client: Client,
 	account: string,
-	worker: string,
-	environment: string,
-	bindings: WorkerMetadataBinding[]
+	worker: string
 ) {
-	const localBindings = bindings.flatMap((binding) =>
-		isLocalDurableObject(binding, worker, environment) ? [binding] : []
-	);
-	const storage = new Map<string, "sqlite" | "legacy-kv">();
-	if (localBindings.length === 0) {
-		return storage;
+	const { deployments } = (await client.send(listDeployments, {
+		account_id: account,
+		script_name: worker,
+		page: 1,
+		per_page: 1,
+	})) as {
+		deployments: { versions: { version_id: string; percentage: number }[] }[];
+	};
+	const active = deployments[0]?.versions;
+	const version = active?.[0];
+	if (!active || !version) {
+		throw new Error(`Worker ${worker} has no active deployment to download.`);
 	}
-	const perPage = 1000;
-	for (let page = 1; ; page++) {
-		const response = (await client.send(listNamespaces, {
-			account_id: account,
-			page,
-			per_page: perPage,
-		})) as
-			| DurableObjectNamespace[]
-			| {
-					result: DurableObjectNamespace[];
-					result_info?: {
-						total_pages?: number;
-						total_count?: number;
-						per_page?: number;
-					};
-			  };
-		const namespaces = Array.isArray(response) ? response : response.result;
-		for (const namespace of namespaces) {
-			if (
-				namespace.class &&
-				namespace.script === worker &&
-				namespace.preview === undefined &&
-				namespace.dispatch_namespace === undefined &&
-				typeof namespace.use_sqlite === "boolean" &&
-				localBindings.some(
-					(binding) =>
-						binding.class_name === namespace.class &&
-						(!binding.namespace_id || binding.namespace_id === namespace.id)
-				)
-			) {
-				storage.set(
-					namespace.class,
-					namespace.use_sqlite ? "sqlite" : "legacy-kv"
-				);
-			}
-		}
-		const info = Array.isArray(response) ? undefined : response.result_info;
-		const totalPages =
-			info?.total_pages ??
-			Math.ceil((info?.total_count ?? 0) / (info?.per_page || perPage));
-		if (
-			localBindings.every((binding) => storage.has(binding.class_name)) ||
-			page >= totalPages
-		) {
-			return storage;
-		}
+	if (active.length !== 1 || version.percentage !== 100) {
+		throw new Error(
+			`Cannot download Worker ${worker} while traffic is split across versions.`
+		);
 	}
+	return (await client.send(getVersion, {
+		account_id: account,
+		worker_id: worker,
+		version_id: version.version_id,
+		include: "modules",
+	})) as DeployedVersion;
 }
 
 async function downloadReferencedDefaultEnvironments(
@@ -106,7 +75,7 @@ async function downloadReferencedDefaultEnvironments(
 	account: string,
 	worker: string,
 	environment: string,
-	bindings: WorkerMetadataBinding[],
+	bindings: DeployedBinding[],
 	script: NonNullable<ServiceMetadataRes["default_environment"]["script"]>
 ): Promise<Map<string, string>> {
 	const targets = new Set<string>();
@@ -193,9 +162,8 @@ async function downloadWorker(worker: string) {
 	);
 
 	const envPath = `${servicePath}${path`/environments/${environment}`}`;
-	const [bindings, routes, domains, subdomain, metadata, schedules] =
+	const [routes, domains, subdomain, metadata, schedules, version] =
 		await Promise.all([
-			requestApi<WorkerMetadataBinding[]>(client, "GET", `${envPath}/bindings`),
 			requestApi<DeployedRoute[]>(client, "GET", `${envPath}/routes`, {
 				query: { show_zonename: true },
 			}),
@@ -211,11 +179,21 @@ async function downloadWorker(worker: string) {
 				"GET",
 				path`/accounts/${account}/workers/scripts/${worker}/schedules`
 			),
+			downloadDeployedVersion(client, account, worker),
 		]);
 	const { script } = metadata;
-	if (bindings.some((binding) => binding.type === "assets")) {
+	const deployedBindings = version.bindings ?? [];
+	if (
+		version.assets ||
+		deployedBindings.some((binding) => binding.type === "assets")
+	) {
 		throw new Error(
 			"cf init --download does not support Workers with static assets."
+		);
+	}
+	if (version.containers?.length) {
+		throw new Error(
+			"cf init --download cannot preserve container-backed Durable Objects."
 		);
 	}
 	if (!script) {
@@ -223,65 +201,71 @@ async function downloadWorker(worker: string) {
 			`Worker ${worker} has no uploaded script. Deploy the Worker before downloading it.`
 		);
 	}
-	const [storage, environments] = await Promise.all([
-		downloadDurableObjectStorage(
+	const { entrypoint, modules } = readWorkerModules(version);
+	const [{ bindings, exports }, environments] = await Promise.all([
+		downloadWorkerExports(
 			client,
 			account,
 			worker,
 			environment,
-			bindings
+			deployedBindings,
+			version.exports
 		),
 		downloadReferencedDefaultEnvironments(
 			client,
 			account,
 			worker,
 			environment,
-			bindings,
+			deployedBindings,
 			script
 		),
 	]);
-	const response = await fetchRawResponse(`${envPath}/content/v2`);
-	const { entrypoint, modules } = await readWorkerModules(response);
+	const cache = version.cache_options;
 	const config = renderDownloadedConfig({
 		worker,
 		entrypoint: `./src/${entrypoint}`,
-		script,
+		script: {
+			...script,
+			compatibility_date:
+				version.compatibility_date ?? script.compatibility_date,
+			compatibility_flags: version.compatibility_flags ?? [],
+			limits: version.limits,
+		},
+		cache: cache && {
+			enabled: cache.enabled,
+			crossVersionCache: cache.cross_version_cache,
+		},
 		bindings,
 		routes,
 		domains,
 		subdomain,
 		crons: schedules.schedules.map(({ cron }) => cron),
-		storage,
+		exports,
 		environments,
 	});
 	return { config, modules };
 }
 
-async function readWorkerModules(response: Response) {
-	if (!response.headers.get("content-type")?.startsWith("multipart/")) {
+function readWorkerModules(version: DeployedVersion) {
+	if (version.main_script_base64 !== undefined) {
 		throw new Error(
 			"cf init --download only supports ES module Workers, not service-worker-format Workers."
 		);
 	}
 
-	const form = await response.formData();
-	const entrypoint = safeModuleName(
-		response.headers.get("cf-entrypoint") ?? "src/index.js"
-	);
-	const modules = new Map<string, Blob>();
-	for (const [field, contents] of form) {
-		const name = safeModuleName(
-			typeof contents === "string" ? field : contents.name
-		);
+	if (!version.main_module) {
+		throw new Error("Worker content is missing its entrypoint.");
+	}
+	const entrypoint = safeModuleName(version.main_module);
+	const modules = new Map<string, Buffer>();
+	for (const module of version.modules ?? []) {
+		const name = safeModuleName(module.name);
 		if (modules.has(name)) {
 			throw new Error(
 				`Worker content contains duplicate module ${JSON.stringify(name)}.`
 			);
 		}
-		modules.set(
-			name,
-			typeof contents === "string" ? new Blob([contents]) : contents
-		);
+		modules.set(name, Buffer.from(module.content_base64, "base64"));
 	}
 	if (!modules.has(entrypoint)) {
 		throw new Error(
@@ -326,7 +310,7 @@ export async function scaffoldDownloadedWorker(
 		for (const [name, contents] of modules) {
 			const destination = join(project, "src", name);
 			await mkdir(dirname(destination), { recursive: true });
-			await writeFile(destination, Buffer.from(await contents.arrayBuffer()), {
+			await writeFile(destination, contents, {
 				flag: "wx",
 			});
 		}

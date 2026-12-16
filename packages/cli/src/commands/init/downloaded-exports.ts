@@ -173,7 +173,17 @@ export async function downloadWorkerExports(
 			(!binding.environment || binding.environment === environment)
 	);
 	const request = { account_id: account };
-	if (![...exports.values()].some((entry) => entry.type === "durableObject")) {
+	const declarativeDurableObjects = new Set(
+		[...exports].flatMap(([name, entry]) =>
+			entry.type === "durableObject" ? [name] : []
+		)
+	);
+	const legacyBoundClasses = new Set(
+		localBindings
+			.map((binding) => binding.class_name)
+			.filter((name) => !declarativeDurableObjects.has(name))
+	);
+	if (!declarativeDurableObjects.size || legacyBoundClasses.size) {
 		for await (const namespace of listPages<DurableObjectNamespace>(
 			client,
 			listNamespaces,
@@ -188,6 +198,9 @@ export async function downloadWorkerExports(
 				continue;
 			}
 			const name = namespace.class;
+			if (declarativeDurableObjects.size && !legacyBoundClasses.has(name)) {
+				continue;
+			}
 			if (
 				!name ||
 				typeof namespace.use_sqlite !== "boolean" ||

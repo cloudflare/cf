@@ -437,6 +437,62 @@ describe("cf init", () => {
 			expect(listNamespaces).not.toHaveBeenCalled();
 		});
 
+		it("recovers a legacy Durable Object alongside declarative exports", async () => {
+			mockDownload({
+				additionalBindings: [
+					{
+						type: "durable_object_namespace",
+						name: "LEGACY",
+						class_name: "LegacyCounter",
+						environment: "live",
+						namespace_id: "legacy-id",
+					},
+				],
+				version: {
+					exports: { Counter: { type: "durable-object", storage: "sqlite" } },
+				},
+			});
+			server.use(
+				http.get(`${accountUrl}/workers/durable_objects/namespaces`, () =>
+					HttpResponse.json(
+						createFetchResult([
+							{
+								id: "counter-id",
+								class: "Counter",
+								script: "deployed-worker",
+							},
+							{
+								id: "newer-id",
+								class: "NewerCounter",
+								script: "deployed-worker",
+								use_sqlite: true,
+							},
+							{
+								id: "legacy-id",
+								class: "LegacyCounter",
+								script: "deployed-worker",
+								use_sqlite: false,
+							},
+						])
+					)
+				)
+			);
+
+			await runCf(downloadArgs, authEnv);
+			const config = await loadScaffoldWorker("deployed-worker");
+			expect(config?.exports).toEqual({
+				Counter: { type: "durable-object", storage: "sqlite" },
+				LegacyCounter: { type: "durable-object", storage: "legacy-kv" },
+			});
+			expect(config?.env).toMatchObject({
+				LEGACY: {
+					type: "durable-object",
+					worker: "deployed-worker",
+					exportName: "LegacyCounter",
+				},
+			});
+		});
+
 		it("recovers unbound legacy Durable Objects across namespace pages", async () => {
 			mockDownload();
 			server.use(

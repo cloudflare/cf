@@ -1153,6 +1153,26 @@ describe("cf init", () => {
 			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
+		it.each([
+			{ name: "worker.py" },
+			{ name: "worker", content_type: "text/x-python" },
+		])(
+			"rejects a Python entrypoint before writing files (%j)",
+			async (module) => {
+				mockDownload({
+					version: {
+						main_module: `./${module.name}`,
+						modules: [{ ...module, content_base64: "" }],
+						compatibility_flags: ["python_workers"],
+					},
+				});
+				await expect(runCf(downloadArgs, authEnv)).rejects.toThrow(
+					"does not support Python Workers"
+				);
+				expect(existsSync("deployed-worker")).toBe(false);
+			}
+		);
+
 		it("rejects a custom domain disabled for both production and previews", async () => {
 			mockDownload();
 			server.use(

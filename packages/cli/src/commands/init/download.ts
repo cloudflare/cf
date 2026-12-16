@@ -30,7 +30,7 @@ import getVersion from "#operations/workers/versions/get.js";
 type DeployedVersion = {
 	main_module?: string;
 	main_script_base64?: string;
-	modules?: { name: string; content_base64: string }[];
+	modules?: { name: string; content_base64: string; content_type?: string }[];
 	bindings?: DeployedBinding[];
 	compatibility_date?: string;
 	compatibility_flags?: string[];
@@ -266,6 +266,18 @@ function readWorkerModules(version: DeployedVersion) {
 		throw new Error("Worker content is missing its entrypoint.");
 	}
 	const entrypoint = safeModuleName(version.main_module);
+	if (
+		/\.py$/i.test(entrypoint) ||
+		version.modules?.some(
+			(module) =>
+				module.content_type === "text/x-python" &&
+				safeModuleName(module.name) === entrypoint
+		)
+	) {
+		throw new Error(
+			"cf init --download does not support Python Workers. Use pywrangler to develop and deploy them."
+		);
+	}
 	const modules = new Map<string, Buffer>();
 	for (const module of version.modules ?? []) {
 		const name = safeModuleName(module.name);

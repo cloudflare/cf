@@ -13,9 +13,13 @@ import listWorkflowVersions from "#operations/workflows/versions/list.js";
 
 type Storage = DurableObjectCreatedExportOptions["storage"];
 type WorkflowBinding = Extract<WorkerMetadataBinding, { type: "workflow" }>;
+type ServiceBinding = Extract<WorkerMetadataBinding, { type: "service" }>;
+export type DownloadedBinding =
+	| Exclude<WorkerMetadataBinding, ServiceBinding>
+	| (ServiceBinding & { props?: Record<string, unknown> });
 
 export type DeployedBinding =
-	| Exclude<WorkerMetadataBinding, WorkflowBinding>
+	| Exclude<DownloadedBinding, WorkflowBinding>
 	| (Omit<WorkflowBinding, "class_name"> & { class_name?: string });
 
 export type DownloadedExport =
@@ -250,7 +254,7 @@ export async function downloadWorkerExports(
 			workflows.set(workflow.name, workflow);
 		}
 	}
-	const resolvedBindings = bindings.map((binding): WorkerMetadataBinding => {
+	const resolvedBindings = bindings.map((binding): DownloadedBinding => {
 		if (binding.type !== "workflow") {
 			return binding;
 		}

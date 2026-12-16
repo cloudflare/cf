@@ -1,7 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { loadAndParseConfig } from "@cloudflare/config";
+import {
+	convertToWranglerConfig,
+	loadAndParseConfig,
+} from "@cloudflare/config";
 import { DEFAULT_COMPAT_DATE } from "@cloudflare/workers-utils";
 import {
 	mockConsoleMethods,
@@ -975,6 +978,51 @@ describe("cf init", () => {
 				}
 			}
 		);
+
+		it("preserves service binding props in the generated config and deploy input", async () => {
+			const props = { access: { permissions: ["read"], enabled: false } };
+			mockDownload({
+				additionalBindings: [
+					{
+						type: "service",
+						name: "API",
+						service: "api-worker",
+						entrypoint: "Documents",
+						props,
+					},
+				],
+			});
+			await runCf(downloadArgs, authEnv);
+			const worker = await loadScaffoldWorker("deployed-worker");
+			expect(worker?.env?.API).toEqual({
+				type: "worker",
+				worker: "api-worker",
+				exportName: "Documents",
+				props,
+			});
+			expect(convertToWranglerConfig({ worker }).services).toEqual([
+				expect.objectContaining({
+					binding: "API",
+					service: "api-worker",
+					entrypoint: "Documents",
+					props,
+				}),
+			]);
+		});
+
+		it("rejects service binding props it cannot preserve before writing files", async () => {
+			mockDownload({
+				version: {
+					bindings: [
+						{ type: "service", name: "API", service: "api-worker", props: [] },
+					],
+				},
+			});
+			await expect(runCf(downloadArgs, authEnv)).rejects.toThrow(
+				'Cannot download service binding "API": its props must be an object.'
+			);
+			expect(existsSync("deployed-worker")).toBe(false);
+		});
 
 		it("uses a different destination and honors the install options", async () => {
 			mockDownload();

@@ -6,7 +6,10 @@ import type {
 	Triggers,
 	WorkerConfig,
 } from "../../config.js";
-import type { DownloadedExport } from "./downloaded-exports.js";
+import type {
+	DownloadedBinding,
+	DownloadedExport,
+} from "./downloaded-exports.js";
 import type {
 	ServiceMetadataRes,
 	WorkerMetadataBinding,
@@ -41,7 +44,7 @@ type DownloadedConfig = {
 	> & {
 		limits?: { cpu_ms?: number; subrequests?: number };
 	};
-	bindings: WorkerMetadataBinding[];
+	bindings: DownloadedBinding[];
 	routes: DeployedRoute[];
 	domains: DeployedDomain[];
 	subdomain: DeployedSubdomain;
@@ -197,7 +200,7 @@ function renderFederatedCredential(
 }
 
 function renderBinding(
-	binding: WorkerMetadataBinding,
+	binding: DownloadedBinding,
 	worker: string,
 	workerName: (service: string, environment?: string) => string
 ): string {
@@ -264,9 +267,20 @@ function renderBinding(
 			if (binding.cross_account_grant) {
 				return unsupportedBinding(binding);
 			}
+			if (
+				binding.props !== undefined &&
+				(binding.props === null ||
+					typeof binding.props !== "object" ||
+					Array.isArray(binding.props))
+			) {
+				throw new Error(
+					`Cannot download service binding ${JSON.stringify(binding.name)}: its props must be an object.`
+				);
+			}
 			return bindingCall("worker", {
 				worker: workerName(binding.service, binding.environment),
 				exportName: binding.entrypoint,
+				props: binding.props,
 			});
 		case "dispatch_namespace":
 			return bindingCall("dispatchNamespace", {

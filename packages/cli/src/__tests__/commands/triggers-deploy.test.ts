@@ -151,6 +151,41 @@ describe("cf workers triggers deploy", () => {
 		expect(std.out).toContain("Deployed test-worker triggers");
 	});
 
+	it.each([
+		{ name: "no triggers", overrides: {} },
+		{ name: "an empty triggers list", overrides: { triggers: [] } },
+	])(
+		"removes existing cron schedules when the config declares $name (#1059)",
+		async ({ overrides }) => {
+			let schedulesBody: unknown;
+			msw.use(
+				http.put(
+					"*/accounts/:accountId/workers/scripts/:scriptName/schedules",
+					async ({ request }) => {
+						schedulesBody = await request.json();
+						return HttpResponse.json(createFetchResult({ schedules: [] }));
+					},
+					{ once: true }
+				)
+			);
+			await seed({
+				".cloudflare/output/v1/config.json": buildOutputRootConfig(),
+				".cloudflare/output/v1/workers/default/worker.config.json":
+					workerConfig(overrides),
+				".cloudflare/output/v1/workers/default/bundle/index.js":
+					"export default { fetch() { return new Response('ok'); } }",
+			});
+
+			const { exitCode } = await runCf([
+				...TRIGGERS_DEPLOY_COMMAND,
+				"--prebuilt",
+			]);
+
+			expect(exitCode).toBe(0);
+			expect(schedulesBody).toEqual([]);
+		}
+	);
+
 	it("loads dotenv values after the delegated build", async () => {
 		vi.stubEnv("CLOUDFLARE_API_TOKEN", undefined);
 		vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", undefined);

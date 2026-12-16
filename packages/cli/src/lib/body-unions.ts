@@ -4,7 +4,7 @@ import {
 	type JsonSchema,
 } from "./schema-flags.js";
 
-const MAX_REPORTED_ALTERNATIVES = 3;
+const MAX_REPORTED_ALTERNATIVES = 10;
 
 type BodyFlag = {
 	readonly path: readonly string[];

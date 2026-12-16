@@ -222,45 +222,49 @@ describe("root object anyOf flags", () => {
 		`);
 	});
 
-	it("reports the three closest alternatives in a large union and counts the rest", () => {
-		const requiredByAlternative = [
-			["username", "password", "host"],
-			["token", "endpoint"],
-			["certificate"],
-			["profile"],
-			["key", "issuer"],
-		];
-		expect(() =>
-			validateBodyUnions({}, [
-				{
-					path: [],
-					alternatives: requiredByAlternative.map((required) => ({ required })),
-					flags: requiredByAlternative.flat().map((field) => ({
-						path: [field],
-						name: `--${field}`,
-					})),
-				},
-			])
-		).toThrowErrorMatchingInlineSnapshot(`
-			[Error: Invalid request body: flags must match at least one allowed shape.
-
-			Fix all errors in one alternative:
-
-			Alternative 1:
-			- --certificate is required
-
-			Alternative 2:
-			- --profile is required
-
-			Alternative 3:
-			- --token is required
-			- --endpoint is required
-
-			Showing the 3 alternatives with the fewest errors (2 omitted).
-
-			Pass --body with a complete request body if it cannot be supplied as flags.]
-		`);
-	});
+	it.each([10, 12])(
+		"reports up to ten alternatives when there are %i",
+		(alternativeCount) => {
+			const requiredByAlternative = [
+				["username", "password", "host"],
+				["token", "endpoint"],
+				...Array.from({ length: alternativeCount - 2 }, (_, index) => [
+					`field-${index + 1}`,
+				]),
+			];
+			const expectedGroups =
+				alternativeCount === 10
+					? requiredByAlternative
+					: requiredByAlternative.slice(2);
+			const expectedDetails = [
+				"Fix all errors in one alternative:",
+				...expectedGroups.map((fields, index) =>
+					[
+						`Alternative ${index + 1}:`,
+						...fields.map((field) => `- --${field} is required`),
+					].join("\n")
+				),
+				...(alternativeCount > 10
+					? ["Showing the 10 alternatives with the fewest errors (2 omitted)."]
+					: []),
+				"Pass --body with a complete request body if it cannot be supplied as flags.",
+			].join("\n\n");
+			expect(() =>
+				validateBodyUnions({}, [
+					{
+						path: [],
+						alternatives: requiredByAlternative.map((required) => ({
+							required,
+						})),
+						flags: requiredByAlternative.flat().map((field) => ({
+							path: [field],
+							name: `--${field}`,
+						})),
+					},
+				])
+			).toThrow(expectedDetails);
+		}
+	);
 
 	it("sends stored-key flags, preserving explicit false without injecting defaults", async () => {
 		const fixture = command(code);

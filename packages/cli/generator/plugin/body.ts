@@ -275,6 +275,7 @@ function scalarProperty(
 		type: "scalarUnion",
 		apiFieldPath: path,
 		description: prop.description,
+		default: prop.default,
 		sensitive: prop.sensitive,
 	};
 }
@@ -381,6 +382,7 @@ function arrayBodyParam(
 		optionalParentPath,
 		type: "array",
 		apiFieldPath: path,
+		default: prop.default,
 		sensitive: false,
 	};
 	if (objects) {
@@ -417,6 +419,7 @@ function mapBodyParam(
 		jsonShape: jsonShape(prop.type),
 		apiFieldPath: path,
 		description: prop.description,
+		default: prop.default,
 		sensitive: prop.sensitive,
 	};
 }

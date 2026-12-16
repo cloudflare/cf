@@ -405,6 +405,38 @@ describe("cf init", () => {
 			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
+		it.each([
+			["2024-09-22", ["nodejs_compat"]],
+			["2026-01-01", ["nodejs_compat", "no_nodejs_compat_v2"]],
+		])(
+			"rejects deployed Node.js compatibility v1 (%s, %j)",
+			async (date, flags) => {
+				mockDownload({
+					version: { compatibility_date: date, compatibility_flags: flags },
+				});
+				await expect(runCf(downloadArgs, authEnv)).rejects.toThrow(
+					"its deployed settings enable Node.js compatibility v1"
+				);
+				expect(existsSync("deployed-worker")).toBe(false);
+			}
+		);
+
+		it.each([
+			["2024-09-22", ["nodejs_compat", "nodejs_compat_v2"]],
+			["2021-11-02", []],
+		])(
+			"preserves older supported compatibility settings (%s, %j)",
+			async (date, flags) => {
+				mockDownload({
+					version: { compatibility_date: date, compatibility_flags: flags },
+				});
+				await runCf(downloadArgs, authEnv);
+				const worker = await loadScaffoldWorker("deployed-worker");
+				expect(worker?.compatibilityDate).toBe(date);
+				expect(worker?.compatibilityFlags ?? []).toEqual(flags);
+			}
+		);
+
 		it("uses the deployed storage backend instead of a legacy migration tag", async () => {
 			mockDownload({
 				migrationTag: "legacy-migration-tag",

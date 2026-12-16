@@ -1,4 +1,5 @@
 import { DEFAULT_COMPAT_DATE } from "@cloudflare/workers-utils";
+import { getNodeCompat } from "@cloudflare/workers-utils/node-compat";
 import type {
 	Bindings,
 	CustomDomain,
@@ -462,11 +463,18 @@ export function renderDownloadedConfig({
 }: DownloadedConfig): string {
 	const workerName = (service: string, environment?: string) =>
 		resolveWorkerName(environments, service, environment);
+	const compatibilityDate = script.compatibility_date ?? DEFAULT_COMPAT_DATE;
+	const compatibilityFlags = script.compatibility_flags ?? [];
+	if (getNodeCompat(compatibilityDate, compatibilityFlags).mode === "v1") {
+		throw new Error(
+			`Cannot download Worker ${worker}: its deployed settings enable Node.js compatibility v1, which the generated Vite project does not support. Migrate the Worker to Node.js compatibility v2 before downloading it.`
+		);
+	}
 	const settings = {
 		name: worker,
-		compatibilityDate: script.compatibility_date ?? DEFAULT_COMPAT_DATE,
-		compatibilityFlags: script.compatibility_flags?.length
-			? script.compatibility_flags
+		compatibilityDate,
+		compatibilityFlags: compatibilityFlags.length
+			? compatibilityFlags
 			: undefined,
 		entrypoint,
 		workersDev: subdomain.enabled,

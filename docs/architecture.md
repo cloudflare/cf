@@ -1029,9 +1029,10 @@ configured per-entrypoint cache settings. Durable Object exports use the deploye
 storage backend, not legacy migration tags. Script tags are not copied to the project;
 deployment reads existing tags from the target Worker. `--no-install` skips
 project dependency installation, not the API download. Downloads require an ES
-module Worker and do not support split deployments, static assets, or
-container-backed Durable Objects. They do not reconstruct the original source
-repository, copy remote resource data, or retrieve secret values.
+module Worker and do not support split deployments, static assets,
+container-backed Durable Objects, or Node.js compatibility v1. They do not
+reconstruct the original source repository, copy remote resource data, or
+retrieve secret values.
 
 ### Reserved names
 

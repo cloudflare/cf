@@ -155,9 +155,15 @@ export function builderLines(ctx: Ctx): string[] {
 	}
 	for (const arg of positional.filter((a) => requiredUnlessFile(d, a))) {
 		const name = kebab(arg.name);
+		const read = `argv[${quote(name)}]`;
+		// yargs fills an omitted variadic positional with [].
+		const missing =
+			arg.type === "array"
+				? `(${read} === undefined || ${read}.length === 0)`
+				: `${read} === undefined`;
 		lines.push(
 			`.check((argv) => {`,
-			`  if (argv.file === undefined && argv[${quote(name)}] === undefined) {`,
+			`  if (argv.file === undefined && ${missing}) {`,
 			`    throw new Error(${quote(`<${name}> is required unless --file is set`)});`,
 			"  }",
 			"  return true;",

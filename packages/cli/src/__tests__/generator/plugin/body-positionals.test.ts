@@ -297,3 +297,60 @@ describe("body positionals with --file", () => {
 		}
 	);
 });
+
+describe("variadic body positionals with --file", () => {
+	let files: Map<string, string>;
+	beforeAll(() => {
+		files = generateFiles({
+			openapi: "3.0.3",
+			info: { title: "Variadic file body positionals", version: "1" },
+			paths: {
+				"/things": {
+					post: {
+						operationId: "saveThings",
+						summary: "Save things",
+						"x-fern-sdk-group-name": "things",
+						"x-fern-sdk-method-name": "save",
+						"x-forge-params": { items: { positional: true } },
+						requestBody: {
+							required: true,
+							content: {
+								"application/json": {
+									schema: {
+										type: "object",
+										required: ["items"],
+										properties: {
+											items: { type: "array", items: { type: "string" } },
+										},
+									},
+								},
+								"text/plain": { schema: { type: "string" } },
+							},
+						},
+						responses: {
+							"200": {
+								description: "OK",
+								content: { "application/json": { schema: { type: "object" } } },
+							},
+						},
+					},
+				},
+			},
+		});
+	});
+	const command = () => setup(files.get("things/save.ts") ?? "");
+
+	it("requires at least one value without --file", async () => {
+		const { run, requestApi } = command();
+		await expect(run([])).rejects.toThrow(
+			"<items> is required unless --file is set"
+		);
+		expect(requestApi).not.toHaveBeenCalled();
+	});
+
+	it("accepts --file without values", async () => {
+		const { run, requestApi } = command();
+		await run(["--file", "input.txt"]);
+		expect(requestApi).toHaveBeenCalledOnce();
+	});
+});

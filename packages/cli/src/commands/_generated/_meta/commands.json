@@ -9344,7 +9344,7 @@
 			"fullPath": ["ai-gateway", "gateways", "providers", "create"],
 			"description": "Stores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account.",
 			"summary": "Store a provider key",
-			"usage": "cf ai-gateway gateways providers create <gateway-id>",
+			"usage": "cf ai-gateway gateways providers create <gateway-id> [options]",
 			"arguments": [
 				{
 					"name": "gateway-id",
@@ -9355,6 +9355,60 @@
 				}
 			],
 			"options": [
+				{
+					"name": "alias",
+					"type": "string",
+					"required": false,
+					"description": "The alias field"
+				},
+				{
+					"name": "aws-role-role-arn",
+					"type": "string",
+					"required": false,
+					"description": "ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe."
+				},
+				{
+					"name": "aws-role-sts-region",
+					"type": "string",
+					"required": false,
+					"description": "AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region."
+				},
+				{
+					"name": "default-config",
+					"type": "boolean",
+					"required": false,
+					"description": "The default_config field"
+				},
+				{
+					"name": "provider-slug",
+					"type": "string",
+					"required": false,
+					"description": "The provider the key is for, such as `openai`. On a gateway whose `secret_name_format` is `internal_id`, a custom provider's keys are stored under its `id`, not `custom-<slug>`."
+				},
+				{
+					"name": "rate-limit",
+					"type": "number",
+					"required": false,
+					"description": "The rate_limit field"
+				},
+				{
+					"name": "rate-limit-period",
+					"type": "number",
+					"required": false,
+					"description": "The rate_limit_period field"
+				},
+				{
+					"name": "secret",
+					"type": "string",
+					"required": false,
+					"description": "Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name."
+				},
+				{
+					"name": "secret-id",
+					"type": "string",
+					"required": false,
+					"description": "The secret_id field"
+				},
 				{
 					"name": "dry-run",
 					"type": "boolean",

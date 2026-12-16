@@ -195,7 +195,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											["identity", "cf", "custom"],
 											["identity", "metadata"],
 											["spent"],
-										]
+										],
+										["identity"]
 									),
 					});
 					return;
@@ -248,7 +249,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						provider: argv["provider"],
 						spent: parseJsonMap(argv["spent"], "spent"),
 					},
-					[["identity", "cf", "custom"], ["identity", "metadata"], ["spent"]]
+					[["identity", "cf", "custom"], ["identity", "metadata"], ["spent"]],
+					["identity"]
 				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

@@ -6851,7 +6851,62 @@
 			],
 			"queryParams": [],
 			"hasRequestBody": true,
-			"requestBodyFields": []
+			"requestBodyFields": [
+				{
+					"name": "alias",
+					"type": "string",
+					"required": false,
+					"description": "The alias field"
+				},
+				{
+					"name": "aws-role-role-arn",
+					"type": "string",
+					"required": false,
+					"description": "ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe."
+				},
+				{
+					"name": "aws-role-sts-region",
+					"type": "string",
+					"required": false,
+					"description": "AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region."
+				},
+				{
+					"name": "default-config",
+					"type": "boolean",
+					"required": false,
+					"description": "The default_config field"
+				},
+				{
+					"name": "provider-slug",
+					"type": "string",
+					"required": false,
+					"description": "The provider the key is for, such as `openai`. On a gateway whose `secret_name_format` is `internal_id`, a custom provider's keys are stored under its `id`, not `custom-<slug>`."
+				},
+				{
+					"name": "rate-limit",
+					"type": "number",
+					"required": false,
+					"description": "The rate_limit field"
+				},
+				{
+					"name": "rate-limit-period",
+					"type": "number",
+					"required": false,
+					"description": "The rate_limit_period field"
+				},
+				{
+					"name": "secret",
+					"type": "string",
+					"required": false,
+					"description": "Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name."
+				},
+				{
+					"name": "secret-id",
+					"type": "string",
+					"required": false,
+					"description": "The secret_id field"
+				}
+			]
 		},
 		"ai-gateway gateways providers delete": {
 			"operationId": "ai-gateway.gateways.providers.delete",
@@ -8271,9 +8326,12 @@
 			"requestBodyFields": [
 				{
 					"name": "draft-ids",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Drafts to apply over the live policies, as committing them would. Leave out to test only the live policies."
+					"description": "Drafts to apply over the live policies, as committing them would. Leave out to test only the live policies.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "identity-cf-common-name",
@@ -8307,9 +8365,12 @@
 				},
 				{
 					"name": "identity-cf-user-groups",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name."
+					"description": "The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "identity-cf-user-id",
@@ -8407,9 +8468,12 @@
 			"requestBodyFields": [
 				{
 					"name": "ids",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The drafts to commit. Leave out to commit every draft."
+					"description": "The drafts to commit. Leave out to commit every draft.",
+					"items": {
+						"type": "string"
+					}
 				}
 			]
 		},
@@ -8448,9 +8512,12 @@
 				},
 				{
 					"name": "action-alerts",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}]."
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}].",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "action-amount",
@@ -8502,15 +8569,21 @@
 				},
 				{
 					"name": "resource-models",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The models to match. Omit to match every model."
+					"description": "The models to match. Omit to match every model.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "resource-providers",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one.",
+					"items": {
+						"type": "string"
+					}
 				}
 			]
 		},
@@ -8667,9 +8740,12 @@
 				},
 				{
 					"name": "action-alerts",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}]."
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}].",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "action-amount",
@@ -8721,15 +8797,21 @@
 				},
 				{
 					"name": "resource-models",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The models to match. Omit to match every model."
+					"description": "The models to match. Omit to match every model.",
+					"items": {
+						"type": "string"
+					}
 				},
 				{
 					"name": "resource-providers",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one."
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one.",
+					"items": {
+						"type": "string"
+					}
 				}
 			]
 		},
@@ -119960,9 +120042,12 @@
 				},
 				{
 					"name": "input-system-extensions",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}]."
+					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}].",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "input-update-window-days",
@@ -120369,9 +120454,12 @@
 				},
 				{
 					"name": "input-system-extensions",
-					"type": "string",
+					"type": "array",
 					"required": false,
-					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}]."
+					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}].",
+					"items": {
+						"type": "object"
+					}
 				},
 				{
 					"name": "input-update-window-days",

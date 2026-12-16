@@ -72,6 +72,26 @@ describe("automatic error output", () => {
 		});
 	});
 
+	it("keeps the permissions hint for a raw endpoint returning the same code", async () => {
+		const message = "You have exceeded your daily read quota.";
+		const errors = [{ code: 10037, message }];
+		server.use(
+			http.get(`${namespaces}/ns-1/values/key`, () =>
+				HttpResponse.json({ success: false, errors }, { status: 403 })
+			)
+		);
+		await expect(runCf([...get, "--quiet"], env)).rejects.toThrow();
+		expect(output.out).toBe("");
+		expect(JSON.parse(output.err).error).toEqual({
+			kind: "api",
+			message,
+			status: 403,
+			errors,
+			messages: [],
+			hint: "Check your API token permissions",
+		});
+	});
+
 	it("includes a login hint for HTTP 401 errors", async () => {
 		server.use(
 			http.get(namespaces, () => HttpResponse.json(failure, { status: 401 }))

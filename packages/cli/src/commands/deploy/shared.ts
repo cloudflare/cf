@@ -33,6 +33,7 @@ import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
 import { secretsFileDescription } from "./secrets-file-description.js";
+import { rethrowWorkerUploadError } from "./upload-error.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { Argv } from "yargs";
@@ -267,7 +268,7 @@ async function uploadBuildOutput(
 				observabilityTargetCountField: "targetInstanceCount",
 				syncWorkersSite: undefined,
 				analyseBundle: undefined,
-			});
+			}).catch(rethrowWorkerUploadError);
 			if (result.trafficSplitReplacementDeclined) {
 				const message =
 					"Deploy cancelled. The active traffic split is unchanged.";

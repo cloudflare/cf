@@ -287,7 +287,9 @@ Outside the documented hand-written command exceptions and universal global reso
 Practical extensions of this rule:
 
 - **No per-code error mapping.** `errors.ts` does status-level hints
-  (`401 → cf auth login`, `403 → check permissions`) only. Per-code
+  (`401 → cf auth login`, `403 → check permissions`) only. The one
+  exception is the Workers limit error (10037) from Worker uploads, which
+  omits the permissions hint. Don't match API message text. Per-code
   hints stay forge-side via overlays because the API itself is the source
   of truth for error text.
 - **Limits and confirmations** live in forge or in the OpenAPI

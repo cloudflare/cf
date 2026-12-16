@@ -83,7 +83,7 @@
 		"@cloudflare/cli-shared-helpers": "0.4.5",
 		"@cloudflare/containers-shared": "0.29.2",
 		"@cloudflare/deploy-helpers": "0.35.1",
-		"@cloudflare/forge": "0.4.0",
+		"@cloudflare/forge": "0.5.0",
 		"@cloudflare/workers-auth": "0.20.0",
 		"@cloudflare/workers-utils": "0.64.0",
 		"@types/node": "26.6.12",

@@ -223,6 +223,8 @@ describe("bounded JSON shape rendering", () => {
 				readOnly: false,
 				sensitive: false,
 				default: undefined,
+				extensions: [],
+				extension: () => undefined,
 				type: { kind: "scalar", scalar: "string" },
 			})),
 			extra: undefined,

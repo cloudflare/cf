@@ -76,6 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Path patterns that can start builds.",
+			defaultDescription: '["*"]',
 		})
 		.option("previews-base-config-root-directory", {
 			type: "string",
@@ -119,6 +120,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Path patterns that can start builds.",
+			defaultDescription: '["*"]',
 		})
 		.option("production-settings-root-directory", {
 			type: "string",

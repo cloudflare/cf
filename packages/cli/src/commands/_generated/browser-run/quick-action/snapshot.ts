@@ -110,6 +110,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The formats field",
+			defaultDescription: '["content","screenshot"]',
 		})
 		.option("goto-options-referer", {
 			type: "string",

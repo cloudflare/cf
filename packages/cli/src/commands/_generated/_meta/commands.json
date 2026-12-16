@@ -9185,7 +9185,8 @@
 					"name": "spend-limits-rules",
 					"type": "string",
 					"required": false,
-					"description": "The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{\"limit\": number, \"limitType\": \"cost\", \"window\": number, \"enabled\"?: boolean, \"id\"?: string, ...more}]. ? marks optional keys."
+					"description": "The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{\"limit\": number, \"limitType\": \"cost\", \"window\": number, \"enabled\"?: boolean, \"id\"?: string, ...more}]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "store-id",
@@ -10057,7 +10058,8 @@
 					"name": "spend-limits-rules",
 					"type": "string",
 					"required": false,
-					"description": "The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{\"limit\": number, \"limitType\": \"cost\", \"window\": number, \"enabled\"?: boolean, \"id\"?: string, ...more}]. ? marks optional keys."
+					"description": "The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{\"limit\": number, \"limitType\": \"cost\", \"window\": number, \"enabled\"?: boolean, \"id\"?: string, ...more}]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "store-id",
@@ -13963,7 +13965,8 @@
 					"name": "public-endpoint-params-instances-allowed",
 					"type": "string",
 					"required": false,
-					"description": "Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit."
+					"description": "Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit.",
+					"default": []
 				},
 				{
 					"name": "public-endpoint-params-mcp-description",
@@ -14202,7 +14205,8 @@
 					"name": "public-endpoint-params-instances-allowed",
 					"type": "string",
 					"required": false,
-					"description": "Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit."
+					"description": "Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit.",
+					"default": []
 				},
 				{
 					"name": "public-endpoint-params-mcp-description",
@@ -27985,7 +27989,8 @@
 					"name": "formats",
 					"type": "string",
 					"required": false,
-					"description": "The formats field"
+					"description": "The formats field",
+					"default": ["content", "screenshot"]
 				},
 				{
 					"name": "goto-options-referer",
@@ -29298,7 +29303,8 @@
 					"name": "settings-path-includes",
 					"type": "string",
 					"required": false,
-					"description": "Path patterns that can start builds."
+					"description": "Path patterns that can start builds.",
+					"default": ["*"]
 				},
 				{
 					"name": "settings-root-directory",
@@ -29913,7 +29919,8 @@
 					"name": "previews-base-config-path-includes",
 					"type": "string",
 					"required": false,
-					"description": "Path patterns that can start builds."
+					"description": "Path patterns that can start builds.",
+					"default": ["*"]
 				},
 				{
 					"name": "previews-base-config-root-directory",
@@ -29969,7 +29976,8 @@
 					"name": "production-settings-path-includes",
 					"type": "string",
 					"required": false,
-					"description": "Path patterns that can start builds."
+					"description": "Path patterns that can start builds.",
+					"default": ["*"]
 				},
 				{
 					"name": "production-settings-root-directory",
@@ -30111,7 +30119,8 @@
 					"name": "previews-base-config-path-includes",
 					"type": "string",
 					"required": false,
-					"description": "Path patterns that can start builds."
+					"description": "Path patterns that can start builds.",
+					"default": ["*"]
 				},
 				{
 					"name": "previews-base-config-root-directory",
@@ -30166,7 +30175,8 @@
 					"name": "production-settings-path-includes",
 					"type": "string",
 					"required": false,
-					"description": "Path patterns that can start builds."
+					"description": "Path patterns that can start builds.",
+					"default": ["*"]
 				},
 				{
 					"name": "production-settings-root-directory",
@@ -32352,19 +32362,22 @@
 					"name": "definition-additional-criteria",
 					"type": "string",
 					"required": false,
-					"description": "The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{\"band\": \"highly\" | \"somewhat\" | \"not\", \"id\": string, \"text\": string}]."
+					"description": "The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{\"band\": \"highly\" | \"somewhat\" | \"not\", \"id\": string, \"text\": string}].",
+					"default": []
 				},
 				{
 					"name": "definition-criterion-selections-add",
 					"type": "string",
 					"required": false,
-					"description": "The definition.criterion_selections.add field"
+					"description": "The definition.criterion_selections.add field",
+					"default": []
 				},
 				{
 					"name": "definition-criterion-selections-remove",
 					"type": "string",
 					"required": false,
-					"description": "The definition.criterion_selections.remove field"
+					"description": "The definition.criterion_selections.remove field",
+					"default": []
 				},
 				{
 					"name": "definition-event-source",
@@ -32422,19 +32435,22 @@
 					"name": "definition-selections-actors-add",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.actors.add field"
+					"description": "The definition.selections.actors.add field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-actors-remove",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.actors.remove field"
+					"description": "The definition.selections.actors.remove field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-attributed-countries",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.attributed_countries field"
+					"description": "The definition.selections.attributed_countries field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-countries-mode",
@@ -32453,13 +32469,15 @@
 					"name": "definition-selections-cves",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.cves field"
+					"description": "The definition.selections.cves field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-excluded-actors",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.excluded_actors field"
+					"description": "The definition.selections.excluded_actors field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-key-suppliers-mode",
@@ -32478,7 +32496,8 @@
 					"name": "definition-selections-malware-tools",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.malware_tools field"
+					"description": "The definition.selections.malware_tools field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-motivations-mode",
@@ -32536,7 +32555,8 @@
 					"name": "definition-selections-technique-ids",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.technique_ids field"
+					"description": "The definition.selections.technique_ids field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-technologies-mode",
@@ -32653,7 +32673,8 @@
 					"name": "labels",
 					"type": "string",
 					"required": false,
-					"description": "The labels field"
+					"description": "The labels field",
+					"default": []
 				},
 				{
 					"name": "model",
@@ -33887,19 +33908,22 @@
 					"name": "definition-additional-criteria",
 					"type": "string",
 					"required": false,
-					"description": "The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{\"band\": \"highly\" | \"somewhat\" | \"not\", \"id\": string, \"text\": string}]."
+					"description": "The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{\"band\": \"highly\" | \"somewhat\" | \"not\", \"id\": string, \"text\": string}].",
+					"default": []
 				},
 				{
 					"name": "definition-criterion-selections-add",
 					"type": "string",
 					"required": false,
-					"description": "The definition.criterion_selections.add field"
+					"description": "The definition.criterion_selections.add field",
+					"default": []
 				},
 				{
 					"name": "definition-criterion-selections-remove",
 					"type": "string",
 					"required": false,
-					"description": "The definition.criterion_selections.remove field"
+					"description": "The definition.criterion_selections.remove field",
+					"default": []
 				},
 				{
 					"name": "definition-event-source",
@@ -33957,19 +33981,22 @@
 					"name": "definition-selections-actors-add",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.actors.add field"
+					"description": "The definition.selections.actors.add field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-actors-remove",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.actors.remove field"
+					"description": "The definition.selections.actors.remove field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-attributed-countries",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.attributed_countries field"
+					"description": "The definition.selections.attributed_countries field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-countries-mode",
@@ -33988,13 +34015,15 @@
 					"name": "definition-selections-cves",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.cves field"
+					"description": "The definition.selections.cves field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-excluded-actors",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.excluded_actors field"
+					"description": "The definition.selections.excluded_actors field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-key-suppliers-mode",
@@ -34013,7 +34042,8 @@
 					"name": "definition-selections-malware-tools",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.malware_tools field"
+					"description": "The definition.selections.malware_tools field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-motivations-mode",
@@ -34071,7 +34101,8 @@
 					"name": "definition-selections-technique-ids",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.technique_ids field"
+					"description": "The definition.selections.technique_ids field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-technologies-mode",
@@ -34208,19 +34239,22 @@
 					"name": "definition-additional-criteria",
 					"type": "string",
 					"required": false,
-					"description": "The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{\"band\": \"highly\" | \"somewhat\" | \"not\", \"id\": string, \"text\": string}]."
+					"description": "The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{\"band\": \"highly\" | \"somewhat\" | \"not\", \"id\": string, \"text\": string}].",
+					"default": []
 				},
 				{
 					"name": "definition-criterion-selections-add",
 					"type": "string",
 					"required": false,
-					"description": "The definition.criterion_selections.add field"
+					"description": "The definition.criterion_selections.add field",
+					"default": []
 				},
 				{
 					"name": "definition-criterion-selections-remove",
 					"type": "string",
 					"required": false,
-					"description": "The definition.criterion_selections.remove field"
+					"description": "The definition.criterion_selections.remove field",
+					"default": []
 				},
 				{
 					"name": "definition-event-source",
@@ -34278,19 +34312,22 @@
 					"name": "definition-selections-actors-add",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.actors.add field"
+					"description": "The definition.selections.actors.add field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-actors-remove",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.actors.remove field"
+					"description": "The definition.selections.actors.remove field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-attributed-countries",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.attributed_countries field"
+					"description": "The definition.selections.attributed_countries field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-countries-mode",
@@ -34309,13 +34346,15 @@
 					"name": "definition-selections-cves",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.cves field"
+					"description": "The definition.selections.cves field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-excluded-actors",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.excluded_actors field"
+					"description": "The definition.selections.excluded_actors field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-key-suppliers-mode",
@@ -34334,7 +34373,8 @@
 					"name": "definition-selections-malware-tools",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.malware_tools field"
+					"description": "The definition.selections.malware_tools field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-motivations-mode",
@@ -34392,7 +34432,8 @@
 					"name": "definition-selections-technique-ids",
 					"type": "string",
 					"required": false,
-					"description": "The definition.selections.technique_ids field"
+					"description": "The definition.selections.technique_ids field",
+					"default": []
 				},
 				{
 					"name": "definition-selections-technologies-mode",
@@ -35871,7 +35912,8 @@
 					"name": "namespaces",
 					"type": "string",
 					"required": false,
-					"description": "Optional WfP deployment tags (customer rules only). Internal rules leave empty."
+					"description": "Optional WfP deployment tags (customer rules only). Internal rules leave empty.",
+					"default": []
 				},
 				{
 					"name": "path",
@@ -36066,7 +36108,8 @@
 					"name": "strings",
 					"type": "string",
 					"required": false,
-					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys."
+					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -36171,7 +36214,8 @@
 					"name": "strings",
 					"type": "string",
 					"required": false,
-					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys."
+					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -36260,7 +36304,8 @@
 					"name": "strings",
 					"type": "string",
 					"required": false,
-					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys."
+					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -36634,7 +36679,8 @@
 					"name": "strings",
 					"type": "string",
 					"required": false,
-					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys."
+					"description": "The strings field. Provide as a JSON array of objects. Shape: [{\"identifier\": string, \"type\": \"string_match\", \"value\": string, \"match_type\"?: \"text\" | \"hex\" | \"regex\", \"modifiers\"?: [\"nocase\" | \"wide\" | \"ascii\" | ...more]}]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -37221,7 +37267,8 @@
 					"name": "namespaces",
 					"type": "string",
 					"required": false,
-					"description": "The namespaces field"
+					"description": "The namespaces field",
+					"default": []
 				},
 				{
 					"name": "path",
@@ -40551,7 +40598,8 @@
 					"name": "search",
 					"type": "string",
 					"required": false,
-					"description": "Structured search as a JSON array of {field, op, value} objects, AND'd together. Max 10 conditions per request. `in` and `notIn` take an array of up to 100 values. `containsAny` takes an array of up to 50 strings and matches when the field contains any of them; it is not supported for `indicator`, `date`, `killChain`, or `hasChildren`. Exclusions: `not` drops events without a value for the field; `notIn` and `notContains` keep them. On intelligence datasets, a `notIn` list containing `\"unknown\"` also drops them; analytics datasets treat `\"unknown\"` as a literal value. Provide as a JSON array of objects. Shape: [({\"field\": \"attacker\" | \"attackerCountry\" | \"category\" | ...more, \"op\": \"equals\" | \"not\" | \"gt\" | ...more, \"value\": string} | ...more)]."
+					"description": "Structured search as a JSON array of {field, op, value} objects, AND'd together. Max 10 conditions per request. `in` and `notIn` take an array of up to 100 values. `containsAny` takes an array of up to 50 strings and matches when the field contains any of them; it is not supported for `indicator`, `date`, `killChain`, or `hasChildren`. Exclusions: `not` drops events without a value for the field; `notIn` and `notContains` keep them. On intelligence datasets, a `notIn` list containing `\"unknown\"` also drops them; analytics datasets treat `\"unknown\"` as a literal value. Provide as a JSON array of objects. Shape: [({\"field\": \"attacker\" | \"attackerCountry\" | \"category\" | ...more, \"op\": \"equals\" | \"not\" | \"gt\" | ...more, \"value\": string} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "search-branches",
@@ -41518,7 +41566,8 @@
 					"name": "entity-types",
 					"type": "string",
 					"required": false,
-					"description": "Entity types to search. Omit to search articles, actors, tags, events, and indicators."
+					"description": "Entity types to search. Omit to search articles, actors, tags, events, and indicators.",
+					"default": ["article", "actor", "tag", "event", "indicator"]
 				},
 				{
 					"name": "include-analytics-datasets",
@@ -60888,7 +60937,8 @@
 					"name": "context",
 					"type": "string",
 					"required": false,
-					"description": "Evaluation attributes keyed by name. Values may be any JSON value; the context supports up to 100 entries, nesting depth of 10, 10,000 values, and 32 KB. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean | ...more)}."
+					"description": "Evaluation attributes keyed by name. Values may be any JSON value; the context supports up to 100 entries, nesting depth of 10, 10,000 values, and 32 KB. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean | ...more)}.",
+					"default": {}
 				},
 				{
 					"name": "flag-key",
@@ -61502,7 +61552,8 @@
 					"name": "http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "http-config-follow-redirects",
@@ -61723,7 +61774,8 @@
 					"name": "http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "http-config-follow-redirects",
@@ -61966,7 +62018,8 @@
 					"name": "http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "http-config-follow-redirects",
@@ -62219,7 +62272,8 @@
 					"name": "http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "http-config-follow-redirects",
@@ -68511,7 +68565,8 @@
 					"name": "session-affinity-attributes-headers",
 					"type": "string",
 					"required": false,
-					"description": "Configures the names of HTTP headers to base session affinity on when header `session_affinity` is enabled. At least one HTTP header name must be provided. To specify the exact cookies to be used, include an item in the following format: `\"cookie:<cookie-name-1>,<cookie-name-2>\"` (example) where everything after the colon is a comma-separated list of cookie names. Providing only `\"cookie\"` will result in all cookies being used. The default max number of HTTP header names that can be provided depends on your plan: 5 for Enterprise, 1 for all other plans."
+					"description": "Configures the names of HTTP headers to base session affinity on when header `session_affinity` is enabled. At least one HTTP header name must be provided. To specify the exact cookies to be used, include an item in the following format: `\"cookie:<cookie-name-1>,<cookie-name-2>\"` (example) where everything after the colon is a comma-separated list of cookie names. Providing only `\"cookie\"` will result in all cookies being used. The default max number of HTTP header names that can be provided depends on your plan: 5 for Enterprise, 1 for all other plans.",
+					"default": []
 				},
 				{
 					"name": "session-affinity-attributes-require-all-headers",
@@ -68778,7 +68833,8 @@
 					"name": "session-affinity-attributes-headers",
 					"type": "string",
 					"required": false,
-					"description": "Configures the names of HTTP headers to base session affinity on when header `session_affinity` is enabled. At least one HTTP header name must be provided. To specify the exact cookies to be used, include an item in the following format: `\"cookie:<cookie-name-1>,<cookie-name-2>\"` (example) where everything after the colon is a comma-separated list of cookie names. Providing only `\"cookie\"` will result in all cookies being used. The default max number of HTTP header names that can be provided depends on your plan: 5 for Enterprise, 1 for all other plans."
+					"description": "Configures the names of HTTP headers to base session affinity on when header `session_affinity` is enabled. At least one HTTP header name must be provided. To specify the exact cookies to be used, include an item in the following format: `\"cookie:<cookie-name-1>,<cookie-name-2>\"` (example) where everything after the colon is a comma-separated list of cookie names. Providing only `\"cookie\"` will result in all cookies being used. The default max number of HTTP header names that can be provided depends on your plan: 5 for Enterprise, 1 for all other plans.",
+					"default": []
 				},
 				{
 					"name": "session-affinity-attributes-require-all-headers",
@@ -69061,7 +69117,8 @@
 					"name": "session-affinity-attributes-headers",
 					"type": "string",
 					"required": false,
-					"description": "Configures the names of HTTP headers to base session affinity on when header `session_affinity` is enabled. At least one HTTP header name must be provided. To specify the exact cookies to be used, include an item in the following format: `\"cookie:<cookie-name-1>,<cookie-name-2>\"` (example) where everything after the colon is a comma-separated list of cookie names. Providing only `\"cookie\"` will result in all cookies being used. The default max number of HTTP header names that can be provided depends on your plan: 5 for Enterprise, 1 for all other plans."
+					"description": "Configures the names of HTTP headers to base session affinity on when header `session_affinity` is enabled. At least one HTTP header name must be provided. To specify the exact cookies to be used, include an item in the following format: `\"cookie:<cookie-name-1>,<cookie-name-2>\"` (example) where everything after the colon is a comma-separated list of cookie names. Providing only `\"cookie\"` will result in all cookies being used. The default max number of HTTP header names that can be provided depends on your plan: 5 for Enterprise, 1 for all other plans.",
+					"default": []
 				},
 				{
 					"name": "session-affinity-attributes-require-all-headers",
@@ -78490,7 +78547,8 @@
 					"name": "members",
 					"type": "string",
 					"required": false,
-					"description": "Tunnels to add to the group. Provide as a JSON array of objects. Shape: [{\"id\": string, \"type\": \"gre\" | \"ipsec\" | \"cni\"}]."
+					"description": "Tunnels to add to the group. Provide as a JSON array of objects. Shape: [{\"id\": string, \"type\": \"gre\" | \"ipsec\" | \"cni\"}].",
+					"default": []
 				},
 				{
 					"name": "name",
@@ -78643,7 +78701,8 @@
 					"name": "members",
 					"type": "string",
 					"required": false,
-					"description": "Tunnels to add to the group. Provide as a JSON array of objects. Shape: [{\"id\": string, \"type\": \"gre\" | \"ipsec\" | \"cni\"}]."
+					"description": "Tunnels to add to the group. Provide as a JSON array of objects. Shape: [{\"id\": string, \"type\": \"gre\" | \"ipsec\" | \"cni\"}].",
+					"default": []
 				},
 				{
 					"name": "name",
@@ -85911,7 +85970,8 @@
 					"name": "source-ips",
 					"type": "string",
 					"required": false,
-					"description": "The source_ips field"
+					"description": "The source_ips field",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -87756,13 +87816,15 @@
 					"name": "datasets",
 					"type": "string",
 					"required": false,
-					"description": "Leave this empty to use the default datasets"
+					"description": "Leave this empty to use the default datasets",
+					"default": []
 				},
 				{
 					"name": "filters",
 					"type": "string",
 					"required": false,
-					"description": "Apply filters to narrow key discovery. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({\"filterCombination\": \"and\" | \"or\" | \"AND\" | ...more, \"filters\": [{...}], \"kind\": \"group\"} | ...more)]."
+					"description": "Apply filters to narrow key discovery. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({\"filterCombination\": \"and\" | \"or\" | \"AND\" | ...more, \"filters\": [{...}], \"kind\": \"group\"} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "from",
@@ -88054,7 +88116,8 @@
 					"name": "filters",
 					"type": "string",
 					"required": false,
-					"description": "Apply filters before listing values. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({\"filterCombination\": \"and\" | \"or\" | \"AND\" | ...more, \"filters\": [{...}], \"kind\": \"group\"} | ...more)]."
+					"description": "Apply filters before listing values. Supports nested groups via kind: 'group'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({\"filterCombination\": \"and\" | \"or\" | \"AND\" | ...more, \"filters\": [{...}], \"kind\": \"group\"} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "key",
@@ -118955,7 +119018,8 @@
 					"name": "preset-config-livestream-viewer-qualities",
 					"type": "string",
 					"required": false,
-					"description": "Livestream viewer quality levels."
+					"description": "Livestream viewer quality levels.",
+					"default": []
 				},
 				{
 					"name": "preset-config-max-screenshare-count",
@@ -119466,7 +119530,8 @@
 					"name": "preset-config-livestream-viewer-qualities",
 					"type": "string",
 					"required": false,
-					"description": "Livestream viewer quality levels."
+					"description": "Livestream viewer quality levels.",
+					"default": []
 				},
 				{
 					"name": "preset-config-max-screenshare-count",
@@ -120016,7 +120081,8 @@
 					"name": "preset-config-livestream-viewer-qualities",
 					"type": "string",
 					"required": false,
-					"description": "Livestream viewer quality levels."
+					"description": "Livestream viewer quality levels.",
+					"default": []
 				},
 				{
 					"name": "preset-config-max-screenshare-count",
@@ -122113,7 +122179,8 @@
 					"name": "relay-config-upstreams-upstreams",
 					"type": "string",
 					"required": false,
-					"description": "Ordered list of upstream MOQT server publishers. Each entry is an\nobject (not a bare string) so per-upstream configuration can be\nadded in the future without another breaking change. Provide as a JSON array of objects. Shape: [{\"url\": string}]."
+					"description": "Ordered list of upstream MOQT server publishers. Each entry is an\nobject (not a bare string) so per-upstream configuration can be\nadded in the future without another breaking change. Provide as a JSON array of objects. Shape: [{\"url\": string}].",
+					"default": []
 				},
 				{
 					"name": "name",
@@ -125727,7 +125794,8 @@
 					"name": "rules",
 					"type": "string",
 					"required": false,
-					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
+					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -125870,7 +125938,8 @@
 					"name": "rules",
 					"type": "string",
 					"required": false,
-					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
+					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -126042,7 +126111,8 @@
 					"name": "rules",
 					"type": "string",
 					"required": false,
-					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys."
+					"description": "The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({\"action\"?: string, \"action_parameters\"?: {...}, \"description\"?: string, \"enabled\"?: boolean, \"exposed_credential_check\"?: {...}, ...more} & {\"action\"?: \"block\", \"action_parameters\"?: {...}, \"description\"?: string}) | ...more)]. ? marks optional keys.",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -129240,7 +129310,8 @@
 					"name": "http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "http-config-follow-redirects",
@@ -129460,7 +129531,8 @@
 					"name": "http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "http-config-follow-redirects",
@@ -129722,7 +129794,8 @@
 					"name": "result-http-config-expected-codes",
 					"type": "string",
 					"required": false,
-					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check."
+					"description": "The expected HTTP response codes (e.g. \"200\") or code ranges (e.g. \"2xx\" for all codes starting with 2) of the health check.",
+					"default": ["200"]
 				},
 				{
 					"name": "result-http-config-follow-redirects",
@@ -138919,7 +138992,8 @@
 					"name": "screenshots-resolutions",
 					"type": "string",
 					"required": false,
-					"description": "Take multiple screenshots targeting different device types."
+					"description": "Take multiple screenshots targeting different device types.",
+					"default": ["desktop"]
 				},
 				{
 					"name": "url",
@@ -143148,7 +143222,8 @@
 					"name": "enabled-origin-commands",
 					"type": "string",
 					"required": false,
-					"description": "A list of enabled origin commands."
+					"description": "A list of enabled origin commands.",
+					"default": []
 				},
 				{
 					"name": "host",
@@ -143425,7 +143500,8 @@
 					"name": "enabled-origin-commands",
 					"type": "string",
 					"required": false,
-					"description": "A list of enabled origin commands."
+					"description": "A list of enabled origin commands.",
+					"default": []
 				},
 				{
 					"name": "host",
@@ -144720,7 +144796,8 @@
 					"name": "enabled-origin-commands",
 					"type": "string",
 					"required": false,
-					"description": "A list of enabled origin commands."
+					"description": "A list of enabled origin commands.",
+					"default": []
 				},
 				{
 					"name": "host",
@@ -153011,7 +153088,8 @@
 					"name": "exclude",
 					"type": "string",
 					"required": false,
-					"description": "Rules evaluated with a NOT logical operator. To match the policy, a user cannot meet any of the Exclude rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)]."
+					"description": "Rules evaluated with a NOT logical operator. To match the policy, a user cannot meet any of the Exclude rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "include",
@@ -153035,7 +153113,8 @@
 					"name": "require",
 					"type": "string",
 					"required": false,
-					"description": "Rules evaluated with an AND logical operator. To match the policy, a user must meet all of the Require rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)]."
+					"description": "Rules evaluated with an AND logical operator. To match the policy, a user must meet all of the Require rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -153262,7 +153341,8 @@
 					"name": "exclude",
 					"type": "string",
 					"required": false,
-					"description": "Rules evaluated with a NOT logical operator. To match the policy, a user cannot meet any of the Exclude rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)]."
+					"description": "Rules evaluated with a NOT logical operator. To match the policy, a user cannot meet any of the Exclude rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "include",
@@ -153286,7 +153366,8 @@
 					"name": "require",
 					"type": "string",
 					"required": false,
-					"description": "Rules evaluated with an AND logical operator. To match the policy, a user must meet all of the Require rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)]."
+					"description": "Rules evaluated with an AND logical operator. To match the policy, a user must meet all of the Require rules. Provide as a JSON array of objects. Shape: [({\"group\": {...}} | {\"any_valid_service_token\": {...}} | {\"auth_context\": {...}} | ...more)].",
+					"default": []
 				},
 				{
 					"name": "dry-run",
@@ -157210,7 +157291,8 @@
 					"name": "orders",
 					"type": "string",
 					"required": false,
-					"description": "Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{\"direction\": \"asc\" | \"desc\", \"name\": \"asset.name\" | \"affliction_date\"}]."
+					"description": "Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{\"direction\": \"asc\" | \"desc\", \"name\": \"asset.name\" | \"affliction_date\"}].",
+					"default": []
 				},
 				{
 					"name": "search",
@@ -158428,7 +158510,8 @@
 					"name": "orders",
 					"type": "string",
 					"required": false,
-					"description": "Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{\"direction\": \"asc\" | \"desc\", \"name\": \"asset_name\" | \"finding_type_name\" | \"integration_name\" | ...more}]."
+					"description": "Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{\"direction\": \"asc\" | \"desc\", \"name\": \"asset_name\" | \"finding_type_name\" | \"integration_name\" | ...more}].",
+					"default": []
 				},
 				{
 					"name": "search",
@@ -160269,13 +160352,15 @@
 					"name": "exclude-workload-ids",
 					"type": "string",
 					"required": false,
-					"description": "Workload IDs that exclude matching requests. Exclusions take precedence."
+					"description": "Workload IDs that exclude matching requests. Exclusions take precedence.",
+					"default": []
 				},
 				{
 					"name": "include-workload-ids",
 					"type": "string",
 					"required": false,
-					"description": "Workload IDs that include matching requests. Empty or omitted includes all requests before exclusions."
+					"description": "Workload IDs that include matching requests. Empty or omitted includes all requests before exclusions.",
+					"default": []
 				},
 				{
 					"name": "name",
@@ -160480,13 +160565,15 @@
 					"name": "exclude-workload-ids",
 					"type": "string",
 					"required": false,
-					"description": "Replacement set of excluded workload IDs. Exclusions take precedence."
+					"description": "Replacement set of excluded workload IDs. Exclusions take precedence.",
+					"default": []
 				},
 				{
 					"name": "include-workload-ids",
 					"type": "string",
 					"required": false,
-					"description": "Replacement set of included workload IDs. Empty or omitted includes all requests before exclusions."
+					"description": "Replacement set of included workload IDs. Empty or omitted includes all requests before exclusions.",
+					"default": []
 				},
 				{
 					"name": "name",
@@ -176850,7 +176937,8 @@
 					"name": "vanity-name-servers",
 					"type": "string",
 					"required": false,
-					"description": "An array of domains used for custom name servers. This is only\navailable for Business and Enterprise plans."
+					"description": "An array of domains used for custom name servers. This is only\navailable for Business and Enterprise plans.",
+					"default": []
 				},
 				{
 					"name": "dry-run",

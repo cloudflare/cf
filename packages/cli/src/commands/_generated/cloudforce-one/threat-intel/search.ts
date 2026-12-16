@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"Entity types to search. Omit to search articles, actors, tags, events, and indicators.",
+			defaultDescription: '["article","actor","tag","event","indicator"]',
 		})
 		.option("include-analytics-datasets", {
 			type: "boolean",

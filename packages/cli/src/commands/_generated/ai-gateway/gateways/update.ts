@@ -272,6 +272,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{"limit": number, "limitType": "cost", "window": number, "enabled"?: boolean, "id"?: string, ...more}]. ? marks optional keys.',
+			defaultDescription: "[]",
 		})
 		.option("store-id", {
 			type: "string",

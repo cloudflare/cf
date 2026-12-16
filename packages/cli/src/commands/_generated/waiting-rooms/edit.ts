@@ -119,6 +119,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "A list of enabled origin commands.",
+			defaultDescription: "[]",
 		})
 		.option("host", {
 			type: "string",

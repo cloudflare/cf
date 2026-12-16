@@ -66,16 +66,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+			defaultDescription: "[]",
 		})
 		.option("definition-criterion-selections-add", {
 			type: "string",
 			array: true,
 			description: "The definition.criterion_selections.add field",
+			defaultDescription: "[]",
 		})
 		.option("definition-criterion-selections-remove", {
 			type: "string",
 			array: true,
 			description: "The definition.criterion_selections.remove field",
+			defaultDescription: "[]",
 		})
 		.option("definition-event-source", {
 			type: "string",
@@ -123,16 +126,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The definition.selections.actors.add field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-actors-remove", {
 			type: "string",
 			array: true,
 			description: "The definition.selections.actors.remove field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-attributed-countries", {
 			type: "string",
 			array: true,
 			description: "The definition.selections.attributed_countries field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-countries-mode", {
 			type: "string",
@@ -148,11 +154,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The definition.selections.cves field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-excluded-actors", {
 			type: "string",
 			array: true,
 			description: "The definition.selections.excluded_actors field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-key-suppliers-mode", {
 			type: "string",
@@ -168,6 +176,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The definition.selections.malware_tools field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-motivations-mode", {
 			type: "string",
@@ -213,6 +222,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The definition.selections.technique_ids field",
+			defaultDescription: "[]",
 		})
 		.option("definition-selections-technologies-mode", {
 			type: "string",

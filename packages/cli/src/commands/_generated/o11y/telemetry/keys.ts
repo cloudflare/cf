@@ -28,11 +28,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Leave this empty to use the default datasets",
+			defaultDescription: "[]",
 		})
 		.option("filters", {
 			type: "string",
 			description:
 				'Apply filters to narrow key discovery. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+			defaultDescription: "[]",
 		})
 		.option("from", { type: "number", description: "The from field" })
 		.coerce("from", finiteNumber("--from"))

@@ -91,6 +91,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				'The expected HTTP response codes (e.g. "200") or code ranges (e.g. "2xx" for all codes starting with 2) of the health check.',
+			defaultDescription: '["200"]',
 		})
 		.option("result-http-config-follow-redirects", {
 			type: "boolean",

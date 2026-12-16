@@ -178,6 +178,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"Take multiple screenshots targeting different device types.",
+			defaultDescription: '["desktop"]',
 		})
 		.option("url", { type: "string", description: "The url field" })
 		.option("visibility", {

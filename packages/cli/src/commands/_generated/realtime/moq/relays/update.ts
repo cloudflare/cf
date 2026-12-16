@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'Ordered list of upstream MOQT server publishers. Each entry is an\nobject (not a bare string) so per-upstream configuration can be\nadded in the future without another breaking change. Provide as a JSON array of objects. Shape: [{"url": string}].',
+			defaultDescription: "[]",
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("dry-run", {

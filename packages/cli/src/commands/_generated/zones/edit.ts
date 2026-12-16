@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"An array of domains used for custom name servers. This is only\navailable for Business and Enterprise plans.",
+			defaultDescription: "[]",
 		})
 		.option("dry-run", {
 			type: "boolean",

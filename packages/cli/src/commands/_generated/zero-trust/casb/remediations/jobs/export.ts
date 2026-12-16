@@ -42,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset_name" | "finding_type_name" | "integration_name" | ...more}].',
+			defaultDescription: "[]",
 		})
 		.option("search", { type: "string", description: "A search term." })
 		.option("status", {

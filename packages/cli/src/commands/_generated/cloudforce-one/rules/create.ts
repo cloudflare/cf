@@ -59,6 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"Optional WfP deployment tags (customer rules only). Internal rules leave empty.",
+			defaultDescription: "[]",
 		})
 		.option("path", { type: "string", description: "The path field" })
 		.option("dry-run", {

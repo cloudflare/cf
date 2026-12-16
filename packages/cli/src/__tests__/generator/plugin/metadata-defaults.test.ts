@@ -16,6 +16,16 @@ const defaultSchema = {
 			type: "object",
 			properties: { enabled: { type: "boolean", default: true } },
 		},
+		tags: { type: "array", items: { type: "string" }, default: [] },
+		labels: {
+			type: "object",
+			additionalProperties: { type: "string" },
+			default: {},
+		},
+		threshold: {
+			oneOf: [{ type: "string" }, { type: "number" }],
+			default: 0,
+		},
 	},
 };
 
@@ -174,6 +184,9 @@ describe("command metadata defaults", () => {
 			expectDefault(generated, "retries", 0);
 			expectDefault(generated, "label", "");
 			expectDefault(generated, "settings-enabled", true);
+			expectDefault(generated, "tags", []);
+			expectDefault(generated, "labels", {});
+			expectDefault(generated, "threshold", 0);
 			expectDefault(generated, "page", 1);
 			expectDefault(generated, "sort", "name");
 			expectDefault(generated, "limit", undefined);

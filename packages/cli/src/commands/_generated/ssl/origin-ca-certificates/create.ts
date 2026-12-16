@@ -44,7 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The number of days for which the certificate should be valid.",
-			default: 5475,
+			defaultDescription: "5475",
 		})
 		.coerce("requested-validity", finiteNumber("--requested-validity"))
 		.option("zone-id", {

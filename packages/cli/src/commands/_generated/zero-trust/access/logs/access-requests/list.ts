@@ -26,12 +26,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "The maximum number of log entries to retrieve.",
+			defaultDescription: "25",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("direction", {
 			type: "string",
 			description: "The chronological sorting order for the logs.",
 			choices: ["desc", "asc"],
+			defaultDescription: '"desc"',
 		})
 		.option("since", {
 			type: "string",
@@ -41,11 +43,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The latest event timestamp to query.",
 		})
-		.option("page", { type: "number", description: "Page number of results." })
+		.option("page", {
+			type: "number",
+			description: "Page number of results.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "25",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("email", {
@@ -57,6 +64,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When true, `email` is matched exactly instead of substring matching.",
+			defaultDescription: "false",
 		})
 		.option("user-id", {
 			type: "string",
@@ -68,42 +76,50 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Operator for the `allowed` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("country-code-op", {
 			type: "string",
 			description: "Operator for the `country_code` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("app-type-op", {
 			type: "string",
 			description: "Operator for the `app_type` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("app-uid-op", {
 			type: "string",
 			description: "Operator for the `app_uid` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("ray-id-op", {
 			type: "string",
 			description: "Operator for the `ray_id` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("email-op", {
 			type: "string",
 			description:
 				"Operator for the `email` filter.\n`contains` performs a substring (case-sensitive) match. When `email_exact=true`\nis also set, `email_exact` takes precedence and `contains` is ignored.",
 			choices: ["eq", "neq", "contains"],
+			defaultDescription: '"eq"',
 		})
 		.option("idp-op", {
 			type: "string",
 			description: "Operator for the `idp` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("non-identity-op", {
 			type: "string",
 			description: "Operator for the `non_identity` filter.",
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("user-id-op", {
 			type: "string",
@@ -111,6 +127,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter (the `user_id` parameter is itself deprecated).",
 			deprecated: true,
 			choices: ["eq", "neq"],
+			defaultDescription: '"eq"',
 		})
 		.option("fields", {
 			type: "string",

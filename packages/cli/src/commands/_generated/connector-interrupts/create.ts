@@ -31,14 +31,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("reboot-purge", {
 			type: "boolean",
 			description: "Purge connector state.",
+			defaultDescription: "false",
 		})
 		.option("restart-purge", {
 			type: "boolean",
 			description: "Purge connector state.",
+			defaultDescription: "false",
 		})
 		.option("shutdown-purge", {
 			type: "boolean",
 			description: "Purge connector state.",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

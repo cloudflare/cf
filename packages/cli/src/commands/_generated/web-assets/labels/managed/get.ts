@@ -25,6 +25,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("with-mapped-resource-counts", {
 			type: "boolean",
 			description: "Include `mapped_resources` for each label",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When set to true, users can authenticate via WARP for any application in your organization. Application settings will take precedence over this value.",
+			defaultDescription: "false",
 		})
 		.option("auth-domain", {
 			type: "string",
@@ -39,6 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When set to `true`, users skip the identity provider selection step during login.",
+			defaultDescription: "false",
 		})
 		.option("custom-pages-forbidden", {
 			type: "string",
@@ -65,11 +67,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether creation of end user applications is disabled for this organization.",
+			defaultDescription: "false",
 		})
 		.option("is-ui-read-only", {
 			type: "boolean",
 			description:
 				"Lock all settings as Read-Only in the Dashboard, regardless of user permission. Updates may only be made via the API or Terraform for this account when enabled.",
+			defaultDescription: "false",
 		})
 		.option("login-design-background-color", {
 			type: "string",
@@ -145,6 +149,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Determines whether global MFA settings apply to applications by default. The organization must have MFA enabled with at least one authentication method and a session duration configured. Note: 'allowed_authenticators' cannot contain only the infrastructure SSH authenticators ('piv_key' and 'ssh_fido2_key') if the organization has any non-infrastructure applications.",
+			defaultDescription: "false",
 		})
 		.option("name", {
 			type: "string",
@@ -194,6 +199,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When enabled, unsuccessful WARP authentication requests with a non-HTML Accept header return a 401 response instead of redirecting to the login page.",
+			defaultDescription: "false",
 		})
 		.option("warp-auth-session-duration", {
 			type: "string",

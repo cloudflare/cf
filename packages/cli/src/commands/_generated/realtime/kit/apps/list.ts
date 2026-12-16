@@ -25,11 +25,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The page number from which you want your page search results to be displayed.",
+			defaultDescription: "1",
 		})
 		.coerce("page-no", finiteNumber("--page-no"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("search", {
@@ -40,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Sort order for apps by creation time.",
 			choices: ["ASC", "DESC"],
+			defaultDescription: '"DESC"',
 		})
 		.option("dry-run", {
 			type: "boolean",

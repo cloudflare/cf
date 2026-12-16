@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"How to handle objects that already exist at the destination.",
 			choices: ["skip", "overwrite"],
-			default: "skip",
+			defaultDescription: '"skip"',
 		})
 		.option("excluded-content-types", {
 			type: "string",

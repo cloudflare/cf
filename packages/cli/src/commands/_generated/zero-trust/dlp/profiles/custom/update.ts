@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ai-context-enabled", {
 			type: "boolean",
 			description: "The ai_context_enabled field",
+			defaultDescription: "false",
 		})
 		.option("allowed-match-count", {
 			type: "number",
@@ -42,6 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("confidence-threshold", {
 			type: "string",
 			description: "The confidence_threshold field",
+			defaultDescription: '"low"',
 		})
 		.option("context-awareness-enabled", {
 			type: "boolean",
@@ -81,6 +83,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ocr-enabled", {
 			type: "boolean",
 			description: "The ocr_enabled field",
+			defaultDescription: "false",
 		})
 		.option("sensitivity-levels", {
 			type: "string",

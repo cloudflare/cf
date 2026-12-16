@@ -42,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "The limit field",
-			default: 50,
+			defaultDescription: "50",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("needle-is-regex", {

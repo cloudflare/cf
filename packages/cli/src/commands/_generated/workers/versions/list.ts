@@ -27,9 +27,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			alias: ["script-name", "worker-id"],
 			description: "Identifier for the Worker, which can be ID or name.",
 		})
-		.option("page", { type: "number", description: "Current page." })
+		.option("page", {
+			type: "number",
+			description: "Current page.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Items per-page." })
+		.option("per-page", {
+			type: "number",
+			description: "Items per-page.",
+			defaultDescription: "10",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

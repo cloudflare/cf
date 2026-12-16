@@ -26,12 +26,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "The maximum number of update logs to retrieve.",
+			defaultDescription: "20",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("direction", {
 			type: "string",
 			description: "The chronological order used to sort the logs.",
 			choices: ["desc", "asc"],
+			defaultDescription: '"desc"',
 		})
 		.option("since", {
 			type: "string",
@@ -98,11 +100,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The IdP-generated Id of the SCIM resource. Pass once for a single\nlookup (`?idp_resource_id=A`) or repeat the parameter\n(`?idp_resource_id=A&idp_resource_id=B`) to filter by multiple\nresources in one request.",
 		})
-		.option("page", { type: "number", description: "Page number of results." })
+		.option("page", {
+			type: "number",
+			description: "Page number of results.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

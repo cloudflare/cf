@@ -48,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("asc", {
 			type: "boolean",
 			description: "Lists videos in ascending order of creation.",
+			defaultDescription: "false",
 		})
 		.option("video-name", {
 			type: "string",
@@ -71,6 +72,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Includes the total number of videos associated with the submitted query parameters.",
+			defaultDescription: "false",
 		})
 		.option("id", {
 			type: "string",

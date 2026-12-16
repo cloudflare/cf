@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("comment", {
 			type: "string",
 			description: "An optional description of the hostname route.",
+			defaultDescription: '""',
 		})
 		.option("hostname", {
 			type: "string",

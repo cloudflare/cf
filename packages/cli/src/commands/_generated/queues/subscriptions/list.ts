@@ -30,22 +30,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number for pagination",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of items per page",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order", {
 			type: "string",
 			description: "Field to sort by",
 			choices: ["created_at", "name", "enabled", "source"],
+			defaultDescription: '"name"',
 		})
 		.option("direction", {
 			type: "string",
 			description: "Sort direction",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

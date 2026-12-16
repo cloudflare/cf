@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Structured rule module.",
 			choices: ["eml"],
+			defaultDescription: '"eml"',
 		})
 		.option("condition-conditions", {
 			type: "string",
@@ -59,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("enabled", {
 			type: "boolean",
 			description: "The enabled field",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("meta", {
 			type: "string",
@@ -72,7 +73,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Disposition for matching email. This emits status metadata with the selected value.",
 			choices: ["silent", "blocking"],
-			default: "silent",
+			defaultDescription: '"silent"',
 		})
 		.option("strings", {
 			type: "string",

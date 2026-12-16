@@ -37,16 +37,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"IANA time zone name that sets the calendar day of each cluster.",
+			defaultDescription: '"UTC"',
 		})
 		.option("page", {
 			type: "number",
 			description: "Page number, starting at 1.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of clusters per page. The server uses 10 for a larger value.",
+			defaultDescription: "10",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

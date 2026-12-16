@@ -36,9 +36,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days.",
 			demandOption: true,
 		})
-		.option("page", { type: "number", description: "Page number." })
+		.option("page", {
+			type: "number",
+			description: "Page number.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Results per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Results per page.",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

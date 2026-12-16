@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Transcript file format to fetch.",
 			choices: ["SRT", "VTT", "JSON", "CSV"],
+			defaultDescription: '"CSV"',
 		})
 		.option("dry-run", {
 			type: "boolean",

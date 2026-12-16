@@ -266,6 +266,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("spend-limits-enabled", {
 			type: "boolean",
 			description: "The spend_limits.enabled field",
+			defaultDescription: "false",
 		})
 		.option("spend-limits-rules", {
 			type: "string",

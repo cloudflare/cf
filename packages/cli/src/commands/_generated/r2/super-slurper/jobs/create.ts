@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("overwrite", {
 			type: "boolean",
 			description: "The overwrite field",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("source-bucket", {
 			type: "string",

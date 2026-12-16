@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When the virtual_network_id parameter is not provided the request filter will default search routes that are in the default virtual network for the account. If this parameter is set to false, the search will include routes that do not have a virtual network.",
+			defaultDescription: "true",
 		})
 		.option("dry-run", {
 			type: "boolean",

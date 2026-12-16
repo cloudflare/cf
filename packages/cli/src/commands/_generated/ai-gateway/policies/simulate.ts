@@ -59,6 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"The user's email. Empty for a service token, and by default.",
+			defaultDescription: '""',
 		})
 		.option("identity-cf-user-groups", {
 			type: "string",

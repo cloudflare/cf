@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("begin-verification", {
 			type: "boolean",
 			description: "Begin the verification process after creation",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("email-domain", {
 			type: "string",
@@ -37,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Controls the display of FedRAMP language to the user during SSO login",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

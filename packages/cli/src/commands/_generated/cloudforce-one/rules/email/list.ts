@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 cloudforce-one rules email list\n\nReturns structured email rules."
 		)
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "50",
+		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
+		.option("offset", {
+			type: "number",
+			description: "Offset",
+			defaultDescription: "0",
+		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("search", { type: "string", description: "Search" })
 		.option("dry-run", {

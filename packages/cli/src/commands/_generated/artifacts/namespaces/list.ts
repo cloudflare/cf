@@ -23,7 +23,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 artifacts namespaces list\n\nLists Artifacts namespaces for an account."
 		)
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "100",
+		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("cursor", { type: "string", description: "Cursor" })
 		.option("dry-run", {

@@ -21,19 +21,29 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage("$0 workers list\n\nList all Workers for an account.")
-		.option("page", { type: "number", description: "Current page." })
+		.option("page", {
+			type: "number",
+			description: "Current page.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Items per-page." })
+		.option("per-page", {
+			type: "number",
+			description: "Items per-page.",
+			defaultDescription: "10",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order-by", {
 			type: "string",
 			description: "Property to sort results by.",
 			choices: ["deployed_on", "updated_on", "created_on", "name"],
+			defaultDescription: '"deployed_on"',
 		})
 		.option("order", {
 			type: "string",
 			description: "Sort direction.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

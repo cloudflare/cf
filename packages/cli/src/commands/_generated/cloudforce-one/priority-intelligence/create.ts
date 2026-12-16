@@ -236,7 +236,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Hours between digests: 6, 12, or 24. Used only when `notification_mode` is `digest`.",
-			default: 24,
+			defaultDescription: "24",
 		})
 		.coerce("digest-interval-hours", finiteNumber("--digest-interval-hours"))
 		.option("intent-clauses", {
@@ -305,12 +305,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"`none` or `digest`. Notifications are opt-in. `immediate` is reserved and currently rejected.",
 			choices: ["none", "immediate", "digest"],
-			default: "none",
+			defaultDescription: '"none"',
 		})
 		.option("priority", {
 			type: "number",
 			description: "The priority field",
-			default: 0,
+			defaultDescription: "0",
 		})
 		.coerce("priority", finiteNumber("--priority"))
 		.option("query-branches", {
@@ -339,13 +339,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"`draft`: not monitored. `active`: monitored, unless `pause_reason` is set. Setting `active` on a PIR with a `pause_reason` resumes it. Moving a PIR back to `draft` and activating it again starts matching afresh with a 30-day backfill.",
 			choices: ["draft", "active"],
-			default: "draft",
+			defaultDescription: '"draft"',
 		})
 		.option("title", { type: "string", description: "The title field" })
 		.option("tlp", {
 			type: "string",
 			description: "The tlp field",
-			default: "amber",
+			defaultDescription: '"amber"',
 		})
 		.option("dry-run", {
 			type: "boolean",

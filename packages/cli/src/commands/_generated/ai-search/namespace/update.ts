@@ -43,6 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Disable chat completions endpoint for this public endpoint.",
+			defaultDescription: "false",
 		})
 		.option("public-endpoint-params-custom-domains", {
 			type: "string",
@@ -54,10 +55,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
+			defaultDescription: "true",
 		})
 		.option("public-endpoint-params-enabled", {
 			type: "boolean",
 			description: "The public_endpoint_params.enabled field",
+			defaultDescription: "false",
 		})
 		.option("public-endpoint-params-instances-allowed", {
 			type: "string",
@@ -68,10 +71,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("public-endpoint-params-mcp-description", {
 			type: "string",
 			description: "The public_endpoint_params.mcp.description field",
+			defaultDescription: '"Finds exactly what you\'re looking for"',
 		})
 		.option("public-endpoint-params-mcp-disabled", {
 			type: "boolean",
 			description: "Disable MCP endpoint for this public endpoint.",
+			defaultDescription: "false",
 		})
 		.option("public-endpoint-params-rate-limit-period-ms", {
 			type: "number",
@@ -97,6 +102,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("public-endpoint-params-search-endpoint-disabled", {
 			type: "boolean",
 			description: "Disable search endpoint for this public endpoint.",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Configure which routing method to use for the regional hostname",
-			default: "dns",
+			defaultDescription: '"dns"',
 		})
 		.option("dry-run", {
 			type: "boolean",

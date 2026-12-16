@@ -27,11 +27,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether flexible variants are enabled. When `true`, hosted images can be transformed with options in the URL (for example `https://imagedelivery.net/<ACCOUNT_HASH>/<IMAGE_ID>/w=400,sharpen=3`) instead of only through named variants. When `false` or absent, only named variants can be requested.\n",
+			defaultDescription: "false",
 		})
 		.option("preserve-content-credentials", {
 			type: "boolean",
 			description:
 				"Retain C2PA provenance metadata on images delivered from hosted Cloudflare Images. When enabled, Cloudflare keeps any existing Content Credentials in the source image and cryptographically signs the transformations it applies during delivery.",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

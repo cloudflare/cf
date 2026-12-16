@@ -23,16 +23,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 load-balancers searches list\n\nSearch for Load Balancing resources."
 		)
-		.option("query", { type: "string", description: "Search query term." })
+		.option("query", {
+			type: "string",
+			description: "Search query term.",
+			defaultDescription: '""',
+		})
 		.option("references", {
 			type: "string",
 			description:
 				'The type of references to include. "*" to include both referral and referrer references. "" to not include any reference information.',
 			choices: ["", "*", "referral", "referrer"],
+			defaultDescription: '""',
 		})
 		.option("page", { type: "number", description: "Page" })
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "25",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 mcp servers list\n\nLists all MCP servers configured for the account."
 		)
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "20",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("search", { type: "string", description: "Search by id, name" })
 		.option("dry-run", {

@@ -58,6 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to always use the latest compatibility date for Pages Functions.",
+			defaultDescription: "false",
 		})
 		.option("deployment-configs-preview-analytics-engine-datasets", {
 			type: "string",
@@ -73,6 +74,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The major version of the build image to use for Pages Functions. Version 1 is retired and its projects are moved to version 3. Once a project's builds have been moved, a request that sets version 1 is rejected.",
+			defaultDescription: "3",
 		})
 		.coerce(
 			"deployment-configs-preview-build-image-major-version",
@@ -106,6 +108,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to fail open when the deployment config cannot be applied.",
+			defaultDescription: "true",
 		})
 		.option("deployment-configs-preview-hyperdrive-bindings", {
 			type: "string",
@@ -154,6 +157,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The usage model for Pages Functions.",
 			deprecated: true,
 			choices: ["standard", "bundled", "unbound"],
+			defaultDescription: '"standard"',
 		})
 		.option("deployment-configs-preview-vectorize-bindings", {
 			type: "string",
@@ -176,6 +180,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to always use the latest compatibility date for Pages Functions.",
+				defaultDescription: "false",
 			}
 		)
 		.option("deployment-configs-production-analytics-engine-datasets", {
@@ -192,6 +197,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The major version of the build image to use for Pages Functions. Version 1 is retired and its projects are moved to version 3. Once a project's builds have been moved, a request that sets version 1 is rejected.",
+			defaultDescription: "3",
 		})
 		.coerce(
 			"deployment-configs-production-build-image-major-version",
@@ -225,6 +231,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to fail open when the deployment config cannot be applied.",
+			defaultDescription: "true",
 		})
 		.option("deployment-configs-production-hyperdrive-bindings", {
 			type: "string",
@@ -273,6 +280,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The usage model for Pages Functions.",
 			deprecated: true,
 			choices: ["standard", "bundled", "unbound"],
+			defaultDescription: '"standard"',
 		})
 		.option("deployment-configs-production-vectorize-bindings", {
 			type: "string",

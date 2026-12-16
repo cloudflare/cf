@@ -25,10 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("offset", {
 			type: "string",
 			description: "Number of matches to skip, for pagination. Defaults to 0.",
+			defaultDescription: '"0"',
 		})
 		.option("limit", {
 			type: "string",
 			description: "Maximum number of matches to return. Defaults to 50.",
+			defaultDescription: '"50"',
 		})
 		.option("query-id", {
 			type: "string",

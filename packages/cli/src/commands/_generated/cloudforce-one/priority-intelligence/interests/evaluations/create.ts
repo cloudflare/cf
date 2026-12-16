@@ -70,7 +70,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("window-days", {
 			type: "number",
 			description: "The window_days field",
-			default: 7,
+			defaultDescription: "7",
 		})
 		.coerce("window-days", finiteNumber("--window-days"))
 		.option("dry-run", {

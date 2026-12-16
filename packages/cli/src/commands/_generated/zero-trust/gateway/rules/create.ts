@@ -60,18 +60,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("description", {
 			type: "string",
 			description: "Specify the rule description.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("device-posture", {
 			type: "string",
 			description:
 				'Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("enabled", {
 			type: "boolean",
 			description: "Specify whether the rule is enabled.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("expiration-duration", {
 			type: "number",
@@ -93,7 +93,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("name", { type: "string", description: "Specify the rule name." })
 		.option("precedence", {
@@ -178,6 +178,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Indicate which version of the browser isolation controls should apply.",
 			choices: ["v1", "v2"],
+			defaultDescription: '"v1"',
 		})
 		.option("rule-settings-biso-admin-controls-wm-id", {
 			type: "string",
@@ -394,6 +395,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Specify the time zone for rule evaluation. When a [valid time zone city name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) is provided, Gateway always uses the current time for that time zone. When this parameter is omitted, Gateway uses the time zone determined from the user's IP address. Colo time zone is used when the user's IP address does not resolve to a location.",
+			defaultDescription: '""',
 		})
 		.option("schedule-tue", {
 			type: "string",
@@ -409,7 +411,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("dry-run", {
 			type: "boolean",

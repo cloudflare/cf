@@ -31,11 +31,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("comment", {
 			type: "string",
 			description: "Optional remark describing the virtual network.",
+			defaultDescription: '""',
 		})
 		.option("is-default-network", {
 			type: "boolean",
 			description:
 				"If `true`, this virtual network is the default for the account.",
+			defaultDescription: "false",
 		})
 		.option("name", {
 			type: "string",

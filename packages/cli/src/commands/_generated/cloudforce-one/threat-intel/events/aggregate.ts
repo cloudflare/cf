@@ -52,6 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "Maximum number of results to return",
+			defaultDescription: "100",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {

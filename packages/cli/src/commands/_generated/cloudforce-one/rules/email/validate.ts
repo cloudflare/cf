@@ -49,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("enabled", {
 			type: "boolean",
 			description: "The enabled field",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("existing-rule-id", {
 			type: "string",
@@ -67,7 +67,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Disposition for matching email. This emits status metadata with the selected value.",
 			choices: ["silent", "blocking"],
-			default: "silent",
+			defaultDescription: '"silent"',
 		})
 		.option("strings", {
 			type: "string",

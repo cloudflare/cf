@@ -28,11 +28,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Gateway ID",
 			demandOption: true,
 		})
-		.option("page", { type: "number", description: "Page number" })
+		.option("page", {
+			type: "number",
+			description: "Page number",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of routes per page",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

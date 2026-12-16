@@ -24,7 +24,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("name", {
 			type: "string",
 			description: "A short description of a TURN key, not shown to end users.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("dry-run", {
 			type: "boolean",

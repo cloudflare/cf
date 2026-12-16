@@ -67,7 +67,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Deprecated, use `GET /investigate/{investigate_id}/action_log` instead. End of life: November 1, 2026.",
 			deprecated: true,
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("search-params-alert-id", {
 			type: "string",
@@ -90,7 +90,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("search-params-detections-only", {
 			type: "boolean",
 			description: "Whether to include only detections in search results.",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("search-params-domain", {
 			type: "string",
@@ -167,7 +167,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to search reclassification submissions instead of original messages.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

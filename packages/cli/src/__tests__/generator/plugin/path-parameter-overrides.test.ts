@@ -72,7 +72,7 @@ describe("path parameter overrides in generated commands", () => {
 		return content;
 	}
 
-	it("registers a defaulted namespace flag beside the sole instance positional", () => {
+	it("requires the namespace flag beside the sole instance positional", () => {
 		const code = read("ai-search/create.ts");
 		const namespaceLine = code
 			.split("\n")
@@ -83,13 +83,13 @@ describe("path parameter overrides in generated commands", () => {
 		expect(JSON.parse(json)).toEqual({
 			type: "string",
 			description: "Name",
-			default: "default",
+			demandOption: true,
 		});
 		expect(code).toContain("command: 'create <id>'");
 		expect(code).not.toContain(".positional('namespace'");
 	});
 
-	it("keeps the default and positional placement consistent with metadata, requests, and previews", () => {
+	it("keeps requiredness and positional placement consistent across metadata, requests, and previews", () => {
 		const metadata = JSON.parse(read("_meta/commands.json")) as {
 			commands: CommandMeta[];
 		};
@@ -100,10 +100,12 @@ describe("path parameter overrides in generated commands", () => {
 		expect(meta?.options).toContainEqual(
 			expect.objectContaining({
 				name: "namespace",
-				required: false,
-				default: "default",
+				required: true,
 			})
 		);
+		expect(
+			meta?.options.find((option) => option.name === "namespace")
+		).not.toHaveProperty("default");
 		expect(meta?.usage).toBe("cf ai-search create <id> [options]");
 		const code = read("ai-search/create.ts");
 		expect(code).toContain('encodeURIComponent(String(argv["namespace"]))');

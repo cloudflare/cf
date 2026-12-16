@@ -31,18 +31,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Number of items to return per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("direction", {
 			type: "string",
 			description: "Sort direction for results. Defaults to ascending order.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("sort-by", {
 			type: "string",
 			description:
 				"Column to sort results by. Defaults to registration date (`registry_created_at`) when omitted.",
 			choices: ["registry_created_at", "registry_expires_at", "name"],
+			defaultDescription: '"registry_created_at"',
 		})
 		.option("dry-run", {
 			type: "boolean",

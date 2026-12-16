@@ -27,33 +27,33 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("name", {
 			type: "string",
 			description: "A short description of the watermark profile.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("opacity", {
 			type: "number",
 			description:
 				"The translucency of the image. A value of `0.0` makes the image completely transparent, and `1.0` makes the image completely opaque. Note that if the image is already semi-transparent, setting this to `1.0` will not make the image completely opaque.",
-			default: 1,
+			defaultDescription: "1",
 		})
 		.coerce("opacity", finiteNumber("--opacity"))
 		.option("padding", {
 			type: "number",
 			description:
 				"The whitespace between the adjacent edges (determined by position) of the video and the image. `0.0` indicates no padding, and `1.0` indicates a fully padded video width or length, as determined by the algorithm.",
-			default: 0.05,
+			defaultDescription: "0.05",
 		})
 		.coerce("padding", finiteNumber("--padding"))
 		.option("position", {
 			type: "string",
 			description:
 				"The location of the image. Valid positions are: `upperRight`, `upperLeft`, `lowerLeft`, `lowerRight`, and `center`. Note that `center` ignores the `padding` parameter.",
-			default: "upperRight",
+			defaultDescription: '"upperRight"',
 		})
 		.option("scale", {
 			type: "number",
 			description:
 				"The size of the image relative to the overall size of the video. This parameter will adapt to horizontal and vertical videos automatically. `0.0` indicates no scaling (use the size of the image as-is), and `1.0 `fills the entire video.",
-			default: 0.15,
+			defaultDescription: "0.15",
 		})
 		.coerce("scale", finiteNumber("--scale"))
 		.option("url", {

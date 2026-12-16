@@ -26,10 +26,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("billable", {
 			type: "boolean",
 			description: "Select billable earnings or the non-billable test flow.",
+			defaultDescription: "true",
 		})
 		.option("per-page", {
 			type: "number",
 			description: "Number of monthly statements to return.",
+			defaultDescription: "12",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("cursor", {

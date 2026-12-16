@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 pay-per-use deals list\n\nLists the pay-per-use deals the requesting account is the buyer or the publisher of, in every status, newest first. Both parties see the same deal, except that cf_percentage_cut is shown only to the publisher, and proposer says which of them proposed it. Each deal lists its price agreements; usage reports name a price agreement by its agreement_id. A price agreement has a status of its own, and usage is charged against it only while it and its deal are both accepted: its effective_at and expires_at report that window, and are null while it charges nothing. The account needs the pay-per-use operator or publisher entitlement."
 		)
-		.option("page", { type: "number", description: "Page number." })
+		.option("page", {
+			type: "number",
+			description: "Page number.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Results per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Results per page.",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

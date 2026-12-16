@@ -38,10 +38,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Property to sort results by. Results are sorted in ascending order.",
 			choices: ["created_on", "modified_on", "name"],
+			defaultDescription: '"name"',
 		})
-		.option("page", { type: "number", description: "Current page." })
+		.option("page", {
+			type: "number",
+			description: "Current page.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Items per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Items per page.",
+			defaultDescription: "10",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

@@ -42,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'Optional label; does not affect execution. Defaults to "summary".',
 			choices: ["summary", "tags"],
-			default: "summary",
+			defaultDescription: '"summary"',
 		})
 		.option("dry-run", {
 			type: "boolean",

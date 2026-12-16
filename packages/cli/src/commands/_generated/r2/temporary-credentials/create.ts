@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			defaultDescription: '"default"',
 		})
 		.option("actions", {
 			type: "string",
@@ -67,7 +68,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Lifetime of the temporary credentials in seconds, up to 604800 seconds (7 days).",
-			default: 900,
 		})
 		.coerce("ttl-seconds", finiteNumber("--ttl-seconds"))
 		.option("dry-run", {

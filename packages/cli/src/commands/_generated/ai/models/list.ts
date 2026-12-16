@@ -23,23 +23,45 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 ai models list\n\nSearches Workers AI models by name or description."
 		)
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("task", { type: "string", description: "Filter by Task Name." })
-		.option("author", { type: "string", description: "Filter by Author." })
+		.option("task", {
+			type: "string",
+			description: "Filter by Task Name.",
+			defaultDescription: '""',
+		})
+		.option("author", {
+			type: "string",
+			description: "Filter by Author.",
+			defaultDescription: '""',
+		})
 		.option("source", { type: "number", description: "Filter by Source Id." })
 		.coerce("source", finiteNumber("--source"))
 		.option("hide-experimental", {
 			type: "boolean",
 			description: "Filter to hide experimental models.",
+			defaultDescription: "false",
 		})
-		.option("search", { type: "string", description: "Search." })
+		.option("search", {
+			type: "string",
+			description: "Search.",
+			defaultDescription: '""',
+		})
 		.option("include-deprecated", {
 			type: "boolean",
 			description:
 				"If true, include models for up to three months after their deprecation date. Defaults to false.",
+			defaultDescription: "false",
 		})
 		.option("format", {
 			type: "string",

@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum number of matches to return. Defaults to 25; values are clamped to 1–250.",
+			defaultDescription: "25",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("fields", {

@@ -105,6 +105,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("preset-config-media-video-simulcast", {
 			type: "boolean",
 			description: "Enable simulcast for participant videos.",
+			defaultDescription: "false",
 		})
 		.option("preset-config-view-type", {
 			type: "string",

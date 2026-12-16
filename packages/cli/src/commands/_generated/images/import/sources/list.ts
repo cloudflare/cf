@@ -26,11 +26,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("offset", {
 			type: "number",
 			description: "Number of items to skip before returning results.",
+			defaultDescription: "0",
 		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("limit", {
 			type: "number",
 			description: "Maximum number of items to return.",
+			defaultDescription: "25",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("name", {

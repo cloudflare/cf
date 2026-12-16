@@ -21,7 +21,11 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage("$0 pipelines list\n\nList/Filter Pipelines in Account.")
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", { type: "number", description: "Per page" })
 		.coerce("per-page", finiteNumber("--per-page"))

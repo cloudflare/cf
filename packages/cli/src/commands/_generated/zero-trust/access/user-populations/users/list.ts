@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("start-index", {
 			type: "number",
 			description: "The 1-based index of the first result to return.",
+			defaultDescription: "1",
 		})
 		.coerce("start-index", finiteNumber("--start-index"))
 		.option("count", {

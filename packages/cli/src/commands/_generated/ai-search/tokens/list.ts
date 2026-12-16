@@ -23,11 +23,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 ai-search tokens list\n\nLists stored AI Search credentials in the account without exposing their secrets."
 		)
-		.option("page", { type: "number", description: "Page number (1-indexed)." })
+		.option("page", {
+			type: "number",
+			description: "Page number (1-indexed).",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("search", {

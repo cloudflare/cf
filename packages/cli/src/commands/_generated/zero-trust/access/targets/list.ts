@@ -106,11 +106,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Current page in the response",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Max amount of entries returned per page",
+			defaultDescription: "1000",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order", {

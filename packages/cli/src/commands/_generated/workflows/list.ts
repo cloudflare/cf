@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 workflows list\n\nLists all workflows configured for the account."
 		)
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "10",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("search", {
 			type: "string",

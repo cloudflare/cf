@@ -56,7 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Type of cost/usage records to retrieve. `usage` returns unrated usage quantities. `cost` returns rated usage with cost and pricing fields; it is available only on `POST` account usage and only when the underlying usage data source is ClickHouse (other sources return an empty result set). Requests that combine `cost` with `GroupBy` or `FilterBy.Tags` return HTTP 400. Unrelated to `FilterBy.BillableMetricIds`. Defaults to `usage` when omitted.",
 			choices: ["usage", "cost"],
-			default: "usage",
+			defaultDescription: '"usage"',
 		})
 		.option("time-period-from", {
 			type: "string",

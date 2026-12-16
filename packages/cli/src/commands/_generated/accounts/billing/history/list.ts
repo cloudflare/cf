@@ -26,12 +26,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of items per page. Values above 50 are capped at 50.",
+			defaultDescription: "50",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("status", {

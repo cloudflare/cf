@@ -237,7 +237,7 @@ describe("deriveArgsFromOp path params", () => {
 		]);
 	});
 
-	it("keeps a defaulted path parameter optional beside a body positional", () => {
+	it("requires a path parameter with a default beside a body positional", () => {
 		const op = pathOperation(
 			"/accounts/{account_id}/namespaces/{namespace}/things",
 			[["namespace", undefined]]
@@ -259,9 +259,8 @@ describe("deriveArgsFromOp path params", () => {
 		expect(d.args).toEqual([
 			expect.objectContaining({
 				name: "namespace",
-				required: false,
+				required: true,
 				positional: false,
-				default: "default",
 				origin: { in: "path", name: "namespace" },
 			}),
 			expect.objectContaining({
@@ -292,8 +291,7 @@ describe("deriveArgsFromOp path params", () => {
 			);
 			expect(find(d.args, "consumer")).toMatchObject({
 				positional: false,
-				required: false,
-				default: defaultValue,
+				required: true,
 			});
 		}
 	);
@@ -961,7 +959,7 @@ describe("nested body defaults", () => {
 	const defaultFor = (op: OperationInfo, name: string) =>
 		derive(createMethod, "test", op).args.find((a) => a.name === name)?.default;
 
-	it("does not create an optional parent object", () => {
+	it("retains informational defaults for fields under an optional parent", () => {
 		const op = create(
 			[
 				field("format-type", ["format", "type"], true, undefined, ["format"]),
@@ -976,7 +974,7 @@ describe("nested body defaults", () => {
 			[]
 		);
 		const d = derive(createMethod, "test", op);
-		expect(find(d.args, "format-compression").default).toBeUndefined();
+		expect(find(d.args, "format-compression").default).toBe("uncompressed");
 		expect(d.optionalParentGroups).toEqual([
 			{
 				parentName: "format",

@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Maximum number of publishers to return",
+			defaultDescription: "100",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

@@ -54,6 +54,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page-size", {
 			type: "number",
 			description: "Page size (1–100, default 25).",
+			defaultDescription: "25",
 		})
 		.coerce("page-size", finiteNumber("--page-size"))
 		.option("dry-run", {

@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Number of articles per cursor page, from 1 to 100. Defaults to 20.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("feed-id", {
@@ -79,6 +80,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When true on the first page, count matching articles and return an exact total. Defaults to false; cursor pages do not recalculate totals.",
+			defaultDescription: "false",
 		})
 		.option("search", {
 			type: "string",
@@ -166,6 +168,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Sort by fetched_at, published_at, title, or relevance (beta). Prefix the field with - for descending order; defaults to -fetched_at. -relevance lists the most relevant articles first, by pir_id or by each article's most relevant active PIR, with unscored articles last.",
+			defaultDescription: '"-fetched_at"',
 		})
 		.option("dry-run", {
 			type: "boolean",

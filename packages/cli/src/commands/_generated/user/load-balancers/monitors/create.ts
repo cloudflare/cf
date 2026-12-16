@@ -23,7 +23,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Do not validate the certificate when monitor use HTTPS. This parameter is currently only valid for HTTP and HTTPS monitors.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("consecutive-down", {
 			type: "number",
@@ -40,25 +40,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("description", {
 			type: "string",
 			description: "Object description.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("expected-body", {
 			type: "string",
 			description:
 				"A case-insensitive sub-string to look for in the response body. If this string is not found, the origin will be marked as unhealthy. This parameter is only valid for HTTP and HTTPS monitors.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("expected-codes", {
 			type: "string",
 			description:
 				"The expected HTTP response code or code range of the health check. This parameter is only valid for HTTP and HTTPS monitors.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("follow-redirects", {
 			type: "boolean",
 			description:
 				"Follow redirects if returned by the origin. This parameter is only valid for HTTP and HTTPS monitors.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("header", {
 			type: "string",
@@ -69,7 +69,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The interval between each health check. Shorter intervals may improve failover time, but will increase load on the origins as we check from multiple locations.",
-			default: 60,
+			defaultDescription: "60",
 		})
 		.coerce("interval", finiteNumber("--interval"))
 		.option("method", {
@@ -92,20 +92,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Assign this monitor to emulate the specified zone while probing. This parameter is only valid for HTTP and HTTPS monitors.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("retries", {
 			type: "number",
 			description:
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
-			default: 2,
+			defaultDescription: "2",
 		})
 		.coerce("retries", finiteNumber("--retries"))
 		.option("timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
-			default: 5,
+			defaultDescription: "5",
 		})
 		.coerce("timeout", finiteNumber("--timeout"))
 		.option("type", {
@@ -113,7 +113,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The protocol to use for the health check. Currently supported protocols are 'HTTP','HTTPS', 'TCP', 'ICMP-PING', 'UDP-ICMP', and 'SMTP'.",
 			choices: ["http", "https", "tcp", "udp_icmp", "icmp_ping", "smtp"],
-			default: "http",
+			defaultDescription: '"http"',
 		})
 		.option("dry-run", {
 			type: "boolean",

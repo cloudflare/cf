@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Page number of paginated results. Mutually exclusive with cursor.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
@@ -49,11 +50,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The field to sort results by.",
 			choices: ["time_start"],
+			defaultDescription: '"time_start"',
 		})
 		.option("sort-order", {
 			type: "string",
 			description: "The order to sort results.",
 			choices: ["ASC", "DESC"],
+			defaultDescription: '"DESC"',
 		})
 		.option("from", {
 			type: "string",

@@ -26,6 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Maximum number of suppressions to return per page.",
+			defaultDescription: "100",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("cursor", {

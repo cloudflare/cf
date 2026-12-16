@@ -30,10 +30,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "string",
 			description: "Specifies which page to retrieve.",
+			defaultDescription: '"1"',
 		})
 		.option("per-page", {
 			type: "number",
 			description: "Specifies the number of pipelines per page.",
+			defaultDescription: "25",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

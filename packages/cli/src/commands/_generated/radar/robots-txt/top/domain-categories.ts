@@ -21,6 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "Limits the number of objects returned in the response.",
+			defaultDescription: "5",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("name", {
@@ -32,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Filters results by user agent category.",
 			choices: ["AI"],
+			defaultDescription: '"AI"',
 		})
 		.option("date", {
 			type: "string",

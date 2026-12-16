@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Apply a previews_base_config patch to every existing Preview of the Worker as well as to the base config.",
 			choices: ["true", "false"],
+			defaultDescription: '"false"',
 		})
 		.option("git-repository-branch", {
 			type: "string",
@@ -47,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether builds reuse cached dependencies and build artifacts.",
+			defaultDescription: "false",
 		})
 		.option("previews-base-config-build-command", {
 			type: "string",
@@ -89,6 +91,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether builds reuse cached dependencies and build artifacts.",
+			defaultDescription: "false",
 		})
 		.option("production-settings-build-command", {
 			type: "string",

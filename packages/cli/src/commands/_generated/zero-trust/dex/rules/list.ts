@@ -37,11 +37,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Sort direction for sort_by property.",
 			choices: ["ASC", "DESC"],
+			defaultDescription: '"ASC"',
 		})
 		.option("sort-by", {
 			type: "string",
 			description: "Which property to sort results by.",
 			choices: ["name", "created_at", "updated_at"],
+			defaultDescription: '"name"',
 		})
 		.option("name", {
 			type: "string",

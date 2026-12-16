@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If `invalidate_immediately` is set to `false`, the previous secret will\nremain valid for two hours. Otherwise, the secret is immediately\ninvalidated, and requests using it will be rejected.\n",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

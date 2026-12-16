@@ -21,11 +21,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Current page number, starting from 1.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of entries per page.",
+			defaultDescription: "50",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("event-id", {

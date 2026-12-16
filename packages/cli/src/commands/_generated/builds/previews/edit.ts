@@ -55,6 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether builds reuse cached dependencies and build artifacts.",
+			defaultDescription: "false",
 		})
 		.option("settings-build-command", {
 			type: "string",

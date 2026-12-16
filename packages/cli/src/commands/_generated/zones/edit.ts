@@ -22,6 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Indicates whether the zone is only using Cloudflare DNS services. A\ntrue value means the zone will not receive security or performance\nbenefits.\n",
+			defaultDescription: "false",
 		})
 		.option("plan-id", { type: "string", description: "Identifier" })
 		.option("type", {

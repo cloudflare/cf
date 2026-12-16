@@ -63,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Status of the webhook configuration. Defaults to enabled when omitted.",
 			choices: ["enabled", "disabled"],
-			default: "enabled",
+			defaultDescription: '"enabled"',
 		})
 		.option("dry-run", {
 			type: "boolean",

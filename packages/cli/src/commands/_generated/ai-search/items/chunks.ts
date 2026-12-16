@@ -31,16 +31,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("namespace", {
 			type: "string",
 			description: "Namespace to use for this operation.",
-			default: "default",
+			demandOption: true,
 		})
 		.option("instance-id", {
 			type: "string",
 			description: "AI Search instance ID.",
 			demandOption: true,
 		})
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "20",
+		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
+		.option("offset", {
+			type: "number",
+			description: "Offset",
+			defaultDescription: "0",
+		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("dry-run", {
 			type: "boolean",

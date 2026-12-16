@@ -31,11 +31,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "The page to return, from 1.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "How many policies to return per page.",
+			defaultDescription: "100",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

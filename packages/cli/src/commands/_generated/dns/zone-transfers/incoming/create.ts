@@ -24,7 +24,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"How often should a secondary zone auto refresh regardless of DNS NOTIFY.\nNot applicable for primary zones.",
-			default: 86400,
 		})
 		.coerce("auto-refresh-seconds", finiteNumber("--auto-refresh-seconds"))
 		.option("name", { type: "string", description: "Zone name." })

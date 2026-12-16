@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "25",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("cursor", {
@@ -62,6 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Sort order for results. Use 'asc' for oldest first or 'desc' for newest first.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

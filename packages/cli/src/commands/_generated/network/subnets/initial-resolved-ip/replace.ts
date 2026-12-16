@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("comment", {
 			type: "string",
 			description: "An optional description of the subnet.",
+			defaultDescription: '""',
 		})
 		.option("name", {
 			type: "string",

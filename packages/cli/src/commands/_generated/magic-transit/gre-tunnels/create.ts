@@ -34,7 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("bgp-customer-asn", {
 			type: "number",
@@ -79,12 +79,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("health-check-enabled", {
 			type: "boolean",
 			description: "Determines whether to run healthchecks for a tunnel.",
+			defaultDescription: "true",
 		})
 		.option("health-check-rate", {
 			type: "string",
 			description:
 				"How frequent the health check is run. The default value is `mid`.",
 			choices: ["low", "mid", "high"],
+			defaultDescription: '"mid"',
 		})
 		.option("health-check-target-saved", {
 			type: "string",
@@ -96,12 +98,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The type of healthcheck to run, reply or request. The default value is `reply`.",
 			choices: ["reply", "request"],
+			defaultDescription: '"reply"',
 		})
 		.option("health-check-direction", {
 			type: "string",
 			description:
 				"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
 			choices: ["unidirectional", "bidirectional"],
+			defaultDescription: '"unidirectional"',
 		})
 		.option("interface-address", {
 			type: "string",
@@ -117,7 +121,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum Transmission Unit (MTU) in bytes for the GRE tunnel. The minimum value is 576.",
-			default: 1476,
+			defaultDescription: "1476",
 		})
 		.coerce("mtu", finiteNumber("--mtu"))
 		.option("name", {
@@ -128,7 +132,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ttl", {
 			type: "number",
 			description: "Time To Live (TTL) in number of hops of the GRE tunnel.",
-			default: 64,
+			defaultDescription: "64",
 		})
 		.coerce("ttl", finiteNumber("--ttl"))
 		.option("dry-run", {

@@ -30,16 +30,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If no source colo names specified, all colos will be used. China colos are unavailable for traceroutes.",
 		})
-		.option("options-max-ttl", { type: "number", description: "Max TTL." })
+		.option("options-max-ttl", {
+			type: "number",
+			description: "Max TTL.",
+			defaultDescription: "15",
+		})
 		.coerce("options-max-ttl", finiteNumber("--options-max-ttl"))
 		.option("options-packet-type", {
 			type: "string",
 			description: "Type of packet sent.",
 			choices: ["icmp", "tcp", "udp", "gre", "gre+icmp"],
+			defaultDescription: '"icmp"',
 		})
 		.option("options-packets-per-ttl", {
 			type: "number",
 			description: "Number of packets sent at each TTL.",
+			defaultDescription: "3",
 		})
 		.coerce(
 			"options-packets-per-ttl",
@@ -49,12 +55,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"For UDP and TCP, specifies the destination port. For ICMP, specifies the initial ICMP sequence value. Default value 0 will choose the best value to use for each protocol.",
+			defaultDescription: "0",
 		})
 		.coerce("options-port", finiteNumber("--options-port"))
 		.option("options-wait-time", {
 			type: "number",
 			description:
 				"Set the time (in seconds) to wait for a response to a probe.",
+			defaultDescription: "1",
 		})
 		.coerce("options-wait-time", finiteNumber("--options-wait-time"))
 		.option("targets", {

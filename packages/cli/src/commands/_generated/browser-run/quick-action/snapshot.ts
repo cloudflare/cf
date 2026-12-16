@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cache-ttl", {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
+			defaultDescription: "5",
 		})
 		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("browser", {
@@ -103,7 +104,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("exclude-external-links", {
 			type: "boolean",
 			description: "The excludeExternalLinks field",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("formats", {
 			type: "string",
@@ -121,6 +122,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("goto-options-timeout", {
 			type: "number",
 			description: "The gotoOptions.timeout field",
+			defaultDescription: "30000",
 		})
 		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
 		.option("html", {
@@ -135,6 +137,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-display-header-footer", {
 			type: "boolean",
 			description: "Whether to show the header and footer.",
+			defaultDescription: "false",
 		})
 		.option("pdf-options-footer-template", {
 			type: "string",
@@ -156,6 +159,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"a5",
 				"a6",
 			],
+			defaultDescription: '"letter"',
 		})
 		.option("pdf-options-header-template", {
 			type: "string",
@@ -169,6 +173,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-landscape", {
 			type: "boolean",
 			description: "Whether to print in landscape orientation.",
+			defaultDescription: "false",
 		})
 		.option("pdf-options-margin-bottom", {
 			type: "string",
@@ -194,10 +199,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Hides default white background and allows generating pdfs with transparency.",
+			defaultDescription: "false",
 		})
 		.option("pdf-options-outline", {
 			type: "boolean",
 			description: "Generate document outline.",
+			defaultDescription: "false",
 		})
 		.option("pdf-options-page-ranges", {
 			type: "string",
@@ -206,24 +213,29 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pdf-options-prefer-csspage-size", {
 			type: "boolean",
 			description: "Give CSS @page size priority over other size declarations.",
+			defaultDescription: "false",
 		})
 		.option("pdf-options-print-background", {
 			type: "boolean",
 			description: "Set to true to print background graphics.",
+			defaultDescription: "false",
 		})
 		.option("pdf-options-scale", {
 			type: "number",
 			description:
 				"Scales the rendering of the web page. Amount must be between 0.1 and 2.",
+			defaultDescription: "1",
 		})
 		.coerce("pdf-options-scale", finiteNumber("--pdf-options-scale"))
 		.option("pdf-options-tagged", {
 			type: "boolean",
 			description: "Generate tagged (accessible) PDF.",
+			defaultDescription: "true",
 		})
 		.option("pdf-options-timeout", {
 			type: "number",
 			description: "Timeout in milliseconds.",
+			defaultDescription: "30000",
 		})
 		.coerce("pdf-options-timeout", finiteNumber("--pdf-options-timeout"))
 		.option("pdf-options-width", {
@@ -326,6 +338,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The screenshotOptions.type field",
 			choices: ["png", "jpeg", "webp"],
+			defaultDescription: '"png"',
 		})
 		.option("scroll-page", {
 			type: "boolean",
@@ -348,8 +361,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("user-agent", {
 			type: "string",
 			description: "The userAgent field",
-			default:
-				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+			defaultDescription:
+				'"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"',
 		})
 		.option("viewport-device-scale-factor", {
 			type: "number",
@@ -384,7 +397,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("visible-links-only", {
 			type: "boolean",
 			description: "The visibleLinksOnly field",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("wait-for-selector-hidden", {
 			type: "boolean",

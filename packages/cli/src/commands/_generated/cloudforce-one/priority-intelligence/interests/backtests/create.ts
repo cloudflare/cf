@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("backtest-days", {
 			type: "number",
 			description: "The backtest_days field",
-			default: 30,
+			defaultDescription: "30",
 		})
 		.coerce("backtest-days", finiteNumber("--backtest-days"))
 		.option("candidate-limit", {
@@ -76,7 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("window-days", {
 			type: "number",
 			description: "The window_days field",
-			default: 7,
+			defaultDescription: "7",
 		})
 		.coerce("window-days", finiteNumber("--window-days"))
 		.option("dry-run", {

@@ -36,9 +36,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Page number, from 1. A high page reads every page before it again. To read further back in a listing sorted by created_at, ask for page 1 again with a created_at lt filter set to the created_at of the last log returned. Logs in the same millisecond as that log can be left out: to include them, set the filter 1 ms later and drop the logs already returned.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "20",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order-by", {
 			type: "string",
@@ -51,11 +56,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"success",
 				"cached",
 			],
+			defaultDescription: '"created_at"',
 		})
 		.option("order-by-direction", {
 			type: "string",
 			description: "Order by direction",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("filters", { type: "string", array: true, description: "Filters" })
 		.option("meta-info", { type: "boolean", description: "Meta info" })

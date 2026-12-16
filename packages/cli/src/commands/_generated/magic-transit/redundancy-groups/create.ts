@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("description", {
 			type: "string",
 			description: "Optional description",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("members", {
 			type: "string",

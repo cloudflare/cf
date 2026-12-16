@@ -267,6 +267,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("spend-limits-enabled", {
 			type: "boolean",
 			description: "The spend_limits.enabled field",
+			defaultDescription: "false",
 		})
 		.option("spend-limits-rules", {
 			type: "string",
@@ -292,7 +293,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Controls how Workers AI inference calls routed through this gateway are billed. 'postpaid' bills the account directly through Workers AI; 'unified' deducts credits via AI Gateway using neuron-based pricing and delegates billing to AI Gateway.",
 			choices: ["postpaid", "unified"],
-			default: "postpaid",
+			defaultDescription: '"postpaid"',
 		})
 		.option("zdr", { type: "boolean", description: "The zdr field" })
 		.option("dry-run", {

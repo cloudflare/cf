@@ -68,7 +68,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Route outbound traffic to this MCP server through Zero Trust Secure Web Gateway.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("updated-prompts", {
 			type: "string",

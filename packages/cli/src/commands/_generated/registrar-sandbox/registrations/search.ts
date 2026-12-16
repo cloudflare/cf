@@ -39,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum number of domain suggestions to return. Defaults to 20 if not specified.",
+			defaultDescription: "20",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {

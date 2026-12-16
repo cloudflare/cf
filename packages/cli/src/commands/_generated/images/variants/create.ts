@@ -33,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Indicates whether the variant can access an image without a signature, regardless of image access control.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("options-fit", {
 			type: "string",

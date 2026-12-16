@@ -53,13 +53,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("publish", {
 			type: "boolean",
 			description: "The publish field",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("tlp", {
 			type: "string",
 			description: "The tlp field",
 			choices: ["clear", "green", "amber", "amber-strict", "red", "white"],
-			default: "red",
+			defaultDescription: '"red"',
 		})
 		.option("dry-run", {
 			type: "boolean",

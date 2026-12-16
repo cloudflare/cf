@@ -87,12 +87,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
 			choices: ["PERCENTAGE", "MIN0_MAX"],
+			defaultDescription: '"PERCENTAGE"',
 		})
 		.option("direction", {
 			type: "string",
 			description:
 				"Specifies whether the `location` filter applies to the source or target location.",
 			choices: ["ORIGIN", "TARGET"],
+			defaultDescription: '"ORIGIN"',
 		})
 		.option("limit-per-group", {
 			type: "number",

@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("relay-config-upstreams-enabled", {
 			type: "boolean",
 			description: "The config.upstreams.enabled field",
+			defaultDescription: "false",
 		})
 		.option("relay-config-upstreams-upstreams", {
 			type: "string",

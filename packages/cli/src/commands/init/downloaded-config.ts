@@ -52,6 +52,7 @@ type DownloadedConfig = {
 	exports: ReadonlyMap<string, DownloadedExport>;
 	cache?: WorkerConfig["cache"];
 	placement?: DeployedPlacement | null;
+	logpush?: WorkerConfig["logpush"];
 	environments: ReadonlyMap<string, string>;
 };
 
@@ -473,6 +474,7 @@ export function renderDownloadedConfig({
 	exports,
 	cache,
 	placement,
+	logpush,
 	environments,
 }: DownloadedConfig): string {
 	const workerName = (service: string, environment?: string) =>
@@ -498,6 +500,7 @@ export function renderDownloadedConfig({
 		limits: script.limits
 			? { cpuMs: script.limits.cpu_ms, subrequests: script.limits.subrequests }
 			: undefined,
+		logpush,
 		observability: renderObservability(script.observability),
 		tailConsumers: script.tail_consumers?.map(({ service, environment }) => ({
 			worker: workerName(service, environment),

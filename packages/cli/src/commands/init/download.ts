@@ -24,6 +24,7 @@ import type { DeployedBinding, DeployedExport } from "./downloaded-exports.js";
 import type { ServiceMetadataRes } from "@cloudflare/workers-utils";
 import { path } from "#api";
 import listDeployments from "#operations/workers/deployments/list.js";
+import getWorker from "#operations/workers/get.js";
 import getVersion from "#operations/workers/versions/get.js";
 
 type DeployedVersion = {
@@ -164,7 +165,7 @@ async function downloadWorker(worker: string) {
 	);
 
 	const envPath = `${servicePath}${path`/environments/${environment}`}`;
-	const [routes, domains, subdomain, metadata, schedules, version] =
+	const [routes, domains, subdomain, metadata, schedules, version, settings] =
 		await Promise.all([
 			requestApi<DeployedRoute[]>(client, "GET", `${envPath}/routes`, {
 				query: { show_zonename: true },
@@ -182,6 +183,10 @@ async function downloadWorker(worker: string) {
 				path`/accounts/${account}/workers/scripts/${worker}/schedules`
 			),
 			downloadDeployedVersion(client, account, worker),
+			client.send(getWorker, {
+				account_id: account,
+				worker_id: worker,
+			}) as Promise<{ logpush?: boolean }>,
 		]);
 	const { script } = metadata;
 	const deployedBindings = version.bindings ?? [];
@@ -238,6 +243,7 @@ async function downloadWorker(worker: string) {
 			crossVersionCache: cache.cross_version_cache,
 		},
 		placement: version.placement,
+		logpush: settings.logpush,
 		bindings,
 		routes,
 		domains,

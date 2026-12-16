@@ -129,6 +129,7 @@ describe("cf init", () => {
 			additionalBindings = [],
 			migrationTag,
 			placementMode,
+			logpush,
 			version = {},
 			versionError,
 			activeVersions = [{ version_id: versionId, percentage: 100 }],
@@ -137,6 +138,7 @@ describe("cf init", () => {
 			additionalBindings?: DeployedBinding[];
 			migrationTag?: string;
 			placementMode?: string;
+			logpush?: boolean;
 			version?: Record<string, unknown>;
 			versionError?: Response;
 			activeVersions?: { version_id: string; percentage: number }[];
@@ -219,6 +221,9 @@ describe("cf init", () => {
 				),
 				http.get(`${account}/workers/scripts/${worker}/deployments`, () =>
 					result({ deployments: [{ versions: activeVersions }] })
+				),
+				http.get(`${account}/workers/workers/${worker}`, () =>
+					result({ logpush })
 				),
 				http.get(
 					`${account}/workers/workers/${worker}/versions/${versionId}`,
@@ -357,6 +362,17 @@ describe("cf init", () => {
 			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(stdout()).toBe("");
 		});
+
+		it.each([true, false, undefined])(
+			"preserves the Worker-level Logpush setting (%s)",
+			async (logpush) => {
+				mockDownload({ logpush, version: { logpush: !logpush } });
+				await runCf(downloadArgs, authEnv);
+				const worker = await loadScaffoldWorker("deployed-worker");
+				expect(worker?.logpush).toBe(logpush);
+				expect(convertToWranglerConfig({ worker }).logpush).toBe(logpush);
+			}
+		);
 
 		it.each([
 			[{ region: "aws:us-east-1" }, { region: "aws:us-east-1" }],

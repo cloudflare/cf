@@ -182,7 +182,7 @@ describe("root object anyOf flags", () => {
 		"example-arn",
 	];
 
-	it("names the owning flag for nested JSON errors without matching neighboring keys", () => {
+	it("groups every alternative and names the owning flag for nested JSON errors", () => {
 		expect(() =>
 			validateBodyUnions({ "cookie/list": [{}], "cookie/list-extra": {} }, [
 				{
@@ -198,13 +198,68 @@ describe("root object anyOf flags", () => {
 								"cookie/list-extra": { type: "object", required: ["name"] },
 							},
 						},
+						{ type: "object", required: ["headers"] },
 					],
-					flags: [{ path: ["cookie/list"], name: "--cookies" }],
+					flags: [
+						{ path: ["cookie/list"], name: "--cookies" },
+						{ path: ["headers"], name: "--headers" },
+					],
 				},
 			])
-		).toThrow(
-			"--cookies (`/0/name`) is required; `/cookie~1list-extra/name` is required"
-		);
+		).toThrowErrorMatchingInlineSnapshot(`
+			[Error: Invalid request body: flags must match at least one allowed shape.
+
+			Fix all errors in one alternative:
+
+			Alternative 1:
+			- --cookies (\`/0/name\`) is required
+			- \`/cookie~1list-extra/name\` is required
+
+			Alternative 2:
+			- --headers is required
+
+			Pass --body with a complete request body if it cannot be supplied as flags.]
+		`);
+	});
+
+	it("reports the three closest alternatives in a large union and counts the rest", () => {
+		const requiredByAlternative = [
+			["username", "password", "host"],
+			["token", "endpoint"],
+			["certificate"],
+			["profile"],
+			["key", "issuer"],
+		];
+		expect(() =>
+			validateBodyUnions({}, [
+				{
+					path: [],
+					alternatives: requiredByAlternative.map((required) => ({ required })),
+					flags: requiredByAlternative.flat().map((field) => ({
+						path: [field],
+						name: `--${field}`,
+					})),
+				},
+			])
+		).toThrowErrorMatchingInlineSnapshot(`
+			[Error: Invalid request body: flags must match at least one allowed shape.
+
+			Fix all errors in one alternative:
+
+			Alternative 1:
+			- --certificate is required
+
+			Alternative 2:
+			- --profile is required
+
+			Alternative 3:
+			- --token is required
+			- --endpoint is required
+
+			Showing the 3 alternatives with the fewest errors (2 omitted).
+
+			Pass --body with a complete request body if it cannot be supplied as flags.]
+		`);
 	});
 
 	it("sends stored-key flags, preserving explicit false without injecting defaults", async () => {
@@ -241,12 +296,15 @@ describe("root object anyOf flags", () => {
 	});
 
 	it.each([false, true])(
-		"reports a missing flag using its CLI name (%j)",
+		"names missing and incompatible flags in separate alternatives (%j)",
 		async (dryRun) => {
 			const fixture = command(code);
 			await expect(
 				fixture.run(dryRun ? [...role, "--dry-run"] : role)
-			).rejects.toThrow("--aws-role-region is required");
+			).rejects.toThrow(
+				"Alternative 1:\n- --aws-role-region is required\n\n" +
+					"Alternative 2:\n- --aws-role-role-arn is not allowed"
+			);
 			expect(fixture.send).not.toHaveBeenCalled();
 			expect(fixture.preview).not.toHaveBeenCalled();
 		}
@@ -273,7 +331,10 @@ describe("root object anyOf flags", () => {
 				"--secret",
 				"example-secret",
 			])
-		).rejects.toThrow("--secret is not allowed");
+		).rejects.toThrow(
+			"Alternative 1:\n- --secret is not allowed\n\n" +
+				"Alternative 2:\n- --aws-role-role-arn, --aws-role-region are not allowed"
+		);
 		expect(fixture.send).not.toHaveBeenCalled();
 	});
 

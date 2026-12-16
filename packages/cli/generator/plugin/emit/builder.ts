@@ -7,6 +7,7 @@ import {
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
+	requiredUnlessFile,
 	WORKER_ALIASES,
 } from "../args.js";
 import { kebab, obj, quote, stringify, type Value } from "../js.js";
@@ -61,7 +62,12 @@ export function builderLines(ctx: Ctx): string[] {
 		const base = escapeSingle(arg.description);
 		const desc = arg.isZone ? `${base} (or use --zone flag)` : base;
 		lines.push(`        description: '${desc}',`);
-		if (arg.required && !arg.isZone && !arg.isWorkerName) {
+		if (
+			arg.required &&
+			!arg.isZone &&
+			!arg.isWorkerName &&
+			!requiredUnlessFile(d, arg)
+		) {
 			lines.push("        demandOption: true,");
 		}
 		lines.push("      })");
@@ -145,6 +151,17 @@ export function builderLines(ctx: Ctx): string[] {
 	if (d.hasFileUpload) {
 		lines.push(
 			`.option("file", {"type":"string","description":"Path to a file to upload as the request body"})`
+		);
+	}
+	for (const arg of positional.filter((a) => requiredUnlessFile(d, a))) {
+		const name = kebab(arg.name);
+		lines.push(
+			`.check((argv) => {`,
+			`  if (argv.file === undefined && argv[${quote(name)}] === undefined) {`,
+			`    throw new Error(${quote(`<${name}> is required unless --file is set`)});`,
+			"  }",
+			"  return true;",
+			"})"
 		);
 	}
 	for (const { field, flag } of ownMultipartFlagFields(d)) {

@@ -144,6 +144,17 @@ export function multipartFileFlagDescription(field: MultipartField): string {
 
 export const positionals = (d: Derived): Arg[] =>
 	d.args.filter((a) => a.positional);
+
+/**
+ * A required body positional that `--file` waives: without a multipart form,
+ * `--file` sends the file as the whole request body.
+ */
+export const requiredUnlessFile = (d: Derived, arg: Arg): boolean =>
+	d.hasFileUpload &&
+	d.multipart === undefined &&
+	arg.positional &&
+	isBody(arg) &&
+	arg.required;
 export const options = (d: Derived): Arg[] =>
 	d.args.filter((a) => !a.positional || (isPath(a) && a.isWorkerName));
 export const bodyOptions = (d: Derived): Arg[] =>

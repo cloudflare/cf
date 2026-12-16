@@ -22,6 +22,7 @@ import {
 	pathParamReadKey,
 	positionals,
 	queryArgs,
+	requiredUnlessFile,
 	ZONE_PATH_PARAMS,
 } from "../args.js";
 import { requiresConfirmation } from "../confirmation.js";
@@ -282,7 +283,10 @@ export function context(
 	const positionalStr = positional
 		.map((a) => {
 			const name = a.type === "array" ? `${a.name}...` : a.name;
-			return a.isZone || a.isWorkerName || !a.required
+			return a.isZone ||
+				a.isWorkerName ||
+				!a.required ||
+				requiredUnlessFile(derived, a)
 				? `[${name}]`
 				: `<${name}>`;
 		})

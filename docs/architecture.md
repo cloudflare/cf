@@ -601,6 +601,9 @@ to know before editing `generator/plugin/`.
   when the JSON contains the same fields. Body positionals merge into JSON
   `--body` input; conflicting values fail before authentication or a dry-run
   preview.
+- Where `--file` sends the file as the whole request body (no multipart
+  form), required body positionals are shown as optional (`[name]`) and
+  required only without `--file`.
 - Array-typed body and query params (e.g. KV bulk-get's `--keys`) emit
   `type: "string", array: true` so users can do `--keys k1 k2` or repeat
   the flag. Query serialization follows the operation's `explode` setting.

@@ -8,6 +8,7 @@ import type { CommandMeta } from "../../../lib/command-meta.js";
 
 function setup(code: string) {
 	const send = vi.fn(async () => undefined);
+	const requestApi = vi.fn(async () => undefined);
 	const createCommandClient = vi.fn(async () => ({ send }));
 	const formatDryRun = vi.fn();
 	const source = stripTypeScriptTypes(
@@ -21,6 +22,8 @@ function setup(code: string) {
 		createCommandClient,
 		formatDryRun,
 		formatOutput: () => {},
+		readFileForFlag: (path: string) => `contents of ${path}`,
+		requestApi,
 		runWithTelemetry: (
 			_meta: unknown,
 			_argv: unknown,
@@ -30,6 +33,7 @@ function setup(code: string) {
 	}) as CommandModule;
 	return {
 		send,
+		requestApi,
 		createCommandClient,
 		formatDryRun,
 		run: async (args: string[]) =>
@@ -199,4 +203,97 @@ describe("body positionals with --body", () => {
 		await expect(run(["--body", '{"script_tag":"tag"}'])).rejects.toThrow();
 		expect(createCommandClient).not.toHaveBeenCalled();
 	});
+});
+
+describe("body positionals with --file", () => {
+	let files: Map<string, string>;
+	beforeAll(() => {
+		files = generateFiles({
+			openapi: "3.0.3",
+			info: { title: "File body positionals", version: "1" },
+			paths: {
+				"/things": {
+					post: {
+						operationId: "saveThing",
+						summary: "Save a thing",
+						"x-fern-sdk-group-name": "things",
+						"x-fern-sdk-method-name": "save",
+						"x-forge-params": { text: { positional: true } },
+						requestBody: {
+							required: true,
+							content: {
+								"application/json": {
+									schema: {
+										type: "object",
+										required: ["text"],
+										properties: { text: { type: "string" } },
+									},
+								},
+								"text/plain": { schema: { type: "string" } },
+							},
+						},
+						responses: {
+							"200": {
+								description: "OK",
+								content: { "application/json": { schema: { type: "object" } } },
+							},
+						},
+					},
+				},
+			},
+		});
+	});
+	const command = () => setup(files.get("things/save.ts") ?? "");
+
+	it("shows the positional as optional in usage and metadata", () => {
+		const { commands } = JSON.parse(files.get("_meta/commands.json") ?? "") as {
+			commands: CommandMeta[];
+		};
+		expect(commands[0]).toMatchObject({
+			usage: "cf things save [text]",
+			arguments: [{ name: "text", required: false }],
+		});
+		expect(files.get("things/save.ts")).toContain("command: 'save [text]'");
+	});
+
+	it("sends the file as the body without the positional", async () => {
+		const { run, requestApi } = command();
+		await run(["--file", "input.txt"]);
+		expect(requestApi).toHaveBeenCalledExactlyOnceWith(
+			expect.anything(),
+			"POST",
+			"/things",
+			{
+				body: "contents of input.txt",
+				headers: { "Content-Type": "text/plain" },
+			}
+		);
+	});
+
+	it("still sends the positional without --file", async () => {
+		const { run, requestApi } = command();
+		await run(["hello"]);
+		expect(requestApi).toHaveBeenCalledExactlyOnceWith(
+			expect.anything(),
+			"POST",
+			"/things",
+			{ body: { text: "hello" } }
+		);
+	});
+
+	it.each([false, true])(
+		"requires the positional without --file, even with --body (dry run: %s)",
+		async (dryRun) => {
+			for (const args of [[], ["--body", '{"text":"hello"}']]) {
+				const { run, createCommandClient, requestApi, formatDryRun } =
+					command();
+				await expect(
+					run([...args, ...(dryRun ? ["--dry-run"] : [])])
+				).rejects.toThrow("<text> is required unless --file is set");
+				expect(createCommandClient).not.toHaveBeenCalled();
+				expect(requestApi).not.toHaveBeenCalled();
+				expect(formatDryRun).not.toHaveBeenCalled();
+			}
+		}
+	);
 });

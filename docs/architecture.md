@@ -287,9 +287,12 @@ Outside the documented hand-written command exceptions and universal global reso
 Practical extensions of this rule:
 
 - **No per-code error mapping.** `errors.ts` does status-level hints
-  (`401 → cf auth login`, `403 → check permissions`) only. Per-code
-  hints stay forge-side via overlays because the API itself is the source
-  of truth for error text.
+  (`401 → cf auth login`, `403 → check permissions`) only. A hand-written
+  command that has ruled out a permissions problem may call
+  `omitPermissionHint()`; today only Worker uploads do, for the Workers
+  limit error (10037). Don't match API message text. Per-code hints stay
+  forge-side via overlays because the API itself is the source of truth
+  for error text.
 - **Limits and confirmations** live in forge or in the OpenAPI
   spec itself. The body schema's `maxItems` (surfaced as `opInfo.maxItems`)
   validates array bodies; destructive non-DELETE ops opt in

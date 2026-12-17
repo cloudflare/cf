@@ -341,20 +341,19 @@ function renderBinding(
 			});
 		case "worker_loader":
 			return bindingCall("workerLoader");
-		case "ratelimit":
-			if (
-				"scope" in binding &&
-				binding.scope !== undefined &&
-				binding.scope !== "local"
-			) {
+		case "ratelimit": {
+			const { scope } = binding as { scope?: unknown };
+			if (scope !== undefined && scope !== "local" && scope !== "global") {
 				throw new Error(
-					`Cannot download rate-limit binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve scope ${JSON.stringify(binding.scope)}.`
+					`Cannot download rate-limit binding ${JSON.stringify(binding.name)}: cloudflare.config.ts cannot preserve scope ${JSON.stringify(scope)}.`
 				);
 			}
 			return bindingCall("rateLimit", {
 				namespace: binding.namespace_id,
 				simple: binding.simple,
+				scope: scope === "global" ? scope : undefined,
 			});
+		}
 		case "vpc_service":
 			return bindingCall("vpcService", { id: binding.service_id });
 		case "vpc_network":

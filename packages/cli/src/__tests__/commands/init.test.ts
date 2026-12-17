@@ -361,6 +361,7 @@ describe("cf init", () => {
 			});
 			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(stdout()).toBe("");
+			expect(stderr()).not.toContain("traces (5% sampling)");
 		});
 
 		it.each([true, false, undefined])(
@@ -786,21 +787,35 @@ describe("cf init", () => {
 			expect(existsSync("deployed-worker")).toBe(false);
 		});
 
+		const rateLimit = {
+			name: "LIMITER",
+			namespace_id: "123",
+			simple: { limit: 100, period: 60 },
+		} as const;
+
+		it.each([undefined, "local", "global"])(
+			"preserves rate limit scope (%s)",
+			async (scope) => {
+				mockDownload({
+					version: { bindings: [{ ...rateLimit, type: "ratelimit", scope }] },
+				});
+				await runCf(downloadArgs, authEnv);
+				const worker = await loadScaffoldWorker("deployed-worker");
+				expect(convertToWranglerConfig({ worker }).ratelimits).toEqual([
+					{ ...rateLimit, ...(scope === "global" ? { scope } : {}) },
+				]);
+			}
+		);
+
 		it("does not silently downgrade a rate limit with an unsupported scope", async () => {
-			const scopedBinding = {
-				type: "ratelimit",
-				name: "LIMITER",
-				namespace_id: "123",
-				simple: { limit: 100, period: 60 },
-				scope: "global",
-			} as const;
-			mockDownload({ additionalBindings: [scopedBinding] });
-			await expect(
-				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
-					authEnv
-				)
-			).rejects.toThrow('cannot preserve scope "global"');
+			mockDownload({
+				version: {
+					bindings: [{ ...rateLimit, type: "ratelimit", scope: "unknown" }],
+				},
+			});
+			await expect(runCf(downloadArgs, authEnv)).rejects.toThrow(
+				'cannot preserve scope "unknown"'
+			);
 			expect(existsSync("deployed-worker")).toBe(false);
 		});
 

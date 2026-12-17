@@ -195,11 +195,10 @@ async function createWorkerProject(
 		log.success(
 			`Created the ${theme.bold(name)} Worker in ${describeTarget(target)}`
 		);
+		log.info(
+			`${theme.code(CLOUDFLARE_CONFIG_FILENAME)} enables logs, Issues and traces (5% sampling). Usage may incur charges.`
+		);
 	}
-
-	log.info(
-		`${theme.code(CLOUDFLARE_CONFIG_FILENAME)} enables logs, Issues and traces (5% sampling). Usage may incur charges.`
-	);
 
 	if (options.install) {
 		const installCommand = `${packageManager} install`;

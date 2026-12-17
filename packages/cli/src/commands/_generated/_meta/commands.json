@@ -2688,7 +2688,8 @@
 					"name": "audit-log-id",
 					"type": "string",
 					"required": false,
-					"description": "Finds a specific log by its ID."
+					"description": "Finds a specific log by its ID.",
+					"deprecated": true
 				},
 				{
 					"name": "id",
@@ -2844,7 +2845,8 @@
 					"name": "audit-log-id-not",
 					"type": "string",
 					"required": false,
-					"description": "Filters out audit logs by their IDs."
+					"description": "Filters out audit logs by their IDs.",
+					"deprecated": true
 				},
 				{
 					"name": "id-not",
@@ -10317,128 +10319,149 @@
 					"type": "string",
 					"required": false,
 					"description": "Direction",
+					"deprecated": true,
 					"enum": ["asc", "desc"]
 				},
 				{
 					"name": "start-date",
 					"type": "string",
 					"required": false,
-					"description": "Start date"
+					"description": "Start date",
+					"deprecated": true
 				},
 				{
 					"name": "end-date",
 					"type": "string",
 					"required": false,
-					"description": "End date"
+					"description": "End date",
+					"deprecated": true
 				},
 				{
 					"name": "min-cost",
 					"type": "number",
 					"required": false,
-					"description": "Min cost"
+					"description": "Min cost",
+					"deprecated": true
 				},
 				{
 					"name": "max-cost",
 					"type": "number",
 					"required": false,
-					"description": "Max cost"
+					"description": "Max cost",
+					"deprecated": true
 				},
 				{
 					"name": "min-tokens-in",
 					"type": "number",
 					"required": false,
-					"description": "Min tokens in"
+					"description": "Min tokens in",
+					"deprecated": true
 				},
 				{
 					"name": "max-tokens-in",
 					"type": "number",
 					"required": false,
-					"description": "Max tokens in"
+					"description": "Max tokens in",
+					"deprecated": true
 				},
 				{
 					"name": "min-tokens-out",
 					"type": "number",
 					"required": false,
-					"description": "Min tokens out"
+					"description": "Min tokens out",
+					"deprecated": true
 				},
 				{
 					"name": "max-tokens-out",
 					"type": "number",
 					"required": false,
-					"description": "Max tokens out"
+					"description": "Max tokens out",
+					"deprecated": true
 				},
 				{
 					"name": "min-total-tokens",
 					"type": "number",
 					"required": false,
-					"description": "Min total tokens"
+					"description": "Min total tokens",
+					"deprecated": true
 				},
 				{
 					"name": "max-total-tokens",
 					"type": "number",
 					"required": false,
-					"description": "Max total tokens"
+					"description": "Max total tokens",
+					"deprecated": true
 				},
 				{
 					"name": "min-duration",
 					"type": "number",
 					"required": false,
-					"description": "Min duration"
+					"description": "Min duration",
+					"deprecated": true
 				},
 				{
 					"name": "max-duration",
 					"type": "number",
 					"required": false,
-					"description": "Max duration"
+					"description": "Max duration",
+					"deprecated": true
 				},
 				{
 					"name": "feedback",
 					"type": "string",
 					"required": false,
 					"description": "Feedback",
+					"deprecated": true,
 					"enum": ["-1", "0", "1"]
 				},
 				{
 					"name": "success",
 					"type": "boolean",
 					"required": false,
-					"description": "Success"
+					"description": "Success",
+					"deprecated": true
 				},
 				{
 					"name": "cached",
 					"type": "boolean",
 					"required": false,
-					"description": "Cached"
+					"description": "Cached",
+					"deprecated": true
 				},
 				{
 					"name": "model",
 					"type": "string",
 					"required": false,
-					"description": "Model filter."
+					"description": "Model filter.",
+					"deprecated": true
 				},
 				{
 					"name": "model-type",
 					"type": "string",
 					"required": false,
-					"description": "Model type"
+					"description": "Model type",
+					"deprecated": true
 				},
 				{
 					"name": "ai-gateway-provider",
 					"type": "string",
 					"required": false,
-					"description": "Provider"
+					"description": "Provider",
+					"deprecated": true
 				},
 				{
 					"name": "request-content-type",
 					"type": "string",
 					"required": false,
-					"description": "Request content type"
+					"description": "Request content type",
+					"deprecated": true
 				},
 				{
 					"name": "response-content-type",
 					"type": "string",
 					"required": false,
-					"description": "Response content type"
+					"description": "Response content type",
+					"deprecated": true
 				},
 				{
 					"name": "dry-run",
@@ -42599,13 +42622,15 @@
 					"name": "tag",
 					"type": "string",
 					"required": false,
-					"description": "Legacy human-readable tag-value filter. Ignored when tag_id is supplied; prefer tag_id."
+					"description": "Legacy human-readable tag-value filter. Ignored when tag_id is supplied; prefer tag_id.",
+					"deprecated": true
 				},
 				{
 					"name": "tag-category",
 					"type": "string",
 					"required": false,
-					"description": "Legacy category-name disambiguator for tag. It has no effect without tag; prefer tag_category_id."
+					"description": "Legacy category-name disambiguator for tag. It has no effect without tag; prefer tag_category_id.",
+					"deprecated": true
 				},
 				{
 					"name": "include-total",
@@ -148549,7 +148574,8 @@
 					"name": "page",
 					"type": "number",
 					"required": false,
-					"description": "Deprecated: use `cursor` for pagination instead."
+					"description": "Deprecated: use `cursor` for pagination instead.",
+					"deprecated": true
 				},
 				{
 					"name": "per-page",

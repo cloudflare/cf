@@ -67,11 +67,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Legacy human-readable tag-value filter. Ignored when tag_id is supplied; prefer tag_id.",
+			deprecated: true,
 		})
 		.option("tag-category", {
 			type: "string",
 			description:
 				"Legacy category-name disambiguator for tag. It has no effect without tag; prefer tag_category_id.",
+			deprecated: true,
 		})
 		.option("include-total", {
 			type: "boolean",

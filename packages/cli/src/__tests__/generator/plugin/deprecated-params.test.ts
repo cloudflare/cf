@@ -2,6 +2,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
+import { preserveParameterSchemaDeprecations } from "../../../../generator/openapi.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -33,6 +34,17 @@ const cases = [
 					in: "query",
 					schema: legacyRef,
 				},
+				{
+					name: "inline_filter",
+					in: "query",
+					schema: legacy,
+				},
+				{
+					name: "current_filter",
+					in: "query",
+					schema: live,
+				},
+				{ $ref: "#/components/parameters/LegacyHeader" },
 				{
 					name: "X-Legacy",
 					in: "header",
@@ -90,6 +102,9 @@ const cases = [
 		deprecated: [
 			"filter",
 			"referenced-filter",
+			"inline-filter",
+			"x-referenced",
+			"inherited-filter",
 			"x-legacy",
 			"input",
 			"referenced",
@@ -101,7 +116,14 @@ const cases = [
 			"labels",
 			"value",
 		],
-		current: ["legacy-id", "scope-current", "current", "body", "dry-run"],
+		current: [
+			"legacy-id",
+			"current-filter",
+			"scope-current",
+			"current",
+			"body",
+			"dry-run",
+		],
 	},
 	{
 		name: "variants",
@@ -177,10 +199,13 @@ const cases = [
 let files: Map<string, string>;
 let commands: CommandMeta[];
 beforeAll(() => {
-	files = generateFiles({
+	const spec = {
 		openapi: "3.0.3",
 		info: { title: "Deprecated parameters", version: "1" },
 		components: {
+			parameters: {
+				LegacyHeader: { name: "X-Referenced", in: "header", schema: legacy },
+			},
 			schemas: {
 				LegacyString: legacy,
 				LegacyContainer: {
@@ -205,6 +230,13 @@ beforeAll(() => {
 			cases.map(({ name, path, operation }) => [
 				path,
 				{
+					...(name === "create"
+						? {
+								parameters: [
+									{ name: "inherited_filter", in: "query", schema: legacy },
+								],
+							}
+						: {}),
 					post: {
 						"x-fern-sdk-group-name": "things",
 						"x-fern-sdk-method-name": name,
@@ -215,7 +247,9 @@ beforeAll(() => {
 				},
 			])
 		),
-	});
+	};
+	preserveParameterSchemaDeprecations(spec);
+	files = generateFiles(spec);
 	({ commands } = JSON.parse(files.get("_meta/commands.json") ?? "") as {
 		commands: CommandMeta[];
 	});
@@ -284,6 +318,8 @@ describe("deprecated parameters", () => {
 			"account",
 			"--referenced-filter",
 			"old filter",
+			"--inline-filter",
+			"older filter",
 			"--referenced",
 			"old value",
 		])
@@ -301,6 +337,7 @@ describe("deprecated parameters", () => {
 			"x-legacy": "header",
 			"scope-account": "account",
 			"referenced-filter": "old filter",
+			"inline-filter": "older filter",
 			referenced: "old value",
 		});
 	});

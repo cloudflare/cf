@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Deprecated: use `cursor` for pagination instead.",
+			deprecated: true,
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", { type: "number", description: "Per page" })

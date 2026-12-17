@@ -765,9 +765,9 @@ break at sunset; surfacing them encourages users to adopt doomed paths.
 
 Deprecated query parameters, headers, and JSON request-body fields remain accepted
 and show yargs' `[deprecated]` marker in command help. This includes body
-positionals. Deprecation can come from the field itself or a referenced
-schema. A deprecated body object marks its flattened children. A flag shared
-by union variants is deprecated only when every variant declaring its field
+positionals. Deprecation can come from the field itself or its inline or
+referenced schema. A deprecated body object marks its flattened children. A
+flag shared by union variants is deprecated only when every variant declaring its field
 marks it deprecated. Generated argument and option metadata includes
 `deprecated: true` for these inputs. For URL path parameters, cf uses the
 field-level deprecation status supplied by Forge. Forge marks required path

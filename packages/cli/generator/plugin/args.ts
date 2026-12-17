@@ -713,7 +713,8 @@ function arg(
 	required: boolean,
 	positional: boolean,
 	origin: Origin,
-	cls: Classification
+	cls: Classification,
+	deprecated: boolean | undefined
 ): Arg {
 	return {
 		name,
@@ -722,6 +723,7 @@ function arg(
 		choices: undefined,
 		default: undefined,
 		required,
+		deprecated,
 		positional,
 		origin,
 		conflicts: undefined,
@@ -787,10 +789,10 @@ function pathParams(
 			defaultValue === undefined && truthy(o.nullish("required") ?? true),
 			positional,
 			{ in: "path", name: p },
-			cls
+			cls,
+			parameter?.deprecated
 		);
 		a.default = defaultValue;
-		a.deprecated = parameter?.deprecated;
 		out.push(a);
 	}
 }
@@ -830,12 +832,12 @@ function queryParams(
 			required,
 			false,
 			{ in: "query", name: p.name },
-			classify(flagName(p.name), workers)
+			classify(flagName(p.name), workers),
+			p.deprecated
 		);
 		if (isEnum) {
 			a.choices = p.enumValues;
 		}
-		a.deprecated = p.deprecated;
 		if (!(required || type === "enum")) {
 			a.default = dflt;
 		}
@@ -859,17 +861,18 @@ function headerParams(
 		}
 		const description = hp.description ?? `The ${hp.name} header`;
 		const cls = classify(flagName(hp.name).toLowerCase(), workers);
-		const a = arg(
-			name,
-			description,
-			"string",
-			hp.required,
-			false,
-			{ in: "header", name: hp.name },
-			cls
+		out.push(
+			arg(
+				name,
+				description,
+				"string",
+				hp.required,
+				false,
+				{ in: "header", name: hp.name },
+				cls,
+				hp.deprecated
+			)
 		);
-		a.deprecated = hp.deprecated;
-		out.push(a);
 	}
 }
 
@@ -944,13 +947,13 @@ function bodyParams(
 				required,
 				true,
 				{ in: "body", path },
-				cls
+				cls,
+				bp.deprecated
 			);
 			if (bp.optionalParentPath !== null) {
 				a.optionalParentPath = bp.optionalParentPath;
 			}
 			a.choices = enumValues;
-			a.deprecated = bp.deprecated;
 			out.push(a);
 			continue;
 		}
@@ -1012,7 +1015,8 @@ function bodyParams(
 			required,
 			false,
 			{ in: "body", path },
-			cls
+			cls,
+			bp.deprecated
 		);
 		if (bp.optionalParentPath !== null) {
 			a.optionalParentPath = bp.optionalParentPath;
@@ -1025,7 +1029,6 @@ function bodyParams(
 		a.conflicts = bp.conflicts;
 		a.implies = bp.implies;
 		a.secret = bp.sensitive;
-		a.deprecated = bp.deprecated;
 		out.push(a);
 	}
 	// body.ts relates oneOf branches by their natural flag names.

@@ -151,36 +151,29 @@ async function downloadDeployedDomains(
 async function downloadWorker(worker: string) {
 	const client = await createCommandClient({});
 	const account = await getAccountId();
-	const servicePath = path`/accounts/${account}/workers/services/${worker}`;
 	const service = await requestApi<ServiceMetadataRes>(
 		client,
 		"GET",
-		servicePath
+		path`/accounts/${account}/workers/services/${worker}`
 	);
-	const environment = service.default_environment?.environment;
-	// URL parsing normalizes dot segments even after they pass through the path helper.
+	const { environment, script } = service.default_environment ?? {};
 	assert(
-		environment && environment !== "." && environment !== "..",
-		`Worker ${worker} has no valid default environment to download.`
+		environment,
+		`Worker ${worker} has no default environment to download.`
 	);
 
-	const envPath = `${servicePath}${path`/environments/${environment}`}`;
-	const [routes, domains, subdomain, metadata, schedules, version, settings] =
+	const scriptPath = path`/accounts/${account}/workers/scripts/${worker}`;
+	const [routes, domains, subdomain, schedules, version, settings] =
 		await Promise.all([
-			requestApi<DeployedRoute[]>(client, "GET", `${envPath}/routes`, {
+			requestApi<DeployedRoute[]>(client, "GET", `${scriptPath}/routes`, {
 				query: { show_zonename: true },
 			}),
 			downloadDeployedDomains(client, account, worker, environment),
-			requestApi<DeployedSubdomain>(client, "GET", `${envPath}/subdomain`),
-			requestApi<ServiceMetadataRes["default_environment"]>(
-				client,
-				"GET",
-				envPath
-			),
+			requestApi<DeployedSubdomain>(client, "GET", `${scriptPath}/subdomain`),
 			requestApi<{ schedules: { cron: string }[] }>(
 				client,
 				"GET",
-				path`/accounts/${account}/workers/scripts/${worker}/schedules`
+				`${scriptPath}/schedules`
 			),
 			downloadDeployedVersion(client, account, worker),
 			client.send(getWorker, {
@@ -188,7 +181,6 @@ async function downloadWorker(worker: string) {
 				worker_id: worker,
 			}) as Promise<{ logpush?: boolean }>,
 		]);
-	const { script } = metadata;
 	const deployedBindings = version.bindings ?? [];
 	if (
 		version.assets ||

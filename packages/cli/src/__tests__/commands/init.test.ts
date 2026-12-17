@@ -147,7 +147,7 @@ describe("cf init", () => {
 		} = {}) {
 			const account = `${TEST_BASE_URL}/accounts/${authEnv.CLOUDFLARE_ACCOUNT_ID}`;
 			const service = `${account}/workers/services/${worker}`;
-			const environment = `${service}/environments/live`;
+			const script = `${account}/workers/scripts/${worker}`;
 			const result = (value: unknown) =>
 				HttpResponse.json(createFetchResult(value));
 			const fetchVersion = vi.fn(
@@ -203,25 +203,25 @@ describe("cf init", () => {
 			server.use(
 				http.get(service, ({ request }) => {
 					expectAuth(request);
-					return result({ default_environment: { environment: "live" } });
-				}),
-				http.get(environment, () =>
-					result({
-						script: {
-							compatibility_date: "2026-01-02",
-							compatibility_flags: [],
-							tags: ["deployed-script-tag"],
-							migration_tag: migrationTag,
-							placement_mode: placementMode,
-							limits: { cpu_ms: 50 },
-							observability: {
-								enabled: true,
-								logs: { invocation_logs: false, head_sampling_rate: 0.5 },
+					return result({
+						default_environment: {
+							environment: "live",
+							script: {
+								compatibility_date: "2026-01-02",
+								compatibility_flags: [],
+								tags: ["deployed-script-tag"],
+								migration_tag: migrationTag,
+								placement_mode: placementMode,
+								limits: { cpu_ms: 50 },
+								observability: {
+									enabled: true,
+									logs: { invocation_logs: false, head_sampling_rate: 0.5 },
+								},
 							},
 						},
-					})
-				),
-				http.get(`${account}/workers/scripts/${worker}/deployments`, () =>
+					});
+				}),
+				http.get(`${script}/deployments`, () =>
 					result({ deployments: [{ versions: activeVersions }] })
 				),
 				http.get(`${account}/workers/workers/${worker}`, () =>
@@ -237,7 +237,7 @@ describe("cf init", () => {
 						return fetchVersion();
 					}
 				),
-				http.get(`${environment}/routes`, ({ request }) => {
+				http.get(`${script}/routes`, ({ request }) => {
 					expect(new URL(request.url).searchParams.get("show_zonename")).toBe(
 						"true"
 					);
@@ -265,10 +265,10 @@ describe("cf init", () => {
 						}))
 					);
 				}),
-				http.get(`${environment}/subdomain`, () =>
+				http.get(`${script}/subdomain`, () =>
 					result({ enabled: false, previews_enabled: false })
 				),
-				http.get(`${account}/workers/scripts/${worker}/schedules`, () =>
+				http.get(`${script}/schedules`, () =>
 					result({ schedules: [{ cron: "0 * * * *" }] })
 				),
 				http.get(`${account}/workers/durable_objects/namespaces`, () =>

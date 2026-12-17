@@ -7,6 +7,8 @@ import { hideBin } from "yargs/helpers";
 import { generatedCommands } from "./commands/_generated/index.js";
 import { appendApiSchemaHelp } from "./commands/api-schema-help.js";
 import {
+	canonicalCommandPath,
+	generatedRootAlias,
 	rootCommandName,
 	rootHandWrittenCommands,
 } from "./commands/hand-written.js";
@@ -335,7 +337,7 @@ function resolvedCommandName(yargsInstance: unknown): string | undefined {
 		) {
 			return undefined;
 		}
-		return commands.join(" ");
+		return canonicalCommandPath(commands);
 	} catch {
 		return undefined;
 	}
@@ -710,11 +712,13 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	// invokable but suppressed from `--help` by passing
 	// `describe: false` to yargs — same mechanism `tools` uses.
 	for (const gc of generatedCommands) {
-		if (gc.hideCommand) {
-			cli.command({ ...gc.command, describe: false });
-		} else {
-			cli.command(gc.command);
-		}
+		const name = gc.command.command;
+		const alias = typeof name === "string" && generatedRootAlias(name);
+		cli.command({
+			...gc.command,
+			...(alias && { aliases: [alias] }),
+			describe: gc.hideCommand ? false : gc.command.describe,
+		});
 	}
 
 	cli

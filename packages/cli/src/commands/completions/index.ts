@@ -23,6 +23,7 @@ import t from "@bomb.sh/tab";
 import { CliExit } from "../../lib/cli-exit.js";
 import { isCommandsMetadata, loadMeta } from "../../lib/metadata.js";
 import { runWithTelemetry } from "../../lib/telemetry/run.js";
+import { generatedRootAlias } from "../hand-written.js";
 import {
 	SHELLS,
 	getLoadInstructions,
@@ -135,6 +136,12 @@ export function registerCompletions(
 			cmd.fullPath,
 			...(cmd.aliases ?? []).map((alias) => [...parentPath, alias]),
 		];
+		const alias = generatedRootAlias(cmd.fullPath[0] ?? "");
+		if (alias) {
+			commandPaths.push(
+				...commandPaths.map((path) => [alias, ...path.slice(1)])
+			);
+		}
 		for (const commandPath of commandPaths) {
 			// Register each prefix as a group node so tab can complete
 			// `cf dns <TAB>` → `records` even though `dns records` has

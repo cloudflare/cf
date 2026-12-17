@@ -49,6 +49,24 @@ describe("metadata-backed completions", () => {
 		);
 	});
 
+	it("completes nested commands under the AI Gateway alias", () => {
+		const root = new RootCommand();
+		registerCompletions(root, [
+			{
+				command: "cf ai-gateway gateways list",
+				name: "list",
+				fullPath: ["ai-gateway", "gateways", "list"],
+				description: "List gateways",
+				usage: "cf ai-gateway gateways list",
+				arguments: [],
+				options: [],
+			},
+		]);
+		expect(parseCompletions(root, ["aig", "gateways", "l"])).toContain(
+			"list\tList gateways"
+		);
+	});
+
 	it("registers option aliases and their enum candidates on aliases", () => {
 		const root = new RootCommand();
 		registerCompletions(root, [TCP_META]);

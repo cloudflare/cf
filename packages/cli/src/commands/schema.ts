@@ -7,6 +7,7 @@ import { CliExit } from "../lib/cli-exit.js";
  */
 import { loadMeta } from "../lib/metadata.js";
 import { formatOutput } from "../lib/output.js";
+import { canonicalCommandPath } from "./hand-written.js";
 import type { CommandModule } from "yargs";
 
 interface ParamInfo {
@@ -103,7 +104,7 @@ const schema: CommandModule<object, SchemaArgs> & { describe: string } = {
 			});
 		}
 
-		const commandPath = argv.command.join(" ");
+		const commandPath = canonicalCommandPath(argv.command);
 		const info = schemas.schemas[commandPath];
 
 		if (!info) {

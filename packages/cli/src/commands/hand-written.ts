@@ -22,6 +22,17 @@
  */
 export type HandWrittenDryRunStrategy = "preview" | "native";
 
+const generatedRootAliases = [{ root: "ai-gateway", alias: "aig" }];
+
+export function generatedRootAlias(name: string): string | undefined {
+	return generatedRootAliases.find(({ root }) => root === name)?.alias;
+}
+
+export function canonicalCommandPath([root, ...rest]: string[]): string {
+	const match = generatedRootAliases.find(({ alias }) => alias === root);
+	return [match?.root ?? root, ...rest].join(" ");
+}
+
 export interface RootHandWrittenCommand {
 	kind: "root";
 	/** Every executable command must choose a {@link HandWrittenDryRunStrategy}. */

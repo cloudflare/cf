@@ -24,12 +24,12 @@ describe("includesCliAudience", () => {
 	});
 
 	it("includes operations targeting cf-cli", () => {
-		expect(includesCliAudience(operation("cli"))).toBe(true);
 		expect(includesCliAudience(operation("cf-cli"))).toBe(true);
 		expect(includesCliAudience(operation(["typescript", "cf-cli"]))).toBe(true);
 	});
 
 	it("excludes operations with audiences that do not target cf-cli", () => {
+		expect(includesCliAudience(operation("cli"))).toBe(false);
 		expect(includesCliAudience(operation("typescript"))).toBe(false);
 		expect(includesCliAudience(operation(["typescript", "python"]))).toBe(
 			false

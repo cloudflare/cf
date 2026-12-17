@@ -759,7 +759,7 @@ guards in sync. The image commands use the released
 ### Deprecation
 
 Methods with deprecated Forge availability are omitted from the command tree
-unless their `x-fern-audiences` explicitly includes `cf-cli` or `cli`.
+unless their `x-fern-audiences` explicitly includes `cf-cli`.
 For a non-breaking rename, mark the old alias with `x-fern-availability: deprecated`
 and `x-fern-audiences: [cf-cli]`. Running it warns on stderr before continuing;
 the replacement command is unaffected. Empty groups are pruned, but operation

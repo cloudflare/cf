@@ -66,7 +66,7 @@ export function builderLines(ctx: Ctx): string[] {
 		}
 		lines.push("      })");
 		if (arg.deprecated) {
-			lines.push(`.deprecateOption('${kebab(arg.name)}', true)`);
+			lines.push(`.deprecateOption('${kebab(arg.name)}')`);
 		}
 		if (arg.type === "number") {
 			const name = kebab(arg.name);

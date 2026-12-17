@@ -265,6 +265,12 @@ describe("deprecated parameters", () => {
 		}
 	);
 
+	it("emits the default deprecation marker for a positional", () => {
+		expect(files.get("things/create.ts")).toContain(
+			".deprecateOption('input')"
+		);
+	});
+
 	it("accepts deprecated inputs", () => {
 		const argv = yargs([
 			"create",

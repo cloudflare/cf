@@ -110,6 +110,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Finds a specific log by its ID.",
+			deprecated: true,
 		})
 		.option("id", {
 			type: "string",
@@ -268,6 +269,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Filters out audit logs by their IDs.",
+			deprecated: true,
 		})
 		.option("id-not", {
 			type: "string",

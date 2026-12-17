@@ -27,6 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("app-install-id", {
 			type: "string",
 			description: "app install id.",
+			deprecated: true,
 		})
 		.option("component-values", {
 			type: "string",

@@ -157,6 +157,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-preview-usage-model", {
 			type: "string",
 			description: "The usage model for Pages Functions.",
+			deprecated: true,
 			choices: ["standard", "bundled", "unbound"],
 		})
 		.option("deployment-configs-preview-vectorize-bindings", {
@@ -275,6 +276,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("deployment-configs-production-usage-model", {
 			type: "string",
 			description: "The usage model for Pages Functions.",
+			deprecated: true,
 			choices: ["standard", "bundled", "unbound"],
 		})
 		.option("deployment-configs-production-vectorize-bindings", {
@@ -301,6 +303,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+			deprecated: true,
 		})
 		.option("source-config-owner", {
 			type: "string",

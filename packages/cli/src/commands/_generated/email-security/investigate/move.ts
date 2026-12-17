@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("expected-disposition", {
 			type: "string",
 			description: "Nonfunctional field. End of life: December 1, 2026.",
+			deprecated: true,
 			choices: [
 				"MALICIOUS",
 				"MALICIOUS-BEC",
@@ -61,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"Deprecated, use `ids` instead. End of life: November 1, 2026.",
+			deprecated: true,
 		})
 		.option("dry-run", {
 			type: "boolean",

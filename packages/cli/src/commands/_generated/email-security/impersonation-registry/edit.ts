@@ -52,6 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("external-directory-node-id", {
 			type: "string",
 			description: "Deprecated. External identifier of the directory node.",
+			deprecated: true,
 		})
 		.option("is-email-regex", {
 			type: "boolean",

@@ -107,6 +107,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Deprecated — use index_method instead. Defaults to true for new instances; set false to create a vector-only instance.",
+			deprecated: true,
 		})
 		.option("index-method-keyword", {
 			type: "boolean",

@@ -1,20 +1,10 @@
-import type { ForgeOpenApiDocument } from "./openapi.js";
+import {
+	HTTP_METHODS,
+	isRecord,
+	type ForgeOpenApiDocument,
+} from "./openapi.js";
 
 const CLI_AUDIENCE = "cf-cli";
-const HTTP_METHODS = [
-	"get",
-	"put",
-	"post",
-	"delete",
-	"options",
-	"head",
-	"patch",
-	"trace",
-] as const;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * An operation without an explicit audience is available to every consumer.

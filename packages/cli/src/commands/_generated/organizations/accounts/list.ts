@@ -27,21 +27,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string.",
+			deprecated: true,
 		})
 		.option("account-pubname-starts-with", {
 			type: "string",
 			description:
 				"(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string.",
+			deprecated: true,
 		})
 		.option("account-pubname-ends-with", {
 			type: "string",
 			description:
 				"(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string.",
+			deprecated: true,
 		})
 		.option("account-pubname-contains", {
 			type: "string",
 			description:
 				"(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string.",
+			deprecated: true,
 		})
 		.option("name", {
 			type: "string",

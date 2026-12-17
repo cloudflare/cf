@@ -46,16 +46,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+			deprecated: true,
 		})
 		.option("context-awareness-skip-files", {
 			type: "boolean",
 			description:
 				"If the content type is a file, skip context analysis and return all matches.",
+			deprecated: true,
 		})
 		.option("entries", {
 			type: "string",
 			description:
 				'The entries field. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "id": string}].',
+			deprecated: true,
 		})
 		.option("ocr-enabled", {
 			type: "boolean",

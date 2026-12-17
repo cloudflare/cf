@@ -142,11 +142,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Specify whether to enable a custom certificate authority for signing Gateway traffic.",
+			deprecated: true,
 		})
 		.option("settings-custom-certificate-id", {
 			type: "string",
 			description:
 				"Specify the UUID of the certificate (ID from MTLS certificate store).",
+			deprecated: true,
 		})
 		.option("settings-extended-email-matching-enabled", {
 			type: "boolean",

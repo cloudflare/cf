@@ -25,6 +25,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("type", {
 			type: "string",
 			description: "Specify the list type.",
+			deprecated: true,
 			choices: [
 				"SERIAL",
 				"URL",

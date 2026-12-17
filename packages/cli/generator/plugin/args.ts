@@ -67,6 +67,7 @@ export interface Arg {
 	default?: Value;
 	nullable?: boolean;
 	required: boolean;
+	deprecated?: boolean;
 	positional: boolean;
 	origin: Origin;
 	/** The nearest optional body object containing this field. */
@@ -712,7 +713,8 @@ function arg(
 	required: boolean,
 	positional: boolean,
 	origin: Origin,
-	cls: Classification
+	cls: Classification,
+	deprecated: boolean | undefined
 ): Arg {
 	return {
 		name,
@@ -721,6 +723,7 @@ function arg(
 		choices: undefined,
 		default: undefined,
 		required,
+		deprecated,
 		positional,
 		origin,
 		conflicts: undefined,
@@ -786,7 +789,8 @@ function pathParams(
 			defaultValue === undefined && truthy(o.nullish("required") ?? true),
 			positional,
 			{ in: "path", name: p },
-			cls
+			cls,
+			parameter?.deprecated
 		);
 		a.default = defaultValue;
 		out.push(a);
@@ -828,7 +832,8 @@ function queryParams(
 			required,
 			false,
 			{ in: "query", name: p.name },
-			classify(flagName(p.name), workers)
+			classify(flagName(p.name), workers),
+			p.deprecated
 		);
 		if (isEnum) {
 			a.choices = p.enumValues;
@@ -864,7 +869,8 @@ function headerParams(
 				hp.required,
 				false,
 				{ in: "header", name: hp.name },
-				cls
+				cls,
+				hp.deprecated
 			)
 		);
 	}
@@ -941,7 +947,8 @@ function bodyParams(
 				required,
 				true,
 				{ in: "body", path },
-				cls
+				cls,
+				bp.deprecated
 			);
 			if (bp.optionalParentPath !== null) {
 				a.optionalParentPath = bp.optionalParentPath;
@@ -1008,7 +1015,8 @@ function bodyParams(
 			required,
 			false,
 			{ in: "body", path },
-			cls
+			cls,
+			bp.deprecated
 		);
 		if (bp.optionalParentPath !== null) {
 			a.optionalParentPath = bp.optionalParentPath;

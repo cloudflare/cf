@@ -39,6 +39,7 @@ import {
 	nonNullMembers,
 	referencedDescription,
 	renamed,
+	schemaDeprecation,
 	unwrapNull,
 } from "./operation.js";
 import type { Model, Type } from "@cloudflare/forge/plugin";
@@ -960,6 +961,13 @@ function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
 
 /** `extractBodyProperties`: the flags of a JSON body of type `type`. */
 export function bodyProperties(type: Type): BodyParamInfo[] {
+	return flattenedBodyProperties(type).map((param) => ({
+		...param,
+		deprecated: schemaDeprecation(type, param.apiFieldPath),
+	}));
+}
+
+function flattenedBodyProperties(type: Type): BodyParamInfo[] {
 	const resolved = flattenObjectSchema(view(type));
 	if (resolved.oneOf !== undefined && resolved.properties === undefined) {
 		return oneOfConstraints(resolved.oneOf, "", [], null, 0);

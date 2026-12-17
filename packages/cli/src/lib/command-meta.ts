@@ -16,6 +16,7 @@ export interface ArgumentMeta {
 	type: "string" | "number" | "boolean";
 	/** Whether the argument is required */
 	required: boolean;
+	deprecated?: boolean;
 	/** Human-readable description */
 	description: string;
 	/** Allowed values for enumerated types */
@@ -34,6 +35,7 @@ export interface OptionMeta {
 	array?: boolean;
 	/** Whether the option is required */
 	required: boolean;
+	deprecated?: boolean;
 	/** Default value if not provided */
 	default?: unknown;
 	/** Human-readable description */

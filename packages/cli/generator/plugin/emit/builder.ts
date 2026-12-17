@@ -65,6 +65,9 @@ export function builderLines(ctx: Ctx): string[] {
 			lines.push("        demandOption: true,");
 		}
 		lines.push("      })");
+		if (arg.deprecated) {
+			lines.push(`.deprecateOption('${kebab(arg.name)}')`);
+		}
 		if (arg.type === "number") {
 			const name = kebab(arg.name);
 			lines.push(coerceFiniteNumber(name, `<${name}>`));
@@ -92,6 +95,7 @@ export function builderLines(ctx: Ctx): string[] {
 				["array", scalarArray ? true : undefined],
 				["alias", arg.isWorkerName ? WORKER_ALIASES : undefined],
 				["description", arg.description],
+				["deprecated", arg.deprecated || undefined],
 				["choices", arg.choices],
 				["default", defaults.get(arg.name)],
 				["demandOption", demand ? true : undefined],

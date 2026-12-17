@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("pattern-validation", {
 			type: "string",
 			description: "The pattern.validation field",
+			deprecated: true,
 			choices: ["luhn"],
 		})
 		.option("profile-id", {

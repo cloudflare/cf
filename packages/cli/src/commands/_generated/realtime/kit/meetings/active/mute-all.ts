@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"This field is ignored. Muted participants can unmute themselves if their preset allows them to produce audio.",
+			deprecated: true,
 			default: false,
 		})
 		.option("dry-run", {

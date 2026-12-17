@@ -62,53 +62,119 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("direction", {
 			type: "string",
 			description: "Direction",
+			deprecated: true,
 			choices: ["asc", "desc"],
 		})
-		.option("start-date", { type: "string", description: "Start date" })
-		.option("end-date", { type: "string", description: "End date" })
-		.option("min-cost", { type: "number", description: "Min cost" })
+		.option("start-date", {
+			type: "string",
+			description: "Start date",
+			deprecated: true,
+		})
+		.option("end-date", {
+			type: "string",
+			description: "End date",
+			deprecated: true,
+		})
+		.option("min-cost", {
+			type: "number",
+			description: "Min cost",
+			deprecated: true,
+		})
 		.coerce("min-cost", finiteNumber("--min-cost"))
-		.option("max-cost", { type: "number", description: "Max cost" })
+		.option("max-cost", {
+			type: "number",
+			description: "Max cost",
+			deprecated: true,
+		})
 		.coerce("max-cost", finiteNumber("--max-cost"))
-		.option("min-tokens-in", { type: "number", description: "Min tokens in" })
+		.option("min-tokens-in", {
+			type: "number",
+			description: "Min tokens in",
+			deprecated: true,
+		})
 		.coerce("min-tokens-in", finiteNumber("--min-tokens-in"))
-		.option("max-tokens-in", { type: "number", description: "Max tokens in" })
+		.option("max-tokens-in", {
+			type: "number",
+			description: "Max tokens in",
+			deprecated: true,
+		})
 		.coerce("max-tokens-in", finiteNumber("--max-tokens-in"))
-		.option("min-tokens-out", { type: "number", description: "Min tokens out" })
+		.option("min-tokens-out", {
+			type: "number",
+			description: "Min tokens out",
+			deprecated: true,
+		})
 		.coerce("min-tokens-out", finiteNumber("--min-tokens-out"))
-		.option("max-tokens-out", { type: "number", description: "Max tokens out" })
+		.option("max-tokens-out", {
+			type: "number",
+			description: "Max tokens out",
+			deprecated: true,
+		})
 		.coerce("max-tokens-out", finiteNumber("--max-tokens-out"))
 		.option("min-total-tokens", {
 			type: "number",
 			description: "Min total tokens",
+			deprecated: true,
 		})
 		.coerce("min-total-tokens", finiteNumber("--min-total-tokens"))
 		.option("max-total-tokens", {
 			type: "number",
 			description: "Max total tokens",
+			deprecated: true,
 		})
 		.coerce("max-total-tokens", finiteNumber("--max-total-tokens"))
-		.option("min-duration", { type: "number", description: "Min duration" })
+		.option("min-duration", {
+			type: "number",
+			description: "Min duration",
+			deprecated: true,
+		})
 		.coerce("min-duration", finiteNumber("--min-duration"))
-		.option("max-duration", { type: "number", description: "Max duration" })
+		.option("max-duration", {
+			type: "number",
+			description: "Max duration",
+			deprecated: true,
+		})
 		.coerce("max-duration", finiteNumber("--max-duration"))
 		.option("feedback", {
 			type: "string",
 			description: "Feedback",
+			deprecated: true,
 			choices: ["-1", "0", "1"],
 		})
-		.option("success", { type: "boolean", description: "Success" })
-		.option("cached", { type: "boolean", description: "Cached" })
-		.option("model", { type: "string", description: "Model filter." })
-		.option("model-type", { type: "string", description: "Model type" })
-		.option("ai-gateway-provider", { type: "string", description: "Provider" })
+		.option("success", {
+			type: "boolean",
+			description: "Success",
+			deprecated: true,
+		})
+		.option("cached", {
+			type: "boolean",
+			description: "Cached",
+			deprecated: true,
+		})
+		.option("model", {
+			type: "string",
+			description: "Model filter.",
+			deprecated: true,
+		})
+		.option("model-type", {
+			type: "string",
+			description: "Model type",
+			deprecated: true,
+		})
+		.option("ai-gateway-provider", {
+			type: "string",
+			description: "Provider",
+			deprecated: true,
+		})
 		.option("request-content-type", {
 			type: "string",
 			description: "Request content type",
+			deprecated: true,
 		})
 		.option("response-content-type", {
 			type: "string",
 			description: "Response content type",
+			deprecated: true,
 		})
 		.option("dry-run", {
 			type: "boolean",

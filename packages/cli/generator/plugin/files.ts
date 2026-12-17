@@ -272,6 +272,9 @@ class Walk {
 			m["type"] = scalar(a.type);
 			m["required"] = a.required && !a.isWorkerName;
 			m["description"] = a.description;
+			if (a.deprecated) {
+				m["deprecated"] = true;
+			}
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;
 			}
@@ -283,6 +286,9 @@ class Walk {
 			m["type"] = scalar(a.type);
 			m["required"] = a.required;
 			m["description"] = a.description;
+			if (a.deprecated) {
+				m["deprecated"] = true;
+			}
 			if (a.isWorkerName) {
 				m["alias"] = WORKER_ALIASES;
 			}

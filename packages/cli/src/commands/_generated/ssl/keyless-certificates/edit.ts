@@ -27,6 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("enabled", {
 			type: "boolean",
 			description: "Whether or not the Keyless SSL is on or off.",
+			deprecated: true,
 		})
 		.option("host", { type: "string", description: "The keyless SSL name." })
 		.option("name", { type: "string", description: "The keyless SSL name." })

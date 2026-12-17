@@ -769,8 +769,9 @@ positionals. Deprecation can come from the field itself or a referenced
 schema. A deprecated body object marks its flattened children. A flag shared
 by union variants is deprecated only when every variant declaring its field
 marks it deprecated. Generated argument and option metadata includes
-`deprecated: true` for these inputs. Forge treats required URL path parameters
-as non-deprecated.
+`deprecated: true` for these inputs. For URL path parameters, cf uses the
+field-level deprecation status supplied by Forge. Forge marks required path
+parameters as current.
 
 ### Confirmation, force, body limits
 

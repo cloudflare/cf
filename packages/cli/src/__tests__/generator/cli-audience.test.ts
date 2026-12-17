@@ -24,6 +24,7 @@ describe("includesCliAudience", () => {
 	});
 
 	it("includes operations targeting cf-cli", () => {
+		expect(includesCliAudience(operation("cli"))).toBe(true);
 		expect(includesCliAudience(operation("cf-cli"))).toBe(true);
 		expect(includesCliAudience(operation(["typescript", "cf-cli"]))).toBe(true);
 	});

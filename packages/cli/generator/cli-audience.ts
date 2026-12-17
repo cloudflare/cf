@@ -4,7 +4,10 @@ import {
 	type ForgeOpenApiDocument,
 } from "./openapi.js";
 
-const CLI_AUDIENCE = "cf-cli";
+export function explicitlyTargetsCli(audiences: unknown): boolean {
+	const values = Array.isArray(audiences) ? audiences : [audiences];
+	return values.includes("cf-cli");
+}
 
 /**
  * An operation without an explicit audience is available to every consumer.
@@ -14,18 +17,11 @@ export function includesCliAudience(
 	operation: Record<string, unknown>
 ): boolean {
 	const audiences = operation["x-fern-audiences"];
-	if (audiences === undefined || audiences === null) {
-		return true;
-	}
-	if (typeof audiences === "string") {
-		return audiences === CLI_AUDIENCE;
-	}
-	if (Array.isArray(audiences)) {
-		return audiences.some(
-			(audience) => typeof audience === "string" && audience === CLI_AUDIENCE
-		);
-	}
-	return false;
+	return (
+		audiences === undefined ||
+		audiences === null ||
+		explicitlyTargetsCli(audiences)
+	);
 }
 
 /**

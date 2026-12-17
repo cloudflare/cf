@@ -1441,6 +1441,53 @@ describe("the forge model", () => {
 		expect(queryType(anyOf)).toBe("string");
 	});
 
+	it("warns only when running a deprecated alias that explicitly targets the CLI", () => {
+		const files = generateFiles(
+			doc({
+				"/things": {
+					get: {
+						operationId: "things-list",
+						summary: "List things",
+						responses: ok(),
+						"x-forge-aliases": [
+							{
+								"x-fern-sdk-group-name": "things",
+								"x-fern-sdk-method-name": "list",
+							},
+							{
+								"x-fern-sdk-group-name": ["old", "things"],
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": ["python", "cf-cli"],
+							},
+							{
+								"x-fern-sdk-group-name": "stuff",
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": "cli",
+							},
+							{
+								"x-fern-sdk-group-name": "other",
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": ["python"],
+							},
+						],
+					},
+				},
+			})
+		);
+		expect(files.get("old/things/list.ts")).toContain(
+			'log.warn("cf old things list is deprecated.")'
+		);
+		expect(files.get("stuff/list.ts")).toContain(
+			'log.warn("cf stuff list is deprecated.")'
+		);
+		expect(files.get("things/list.ts")).not.toContain("log.warn");
+		expect(files.has("other/list.ts")).toBe(false);
+		expect(files.get("_meta/commands.json")).toContain("cf old things list");
+	});
+
 	it("leaves out a command with nothing to call", () => {
 		const d = doc({
 			"/accounts/{account_id}/things": {

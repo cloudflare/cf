@@ -53,6 +53,34 @@ describe("transforms Build Output Specification into deploy input", () => {
 		expect(Object.keys(result.dependencies)).toHaveLength(2);
 	});
 
+	it("keeps a nested main module's path so its relative imports resolve", async () => {
+		await seed({
+			".cloudflare/output/v1/config.json": buildOutputRootConfig(),
+			".cloudflare/output/v1/workers/default/worker.config.json": workerConfig({
+				name: "my-worker",
+				mainModule: "server/index.js",
+				modules: {
+					"server/index.js": { type: "esm" },
+					"server/chunk.js": { type: "esm" },
+				},
+			}),
+			".cloudflare/output/v1/workers/default/bundle/server/index.js":
+				'import "./chunk.js"; export default {}',
+			".cloudflare/output/v1/workers/default/bundle/server/chunk.js":
+				"export {}",
+		});
+
+		const {
+			rootConfig,
+			workers: { default: worker },
+		} = await readBuildOutput(process.cwd());
+		const { builtConfig } = parseWorkerConfig(worker, rootConfig);
+		const result = assembleBuildResult(worker, builtConfig, process.cwd());
+
+		expect(result.mainModuleName).toBe("server/index.js");
+		expect(result.modules.map((m) => m.name)).toEqual(["server/chunk.js"]);
+	});
+
 	it("resolves and deploys modules from a partial manifest", async () => {
 		await seed({
 			".cloudflare/output/v1/config.json": buildOutputRootConfig(),

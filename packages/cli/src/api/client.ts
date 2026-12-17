@@ -41,14 +41,14 @@ export interface ClientOptions {
 	 */
 	timeoutInSeconds?: number;
 	/**
-	 * How many times to retry a request that failed with a status worth
-	 * retrying; 2 by default.
+	 * How many times to retry an eligible request after HTTP 429; 2 by default.
 	 */
 	maxRetries?: number;
 	/**
 	 * The fetch function to send requests with; the global one by default.
 	 */
 	fetch?: typeof fetch;
+	onSuccessMessages?: ((messages: unknown) => void) | undefined;
 }
 
 /**
@@ -150,6 +150,18 @@ export class Client {
 	 */
 	get baseUrl(): string {
 		return this.#options.baseUrl;
+	}
+
+	reportSuccessMessages(body: unknown): void {
+		if (
+			body !== null &&
+			typeof body === "object" &&
+			"success" in body &&
+			body.success === true &&
+			"messages" in body
+		) {
+			this.#options.onSuccessMessages?.(body.messages);
+		}
 	}
 
 	async #authHeaders(): Promise<HeaderValues> {
@@ -263,7 +275,8 @@ export class Client {
 			}
 			data = await responseBody(
 				response,
-				operation.response === false ? undefined : operation.response
+				operation.response === false ? undefined : operation.response,
+				(responseJson) => this.reportSuccessMessages(responseJson)
 			);
 		} catch (error) {
 			if (error instanceof ApiError) {

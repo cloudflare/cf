@@ -1,12 +1,5 @@
-import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
-import {
-	basename,
-	dirname,
-	isAbsolute,
-	join,
-	relative,
-	resolve,
-} from "node:path";
+import { readdir, stat } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import {
 	DEFAULT_COMPAT_DATE,
 	toValidWorkerName,
@@ -20,7 +13,7 @@ import { CLOUDFLARE_CONFIG_FILENAME } from "../../lib/project-settings.js";
 import { theme } from "../../lib/ui/index.js";
 import { GUIDE_WIDTH, log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
-import { renderWorkerTemplate } from "./template.js";
+import { renderWorkerTemplate, writeWorkerFiles } from "./template.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv } from "yargs";
 
@@ -35,7 +28,20 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 		.positional("directory", {
 			type: "string",
 			describe:
-				"Directory to initialize; created when missing (prompts when omitted; use . for the current directory)",
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-worker; otherwise prompts.",
+		})
+		.option("from-worker", {
+			type: "string",
+			requiresArg: true,
+			describe: "Download an existing Worker by name without deploying",
+			coerce: (name: string | string[]) => {
+				if (typeof name !== "string" || !/^[A-Za-z0-9_-]{1,255}$/.test(name)) {
+					throw new Error(
+						"--from-worker requires one Worker name of up to 255 letters, digits, dashes, and underscores."
+					);
+				}
+				return name;
+			},
 		})
 		.option("install", {
 			type: "boolean",
@@ -54,6 +60,7 @@ export type InitArgs = InferArgs<typeof initBuilder>;
 
 export interface InitWorkersOptions {
 	directory?: string;
+	fromWorker?: string;
 	install: boolean;
 	packageManager?: PackageManager;
 	mode?: string;
@@ -67,9 +74,26 @@ interface NextStep {
 }
 
 export async function initWorkers(options: InitWorkersOptions): Promise<void> {
-	const target = resolve(options.directory ?? (await promptForDirectory()));
+	if (
+		options.directory === undefined &&
+		options.fromWorker !== undefined &&
+		process.platform === "win32" &&
+		/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(options.fromWorker)
+	) {
+		throw new Error(
+			`Cannot use Worker name "${options.fromWorker}" as a directory name on Windows. Pass an explicit directory.`
+		);
+	}
+	const target = resolve(
+		options.directory ?? options.fromWorker ?? (await promptForDirectory())
+	);
 	const state = await inspectTarget(target);
 	if (state === "not-empty") {
+		if (options.fromWorker !== undefined) {
+			throw new Error(
+				`Cannot download a Worker into ${describeTarget(target)} because it is not empty. Pass an empty or new directory.`
+			);
+		}
 		await setUpExistingProject(target, options);
 		return;
 	}
@@ -80,19 +104,25 @@ async function promptForDirectory(): Promise<string> {
 	const answer = await prompt("Which directory do you want to initialize?", {
 		defaultValue: ".",
 		placeholder: ". (the current directory)",
-		fallbackError: `Pass the directory to initialize, for example ${theme.code("cf init my-worker")}, or ${theme.code("cf init .")} for the current directory.`,
+		onNonInteractive: () => {
+			throw new Error(
+				`Pass the directory to initialize, for example ${theme.code("cf init my-worker")}, or ${theme.code("cf init .")} for the current directory.`
+			);
+		},
 	});
 	return answer.trim() || ".";
 }
 
 export function toInitWorkersOptions(argv: {
 	directory?: string;
+	fromWorker?: string;
 	install?: boolean;
 	packageManager?: string;
 	mode?: string;
 }): InitWorkersOptions {
 	return {
 		directory: argv.directory,
+		fromWorker: argv.fromWorker,
 		install: argv.install ?? true,
 		packageManager: parsePackageManager(argv.packageManager),
 		mode: argv.mode,
@@ -136,7 +166,12 @@ async function createWorkerProject(
 	target: string,
 	options: InitWorkersOptions
 ): Promise<void> {
-	log.info(`Creating a new Worker in ${theme.bold(target)}`);
+	const { fromWorker } = options;
+	log.info(
+		fromWorker === undefined
+			? `Creating a new Worker in ${theme.bold(target)}`
+			: `Downloading the ${theme.bold(fromWorker)} Worker into ${theme.bold(target)}`
+	);
 	const packageManager = await resolvePackageManager(options);
 	const name = toValidWorkerName(
 		basename(target).toLowerCase().replace(/\s+/g, "-")
@@ -146,16 +181,24 @@ async function createWorkerProject(
 		compatibilityDate: DEFAULT_COMPAT_DATE,
 		cfVersion: VERSION,
 		packageManager,
+		downloaded: fromWorker !== undefined,
 	});
 
-	for (const [path, contents] of Object.entries(files)) {
-		const filePath = join(target, path);
-		await mkdir(dirname(filePath), { recursive: true });
-		await writeFile(filePath, contents, { flag: "wx" });
+	if (fromWorker !== undefined) {
+		const { scaffoldDownloadedWorker } = await import("./download.js");
+		await scaffoldDownloadedWorker(fromWorker, target, files, options.mode);
+		log.success(
+			`Downloaded the ${theme.bold(fromWorker)} Worker into ${describeTarget(target)}`
+		);
+	} else {
+		await writeWorkerFiles(target, files);
+		log.success(
+			`Created the ${theme.bold(name)} Worker in ${describeTarget(target)}`
+		);
+		log.info(
+			`${theme.code(CLOUDFLARE_CONFIG_FILENAME)} enables logs, Issues and traces (5% sampling). Usage may incur charges.`
+		);
 	}
-	log.success(
-		`Created the ${theme.bold(name)} Worker in ${describeTarget(target)}`
-	);
 
 	if (options.install) {
 		const installCommand = `${packageManager} install`;
@@ -180,7 +223,10 @@ async function createWorkerProject(
 						description: "Install dependencies",
 					},
 				]),
-		...projectSteps(),
+		...projectSteps({
+			command: `${packageManager} run check`,
+			description: "Check formatting, lint and types",
+		}),
 	]);
 }
 
@@ -225,6 +271,7 @@ async function resolvePackageManager(
 			value: packageManager,
 		})),
 		defaultOption: PACKAGE_MANAGERS.indexOf(detected),
+		onNonInteractive: () => detected,
 	});
 }
 
@@ -260,13 +307,14 @@ function cfInvocation(): string {
 	return isEphemeralExecRun() ? "npx cf" : "cf";
 }
 
-function projectSteps(): NextStep[] {
+function projectSteps(...beforeDeploy: NextStep[]): NextStep[] {
 	const cf = cfInvocation();
 	return [
 		{
 			command: `${cf} dev`,
 			description: "Start a local development server",
 		},
+		...beforeDeploy,
 		{ command: `${cf} deploy`, description: "Deploy to Cloudflare" },
 	];
 }

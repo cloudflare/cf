@@ -1,15 +1,18 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { PackageManager } from "./workers.js";
 
 // Plugins import vite/vitest directly. Share Vite+'s core and bundled Vitest
 // to avoid duplicate Vite instances and split test runner state.
 // https://viteplus.dev/guide/local-cli#manual-installation
 export const WORKER_TEMPLATE_DEV_DEPENDENCIES = {
+	"@cloudflare/oxlint-config": "0.3.0",
 	"@cloudflare/vite-plugin": "^2.0.0",
 	"@cloudflare/vitest-plugin": "^1.8.3",
 	typescript: "^7.0.2",
-	vite: "npm:@voidzero-dev/vite-plus-core@1.4.0",
-	"vite-plus": "1.4.0",
-	vitest: "5.0.5",
+	vite: "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+	"vite-plus": "1.10.0",
+	vitest: "5.1.2",
 } as const;
 
 export interface WorkerTemplateOptions {
@@ -17,6 +20,7 @@ export interface WorkerTemplateOptions {
 	compatibilityDate: string;
 	cfVersion: string;
 	packageManager: PackageManager;
+	downloaded?: boolean;
 }
 
 export function renderWorkerTemplate(
@@ -33,11 +37,22 @@ export function renderWorkerTemplate(
 			? { ".yarnrc.yml": "nodeLinker: node-modules\n" }
 			: {}),
 		"src/index.ts": renderEntrypoint(),
-		"test/index.test.ts": renderTest(),
+		...(options.downloaded ? {} : { "test/index.test.ts": renderTest() }),
 		"tsconfig.json": renderTsconfig(),
 		"vite.config.ts": renderViteConfig(),
 		"vitest.config.ts": renderVitestConfig(),
 	};
+}
+
+export async function writeWorkerFiles(
+	target: string,
+	files: Record<string, string>
+): Promise<void> {
+	for (const [path, contents] of Object.entries(files)) {
+		const filePath = join(target, path);
+		await mkdir(dirname(filePath), { recursive: true });
+		await writeFile(filePath, contents, { flag: "wx" });
+	}
 }
 
 function renderPnpmWorkspace(): string {
@@ -71,6 +86,12 @@ export default defineConfig({
 		name: ${JSON.stringify(options.name)},
 		compatibilityDate: ${JSON.stringify(options.compatibilityDate)},
 		entrypoint,
+		observability: {
+			enabled: true,
+			logs: { enabled: true },
+			traces: { enabled: true, headSamplingRate: 0.05 },
+			issues: { enabled: true },
+		},
 		env: {
 			WORLD: bindings.text("World"),
 		},
@@ -80,14 +101,33 @@ export default defineConfig({
 }
 
 function renderViteConfig(): string {
-	return `import { cloudflare } from "@cloudflare/vite-plugin";
+	return `import workersLint from "@cloudflare/oxlint-config/vite-plus";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
 	plugins: [cloudflare()],
 	fmt: { useTabs: true },
 	lint: {
+		extends: [workersLint],
+		env: workersLint.env,
+		ignorePatterns: workersLint.ignorePatterns,
 		options: { typeAware: true, typeCheck: true },
+		overrides: [
+			{
+				// \`import * as entrypoint\` lets defineConfig infer the Worker's types.
+				// cf only reads the entrypoint's path and doesn't load the module.
+				files: ["cloudflare.config.ts"],
+				rules: { "import/no-namespace": "off" },
+			},
+			{
+				// Workers Logs captures console output from the Worker.
+				files: ["src/**"],
+				rules: {
+					"no-console": ["error", { allow: ["log", "warn", "error"] }],
+				},
+			},
+		],
 	},
 });
 `;
@@ -137,10 +177,12 @@ function renderPackageJson(options: WorkerTemplateOptions): string {
 			deploy: "cf deploy",
 			check: "cf workers types && vp check",
 			format: "vp fmt",
-			test: "vp test",
+			test: options.downloaded ? "vp test --passWithNoTests" : "vp test",
 			typecheck: "cf workers types && vp check --no-fmt --no-lint",
 		},
 		devDependencies: {
+			"@cloudflare/oxlint-config":
+				WORKER_TEMPLATE_DEV_DEPENDENCIES["@cloudflare/oxlint-config"],
 			"@cloudflare/vite-plugin":
 				WORKER_TEMPLATE_DEV_DEPENDENCIES["@cloudflare/vite-plugin"],
 			"@cloudflare/vitest-plugin":
@@ -159,7 +201,8 @@ function renderPackageJson(options: WorkerTemplateOptions): string {
 						vitest: WORKER_TEMPLATE_DEV_DEPENDENCIES.vitest,
 					},
 				}),
-		engines: { node: "^22.23.0 || ^24.22.0 || ^26.12.0" },
+		// Stricter than cf's own range: vite-plus requires ^24.11.0 on Node.js 24.
+		engines: { node: "^22.19.0 || ^24.11.0 || >=26.0.0" },
 	};
 	return `${JSON.stringify(packageJson, null, "\t")}\n`;
 }

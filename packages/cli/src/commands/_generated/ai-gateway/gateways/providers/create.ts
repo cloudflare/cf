@@ -12,18 +12,18 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
+import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret."
+			"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account."
 		)
 		.positional("gateway-id", {
 			type: "string",
@@ -31,13 +31,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("alias", { type: "string", description: "The alias field" })
+		.option("aws-role-role-arn", {
+			type: "string",
+			description:
+				"ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe.",
+		})
+		.option("aws-role-sts-region", {
+			type: "string",
+			description:
+				"AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region.",
+		})
 		.option("default-config", {
 			type: "boolean",
 			description: "The default_config field",
 		})
 		.option("provider-slug", {
 			type: "string",
-			description: "The provider_slug field",
+			description:
+				"The provider the key is for, such as `openai`. On a gateway whose `secret_name_format` is `internal_id`, a custom provider's keys are stored under its `id`, not `custom-<slug>`.",
 		})
 		.option("rate-limit", {
 			type: "number",
@@ -47,13 +58,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("rate-limit-period", {
 			type: "number",
 			description: "The rate_limit_period field",
-			default: 60,
 		})
 		.coerce("rate-limit-period", finiteNumber("--rate-limit-period"))
 		.option("secret", {
 			type: "string",
 			description:
-				"Provider API key to store in the Secrets Store configured on the gateway.",
+				"Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name.",
 		})
 		.option("secret-id", { type: "string", description: "The secret_id field" })
 		.option("dry-run", {
@@ -68,6 +78,59 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 }
 
 type Args = InferArgs<typeof builder>;
+const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
+	{
+		path: [],
+		alternatives: [
+			{
+				type: "object",
+				properties: {
+					alias: { type: "string" },
+					aws_role: {
+						type: "object",
+						properties: {
+							role_arn: { type: "string" },
+							sts_region: { type: "string" },
+						},
+						required: ["role_arn", "sts_region"],
+						additionalProperties: false,
+					},
+					default_config: { type: "boolean" },
+					provider_slug: { enum: ["aws-bedrock"] },
+					rate_limit: { type: "number" },
+					rate_limit_period: { type: "number" },
+				},
+				required: ["alias", "aws_role", "default_config", "provider_slug"],
+				additionalProperties: false,
+			},
+			{
+				type: "object",
+				properties: {
+					alias: { type: "string" },
+					default_config: { type: "boolean" },
+					provider_slug: { type: "string" },
+					rate_limit: { type: "number" },
+					rate_limit_period: { type: "number" },
+					secret: { type: "string" },
+					secret_id: { type: "string" },
+				},
+				required: ["alias", "default_config", "provider_slug"],
+				additionalProperties: false,
+			},
+		],
+		flags: [
+			{ path: ["alias"], name: "--alias" },
+			{ path: ["aws_role", "role_arn"], name: "--aws-role-role-arn" },
+			{ path: ["aws_role", "sts_region"], name: "--aws-role-sts-region" },
+			{ path: ["default_config"], name: "--default-config" },
+			{ path: ["provider_slug"], name: "--provider-slug" },
+			{ path: ["rate_limit"], name: "--rate-limit" },
+			{ path: ["rate_limit_period"], name: "--rate-limit-period" },
+			{ path: ["secret"], name: "--secret" },
+			{ path: ["secret_id"], name: "--secret-id" },
+		],
+	},
+];
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "create <gateway-id>",
@@ -83,29 +146,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				const resolveRequiredFields = async (): Promise<void> => {
-					if (argv["alias"] === undefined) {
-						argv["alias"] = await promptForRequiredField(
-							"alias",
-							"The alias field"
-						);
-					}
-					if (argv["default-config"] === undefined) {
-						throw new Error(
-							"--default-config is required (or pass --body with this field set)."
-						);
-					}
-					if (argv["provider-slug"] === undefined) {
-						argv["provider-slug"] = await promptForRequiredField(
-							"provider-slug",
-							"The provider_slug field"
-						);
-					}
-				};
 				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf ai-gateway gateways providers create",
@@ -118,15 +159,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										alias: argv["alias"],
-										default_config: argv["default-config"],
-										provider_slug: argv["provider-slug"],
-										rate_limit: argv["rate-limit"],
-										rate_limit_period: argv["rate-limit-period"],
-										secret: argv["secret"],
-										secret_id: argv["secret-id"],
-									}),
+								: validateBodyUnions(
+										compactBody({
+											alias: argv["alias"],
+											aws_role: {
+												role_arn: argv["aws-role-role-arn"],
+												sts_region: argv["aws-role-sts-region"],
+											},
+											default_config: argv["default-config"],
+											provider_slug: argv["provider-slug"],
+											rate_limit: argv["rate-limit"],
+											rate_limit_period: argv["rate-limit-period"],
+											secret: argv["secret"],
+											secret_id: argv["secret-id"],
+										}),
+										bodyUnions
+									),
 						sensitiveBodyPaths: [["secret"]],
 					});
 					return;
@@ -149,11 +197,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Created` });
 					return;
 				}
-				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					alias: argv["alias"],
+					aws_role: {
+						role_arn: argv["aws-role-role-arn"],
+						sts_region: argv["aws-role-sts-region"],
+					},
 					default_config: argv["default-config"],
 					provider_slug: argv["provider-slug"],
 					rate_limit: argv["rate-limit"],
@@ -161,6 +212,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					secret: argv["secret"],
 					secret_id: argv["secret-id"],
 				});
+				validateBodyUnions(bodyData, bodyUnions);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -10,7 +10,19 @@ export type BodyUnion = {
 			variants: { values: (string | number | boolean)[]; schema: Value }[];
 	  }
 	| { schema: Value }
+	| { alternatives: Value[] }
 );
+
+export function objectAnyOfMembers(type: Type): ObjectType[] | undefined {
+	const union = unwrapNull(deref(type));
+	if (union.kind !== "union" || union.exclusive) return undefined;
+	const members = union.members.map(deref);
+	return members.every(
+		(member): member is ObjectType => member.kind === "object"
+	)
+		? members
+		: undefined;
+}
 
 // Distinct required enum values select a branch even without an OpenAPI
 // discriminator.
@@ -108,6 +120,12 @@ function schema(type: Type, active: readonly Type[] = []): Value {
 }
 
 export function bodyUnions(type: Type): BodyUnion[] {
+	const alternatives = objectAnyOfMembers(type);
+	if (alternatives) {
+		return [
+			{ path: [], alternatives: alternatives.map((member) => schema(member)) },
+		];
+	}
 	const visit = (
 		raw: Type,
 		path: string[],

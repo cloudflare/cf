@@ -12,6 +12,7 @@ import {
 	parseBody,
 	parseJsonMap,
 	parseObjectArray,
+	requireBooleanBodyLiterals,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
@@ -208,9 +209,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"--messages is required (or pass --body with this field set)."
 						);
 					}
-					if (argv["success"] === undefined) {
+					if (argv["success"] !== true) {
 						throw new Error(
-							"--success is required (or pass --body with this field set)."
+							"--success must be explicitly set to true (or passed in --body)."
 						);
 					}
 				};
@@ -231,7 +232,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						bodyKind: "json",
 						body:
 							argv.body !== undefined
-								? parseBody(argv.body)
+								? requireBooleanBodyLiterals(parseBody(argv.body), {
+										success: true,
+									})
 								: compactBody(
 										{
 											errors: parseObjectArray(argv["errors"], "errors"),
@@ -273,13 +276,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											success: argv["success"],
 										},
-										[["result", "http_config", "header"]]
+										[["result", "http_config", "header"]],
+										["result"]
 									),
 					});
 					return;
 				}
 				const parsedBody =
-					argv.body !== undefined ? parseBody(argv.body) : undefined;
+					argv.body !== undefined
+						? requireBooleanBodyLiterals(parseBody(argv.body), {
+								success: true,
+							})
+						: undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
@@ -337,7 +345,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 						success: argv["success"],
 					},
-					[["result", "http_config", "header"]]
+					[["result", "http_config", "header"]],
+					["result"]
 				);
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

@@ -7,6 +7,7 @@ import type { CommandMeta } from "../../../lib/command-meta.js";
 
 const legacy = { type: "string", deprecated: true };
 const live = { type: "string", deprecated: false };
+const legacyRef = { $ref: "#/components/schemas/LegacyString" };
 const responses = { "200": { description: "OK" } };
 const cases = [
 	{
@@ -26,6 +27,11 @@ const cases = [
 					in: "query",
 					deprecated: true,
 					schema: { type: "string" },
+				},
+				{
+					name: "referenced_filter",
+					in: "query",
+					schema: legacyRef,
 				},
 				{
 					name: "X-Legacy",
@@ -48,6 +54,9 @@ const cases = [
 							type: "object",
 							properties: {
 								input: legacy,
+								referenced: legacyRef,
+								wrapped: { allOf: [legacyRef] },
+								container: { $ref: "#/components/schemas/LegacyContainer" },
 								scope: {
 									type: "object",
 									properties: { accountTag: legacy, current: live },
@@ -80,8 +89,12 @@ const cases = [
 		},
 		deprecated: [
 			"filter",
+			"referenced-filter",
 			"x-legacy",
 			"input",
+			"referenced",
+			"wrapped",
+			"container-child",
 			"scope-account",
 			"settings-label",
 			"items",
@@ -131,6 +144,34 @@ const cases = [
 		deprecated: ["old", "settings-inherited"],
 		current: ["shared", "settings-current", "body", "dry-run"],
 	},
+	{
+		name: "alternatives",
+		path: "/alternatives",
+		operation: {
+			requestBody: {
+				content: {
+					"application/json": {
+						schema: {
+							anyOf: [
+								{ $ref: "#/components/schemas/LegacyAlternative" },
+								{
+									type: "object",
+									properties: {
+										settings: {
+											type: "object",
+											properties: { shared: live, inherited: legacyRef },
+										},
+									},
+								},
+							],
+						},
+					},
+				},
+			},
+		},
+		deprecated: ["old", "settings-inherited"],
+		current: ["settings-shared", "body", "dry-run"],
+	},
 ];
 
 let files: Map<string, string>;
@@ -139,6 +180,27 @@ beforeAll(() => {
 	files = generateFiles({
 		openapi: "3.0.3",
 		info: { title: "Deprecated parameters", version: "1" },
+		components: {
+			schemas: {
+				LegacyString: legacy,
+				LegacyContainer: {
+					type: "object",
+					deprecated: true,
+					properties: { child: live },
+				},
+				LegacyAlternative: {
+					type: "object",
+					deprecated: true,
+					properties: {
+						old: live,
+						settings: {
+							type: "object",
+							properties: { shared: live, inherited: live },
+						},
+					},
+				},
+			},
+		},
 		paths: Object.fromEntries(
 			cases.map(({ name, path, operation }) => [
 				path,
@@ -177,7 +239,10 @@ describe("deprecated parameters", () => {
 			const inputs = [...(meta?.arguments ?? []), ...(meta?.options ?? [])];
 			for (const input of deprecated) {
 				expect(help).toMatch(
-					new RegExp(`^\\s*(?:--)?${input}\\b[^\\n]*\\[deprecated\\]`, "m")
+					new RegExp(
+						`^\\s*(?:--)?${input}(?=\\s|$)[^\\n]*\\[deprecated\\]`,
+						"m"
+					)
 				);
 				expect(inputs.find((item) => item.name === input)).toHaveProperty(
 					"deprecated",
@@ -185,9 +250,12 @@ describe("deprecated parameters", () => {
 				);
 			}
 			for (const input of current) {
-				expect(help).toMatch(new RegExp(`^\\s*(?:--)?${input}\\b`, "m"));
+				expect(help).toMatch(new RegExp(`^\\s*(?:--)?${input}(?=\\s|$)`, "m"));
 				expect(help).not.toMatch(
-					new RegExp(`^\\s*(?:--)?${input}\\b[^\\n]*\\[deprecated\\]`, "m")
+					new RegExp(
+						`^\\s*(?:--)?${input}(?=\\s|$)[^\\n]*\\[deprecated\\]`,
+						"m"
+					)
 				);
 				expect(inputs.find((item) => item.name === input)).not.toHaveProperty(
 					"deprecated"
@@ -208,6 +276,10 @@ describe("deprecated parameters", () => {
 			"header",
 			"--scope-account",
 			"account",
+			"--referenced-filter",
+			"old filter",
+			"--referenced",
+			"old value",
 		])
 			.command({ ...load("create"), handler: () => {} })
 			.strict()
@@ -222,6 +294,8 @@ describe("deprecated parameters", () => {
 			filter: "old",
 			"x-legacy": "header",
 			"scope-account": "account",
+			"referenced-filter": "old filter",
+			referenced: "old value",
 		});
 	});
 });

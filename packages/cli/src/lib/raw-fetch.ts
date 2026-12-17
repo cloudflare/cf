@@ -1,9 +1,12 @@
 import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
-import { API_TIMEOUT_MS } from "./api-constants.js";
+import { unknownResponse } from "../api/error.js";
+import { send } from "../api/fetch.js";
+import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
 import { getComplianceRegion } from "./context.js";
+import { isAgenticOrNonInteractive } from "./interactive.js";
 import { createLocalFetch } from "./local.js";
 import { getDefaultHeaders } from "./request-headers.js";
 /**
@@ -178,13 +181,31 @@ export async function fetchRawResponse(
 		}
 	}
 
-	const response = await fetchImpl(url, {
-		method,
-		headers,
-		...(body !== undefined ? { body } : {}),
-		...(isUploadBody(body) || timeoutMs === null
-			? {}
-			: { signal: AbortSignal.timeout(timeoutMs) }),
+	const fetchAttempt: typeof fetch =
+		isUploadBody(body) || timeoutMs === null
+			? fetchImpl
+			: (input, init) =>
+					fetchImpl(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+	const response = await send(
+		fetchAttempt,
+		url,
+		{
+			method,
+			headers,
+			...(body !== undefined ? { body } : {}),
+		},
+		{
+			maxRetries: local || !rateLimitRetriesEnabled() ? 0 : undefined,
+		}
+	).catch((cause: unknown) => {
+		if (!isAgenticOrNonInteractive()) {
+			throw cause;
+		}
+		throw new ApiError({
+			message: cause instanceof Error ? cause.message : undefined,
+			rawResponse: unknownResponse,
+			cause,
+		});
 	});
 	if (!response.ok) {
 		// Try to extract an API-shaped error envelope for consistent

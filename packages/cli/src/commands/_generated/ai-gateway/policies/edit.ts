@@ -23,7 +23,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 ai-gateway policies edit <id>\n\nChanges the fields you send. Each one replaces the stored field whole, and fields you leave out keep their values."
+			"$0 ai-gateway policies edit <id>\n\nChanges the fields you send. Each one replaces the stored field whole, and fields you leave out keep their values. The change applies to requests within 15 minutes. It also discards the policy's draft, if any."
 		)
 		.positional("id", {
 			type: "string",

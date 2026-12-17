@@ -7,7 +7,15 @@ import {
 	it,
 	vi,
 } from "vite-plus/test";
+import * as localModule from "../../lib/local.js";
 import { fetchRawBytes } from "../../lib/raw-fetch.js";
+
+function rateLimitedResponse(): Response {
+	return new Response("Rate limited", {
+		status: 429,
+		headers: { "Retry-After": "0" },
+	});
+}
 
 describe("fetchRawBytes", () => {
 	let originalFetch: typeof globalThis.fetch;
@@ -19,6 +27,7 @@ describe("fetchRawBytes", () => {
 	});
 
 	afterEach(() => {
+		vi.unstubAllEnvs();
 		globalThis.fetch = originalFetch;
 		if (originalApiToken === undefined) {
 			delete process.env.CLOUDFLARE_API_TOKEN;
@@ -27,7 +36,66 @@ describe("fetchRawBytes", () => {
 		}
 	});
 
+	it("does not retry a 429 from the local explorer", async () => {
+		vi.stubEnv("CLOUDFLARE_API_RETRY", undefined);
+		const fetchLocal = vi
+			.fn<typeof fetch>()
+			.mockImplementation(async () => rateLimitedResponse());
+		const local = vi
+			.spyOn(localModule, "createLocalFetch")
+			.mockReturnValue(fetchLocal);
+		try {
+			await expect(
+				fetchRawBytes("/accounts/abc/anything", { local: true })
+			).rejects.toMatchObject({
+				statusCode: 429,
+				rawResponse: { attempts: 1 },
+			});
+			expect(fetchLocal).toHaveBeenCalledTimes(1);
+		} finally {
+			local.mockRestore();
+		}
+	});
+
 	describe("production mode (local unset)", () => {
+		it("retries a 429 with a fresh timeout and returns the successful bytes", async () => {
+			vi.stubEnv("CLOUDFLARE_API_RETRY", undefined);
+			process.env.CLOUDFLARE_API_TOKEN = "prod-token";
+			const bytes = Buffer.from([0, 255, 128, 65]);
+			const fetchRemote = vi
+				.fn<typeof fetch>()
+				.mockResolvedValueOnce(rateLimitedResponse())
+				.mockResolvedValueOnce(new Response(bytes));
+			globalThis.fetch = fetchRemote;
+
+			await expect(fetchRawBytes("/accounts/abc/anything")).resolves.toEqual(
+				bytes
+			);
+			expect(fetchRemote).toHaveBeenCalledTimes(2);
+			const firstSignal = fetchRemote.mock.calls[0]?.[1]?.signal;
+			const retrySignal = fetchRemote.mock.calls[1]?.[1]?.signal;
+			expect(firstSignal).toBeInstanceOf(AbortSignal);
+			expect(retrySignal).toBeInstanceOf(AbortSignal);
+			expect(retrySignal).not.toBe(firstSignal);
+		});
+
+		it("does not retry a 429 when retries are disabled", async () => {
+			vi.stubEnv("CLOUDFLARE_API_RETRY", "0");
+			process.env.CLOUDFLARE_API_TOKEN = "prod-token";
+			const fetchRemote = vi
+				.fn<typeof fetch>()
+				.mockImplementation(async () => rateLimitedResponse());
+			globalThis.fetch = fetchRemote;
+
+			await expect(
+				fetchRawBytes("/accounts/abc/anything")
+			).rejects.toMatchObject({
+				statusCode: 429,
+				rawResponse: { attempts: 1 },
+			});
+			expect(fetchRemote).toHaveBeenCalledTimes(1);
+		});
+
 		it("includes the Authorization header on outbound requests", async () => {
 			process.env.CLOUDFLARE_API_TOKEN = "prod-token";
 			const seen: Request[] = [];

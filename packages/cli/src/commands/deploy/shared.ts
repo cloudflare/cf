@@ -27,12 +27,13 @@ import {
 	createDeployProps,
 	createVersionsUploadProps,
 } from "../../lib/deploy-input.js";
-import { confirm } from "../../lib/dialog.js";
-import { isNonInteractiveOrCI } from "../../lib/interactive.js";
+import { automationSafeDialogs } from "../../lib/dialog.js";
+import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
 import { secretsFileDescription } from "./secrets-file-description.js";
+import { rethrowWorkerUploadError } from "./upload-error.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { Argv } from "yargs";
@@ -222,6 +223,7 @@ async function uploadBuildOutput(
 				containerDeployConfig
 			);
 			props.workerNameOverridden = workerNameOverridden;
+			let requiresExplicitApproval = false;
 
 			log.section("Deploy");
 			const result = await deploy(props, wranglerConfig, buildResult, {
@@ -237,14 +239,17 @@ async function uploadBuildOutput(
 						log.warn(message);
 						return true;
 					}
-					if (isNonInteractiveOrCI()) {
-						log.warn(
-							`${message} A non-interactive deploy requires explicit approval.`,
-							"cf deploy --force"
-						);
-						return false;
-					}
-					return confirm(`${message} Continue?`, { defaultValue: false });
+					return automationSafeDialogs.confirm(`${message} Continue?`, {
+						defaultValue: false,
+						onNonInteractive: () => {
+							requiresExplicitApproval = true;
+							log.warn(
+								`${message} Automated deploys require explicit approval.`,
+								"cf deploy --force"
+							);
+							return false;
+						},
+					});
 				},
 				versionsDeployCommand:
 					"cf workers deployments create --worker <worker-name> --strategy percentage --versions <versions-json>",
@@ -263,10 +268,17 @@ async function uploadBuildOutput(
 				observabilityTargetCountField: "targetInstanceCount",
 				syncWorkersSite: undefined,
 				analyseBundle: undefined,
-			});
+			}).catch(rethrowWorkerUploadError);
 			if (result.trafficSplitReplacementDeclined) {
-				log.warn("Deploy cancelled. The active traffic split is unchanged.");
-				throw new CliExit(1);
+				const message =
+					"Deploy cancelled. The active traffic split is unchanged.";
+				throw new CliExit(1, {
+					cancelled: true,
+					diagnostic: requiresExplicitApproval
+						? `${message} Pass --force to approve the replacement.`
+						: message,
+					formatDiagnostic: () => warning(message),
+				});
 			}
 			versionId = result.versionId;
 		} else {
@@ -306,7 +318,9 @@ async function uploadBuildOutput(
 		restoreCIMatchTag();
 	}
 	if (uploadAborted) {
-		throw new CliExit(1);
+		throw new CliExit(1, {
+			diagnostic: "Worker version upload did not complete.",
+		});
 	}
 
 	if (!argv["dry-run"]) {

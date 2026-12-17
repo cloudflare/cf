@@ -41,6 +41,7 @@ const loginCommand: CommandModule<object, LoginArgs> = {
 
 	builder: (yargs: Argv): Argv<LoginArgs> => {
 		return yargs
+			.hide("profile")
 			.option("force", {
 				type: "boolean",
 				alias: "f",

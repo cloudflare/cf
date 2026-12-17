@@ -1758,7 +1758,7 @@ function typeDescription(types: readonly string[]): string {
 		.join(" or ");
 }
 
-function jsonPointer(path: readonly string[]): string {
+export function jsonPointer(path: readonly string[]): string {
 	return path.length === 0
 		? "the request body"
 		: `\`/${path

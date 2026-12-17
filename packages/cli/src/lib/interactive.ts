@@ -1,4 +1,5 @@
 import ci from "ci-info";
+import { detectAgentContext } from "./agent-context.js";
 
 /**
  * Returns whether the process should not prompt the user or decorate
@@ -16,10 +17,6 @@ import ci from "ci-info";
  * - Output format decisions (JSON in CI, pretty when interactive)
  * - Banner / spinner / decoration display
  * - Writing config changes back to disk
- *
- * This is currently the only interactivity helper cf exposes; add an
- * `isInteractive()` wrapper only when a caller actually needs the
- * strict-TTY-only flavour (hotkeys, typed-name confirmation).
  */
 export function isNonInteractiveOrCI(
 	output: NodeJS.WriteStream = process.stderr
@@ -30,6 +27,10 @@ export function isNonInteractiveOrCI(
 		// Reading `process.stdin` throws when Node can't open its terminal.
 		return true;
 	}
+}
+
+export function isAgenticOrNonInteractive(): boolean {
+	return isNonInteractiveOrCI() || detectAgentContext().isAgentic;
 }
 
 /**

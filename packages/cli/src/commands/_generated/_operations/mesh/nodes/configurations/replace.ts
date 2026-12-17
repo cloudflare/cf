@@ -1,4 +1,4 @@
-/** @generated from mesh.nodes.configurations.update */
+/** @generated from mesh.nodes.configurations.replace */
 import { path } from "#api";
 
 export default {

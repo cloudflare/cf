@@ -7,7 +7,7 @@ import {
 	vi,
 } from "vite-plus/test";
 import { terminalProgress } from "../../lib/osc-progress.js";
-import { withProgress } from "../../lib/progress.js";
+import { afterProgress, withProgress } from "../../lib/progress.js";
 
 const spinner = vi.hoisted(() =>
 	vi.fn(() => ({
@@ -20,6 +20,9 @@ vi.mock("@clack/prompts", () => ({ spinner }));
 
 const ciInfo = vi.hoisted(() => ({ isCI: false }));
 vi.mock("ci-info", () => ({ default: ciInfo }));
+vi.mock("../../lib/agent-context.js", () => ({
+	detectAgentContext: () => ({ isAgentic: false }),
+}));
 
 describe("withProgress", () => {
 	const originalStdinIsTTY = process.stdin.isTTY;
@@ -45,6 +48,18 @@ describe("withProgress", () => {
 		setTTY(process.stdin, originalStdinIsTTY);
 		setTTY(process.stdout, originalStdoutIsTTY);
 		setTTY(process.stderr, originalStderrIsTTY);
+	});
+
+	it("flushes queued output after stopping the spinner", async () => {
+		const write = vi.fn(() => {
+			expect(spinner.mock.results[0]?.value.stop).toHaveBeenCalledOnce();
+		});
+		await withProgress("Loading", async () => {
+			await Promise.resolve();
+			afterProgress(write);
+			expect(write).not.toHaveBeenCalled();
+		});
+		expect(write).toHaveBeenCalledOnce();
 	});
 
 	it("draws on stderr while stdout is redirected", async () => {

@@ -15,6 +15,10 @@ import { runCf } from "../../helpers/run-cf.js";
 import { buildOutputRootConfig, workerConfig } from "../deploy/helpers.js";
 
 vi.mock("tinyexec", { spy: true });
+vi.mock("../../../lib/interactive.js", async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	isAgenticOrNonInteractive: () => false,
+}));
 
 describe("cf build", () => {
 	runInTempDir();
@@ -277,6 +281,60 @@ describe("cf build", () => {
 
 		expect(result.exitCode).toBe(0);
 		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
+	it("uses a wrangler hoisted to the workspace root", async () => {
+		await seed({
+			"package.json": JSON.stringify({
+				name: "workspace",
+				private: true,
+				workspaces: ["apps/*"],
+			}),
+			"apps/worker/package.json": JSON.stringify({
+				name: "worker",
+				devDependencies: { wrangler: "^4.0.0" },
+			}),
+			"apps/worker/cloudflare.config.ts": "export default {};",
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.163.0",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js":
+				buildScript("wrangler-worker"),
+		});
+		chmod("node_modules/wrangler/bin/cf-wrangler.js");
+		process.chdir(resolve("apps/worker"));
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
+	it("ignores a wrangler installed in a parent that is not a workspace", async () => {
+		await seed({
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.163.0",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js":
+				buildScript("wrangler-worker"),
+			"worker/package.json": JSON.stringify({
+				name: "worker",
+				devDependencies: { wrangler: "^4.0.0" },
+			}),
+			"worker/cloudflare.config.ts": "export default {};",
+		});
+		chmod("node_modules/wrangler/bin/cf-wrangler.js");
+		process.chdir(resolve("worker"));
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(1);
+		expect(unframe(std.err)).toMatch(
+			/wrangler is declared in .* but is not installed/
+		);
+		expect(existsSync("argv.out")).toBe(false);
 	});
 
 	it("keeps stdout for output, sending its messages and the delegate's output to stderr", async () => {

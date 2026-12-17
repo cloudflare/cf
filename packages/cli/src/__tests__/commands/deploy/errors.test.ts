@@ -1,10 +1,8 @@
-import {
-	mockConsoleMethods,
-	runInTempDir,
-	seed,
-} from "@cloudflare/workers-utils/test-helpers";
+import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { handleError } from "../../../lib/errors.js";
+import { mockOutputStreams } from "../../helpers/capture-output.js";
 import { createMockDeployContext } from "../../helpers/mock-deploy-context.js";
 import { createFetchResult, msw, setupMsw } from "../../helpers/msw.js";
 import { runCf } from "../../helpers/run-cf.js";
@@ -25,7 +23,7 @@ vi.mock("../../../lib/deploy-context.js", () => ({
 describe("cf deploy — error handling", () => {
 	setupMsw();
 	runInTempDir();
-	mockConsoleMethods();
+	const output = mockOutputStreams();
 
 	beforeEach(async () => {
 		vi.stubEnv("CLOUDFLARE_API_TOKEN", "test-api-token");
@@ -98,6 +96,97 @@ describe("cf deploy — error handling", () => {
 
 		await expect(runCf(["deploy"])).rejects.toThrow();
 	});
+
+	it.each([
+		{
+			isPreview: false,
+			status: 403,
+			code: 10037,
+			message: "You have exceeded the limit of 500 Workers on your account.",
+			hint: undefined,
+		},
+		{
+			isPreview: true,
+			status: 403,
+			code: 10037,
+			message: "No more Workers can be created.",
+			hint: undefined,
+		},
+		{
+			isPreview: false,
+			status: 403,
+			code: 10000,
+			message: "Forbidden",
+			hint: "Check your API token permissions",
+		},
+		{
+			isPreview: false,
+			status: 401,
+			code: 10037,
+			message: "Unauthorized",
+			hint: "Try running: cf auth login",
+		},
+	])(
+		"reports upload $status/$code in both formats (Preview: $isPreview)",
+		async ({ isPreview, status, code, message, hint }) => {
+			const args = isPreview
+				? ["previews", "deploy", "--preview-name", "test"]
+				: ["deploy"];
+			const uploadError = () =>
+				HttpResponse.json(createFetchResult(null, false, [{ code, message }]), {
+					status,
+				});
+			const workerNotFound = () =>
+				HttpResponse.json(
+					createFetchResult(null, false, [
+						{ code: 10007, message: "Worker not found" },
+					]),
+					{ status: 404 }
+				);
+			msw.use(
+				http.get(
+					"*/accounts/:id/workers/scripts/:worker/settings",
+					workerNotFound
+				),
+				http.put("*/accounts/:id/workers/scripts/:worker", uploadError),
+				http.get(
+					"*/accounts/:id/workers/workers/:worker/previews/test",
+					workerNotFound
+				),
+				http.post("*/accounts/:id/workers/workers", uploadError)
+			);
+			await seed({
+				".cloudflare/output/v1/config.json": buildOutputRootConfig({
+					buildContext: { isPreview },
+				}),
+				".cloudflare/output/v1/workers/default/worker.config.json":
+					workerConfig(),
+				".cloudflare/output/v1/workers/default/bundle/index.js":
+					"export default { fetch() { return new Response('ok'); } }",
+			});
+
+			const failure = await runCf([...args, "--prebuilt", "--quiet"]).catch(
+				(error: unknown) => error
+			);
+			expect(failure).toMatchObject({ status, code });
+			const { error } = JSON.parse(
+				String(output.getAndClearErr().split("\n").at(-1))
+			);
+			expect(error).toMatchObject({
+				status,
+				errors: [{ code, message: expect.stringContaining(message) }],
+			});
+			expect(error.hint).toBe(hint);
+
+			expect(handleError(failure)).toBe(failure);
+			expect(output.err).toContain(`[${code}] ${message}`);
+			if (hint) {
+				expect(output.err).toContain(hint);
+			} else {
+				expect(output.err).not.toContain("Check your API token permissions");
+			}
+		}
+	);
 
 	it("fails when no build output exists", async () => {
 		// Don't seed any build output

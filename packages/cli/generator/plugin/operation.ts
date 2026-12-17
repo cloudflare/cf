@@ -14,8 +14,17 @@
  */
 
 import { isRuntimeHeader } from "../../src/lib/runtime-headers.js";
-import { bodyUnions, type BodyUnion } from "./body-unions.js";
-import { bodyProperties, discriminator, requiredNames } from "./body.js";
+import {
+	bodyUnions,
+	objectAnyOfMembers,
+	type BodyUnion,
+} from "./body-unions.js";
+import {
+	bodyProperties,
+	discriminator,
+	requiredEmptyObjectFields,
+	requiredNames,
+} from "./body.js";
 import { GenerateError, nameWords, obj, type Obj, type Value } from "./js.js";
 import type { JsonShape } from "./json-shape.js";
 import type {
@@ -142,7 +151,9 @@ export interface OperationInfo {
 	queryParams: ParameterInfo[];
 	headerParams: ParameterInfo[];
 	bodyParams: BodyParamInfo[];
-	arrayBodySensitivePaths?: string[][];
+	bodySensitivePaths?: string[][];
+	requiredObjectBodyFields?: string[];
+	requiredBooleanBodyLiterals?: Record<string, boolean>;
 	hasRequestBody: boolean;
 	requestContentTypes: string[];
 	/** The model the JSON body is, if it is one. */
@@ -250,15 +261,40 @@ export function resolve(method: Method): OperationInfo {
 	const isArray =
 		jsonResolved !== undefined && unwrapNull(jsonResolved).kind === "array";
 	const unwrapped = jsonResolved && unwrapNull(jsonResolved);
+	const bodyParams = json ? bodyProperties(json) : [];
+	const requiredBooleanBodyLiterals: Record<string, boolean> = {};
+	if (unwrapped && isObject(unwrapped)) {
+		objectBody(unwrapped, [], obj(), requiredBooleanBodyLiterals);
+	}
+	const objectAnyOf = unwrapped && objectAnyOfMembers(unwrapped);
+	const bodySensitivePaths =
+		unwrapped?.kind === "array" ||
+		(unwrapped?.kind === "union" && (objectAnyOf || bodyParams.length === 0))
+			? sensitivePaths(unwrapped)
+			: undefined;
+	if (objectAnyOf) {
+		for (const param of bodyParams) {
+			param.sensitive ||=
+				bodySensitivePaths?.some((secretPath) => {
+					const length = Math.min(secretPath.length, param.apiFieldPath.length);
+					return secretPath
+						.slice(0, length)
+						.every((segment, index) => segment === param.apiFieldPath[index]);
+				}) ?? false;
+		}
+	}
 	const info: Omit<OperationInfo, "wire"> = {
 		path: method.path,
 		method: method.httpMethod.toLowerCase(),
 		pathParams,
 		queryParams,
 		headerParams,
-		bodyParams: json ? bodyProperties(json) : [],
-		arrayBodySensitivePaths:
-			unwrapped?.kind === "array" ? sensitivePaths(unwrapped.elem) : undefined,
+		bodyParams,
+		bodySensitivePaths,
+		requiredObjectBodyFields: json
+			? requiredEmptyObjectFields(json, bodyParams)
+			: [],
+		requiredBooleanBodyLiterals,
 		hasRequestBody: body !== undefined,
 		requestContentTypes: body ? body.contents.map((c) => c.mediaType) : [],
 		requestBodyRef:
@@ -267,13 +303,15 @@ export function resolve(method: Method): OperationInfo {
 				: undefined,
 		requestBodyMandatory:
 			body !== undefined &&
-			body.required &&
-			(jsonResolved === undefined || isObject(jsonResolved)),
+			((body.required &&
+				(jsonResolved === undefined || isObject(jsonResolved))) ||
+				isRawObjectUnion(unwrapped)),
 		requestBodyRequired:
 			jsonResolved && !isArray ? requiredNames(jsonResolved) : [],
 		requestBodyDescription: body && requestBodyDescription(body),
 		multipart: body && multipart(body),
-		bodyDiscriminator: jsonResolved && discriminator(jsonResolved),
+		bodyDiscriminator:
+			jsonResolved && !objectAnyOf ? discriminator(jsonResolved) : undefined,
 		bodyUnions: jsonResolved && bodyUnions(jsonResolved),
 		maxItems: unwrapped?.kind === "array" ? unwrapped.maxItems : undefined,
 		requestBodyIsArray: isArray,
@@ -387,7 +425,7 @@ function parameter(field: Field, path: boolean): ParameterInfo {
 		name: field.wireName,
 		sdkName: renamed(field),
 		required: field.required,
-		deprecated: field.deprecated,
+		deprecated: field.deprecated || (!path && schemaDeprecation(type) === true),
 		type: path ? "string" : parameterType(type),
 		description:
 			nonEmpty(field.description.trim()) ?? referencedDescription(type, 0),
@@ -427,6 +465,54 @@ export function referencedDescription(
 		}
 	}
 	return undefined;
+}
+
+/**
+ * Returns undefined when a schema doesn't declare the input path. Follow
+ * references before combining annotations so a union only considers variants
+ * that declare the flag.
+ */
+export function schemaDeprecation(
+	type: Type,
+	path: readonly string[] = [],
+	depth = 0
+): boolean | undefined {
+	if (depth > 64) return undefined;
+	const [name, ...rest] = path;
+	switch (type.kind) {
+		case "model": {
+			if (name === undefined && type.model.deprecated) return true;
+			const deprecated = schemaDeprecation(type.model.type, path, depth + 1);
+			return deprecated === undefined
+				? undefined
+				: type.model.deprecated || deprecated;
+		}
+		case "intersection":
+		case "union": {
+			const members =
+				type.kind === "union" ? nonNullMembers(type) : type.members;
+			const declared = members
+				.map((member) => schemaDeprecation(member, path, depth + 1))
+				.filter((deprecated) => deprecated !== undefined);
+			if (declared.length === 0) return undefined;
+			return type.kind === "union"
+				? declared.every(Boolean)
+				: declared.some(Boolean);
+		}
+		case "object": {
+			if (name === undefined) return false;
+			const field = type.fields.find(
+				(field) => field.wireName === name && !field.readOnly
+			);
+			if (field === undefined) return undefined;
+			const deprecated = schemaDeprecation(field.type, rest, depth + 1);
+			return deprecated === undefined && rest.length > 0
+				? undefined
+				: field.deprecated || deprecated === true;
+		}
+		default:
+			return name === undefined ? false : undefined;
+	}
 }
 
 /** `type`, through every model it is. */
@@ -727,6 +813,16 @@ function isObject(type: Type): boolean {
 	);
 }
 
+function isRawObjectUnion(type: Type | undefined): boolean {
+	return (
+		type?.kind === "union" &&
+		!type.exclusive &&
+		type.members.every(
+			(member) => isObject(deref(member)) && requiredNames(member).length > 0
+		)
+	);
+}
+
 /** How a typed call sends `method`, which `info` resolves. */
 function wire(method: Method, info: Omit<OperationInfo, "wire">): Wire {
 	// The path and query parameters, in the order they are declared.
@@ -857,10 +953,16 @@ function operationParamsOf(method: Method): readonly Field[] {
 
 /**
  * Adds the required properties of an object body of type `schema` to
- * `required`, and its properties with a single allowed value to
- * `constants`. A read-only property is left out of both.
+ * `required`. String literals become client constants; boolean literals
+ * remain required inputs and can be recorded for explicit validation.
+ * Read-only properties are ignored.
  */
-function objectBody(schema: Type, required: string[], constants: Obj): void {
+function objectBody(
+	schema: Type,
+	required: string[],
+	constants: Obj,
+	booleanLiterals?: Record<string, boolean>
+): void {
 	const writableRequired = new Set(requiredNames(schema));
 	const fields: Field[] = [];
 	const collect = (t: Type, depth: number) => {
@@ -889,7 +991,10 @@ function objectBody(schema: Type, required: string[], constants: Obj): void {
 			continue;
 		}
 		const value = literal(field.type);
-		if (value !== undefined) {
+		if (typeof value === "boolean") {
+			if (booleanLiterals !== undefined)
+				booleanLiterals[field.wireName] = value;
+		} else if (value !== undefined) {
 			constants[field.wireName] = value;
 			continue;
 		}

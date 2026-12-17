@@ -1193,7 +1193,7 @@ describe("the forge model", () => {
 		);
 	});
 
-	it("leaves the members of an anyOf to the body", () => {
+	it("emits flags for anyOf alternatives without making them conflict", () => {
 		const code = file(
 			create({
 				anyOf: [
@@ -1209,10 +1209,169 @@ describe("the forge model", () => {
 			}),
 			"things/create.ts"
 		);
-		expect(code).not.toContain("'tags'");
-		expect(code).not.toContain("'hosts'");
+		expect(code).toContain(".option('tags'");
+		expect(code).toContain(".option('hosts'");
 		expect(code).not.toContain(".conflicts(");
 		expect(code).toContain(".option('body'");
+	});
+
+	it("requires a raw body and redacts annotated secrets when anyOf flag types conflict", () => {
+		const code = file(
+			create(
+				{
+					anyOf: [
+						{
+							type: "object",
+							required: ["label"],
+							properties: {
+								label: { type: "string" },
+								token: { type: "string", "x-forge-sensitive": true },
+							},
+						},
+						{
+							type: "object",
+							required: ["label"],
+							properties: { label: { type: "number" } },
+						},
+					],
+				},
+				{},
+				false
+			),
+			"things/create.ts"
+		);
+		expect(code).toContain("--body is required for this command");
+		expect(code).not.toContain(".option('label'");
+		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
+	});
+
+	const identity = {
+		type: "object",
+		properties: {
+			user: {
+				type: "object",
+				properties: { name: { type: "string" } },
+			},
+		},
+	};
+	it.each([
+		["plain", identity],
+		["nullable", { ...identity, nullable: true }],
+		[
+			"allOf",
+			{
+				allOf: [
+					identity,
+					{ type: "object", properties: { email: { type: "string" } } },
+				],
+			},
+		],
+	])(
+		"preserves required %s root objects when compacting CLI flags",
+		(_shape, schema) => {
+			const code = file(
+				create({
+					type: "object",
+					required: ["identity"],
+					properties: { identity: schema },
+				}),
+				"things/create.ts"
+			);
+			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+		}
+	);
+
+	it("preserves required objects in a root allOf only if they can be empty", () => {
+		const code = file(
+			create({
+				allOf: [
+					{
+						type: "object",
+						required: ["identity", "credentials"],
+						properties: { identity, credentials: identity },
+					},
+					{
+						type: "object",
+						properties: {
+							credentials: {
+								type: "object",
+								required: ["token"],
+								properties: { token: { type: "string" } },
+							},
+						},
+					},
+				],
+			}),
+			"things/create.ts"
+		);
+		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+	});
+
+	it.each(["oneOf", "anyOf"])(
+		"does not preserve an empty required object whose intersection contains %s",
+		(union) => {
+			const code = file(
+				create({
+					type: "object",
+					required: ["identity"],
+					properties: {
+						identity: {
+							allOf: [
+								identity,
+								{
+									[union]: [
+										{
+											type: "object",
+											required: ["token"],
+											properties: { token: { type: "string" } },
+										},
+										{
+											type: "object",
+											required: ["email"],
+											properties: { email: { type: "string" } },
+										},
+									],
+								},
+							],
+						},
+					},
+				}),
+				"things/create.ts"
+			);
+			const flag = union === "oneOf" ? "identity-token" : "identity-user-name";
+			expect(code).toContain(`.option('${flag}'`);
+			expect(code).not.toContain(', [], ["identity"]');
+		}
+	);
+
+	it("demands explicit boolean literals even when the schema supplies a default", () => {
+		const document = create({
+			type: "object",
+			required: ["accepted"],
+			properties: {
+				accepted: { type: "boolean", enum: [true], default: true },
+				notify: { type: "boolean", default: true },
+			},
+		});
+		const files = generateFiles(document);
+		const code = files.get("things/create.ts");
+		expect(code).toMatch(/\.option\('accepted', \{[^}]*\}\)/);
+		expect(code).not.toMatch(/\.option\('accepted', \{[^}]*"default"/);
+		expect(code).toMatch(/\.option\('notify', \{[^}]*"default":true/);
+		const options = meta(document, "cf things create")["options"] as Json[];
+		expect(
+			options.find((option) => option["name"] === "accepted")
+		).not.toHaveProperty("default");
+		expect(
+			options.find((option) => option["name"] === "notify")
+		).toHaveProperty("default", true);
+		expect(code).toContain("--accepted must be explicitly set to true");
+		expect(
+			code?.match(
+				/requireBooleanBodyLiterals\(parseBody\(argv.body\), \{"accepted":true\}\)/g
+			)
+		).toHaveLength(2);
+		expect(operation(files, "things/create")).not.toContain("constants:");
 	});
 
 	it("still sends an object body without properties", () => {
@@ -1458,7 +1617,11 @@ describe("nested JSON array body flags", () => {
 			);
 			const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "{}");
 			expect(schemas.schemas["things create"].requestBodyFields).toContainEqual(
-				expect.objectContaining({ name: "settings-entries", type: "string" })
+				expect.objectContaining({
+					name: "settings-entries",
+					type: "array",
+					items: { type: items.type },
+				})
 			);
 		}
 	);

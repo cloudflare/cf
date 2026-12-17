@@ -113,15 +113,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						body:
 							argv.body !== undefined
 								? parseBody(argv.body)
-								: compactBody({
-										configuration: {
-											target: argv["configuration-target"],
-											value: argv["configuration-value"],
+								: compactBody(
+										{
+											configuration: {
+												target: argv["configuration-target"],
+												value: argv["configuration-value"],
+											},
+											description: argv["description"],
+											mode: argv["access-rule-mode"],
+											paused: argv["paused"],
 										},
-										description: argv["description"],
-										mode: argv["access-rule-mode"],
-										paused: argv["paused"],
-									}),
+										[],
+										["configuration"]
+									),
 					});
 					return;
 				}
@@ -144,15 +148,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
-				const bodyData = compactBody({
-					configuration: {
-						target: argv["configuration-target"],
-						value: argv["configuration-value"],
+				const bodyData = compactBody(
+					{
+						configuration: {
+							target: argv["configuration-target"],
+							value: argv["configuration-value"],
+						},
+						description: argv["description"],
+						mode: argv["access-rule-mode"],
+						paused: argv["paused"],
 					},
-					description: argv["description"],
-					mode: argv["access-rule-mode"],
-					paused: argv["paused"],
-				});
+					[],
+					["configuration"]
+				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

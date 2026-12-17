@@ -98,9 +98,11 @@ describe("cf init", () => {
 			expect(result.exitCode).toBe(0);
 			expect(std.out).toContain("cf init [directory]");
 			expect(std.out).toContain("--package-manager");
-			expect(std.out).toContain("--download");
 			expect(std.out.replace(/\s+/g, " ")).toContain(
-				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --download; otherwise prompts."
+				"--from-worker <worker-name>"
+			);
+			expect(std.out.replace(/\s+/g, " ")).toContain(
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-worker; otherwise prompts."
 			);
 		});
 	});
@@ -113,7 +115,7 @@ describe("cf init", () => {
 		const versionId = "023e105f-2a42-4f8b-a1c1-73f6a2a30c0f";
 		const downloadArgs = [
 			"init",
-			"--download",
+			"--from-worker",
 			"deployed-worker",
 			"--no-install",
 		];
@@ -283,7 +285,7 @@ describe("cf init", () => {
 		it("imports the source and a native configuration, defaulting to the Worker name", async () => {
 			mockDownload();
 			const result = await runCf(
-				["init", "--download", "deployed-worker", "--no-install"],
+				["init", "--from-worker", "deployed-worker", "--no-install"],
 				authEnv
 			);
 			expect(result.exitCode).toBe(0);
@@ -397,7 +399,7 @@ describe("cf init", () => {
 			async (placement, expected) => {
 				mockDownload({ placementMode: "smart", version: { placement } });
 				await runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				);
 				expect(
@@ -418,7 +420,7 @@ describe("cf init", () => {
 			mockDownload({ version: { placement } });
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("cannot preserve this Worker placement");
@@ -487,7 +489,7 @@ describe("cf init", () => {
 				)
 			);
 			await runCf(
-				["init", "--download", "deployed-worker", "--no-install"],
+				["init", "--from-worker", "deployed-worker", "--no-install"],
 				authEnv
 			);
 			expect(await loadScaffoldWorker("deployed-worker")).toMatchObject({
@@ -780,7 +782,7 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow('Cannot download binding "UNSUPPORTED"');
@@ -827,7 +829,7 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow(
@@ -842,7 +844,7 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow(
@@ -912,7 +914,7 @@ describe("cf init", () => {
 				],
 			});
 			await runCf(
-				["init", "--download", "deployed-worker", "--no-install"],
+				["init", "--from-worker", "deployed-worker", "--no-install"],
 				authEnv
 			);
 			const gcp = {
@@ -955,7 +957,7 @@ describe("cf init", () => {
 			async (worker) => {
 				mockDownload({ worker });
 				const result = await runCf(
-					["init", `--download=${worker}`, "--no-install"],
+					["init", `--from-worker=${worker}`, "--no-install"],
 					authEnv
 				);
 				expect(result.exitCode).toBe(0);
@@ -972,7 +974,7 @@ describe("cf init", () => {
 			"requires an explicit directory for Worker name %s on Windows",
 			async (worker) => {
 				await expect(
-					runCf(["init", "--download", worker, "--no-install"], authEnv)
+					runCf(["init", "--from-worker", worker, "--no-install"], authEnv)
 				).rejects.toThrow("Pass an explicit directory.");
 			}
 		);
@@ -980,7 +982,7 @@ describe("cf init", () => {
 		it("downloads a Worker with a reserved directory name into an explicit directory", async () => {
 			mockDownload({ worker: "con" });
 			const result = await runCf(
-				["init", "imported-worker", "--download", "con", "--no-install"],
+				["init", "imported-worker", "--from-worker", "con", "--no-install"],
 				authEnv
 			);
 			expect(result.exitCode).toBe(0);
@@ -1012,7 +1014,7 @@ describe("cf init", () => {
 					)
 				);
 				const result = runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				);
 				if (environment === "staging") {
@@ -1081,7 +1083,7 @@ describe("cf init", () => {
 				[
 					"init",
 					"local project",
-					"--download",
+					"--from-worker",
 					"deployed-worker",
 					"--package-manager",
 					"pnpm",
@@ -1113,11 +1115,14 @@ describe("cf init", () => {
 				return { exitCode: 0 };
 			});
 			await expect(
-				runCf(["init", "--download", "deployed-worker", "--mode", "staging"], {
-					CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
-					CLOUDFLARE_API_TOKEN: undefined,
-					CLOUDFLARE_ACCOUNT_ID: undefined,
-				})
+				runCf(
+					["init", "--from-worker", "deployed-worker", "--mode", "staging"],
+					{
+						CLOUDFLARE_API_BASE_URL: TEST_BASE_URL,
+						CLOUDFLARE_API_TOKEN: undefined,
+						CLOUDFLARE_ACCOUNT_ID: undefined,
+					}
+				)
 			).resolves.toEqual({ exitCode: 0 });
 			expect(runProjectCommand).toHaveBeenCalledTimes(1);
 		});
@@ -1133,7 +1138,7 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("Cannot download Worker");
@@ -1148,7 +1153,7 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("unsafe module path");
@@ -1161,7 +1166,7 @@ describe("cf init", () => {
 			});
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow("not service-worker-format Workers");
@@ -1211,7 +1216,7 @@ describe("cf init", () => {
 			);
 			await expect(
 				runCf(
-					["init", "--download", "deployed-worker", "--no-install"],
+					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
 				)
 			).rejects.toThrow('Cannot download custom domain "disabled.example.com"');
@@ -1227,7 +1232,7 @@ describe("cf init", () => {
 				mockDownload({ version });
 				await expect(
 					runCf(
-						["init", "--download", "deployed-worker", "--no-install"],
+						["init", "--from-worker", "deployed-worker", "--no-install"],
 						authEnv
 					)
 				).rejects.toThrow("does not support Workers with static assets");
@@ -1238,7 +1243,7 @@ describe("cf init", () => {
 		it("does not overwrite a non-empty target", async () => {
 			await seed({ "existing/src/index.js": "keep this" });
 			await expect(
-				runCf(["init", "existing", "--download", "deployed-worker"])
+				runCf(["init", "existing", "--from-worker", "deployed-worker"])
 			).rejects.toThrow("because it is not empty");
 			expect(getAuthToken).not.toHaveBeenCalled();
 			expect(runProjectCommand).not.toHaveBeenCalled();
@@ -1246,13 +1251,20 @@ describe("cf init", () => {
 		});
 
 		it.each([
-			["--download"],
-			["--download=../other"],
-			[`--download=${"a".repeat(256)}`],
-			["--download=first", "--download=second"],
+			["--from-worker"],
+			["--from-worker=../other"],
+			[`--from-worker=${"a".repeat(256)}`],
+			["--from-worker=first", "--from-worker=second"],
 		])("rejects invalid arguments %j", async (...args) => {
-			await expect(runCf(["init", ...args])).rejects.toThrow("download");
+			await expect(runCf(["init", ...args])).rejects.toThrow("from-worker");
 			expect(runProjectCommand).not.toHaveBeenCalled();
+		});
+
+		it("rejects the previous flag name", async () => {
+			await expect(
+				runCf(["init", "--download=deployed-worker", "--no-install"])
+			).rejects.toThrow(/Unknown argument: download/i);
+			expect(getAuthToken).not.toHaveBeenCalled();
 		});
 	});
 

@@ -28,16 +28,16 @@ export function initBuilder(yargs: Argv<CommonYargsOptions>) {
 		.positional("directory", {
 			type: "string",
 			describe:
-				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --download; otherwise prompts.",
+				"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-worker; otherwise prompts.",
 		})
-		.option("download", {
+		.option("from-worker", {
 			type: "string",
 			requiresArg: true,
 			describe: "Download an existing Worker by name without deploying",
 			coerce: (name: string | string[]) => {
 				if (typeof name !== "string" || !/^[A-Za-z0-9_-]{1,255}$/.test(name)) {
 					throw new Error(
-						"--download requires one Worker name of up to 255 letters, digits, dashes, and underscores."
+						"--from-worker requires one Worker name of up to 255 letters, digits, dashes, and underscores."
 					);
 				}
 				return name;
@@ -60,7 +60,7 @@ export type InitArgs = InferArgs<typeof initBuilder>;
 
 export interface InitWorkersOptions {
 	directory?: string;
-	download?: string;
+	fromWorker?: string;
 	install: boolean;
 	packageManager?: PackageManager;
 	mode?: string;
@@ -76,20 +76,20 @@ interface NextStep {
 export async function initWorkers(options: InitWorkersOptions): Promise<void> {
 	if (
 		options.directory === undefined &&
-		options.download !== undefined &&
+		options.fromWorker !== undefined &&
 		process.platform === "win32" &&
-		/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(options.download)
+		/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(options.fromWorker)
 	) {
 		throw new Error(
-			`Cannot use Worker name "${options.download}" as a directory name on Windows. Pass an explicit directory.`
+			`Cannot use Worker name "${options.fromWorker}" as a directory name on Windows. Pass an explicit directory.`
 		);
 	}
 	const target = resolve(
-		options.directory ?? options.download ?? (await promptForDirectory())
+		options.directory ?? options.fromWorker ?? (await promptForDirectory())
 	);
 	const state = await inspectTarget(target);
 	if (state === "not-empty") {
-		if (options.download !== undefined) {
+		if (options.fromWorker !== undefined) {
 			throw new Error(
 				`Cannot download a Worker into ${describeTarget(target)} because it is not empty. Pass an empty or new directory.`
 			);
@@ -115,14 +115,14 @@ async function promptForDirectory(): Promise<string> {
 
 export function toInitWorkersOptions(argv: {
 	directory?: string;
-	download?: string;
+	fromWorker?: string;
 	install?: boolean;
 	packageManager?: string;
 	mode?: string;
 }): InitWorkersOptions {
 	return {
 		directory: argv.directory,
-		download: argv.download,
+		fromWorker: argv.fromWorker,
 		install: argv.install ?? true,
 		packageManager: parsePackageManager(argv.packageManager),
 		mode: argv.mode,
@@ -166,11 +166,11 @@ async function createWorkerProject(
 	target: string,
 	options: InitWorkersOptions
 ): Promise<void> {
-	const { download } = options;
+	const { fromWorker } = options;
 	log.info(
-		download === undefined
+		fromWorker === undefined
 			? `Creating a new Worker in ${theme.bold(target)}`
-			: `Downloading the ${theme.bold(download)} Worker into ${theme.bold(target)}`
+			: `Downloading the ${theme.bold(fromWorker)} Worker into ${theme.bold(target)}`
 	);
 	const packageManager = await resolvePackageManager(options);
 	const name = toValidWorkerName(
@@ -181,14 +181,14 @@ async function createWorkerProject(
 		compatibilityDate: DEFAULT_COMPAT_DATE,
 		cfVersion: VERSION,
 		packageManager,
-		downloaded: download !== undefined,
+		downloaded: fromWorker !== undefined,
 	});
 
-	if (download !== undefined) {
+	if (fromWorker !== undefined) {
 		const { scaffoldDownloadedWorker } = await import("./download.js");
-		await scaffoldDownloadedWorker(download, target, files, options.mode);
+		await scaffoldDownloadedWorker(fromWorker, target, files, options.mode);
 		log.success(
-			`Downloaded the ${theme.bold(download)} Worker into ${describeTarget(target)}`
+			`Downloaded the ${theme.bold(fromWorker)} Worker into ${describeTarget(target)}`
 		);
 	} else {
 		await writeWorkerFiles(target, files);

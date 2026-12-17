@@ -195,12 +195,12 @@ async function downloadWorker(worker: string) {
 		deployedBindings.some((binding) => binding.type === "assets")
 	) {
 		throw new Error(
-			"cf init --download does not support Workers with static assets."
+			"cf init --from-worker does not support Workers with static assets."
 		);
 	}
 	if (version.containers?.length) {
 		throw new Error(
-			"cf init --download cannot preserve container-backed Durable Objects."
+			"cf init --from-worker cannot preserve container-backed Durable Objects."
 		);
 	}
 	if (!script) {
@@ -258,7 +258,7 @@ async function downloadWorker(worker: string) {
 function readWorkerModules(version: DeployedVersion) {
 	if (version.main_script_base64 !== undefined) {
 		throw new Error(
-			"cf init --download only supports ES module Workers, not service-worker-format Workers."
+			"cf init --from-worker only supports ES module Workers, not service-worker-format Workers."
 		);
 	}
 
@@ -275,7 +275,7 @@ function readWorkerModules(version: DeployedVersion) {
 		)
 	) {
 		throw new Error(
-			"cf init --download does not support Python Workers. Use pywrangler to develop and deploy them."
+			"cf init --from-worker does not support Python Workers. Use pywrangler to develop and deploy them."
 		);
 	}
 	const modules = new Map<string, Buffer>();

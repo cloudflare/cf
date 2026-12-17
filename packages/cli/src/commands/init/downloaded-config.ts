@@ -457,7 +457,7 @@ function renderPlacement(
 		}
 	}
 	throw new Error(
-		"cf init --download cannot preserve this Worker placement in cloudflare.config.ts."
+		"cf init --from-worker cannot preserve this Worker placement in cloudflare.config.ts."
 	);
 }
 

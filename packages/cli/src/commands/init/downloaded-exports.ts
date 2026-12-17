@@ -139,7 +139,7 @@ export async function downloadWorkerExports(
 			entry.container !== null
 		) {
 			throw new Error(
-				"cf init --download cannot preserve container-backed Durable Objects."
+				"cf init --from-worker cannot preserve container-backed Durable Objects."
 			);
 		}
 		if (

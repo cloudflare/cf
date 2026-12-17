@@ -1017,7 +1017,7 @@ and `CLOUDFLARE_AUTH_USE_KEYRING=true` requires the keyring without fallback.
 
 ### Download a deployed Worker
 
-`cf init [directory] --download <worker>` downloads a copy of a deployed
+`cf init [directory] --from-worker <worker-name>` downloads a copy of a deployed
 Worker without deploying or syncing it. The default directory is the Worker
 name; another destination must be new, empty, or contain only `.git`.
 The command uses cf credentials and account selection to download the modules,

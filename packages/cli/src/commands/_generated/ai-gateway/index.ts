@@ -4,6 +4,7 @@ import $dynamicrouting from "./dynamic-routing/index.js";
 import $gateways from "./gateways/index.js";
 import $logs from "./logs/index.js";
 import $modelaliases from "./model-aliases/index.js";
+import $models from "./models/index.js";
 import $policies from "./policies/index.js";
 import $policydrafts from "./policy-drafts/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
@@ -26,6 +27,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($gateways)
 			.command($logs)
 			.command($modelaliases)
+			.command($models)
 			.command($policies)
 			.command($policydrafts)
 			.demandCommand(1, "Please specify a subcommand");

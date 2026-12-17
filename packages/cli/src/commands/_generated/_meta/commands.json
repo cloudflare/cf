@@ -10776,6 +10776,98 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf ai-gateway models list",
+			"name": "list",
+			"fullPath": ["ai-gateway", "models", "list"],
+			"description": "Lists public models. Prices may reflect this account's catalog discounts. Examples are omitted unless examples=true is supplied.",
+			"summary": "List models for an account",
+			"usage": "cf ai-gateway models list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "search",
+					"type": "string",
+					"required": false,
+					"description": "Search model IDs, names, and descriptions."
+				},
+				{
+					"name": "author",
+					"type": "string",
+					"required": false,
+					"description": "Filter by model author namespace."
+				},
+				{
+					"name": "modality",
+					"type": "string",
+					"required": false,
+					"description": "Filter by canonical modality. Do not combine with task."
+				},
+				{
+					"name": "task",
+					"type": "string",
+					"required": false,
+					"description": "Legacy modality filter. Do not combine with modality."
+				},
+				{
+					"name": "provider-id",
+					"type": "string",
+					"required": false,
+					"description": "Filter by catalog provider ID."
+				},
+				{
+					"name": "tags",
+					"type": "string",
+					"required": false,
+					"description": "Comma-separated list of tags that all must match."
+				},
+				{
+					"name": "order-by",
+					"type": "string",
+					"required": false,
+					"description": "Order by",
+					"enum": ["name", "created_at"]
+				},
+				{
+					"name": "order-by-direction",
+					"type": "string",
+					"required": false,
+					"description": "Order by direction",
+					"enum": ["asc", "desc"]
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page"
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Per page"
+				},
+				{
+					"name": "examples",
+					"type": "boolean",
+					"required": false,
+					"description": "Include examples on list results. Detail always includes examples."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/ai/models",
+			"operationId": "ai-gateway.models.list",
+			"hideCommand": false
+		},
+		{
 			"command": "cf ai-gateway policies create",
 			"name": "create",
 			"fullPath": ["ai-gateway", "policies", "create"],
@@ -177057,6 +177149,7 @@
 		"ai-gateway gateways providers": "Store and rotate upstream AI provider keys for a gateway",
 		"ai-gateway logs": "Inspect, annotate, and delete gateway request logs stored by Legacy Logs",
 		"ai-gateway model-aliases": "Map a custom model name to one or more provider models on a gateway",
+		"ai-gateway models": "Operations for models",
 		"ai-gateway policies": "Control who can use which models through a gateway, and how much they can spend",
 		"ai-gateway policies usage": "See the spend and requests a policy matched, by each value of its actor",
 		"ai-gateway policy-drafts": "Stage policy changes, test them with simulate, and commit the ones you choose",

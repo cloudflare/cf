@@ -7987,6 +7987,88 @@
 				}
 			]
 		},
+		"ai-gateway models list": {
+			"operationId": "ai-gateway.models.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai/models",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "modality",
+					"flag": "modality",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "task",
+					"flag": "task",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "provider_id",
+					"flag": "provider-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "tags",
+					"flag": "tags",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by",
+					"flag": "order-by",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by_direction",
+					"flag": "order-by-direction",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "examples",
+					"flag": "examples",
+					"type": "boolean",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"ai-gateway policies create": {
 			"operationId": "ai-gateway.policies.create",
 			"httpMethod": "POST",

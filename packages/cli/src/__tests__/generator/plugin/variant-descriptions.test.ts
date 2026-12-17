@@ -266,11 +266,22 @@ describe("merged variant descriptions", () => {
 		);
 	});
 
-	it("leaves object anyOf alternatives to --body", () => {
+	it("exposes compatible object anyOf flags and retains --body", () => {
 		const generated = getCommand(files, "object-alternatives");
-		expect(generated.command.options.map((o) => o.name)).not.toContain(
-			"target"
+		const target = option(generated, "target");
+		expect(target.builder).toMatchObject({
+			choices: ["ip", "ip_range"],
+			description:
+				"Variant descriptions:\n- `ip`: Match an IP address.\n- `ip_range`: Match an IP range.",
+		});
+		expect(target.metadata?.required).toBe(false);
+		const value = option(generated, "value");
+		expect(value.metadata?.required).toBe(false);
+		expect(value.builder["description"]).toBe(
+			"Variant descriptions:\n- The IP address to match.\n- The IP range. Only /16 and /24 are allowed."
 		);
-		expect(generated.command.options.map((o) => o.name)).not.toContain("value");
+		expect(generated.command.options).toContainEqual(
+			expect.objectContaining({ name: "body" })
+		);
 	});
 });

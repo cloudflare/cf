@@ -1193,7 +1193,7 @@ describe("the forge model", () => {
 		);
 	});
 
-	it("leaves the members of an anyOf to the body", () => {
+	it("emits flags for anyOf alternatives without making them conflict", () => {
 		const code = file(
 			create({
 				anyOf: [
@@ -1209,13 +1209,13 @@ describe("the forge model", () => {
 			}),
 			"things/create.ts"
 		);
-		expect(code).not.toContain("'tags'");
-		expect(code).not.toContain("'hosts'");
+		expect(code).toContain(".option('tags'");
+		expect(code).toContain(".option('hosts'");
 		expect(code).not.toContain(".conflicts(");
 		expect(code).toContain(".option('body'");
 	});
 
-	it("requires a raw body and redacts annotated secrets for an object anyOf with required fields", () => {
+	it("requires a raw body and redacts annotated secrets when anyOf flag types conflict", () => {
 		const code = file(
 			create(
 				{
@@ -1230,8 +1230,8 @@ describe("the forge model", () => {
 						},
 						{
 							type: "object",
-							required: ["role"],
-							properties: { role: { type: "string" } },
+							required: ["label"],
+							properties: { label: { type: "number" } },
 						},
 					],
 				},
@@ -1241,6 +1241,7 @@ describe("the forge model", () => {
 			"things/create.ts"
 		);
 		expect(code).toContain("--body is required for this command");
+		expect(code).not.toContain(".option('label'");
 		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
 	});
 

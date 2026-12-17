@@ -15,10 +15,16 @@ export default [
 				type: "string",
 				required: false,
 				description:
-					"Directory to initialize; created when missing (prompts when omitted; use . for the current directory)",
+					"Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-worker; otherwise prompts.",
 			},
 		],
 		options: [
+			{
+				name: "from-worker",
+				type: "string",
+				required: false,
+				description: "Download an existing Worker by name without deploying",
+			},
 			{
 				name: "install",
 				type: "boolean",

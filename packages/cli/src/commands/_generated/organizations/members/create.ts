@@ -17,7 +17,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 organizations members create <organization-id>\n\nCreate a membership that grants access to a specific Organization."
+			'$0 organizations members create <organization-id>\n\nCreate a membership that grants access to a specific Organization. On HTTP 400, an error with code `1425` can include an optional `errors[].reason` for programmatic handling: - `EMAIL_REQUIRED`: supply an email. - `EMAIL_INVALID`: correct the email address. - `NO_ACTIVE_USER_FOR_EMAIL`: check the address or use one associated with an active Cloudflare user. - `SELF_INVITE`: remove the inviter\'s own address. - `RECIPIENT_NOT_ELIGIBLE`: remove the recipient, or contact Cloudflare Support for help with eligibility. `EMAIL_DUPLICATED_IN_REQUEST` applies only to batch creation. When present, `errors[].source.pointer` identifies the affected request field. For this operation, `/user/email` is relative to the `member` object. Callers must tolerate absent and unfamiliar reasons and use the human-readable `message` for guidance. Example response for an invalid email: ```json { "success": false, "errors": [{ "code": 1425, "message": "Invalid member creation request: Email is not valid: not an email address", "reason": "EMAIL_INVALID", "source": {"pointer": "/user/email"} }], "messages": [], "result": null } ```'
 		)
 		.positional("organization-id", {
 			type: "string",

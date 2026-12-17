@@ -14,7 +14,11 @@
  */
 
 import { isRuntimeHeader } from "../../src/lib/runtime-headers.js";
-import { bodyUnions, type BodyUnion } from "./body-unions.js";
+import {
+	bodyUnions,
+	objectAnyOfMembers,
+	type BodyUnion,
+} from "./body-unions.js";
 import {
 	bodyProperties,
 	discriminator,
@@ -260,6 +264,23 @@ export function resolve(method: Method): OperationInfo {
 	if (unwrapped && isObject(unwrapped)) {
 		objectBody(unwrapped, [], obj(), requiredBooleanBodyLiterals);
 	}
+	const objectAnyOf = unwrapped && objectAnyOfMembers(unwrapped);
+	const bodySensitivePaths =
+		unwrapped?.kind === "array" ||
+		(unwrapped?.kind === "union" && (objectAnyOf || bodyParams.length === 0))
+			? sensitivePaths(unwrapped)
+			: undefined;
+	if (objectAnyOf) {
+		for (const param of bodyParams) {
+			param.sensitive ||=
+				bodySensitivePaths?.some((secretPath) => {
+					const length = Math.min(secretPath.length, param.apiFieldPath.length);
+					return secretPath
+						.slice(0, length)
+						.every((segment, index) => segment === param.apiFieldPath[index]);
+				}) ?? false;
+		}
+	}
 	const info: Omit<OperationInfo, "wire"> = {
 		path: method.path,
 		method: method.httpMethod.toLowerCase(),
@@ -267,11 +288,7 @@ export function resolve(method: Method): OperationInfo {
 		queryParams,
 		headerParams,
 		bodyParams,
-		bodySensitivePaths:
-			unwrapped?.kind === "array" ||
-			(unwrapped?.kind === "union" && bodyParams.length === 0)
-				? sensitivePaths(unwrapped)
-				: undefined,
+		bodySensitivePaths,
 		requiredObjectBodyFields: json
 			? requiredEmptyObjectFields(json, bodyParams)
 			: [],
@@ -291,7 +308,8 @@ export function resolve(method: Method): OperationInfo {
 			jsonResolved && !isArray ? requiredNames(jsonResolved) : [],
 		requestBodyDescription: body && requestBodyDescription(body),
 		multipart: body && multipart(body),
-		bodyDiscriminator: jsonResolved && discriminator(jsonResolved),
+		bodyDiscriminator:
+			jsonResolved && !objectAnyOf ? discriminator(jsonResolved) : undefined,
 		bodyUnions: jsonResolved && bodyUnions(jsonResolved),
 		maxItems: unwrapped?.kind === "array" ? unwrapped.maxItems : undefined,
 		requestBodyIsArray: isArray,

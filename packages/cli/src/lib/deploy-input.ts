@@ -242,6 +242,7 @@ export function assembleBuildResult(
 			sourceMaps: undefined,
 			dependencies: {},
 			resolvedEntryPointPath: "",
+			mainModuleName: "",
 			bundleType: "esm",
 			content: "",
 		};
@@ -332,6 +333,7 @@ export function assembleBuildResult(
 		sourceMaps: sourceMaps.length > 0 ? sourceMaps : undefined,
 		dependencies,
 		resolvedEntryPointPath,
+		mainModuleName: mainModule,
 		bundleType,
 		content,
 	};

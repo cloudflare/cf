@@ -37,6 +37,7 @@ import {
 	prepareStaticAssetsBuildOutput,
 	staticAssetsDirectoryOption,
 } from "../deploy/static-assets.js";
+import { rethrowWorkerUploadError } from "../deploy/upload-error.js";
 import { createPreviewContainerCallbacks } from "./containers.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
@@ -216,7 +217,7 @@ async function deployPreviewBuildOutput(
 				await ApplicationsService.listApplications();
 			},
 		}
-	);
+	).catch(rethrowWorkerUploadError);
 	writeOutput({
 		...createPreviewDeployOutput(result),
 		worker_name: builtConfig.name ?? null,

@@ -287,9 +287,12 @@ Outside the documented hand-written command exceptions and universal global reso
 Practical extensions of this rule:
 
 - **No per-code error mapping.** `errors.ts` does status-level hints
-  (`401 → cf auth login`, `403 → check permissions`) only. Per-code
-  hints stay forge-side via overlays because the API itself is the source
-  of truth for error text.
+  (`401 → cf auth login`, `403 → check permissions`) only. A hand-written
+  command that has ruled out a permissions problem may call
+  `omitPermissionHint()`; today only Worker uploads do, for the Workers
+  limit error (10037). Don't match API message text. Per-code hints stay
+  forge-side via overlays because the API itself is the source of truth
+  for error text.
 - **Limits and confirmations** live in forge or in the OpenAPI
   spec itself. The body schema's `maxItems` (surfaced as `opInfo.maxItems`)
   validates array bodies; destructive non-DELETE ops opt in
@@ -586,6 +589,7 @@ to know before editing `generator/plugin/`.
   with all flags + positional). Positional name is the param's
   `apiFieldPath[0]` lowercased.
 - `--body` is emitted for almost every request-body operation, including as an escape hatch alongside derived per-field flags. Explicit `--file` is much narrower: it appears on eligible binary, multipart, and other non-JSON upload paths (48 current leaves), not every operation with a body. Non-JSON binary content sends raw bytes with `Content-Type: application/octet-stream`.
+- For a root `anyOf` of objects, the generator exposes fields with a compatible flag mapping across alternatives. It does not infer flag conflicts or inject schema defaults. The assembled JSON must match at least one projected alternative; the API still validates constraints not preserved by Forge. `--body` bypasses flag validation and remains the only form for incompatible mappings.
 - Multipart endpoints get **per-field flags** if the schema is
   introspectable: `--metadata`, `--creator`, etc. (`extractMultipartFields`
   returns `{fields, payloadField}`). The payload field detection
@@ -1016,6 +1020,25 @@ cf records a one-time plaintext fallback warning in `state.json`. The shared
 auth layer still owns credential migration and storage. Saved preferences and
 explicit flags retain their behavior; `--no-use-keyring` persists an opt-out,
 and `CLOUDFLARE_AUTH_USE_KEYRING=true` requires the keyring without fallback.
+
+### Download a deployed Worker
+
+`cf init [directory] --from-worker <worker-name>` downloads a copy of a deployed
+Worker without deploying or syncing it. The default directory is the Worker
+name; another destination must be new, empty, or contain only `.git`.
+The command uses cf credentials and account selection to download the modules,
+bindings, and exports of the single version serving production traffic directly
+from the Cloudflare API, then writes `cloudflare.config.ts` in the Vite-based cf
+scaffold without producing a Wrangler config. It restores local Durable Object
+and Workflow exports even without an environment binding, and preserves
+configured per-entrypoint cache settings. Durable Object exports use the deployed
+storage backend, not legacy migration tags. Script tags are not copied to the project;
+deployment reads existing tags from the target Worker. `--no-install` skips
+project dependency installation, not the API download. Downloads require an ES
+module Worker and do not support split deployments, Python Workers, static assets,
+container-backed Durable Objects, or Node.js compatibility v1. They do not
+reconstruct the original source repository, copy remote resource data, or
+retrieve secret values.
 
 ### Reserved names
 

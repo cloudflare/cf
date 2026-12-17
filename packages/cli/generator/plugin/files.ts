@@ -7,6 +7,7 @@
  */
 import {
 	type Arg,
+	bodyPath,
 	derive,
 	downgradeOptionalParents,
 	isZonePathParam,
@@ -488,10 +489,28 @@ class Walk {
 			ctx.hasAccountOrZoneScope
 		);
 		const builderBody = `return yargs\n      .usage(${quote(usage)})\n${builder.join("\n")};`;
+		const bodyUnions = op.bodyUnions?.map((union) =>
+			"alternatives" in union
+				? {
+						...union,
+						flags: ctx.derived.args.flatMap((arg) => {
+							const path = bodyPath(arg);
+							return path
+								? [
+										{
+											path,
+											name: arg.positional ? `<${arg.name}>` : `--${arg.name}`,
+										},
+									]
+								: [];
+						}),
+					}
+				: union
+		);
 		const declarations =
 			"type Args = InferArgs<typeof builder>;\n" +
-			((op.bodyUnions?.length ?? 0) > 0 && ctx.derived.hasBodyParams
-				? `const bodyUnions: Parameters<typeof validateBodyUnions>[1] = ${stringify(op.bodyUnions ?? [])};\n`
+			(bodyUnions?.length && ctx.derived.hasBodyParams
+				? `const bodyUnions: Parameters<typeof validateBodyUnions>[1] = ${stringify(bodyUnions)};\n`
 				: "");
 		const telemetryPath =
 			group !== undefined && group !== ""

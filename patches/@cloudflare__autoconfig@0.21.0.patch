@@ -20,7 +20,7 @@ index 48d68d2553055fb3a616f6eb52c29f496c0eeaf7..0e0dff65d6077922203b02b5a1d6d522
  type StaticSiteDetectionOptions = {
    target: AutoConfigTarget;
 diff --git a/dist/index.js b/dist/index.js
-index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..331da44f50ecdfcd801973a9fcaedb1c0b982350 100644
+index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..5dc8011cb50aea3f35bf8f1622465c10b15c1112 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -26377,7 +26377,7 @@ var require_typescript = /* @__PURE__ */ __commonJSMin(((exports) => {
@@ -120,7 +120,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..331da44f50ecdfcd801973a9fcaedb1c
 +		const { base, browser = "browser" } = typeof outputPath === "string" ? { base: outputPath } : outputPath;
 +		if (typeof base !== "string" || typeof browser !== "string") return;
 +		const directory = base.replace(/\/$/, "");
-+		if (!isStaticOutputDirectory(directory) || browser !== "" && !isStaticOutputDirectory(browser)) return;
++		if (!isStaticOutputDirectory(directory) || browser !== "" && browser !== "." && !isStaticOutputDirectory(browser)) return;
 +		return {
 +			outputDir: posix.join(directory, browser),
 +			buildCommand: "ng build"

@@ -1071,3 +1071,39 @@ describe("nested body defaults", () => {
 		);
 	});
 });
+
+describe("enum body flag defaults (cloudflare/cf#1084)", () => {
+	const createMethod = baseMethod("create", "test-create", {
+		description: "Create a test resource",
+	});
+	const kindDefault = (choices: string[], dflt: string) => {
+		const op = operation("post", "/accounts/{account_id}/tests", {
+			pathParams: [param("account_id")],
+			bodyParams: [
+				bodyParam("kind", "string", ["kind"], {
+					enumValues: choices,
+					default: dflt,
+				}),
+			],
+			hasRequestBody: true,
+			requestContentTypes: ["application/json"],
+		});
+		const kind = find(derive(createMethod, "test", op).args, "kind");
+		expect(kind.type).toBe("enum");
+		expect(kind.choices).toEqual(choices);
+		return kind.default;
+	};
+
+	it("drops an empty-string default that is not one of the choices", () => {
+		// yargs checks defaults against choices, so "" would reject every call.
+		expect(kindDefault(["edge"], "")).toBeUndefined();
+	});
+
+	it("drops any default that is not one of the choices", () => {
+		expect(kindDefault(["off", "geo"], "dynamic_latency")).toBeUndefined();
+	});
+
+	it("keeps a default that is one of the choices", () => {
+		expect(kindDefault(["off", "geo"], "geo")).toBe("geo");
+	});
+});

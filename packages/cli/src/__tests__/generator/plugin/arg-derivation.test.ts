@@ -1056,6 +1056,37 @@ describe("nested body defaults", () => {
 		expect(defaultFor(op, "settings-mode")).toBe("automatic");
 	});
 
+	it.each([
+		["the empty string the schema allows", ""],
+		["a value outside the choices", "legacy"],
+	])("drops an enum default that is %s", (_label, dflt) => {
+		const op = create(
+			[
+				bodyParam("kind", "string", ["kind"], {
+					default: dflt,
+					enumValues: ["edge"],
+				}),
+			],
+			[]
+		);
+		const kind = find(derive(createMethod, "test", op).args, "kind");
+		expect(kind.choices).toEqual(["edge"]);
+		expect(kind.default).toBeUndefined();
+	});
+
+	it("keeps an enum default that is one of the choices", () => {
+		const op = create(
+			[
+				bodyParam("frequency", "string", ["frequency"], {
+					default: "high",
+					enumValues: ["high", "low"],
+				}),
+			],
+			[]
+		);
+		expect(defaultFor(op, "frequency")).toBe("high");
+	});
+
 	it("retains a default on a top-level field", () => {
 		const op = create(
 			[field("strategy", ["strategy"], false, "automatic")],

@@ -187,7 +187,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"least_outstanding_requests",
 				"least_connections",
 			],
-			default: "",
 		})
 		.option("ttl", {
 			type: "number",

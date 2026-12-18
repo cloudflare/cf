@@ -1025,7 +1025,15 @@ function bodyParams(
 			a.choices = enumValues;
 		}
 		a.nullable = type === "objectArray" && bp.nullable;
-		a.default = dflt;
+		// A default yargs would reject is no default. body.ts drops "" from enum
+		// values (it means "omit the field"), but the schema can still say
+		// `default: ""`; keeping it makes every invocation fail choice validation.
+		a.default =
+			type === "enum" &&
+			typeof dflt === "string" &&
+			!(enumValues ?? []).includes(dflt)
+				? undefined
+				: dflt;
 		a.conflicts = bp.conflicts;
 		a.implies = bp.implies;
 		a.secret = bp.sensitive;

@@ -1,4 +1,5 @@
 import $check from "./check.js";
+import $contacts from "./contacts/index.js";
 import $getregistrationstatus from "./get-registration-status.js";
 import $gettransferstatus from "./get-transfer-status.js";
 import $getupdatestatus from "./get-update-status.js";
@@ -33,6 +34,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($transfercheck)
 			.command($transferin)
 			.command($update)
+			.command($contacts)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

@@ -314,7 +314,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/scrape`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/scrape`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "json",

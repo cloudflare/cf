@@ -103,6 +103,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Filter by tag key:value pairs. Multiple `tag` params are AND'd.\nFormat: `tag=key:value` (e.g., `tag=environment:production`).\nKey and value must both be non-empty; `tag=:value` and `tag=key:` return 400.",
 		})
+		.option("target-type", {
+			type: "string",
+			description:
+				"Filters by target type: `ip`, `hostname`, or `all` (the default).",
+			choices: ["ip", "hostname", "all"],
+		})
+		.option("hostname-suffix", {
+			type: "string",
+			description:
+				"Filters for targets whose hostname is this name or one of its\nsubdomains, on label boundaries (`acme.com` matches `acme.com` and\n`ssh.acme.com`, not `notacme.com`). Matches the hostnames of hostname\ntargets and the hostname labels of IP targets; combine it with\n`target_type=hostname` to list only hostname targets.",
+		})
 		.option("page", {
 			type: "number",
 			description: "Current page in the response",
@@ -141,7 +152,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "zero-trust access targets list",
 				classification: {
-					safeFlags: ["order", "direction", "dry-run"],
+					safeFlags: ["target-type", "order", "direction", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -164,6 +175,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ipv6_start: argv["ipv6-start"],
 					ipv6_end: argv["ipv6-end"],
 					tag: argv["tag"],
+					target_type: argv["target-type"],
+					hostname_suffix: argv["hostname-suffix"],
 					page: argv["page"],
 					per_page: argv["per-page"],
 					order: argv["order"],

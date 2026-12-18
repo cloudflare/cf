@@ -5,6 +5,7 @@ export default {
 	method: "POST",
 	path: (request: Record<string, unknown>) =>
 		path`/accounts/${request.account_id}/cloudforce-one/events/queries/create`,
+	query: ["dry_run"],
 	body: "json",
 	errors: {
 		400: "BadRequestError",

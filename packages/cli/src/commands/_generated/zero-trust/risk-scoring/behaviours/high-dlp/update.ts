@@ -60,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Raw JSON request body (bypasses individual flags). Settings for the high_dlp risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. An omitted or null config keeps the stored configuration. ",
+				"Raw JSON request body (bypasses individual flags). Settings for the high_dlp risk behavior. Supply risk_level, points, or both. When you supply both and points fall outside the range of risk_level, the server replaces points with the default for risk_level. An omitted or null config keeps the stored configuration. ",
 		})
 		.check((argv) => {
 			const groupSet = ["dlp-config-duration-secs", "dlp-config-hits"].some(

@@ -4,7 +4,7 @@ import { path } from "#api";
 export default {
 	method: "GET",
 	path: (request: Record<string, unknown>) =>
-		path`/accounts/${request.account_id}/workers/observability/agents/traces/${request.traceId}`,
+		path`/accounts/${request.account_id}/observability/agents/traces/${request.traceId}`,
 	query: ["from", "to"],
 	errors: {
 		400: "BadRequestError",

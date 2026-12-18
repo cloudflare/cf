@@ -27,7 +27,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 flagship apps flags create <app-id>\n\nCreates a flag. Returns 409 if the key already exists. `type` is always inferred from variation values; legacy request-side values are ignored. Optional `metadata` can be attached at creation."
+			"$0 flagship apps flags create <app-id>\n\nCreates a flag. Returns 409 if the key already exists. `type` is always inferred from variation values; legacy request-side values are ignored. Optional `metadata` can be attached at creation, and `public: true` lets anyone evaluate the flag without credentials, on the `/public/evaluate` and `/public/ofrep` routes only."
 		)
 		.positional("app-id", {
 			type: "string",
@@ -58,6 +58,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
+		})
+		.option("public", {
+			type: "boolean",
+			description:
+				"When true, anyone who knows the account, app, and flag key can evaluate this flag without credentials, including from a browser, on the `/public/evaluate` and `/public/ofrep` routes. The regular `/evaluate` routes still require auth. Only the evaluation result and flag metadata are exposed; rules stay private. Defaults to false; omission semantics depend on the endpoint (PUT makes the flag private, PATCH preserves it).",
 		})
 		.option("rules", {
 			type: "string",
@@ -98,7 +103,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "flagship apps flags create",
 				classification: {
-					safeFlags: ["enabled", "type", "dry-run"],
+					safeFlags: ["enabled", "public", "type", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -157,6 +162,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											enabled: argv["enabled"],
 											key: argv["key"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
+											public: argv["public"],
 											rules: parseObjectArray(argv["rules"], "rules"),
 											type: argv["type"],
 											variations: parseJsonMap(
@@ -202,6 +208,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						enabled: argv["enabled"],
 						key: argv["key"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
+						public: argv["public"],
 						rules: parseObjectArray(argv["rules"], "rules"),
 						type: argv["type"],
 						variations: parseJsonMap(argv["variations"], "variations", true),

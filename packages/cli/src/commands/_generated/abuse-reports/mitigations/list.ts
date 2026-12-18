@@ -82,6 +82,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"domain",
 				"workers_script",
 				"custom_expression",
+				"r2_bucket",
+				"r2_object",
 			],
 		})
 		.option("dry-run", {

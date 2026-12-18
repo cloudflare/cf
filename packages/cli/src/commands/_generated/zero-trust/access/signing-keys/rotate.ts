@@ -22,6 +22,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 zero-trust access signing-keys rotate\n\nPerfoms a key rotation for an account."
 		)
+		.option("algorithm", {
+			type: "string",
+			description:
+				"The signing algorithm whose keys to rotate. Rotates the keys of every algorithm provisioned for the account when omitted. `ML-DSA-44` requires `enable_post_quantum_keys` in the Access key configuration. Post-quantum signing keys are currently in beta.",
+			choices: ["RS256", "ML-DSA-44"],
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -40,11 +46,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "zero-trust access signing-keys rotate",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["algorithm", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const queryParams: Record<string, unknown> = {
+					algorithm: argv["algorithm"],
+				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
@@ -54,6 +63,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/keys/rotate`,
 						pathParams: {},
+						query: queryParams,
 						bodyKind: "none",
 					});
 					return;
@@ -63,7 +73,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				argv.accountId = accountId;
 
 				const result = await withProgress(`Creating`, async () =>
-					client.send(operation, { account_id: accountId })
+					client.send(operation, { account_id: accountId, ...queryParams })
 				);
 				formatOutput(result, { successLabel: `Created` });
 			}

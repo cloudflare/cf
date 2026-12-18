@@ -7,7 +7,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { compactBody, parseBody } from "#lib/body-parser.js";
+import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -21,8 +21,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		)
 		.positional("organization-id", {
 			type: "string",
-			description: "Organization ID",
+			description: "The ID of the organization to add a member to.",
 			demandOption: true,
+		})
+		.option("member-policies", {
+			type: "string",
+			description:
+				'Custom policies can be supplied only for eligible users. Omitted or null policies use the default organization-scoped policy.\nPolicies supplied for an already-active membership do not replace its existing policies.\nUse `PUT /organizations/{organization_id}/members/{member_id}` to update an existing member\'s policies. Provide as a JSON array of objects or null. Shape: [{"roles": [{...}], "scopes": [{...}], "id"?: string}]. ? marks optional keys.',
 		})
 		.option("member-user-email", {
 			type: "string",
@@ -82,6 +87,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										member: {
+											policies: parseObjectArray(
+												argv["member-policies"],
+												"member-policies",
+												true
+											),
 											user: {
 												email: argv["member-user-email"],
 											},
@@ -110,6 +120,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					member: {
+						policies: parseObjectArray(
+							argv["member-policies"],
+							"member-policies",
+							true
+						),
 						user: {
 							email: argv["member-user-email"],
 						},

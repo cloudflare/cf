@@ -20,7 +20,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		)
 		.positional("organization-id", {
 			type: "string",
-			description: "Organization ID",
+			description:
+				"The ID of the organization whose business profile to update.",
 			demandOption: true,
 		})
 		.option("business-address", {

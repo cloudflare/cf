@@ -29,6 +29,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Restrict results to rows whose `x_BillableMetricId` matches one of these billable metric ids (e.g. `workers_standard_requests`). Values must be unique. Cost billed under an archived billable metric carries that metric's catalog public id as `x_BillableMetricId` and is never matched by this filter; omit the filter to include it.",
 		})
+		.option("filter-by-dimensions", {
+			type: "string",
+			description:
+				'Restrict results by usage dimensions (e.g. `region`). Filters for different keys are combined with AND, while values within one filter are combined with OR. Keys must be unique and are case-sensitive. Not supported with `Metric` `cost`. Provide as a JSON array of objects. Shape: [{"Key": string, "Values": [string]}].',
+		})
 		.option("filter-by-product-family-ids", {
 			type: "string",
 			array: true,
@@ -111,6 +116,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										FilterBy: {
 											BillableMetricIds: argv["filter-by-billable-metric-ids"],
+											Dimensions: parseObjectArray(
+												argv["filter-by-dimensions"],
+												"filter-by-dimensions"
+											),
 											ProductFamilyIds: argv["filter-by-product-family-ids"],
 											Tags: parseObjectArray(
 												argv["filter-by-tags"],
@@ -147,6 +156,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					FilterBy: {
 						BillableMetricIds: argv["filter-by-billable-metric-ids"],
+						Dimensions: parseObjectArray(
+							argv["filter-by-dimensions"],
+							"filter-by-dimensions"
+						),
 						ProductFamilyIds: argv["filter-by-product-family-ids"],
 						Tags: parseObjectArray(argv["filter-by-tags"], "filter-by-tags"),
 					},

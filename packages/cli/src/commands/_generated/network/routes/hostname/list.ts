@@ -29,6 +29,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"If set, only list hostname routes that contain a substring of the given value, the filter is case-insensitive.",
 		})
+		.option("match-type", {
+			type: "string",
+			description:
+				"If set, only list hostname routes with the given match type. If omitted, return both exact and suffix routes.",
+			choices: ["suffix", "exact"],
+		})
+		.option("hostname-suffix", {
+			type: "string",
+			description:
+				"If set, only list routes whose hostname is the given name or a subdomain of it, on DNS label boundaries. For example, `example.com` matches `example.com` and `ssh.example.com`, but not `notexample.com`. The filter is normalized to a canonical hostname and applies to both exact and suffix routes.",
+		})
 		.option("tunnel-id", {
 			type: "string",
 			description:
@@ -76,7 +87,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "network routes hostname list",
 				classification: {
-					safeFlags: ["is-deleted", "dry-run"],
+					safeFlags: ["match-type", "is-deleted", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -84,6 +95,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					id: argv["id"],
 					hostname: argv["hostname"],
+					match_type: argv["match-type"],
+					hostname_suffix: argv["hostname-suffix"],
 					tunnel_id: argv["tunnel-id"],
 					comment: argv["comment"],
 					existed_at: argv["existed-at"],

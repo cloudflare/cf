@@ -8,6 +8,7 @@ import {
 	setNestedValue,
 } from "../../../lib/body-parser.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 
 const network = {
 	type: "object",
@@ -111,22 +112,18 @@ function setup(code: string, initialFlags: string[] = []) {
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
 	const requestBody = vi.fn();
-	const formatDryRun = vi.fn();
+	const { preview, client, globals } = sandboxDryRun({
+		send: async (_operation, request) =>
+			requestBody((request as { body: unknown }).body),
+		requestApi: async (_client, _method, _path, request) =>
+			requestBody((request as { body: unknown }).body),
+	});
 	const command = new Script(source).runInNewContext({
 		compactBody,
 		parseBody,
 		setNestedValue,
-		formatDryRun,
-		createCommandClient: async () => ({
-			send: async (_operation: unknown, request: { body: unknown }) =>
-				requestBody(request.body),
-		}),
-		requestApi: async (
-			_client: unknown,
-			_method: string,
-			_path: string,
-			request: { body: unknown }
-		) => requestBody(request.body),
+		...globals,
+		createCommandClient: async () => client,
 		operation: {},
 		formatOutput: () => {},
 		withProgress: async (_label: string, run: () => Promise<unknown>) => run(),
@@ -146,7 +143,7 @@ function setup(code: string, initialFlags: string[] = []) {
 				throw error ?? new Error(message);
 			})
 			.parseAsync();
-	return { parse, requestBody, formatDryRun };
+	return { parse, requestBody, preview };
 }
 
 describe.each([false, true])(
@@ -205,10 +202,10 @@ describe.each([false, true])(
 						flags[index] ?? [],
 						["--body", JSON.stringify(expected)],
 					]) {
-						const { parse, requestBody, formatDryRun } = setupCommand();
+						const { parse, requestBody, preview } = setupCommand();
 						await parse([...input, ...(dryRun ? ["--dry-run"] : [])]);
 						if (dryRun) {
-							expect(formatDryRun).toHaveBeenCalledWith(
+							expect(preview).toHaveBeenCalledWith(
 								expect.objectContaining({ body: expected })
 							);
 							expect(requestBody).not.toHaveBeenCalled();

@@ -11,6 +11,7 @@ import {
 	ApiError,
 	Client,
 	type ClientOptions,
+	type PreviewSpec,
 	rawResponse,
 	withResultInfo,
 } from "#api";
@@ -60,6 +61,7 @@ interface CloudflareClientOptions {
 	customApiHeaders?: boolean;
 	retryRateLimits?: boolean;
 	onSuccessMessages?: ClientOptions["onSuccessMessages"];
+	preview?: ClientOptions["preview"];
 }
 
 /** A list response, unwrapped from its envelope. */
@@ -159,22 +161,7 @@ export async function requestApi<T>(
 	path: string,
 	options: PassthroughOptions = {}
 ): Promise<T> {
-	const baseURL = client.baseUrl;
-	const url = passthroughUrl(path, baseURL, options.query);
-	const headers: Record<string, string> = { ...options.headers };
-	let body: BodyInit | undefined;
-	if (options.body !== undefined) {
-		if (
-			isRawBody(options.body) ||
-			(typeof options.body === "string" && hasContentType(headers))
-		) {
-			body = options.body;
-		} else {
-			headers["Content-Type"] ??= "application/json";
-			body = JSON.stringify(options.body);
-		}
-	}
-
+	const { url, headers, body } = prepareApiRequest(client, path, options);
 	const uploadClient =
 		options.timeout === undefined && isUploadBody(body)
 			? uploadClients.get(client)
@@ -256,6 +243,46 @@ export async function requestApi<T>(
 	) as T;
 }
 
+/**
+ * Shows the request `requestApi` would send, instead of sending it: as
+ * `requestApi` builds it, before the client adds its own headers and
+ * authentication.
+ */
+export async function previewApiRequest(
+	client: Client,
+	method: HttpMethod,
+	path: string,
+	options: Pick<PassthroughOptions, "body" | "query" | "headers">,
+	spec: PreviewSpec
+): Promise<void> {
+	const { url, headers, body } = prepareApiRequest(client, path, options);
+	await client.previewRequest({ method, url, headers, body }, spec);
+}
+
+/** The part of `requestApi` before it sends the request, which `previewApiRequest` shows. */
+function prepareApiRequest(
+	client: Client,
+	path: string,
+	options: Pick<PassthroughOptions, "body" | "query" | "headers">
+) {
+	const baseURL = client.baseUrl;
+	const url = passthroughUrl(path, baseURL, options.query);
+	const headers: Record<string, string> = { ...options.headers };
+	let body: BodyInit | undefined;
+	if (options.body !== undefined) {
+		if (
+			isRawBody(options.body) ||
+			(typeof options.body === "string" && hasContentType(headers))
+		) {
+			body = options.body;
+		} else {
+			headers["Content-Type"] ??= "application/json";
+			body = JSON.stringify(options.body);
+		}
+	}
+	return { url, headers, body };
+}
+
 export function createCloudflareClientWithToken(
 	options: CloudflareClientOptions
 ): Cloudflare {
@@ -273,6 +300,7 @@ export function createCloudflareClientWithToken(
 		timeoutInSeconds: (options.timeout ?? API_TIMEOUT_MS) / 1000,
 		...(options.retryRateLimits ? {} : { maxRetries: 0 }),
 		onSuccessMessages: options.onSuccessMessages,
+		preview: options.preview,
 		fetch:
 			options.customApiHeaders === false
 				? (options.fetch ?? globalThis.fetch)
@@ -293,6 +321,29 @@ export function createCloudflareClientWithToken(
 		);
 	}
 	return client;
+}
+
+/** Prints a request as the `--dry-run` output of the command `args` is for. */
+function dryRunPrinter(args: CommandClientArgs): ClientOptions["preview"] {
+	return async (request, spec) => {
+		const { printDryRun } = await import("./dry-run.js");
+		await printDryRun(
+			request,
+			{ local: args.local, persistTo: args.persistTo },
+			spec
+		);
+	};
+}
+
+/** The token for a request a dry run sends. */
+async function getDryRunAuthToken(): Promise<string> {
+	// Logging in may create a temporary account, which a dry run must not do.
+	if (isTemporaryAccountRequested()) {
+		throw new Error(
+			"This command's dry run cannot be used with --temporary-account. Remove --dry-run to run the command for real."
+		);
+	}
+	return getAuthToken();
 }
 
 /**
@@ -441,12 +492,6 @@ const LOCAL_MODE_PLACEHOLDER_TOKEN = "cf-local-mode-no-auth";
 export async function createCommandClient(
 	args: CommandClientArgs
 ): Promise<Cloudflare> {
-	if (args.dryRun && isTemporaryAccountRequested()) {
-		throw new Error(
-			"This command's dry run cannot be used with --temporary-account. Remove --dry-run to run the command for real."
-		);
-	}
-
 	const baseURL = getCloudflareApiBaseUrl({
 		compliance_region: await getComplianceRegion(),
 	});
@@ -460,6 +505,7 @@ export async function createCommandClient(
 			apiToken: LOCAL_MODE_PLACEHOLDER_TOKEN,
 			customApiHeaders: false,
 			onSuccessMessages: logApiWarnings,
+			preview: dryRunPrinter(args),
 			baseURL,
 			defaultHeaders: getDefaultHeaders(),
 			fetch: createLocalFetch({
@@ -469,10 +515,16 @@ export async function createCommandClient(
 		});
 	}
 
-	await getAuthToken();
+	// A real run logs in now, before the command asks for missing fields. A
+	// dry run logs in only if it sends a request, such as `cf ai run` loading
+	// a model's schema; a generated command's dry run sends nothing.
+	if (!args.dryRun) {
+		await getAuthToken();
+	}
 	return createCloudflareClientWithToken({
-		apiToken: getAuthToken,
+		apiToken: args.dryRun ? getDryRunAuthToken : getAuthToken,
 		onSuccessMessages: logApiWarnings,
+		preview: dryRunPrinter(args),
 		baseURL,
 		defaultHeaders: getDefaultHeaders(),
 		retryRateLimits: rateLimitRetriesEnabled(),

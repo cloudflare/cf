@@ -10,6 +10,7 @@ import {
 import { validateBodyUnions } from "../../../lib/body-unions.js";
 import { finiteNumber } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 
 type Json = Record<string, unknown>;
 const id = "b07a1f7c-1b34-4fba-9c57-f8033b913973";
@@ -80,7 +81,11 @@ function command(code: string) {
 	const send = vi.fn(
 		async (_operation: unknown, _request: { body: unknown }) => undefined
 	);
-	const preview = vi.fn((_detail: { body: unknown }) => {});
+	const { preview, client, globals } = sandboxDryRun({
+		send,
+		requestApi: async (_client, _method, _path, request) =>
+			send({}, request as { body: unknown }),
+	});
 	const source = stripTypeScriptTypes(
 		code
 			.slice(code.indexOf("function builder"))
@@ -92,16 +97,9 @@ function command(code: string) {
 		setNestedValue,
 		validateBodyUnions,
 		finiteNumber,
-		resolveAccountIdSilent: async () => undefined,
-		formatDryRun: preview,
+		...globals,
 		operation: {},
-		createCommandClient: async () => ({ send }),
-		requestApi: async (
-			_client: unknown,
-			_method: string,
-			_path: string,
-			request: { body: unknown }
-		) => send({}, request),
+		createCommandClient: async () => client,
 		runWithTelemetry: async (
 			_meta: unknown,
 			_argv: unknown,

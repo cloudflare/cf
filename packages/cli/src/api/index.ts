@@ -3,6 +3,8 @@ export {
 	type ClientOptions,
 	type HeaderValues,
 	type Operation,
+	type PreparedRequest,
+	type PreviewSpec,
 	type RequestOptions,
 } from "./client.js";
 export {

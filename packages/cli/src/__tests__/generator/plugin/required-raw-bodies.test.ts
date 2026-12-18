@@ -5,18 +5,21 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { queryString } from "../../../api/fetch.js";
 import {
+	fileSource,
 	readFileForFlag,
+	readFileForFlagAsPart,
 	readMultipartFile,
 } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 
 function setup(files: Map<string, string>, name = "update") {
 	const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
-	const send = vi.fn(async () => undefined);
-	const client = { send };
-	const createCommandClient = vi.fn(async () => client);
+	const send = vi.fn(
+		async (_operation: unknown, _request: unknown) => undefined
+	);
 	const requestApi = vi.fn(
 		async (
 			_client: unknown,
@@ -25,8 +28,9 @@ function setup(files: Map<string, string>, name = "update") {
 			_options: { body?: unknown; headers?: Record<string, string> }
 		) => undefined
 	);
+	const { preview, client, globals } = sandboxDryRun({ send, requestApi });
+	const createCommandClient = vi.fn(async () => client);
 	const formatOutput = vi.fn();
-	const formatDryRun = vi.fn();
 	const command = new Script(source).runInNewContext({
 		Blob,
 		FormData,
@@ -35,12 +39,11 @@ function setup(files: Map<string, string>, name = "update") {
 		operation: {},
 		createCommandClient,
 		getAccountId: async () => "account",
-		resolveAccountIdSilent: async () => "account",
-		requestApi,
 		readFileForFlag,
+		readFileForFlagAsPart,
 		readMultipartFile,
 		formatOutput,
-		formatDryRun,
+		...globals,
 		withProgress: async (_label: string, task: () => Promise<unknown>) =>
 			task(),
 		runWithTelemetry: (
@@ -65,7 +68,7 @@ function setup(files: Map<string, string>, name = "update") {
 		requestApi,
 		send,
 		formatOutput,
-		formatDryRun,
+		preview,
 	};
 }
 
@@ -168,23 +171,36 @@ describe.each(["text/plain", "application/octet-stream"])(
 		});
 
 		it("rejects a dry run without required input before authentication", async () => {
-			const { run, createCommandClient, requestApi, send, formatDryRun } =
+			const { run, createCommandClient, requestApi, send, preview } =
 				setup(files);
 			await expect(run(["--dry-run"])).rejects.toThrow(
 				"--body or --file is required"
 			);
-			expect(formatDryRun).not.toHaveBeenCalled();
+			expect(preview).not.toHaveBeenCalled();
 			expect(createCommandClient).not.toHaveBeenCalled();
 			expect(requestApi).not.toHaveBeenCalled();
 			expect(send).not.toHaveBeenCalled();
 		});
 
 		it("previews a --file body during a dry run", async () => {
-			const { run, requestApi, formatDryRun } = setup(files);
+			await seed({ "body.txt": "preview" });
+			const { run, requestApi, preview } = setup(files);
 			await run(["--dry-run", "--file", "body.txt"]);
-			expect(formatDryRun).toHaveBeenCalledExactlyOnceWith(
-				expect.objectContaining({ body: { file: "body.txt" } })
+			expect(preview).toHaveBeenCalledExactlyOnceWith({
+				body: Buffer.from("preview"),
+				headers: { "Content-Type": contentType },
+			});
+			const body = preview.mock.calls[0]?.[0]?.body as Buffer;
+			expect(fileSource(body)).toBe("body.txt");
+			expect(requestApi).not.toHaveBeenCalled();
+		});
+
+		it("fails a dry run like the real command when the --file is missing", async () => {
+			const { run, requestApi, preview } = setup(files);
+			await expect(run(["--dry-run", "--file", "body.txt"])).rejects.toThrow(
+				"Cannot read invalid or empty file: body.txt"
 			);
+			expect(preview).not.toHaveBeenCalled();
 			expect(requestApi).not.toHaveBeenCalled();
 		});
 

@@ -15,8 +15,8 @@ import { runCf } from "./helpers/run-cf.js";
  * lookup missed and fell back to the flag spelling, so the CLI sent
  * `?nameExact=…` — a parameter the API silently ignores.
  *
- * `--dry-run` echoes the assembled query bag, so we assert the wire
- * key directly without hitting the network.
+ * `--dry-run` shows the query the request would send, so we assert the
+ * wire key directly without hitting the network.
  */
 describe("dotted query-param wire spelling", () => {
 	async function dryRunQuery(argv: string[]): Promise<Record<string, unknown>> {
@@ -29,7 +29,8 @@ describe("dotted query-param wire spelling", () => {
 		try {
 			// NO_COLOR keeps the JSON highlighter from wrapping the output
 			// in ANSI escapes, so it parses cleanly.
-			await runCf(argv, { NO_COLOR: "1" });
+			// A dry run accepts a zone name without looking it up.
+			await runCf([...argv, "--zone", "example.com"], { NO_COLOR: "1" });
 		} finally {
 			spy.mockRestore();
 		}

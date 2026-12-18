@@ -107,7 +107,7 @@ describe("path parameter overrides in generated commands", () => {
 		expect(meta?.usage).toBe("cf ai-search create <id> [options]");
 		const code = read("ai-search/create.ts");
 		expect(code).toContain('encodeURIComponent(String(argv["namespace"]))');
-		expect(code).toContain('"namespace": String(argv["namespace"]');
+		expect(code).toContain('pathParams: { "name": "namespace" }');
 		expect(code).not.toContain('bodyData["namespace"]');
 		expect(code).not.toContain('namespace: argv["namespace"]');
 	});

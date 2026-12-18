@@ -56,6 +56,44 @@ function requestApi(ctx: Ctx, url: string, opts: string): string {
 		: `requestApi<unknown>(client, ${method}, ${url}, ${opts})`;
 }
 
+/**
+ * A request a handler makes: the call that sends it, and the call that shows
+ * it instead for `--dry-run`. Both take the same arguments.
+ */
+interface Call {
+	send: string;
+	preview: string;
+}
+
+/** A passthrough request. */
+function apiCall(ctx: Ctx, url: string, opts: string): Call {
+	const method = quote(ctx.op.method.toUpperCase());
+	const preview = `previewApiRequest(client, ${method}, ${url}, ${opts === "" ? "{}" : opts}, ${dryRunSpec(ctx)})`;
+	return { send: requestApi(ctx, url, opts), preview };
+}
+
+/** A typed request, with the arguments from `sdk.typedArgs` or `sdk.bodyArgs`. */
+function typedCall(ctx: Ctx, args: string): Call {
+	return {
+		send:
+			args === ""
+				? "client.send(operation)"
+				: `client.send(operation, ${args})`,
+		preview: `client.preview(operation, ${args === "" ? "{}" : args}, ${dryRunSpec(ctx)})`,
+	};
+}
+
+/**
+ * Makes `call`'s request and keeps the response in `result`; see
+ * `beforeSendLines` for `--dry-run` and confirmation.
+ */
+function resultLines(ctx: Ctx, indent: string, call: Call): string[] {
+	return [
+		...beforeSendLines(ctx, indent, call.preview),
+		`${indent}const result = ${wrapAwait(ctx, call.send)};`,
+	];
+}
+
 const acceptsJson = (ctx: Ctx) =>
 	ctx.op.requestContentTypes.includes("application/json");
 
@@ -71,12 +109,8 @@ export function handler(ctx: Ctx): string[] {
 		lines.push(...prompts.map((line) => `  ${line}`));
 		lines.push("      };");
 	}
-	lines.push(...dryRun(ctx));
 	lines.push(...preparsedBody(ctx));
 	lines.push(...auth(ctx));
-	if (ctx.isDelete) {
-		lines.push(...deleteConfirm(ctx));
-	}
 	lines.push(...multipart(ctx));
 	lines.push(...fileUpload(ctx));
 	lines.push(...bodyBypass(ctx));
@@ -227,215 +261,65 @@ function preservedBodyPaths(ctx: Ctx): string {
 			: "";
 }
 
-function dryRunPrompts(ctx: Ctx): string[] {
-	if (bodyPrompts(ctx).length === 0) {
-		return [];
-	}
-	// Explicit bodies and uploads bypass the individual-field prompts.
-	const absent = [
-		...(ctx.derived.hasBody ? ["argv.body"] : []),
-		...(ctx.derived.hasFileUpload ? ["argv.file"] : []),
-		...ctx.derived.multipartFlagFields.map(({ flag }) => argvKey(flag)),
-		...ctx.derived.multipartFileFields.map(({ flag }) => argvKey(flag)),
-	].map((read) => `${read} === undefined`);
-	return absent.length > 0
-		? [
-				`      if (${absent.join(" && ")}) {`,
-				"        await resolveRequiredFields();",
-				"      }",
-			]
-		: ["      await resolveRequiredFields();"];
+function sensitiveBodyPaths(ctx: Ctx): string[][] {
+	return (
+		ctx.op.bodySensitivePaths ??
+		ctx.op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath])
+	);
 }
 
-export function dryRun(ctx: Ctx): string[] {
-	const d = ctx.derived;
-	const op = ctx.op;
-	const positional = positionals(d);
-	const sensitive =
-		op.bodySensitivePaths ??
-		op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath]);
-	const param = (name: string) => {
-		const q = quote(name);
-		return `\${argv[${q}] == null ? '<${name}>' : encodeURIComponent(String(argv[${q}]))}`;
-	};
-	const template = substitutePath(op.path, {
-		needsWorkerName: ctx.needsWorkerName,
-		args: d.args,
-		positional,
-		firstPositionalIsZone: false,
-		accountId: "${__cfDryRunAccountId ?? '<account-id>'}",
-		scriptName: "${encodeURIComponent(scriptName)}",
-		zone: "${argv.zone ?? argv.zoneId ?? '<zone>'}",
-		param,
-	});
-	const pathEntries = ctx.allPathParamNames
-		.filter((n) => !ACCOUNT_PATH_PARAMS.includes(n))
-		.map((name) => {
-			const key = pathParamReadKey(d.args, name);
-			const read = argvKey(key);
-			const local = accountOrZoneLocal(op.path, name);
-			if (local !== undefined) {
-				return `${quote(key)}: String(${local})`;
-			}
-			if (ZONE_PATH_PARAMS.includes(name)) {
-				return `${quote(key)}: String(argv.zone ?? ${read} ?? '')`;
-			}
-			return `${quote(key)}: String(${read} ?? '')`;
-		})
-		.join(", ");
-	const bodyFields: [string, string][] = [];
-	const pushBodyField = (key: string, flag = key): void => {
-		if (!bodyFields.some(([existing]) => existing === key)) {
-			bodyFields.push([key, flag]);
-		}
-	};
-	if (d.isMutating) {
-		for (const a of positional) {
-			if (!isPath(a)) {
-				const key =
-					a.origin.in === "body" && a.origin.path.length === 1
-						? (a.origin.path[0] as string)
-						: a.name;
-				pushBodyField(key, a.name);
-			}
-		}
-		if (d.hasBodyParams) {
-			for (const a of bodyOptions(d)) {
-				const key =
-					a.origin.in === "body" && a.origin.path.length === 1
-						? (a.origin.path[0] as string)
-						: a.name;
-				pushBodyField(key, a.name);
-			}
-		}
-		if (d.hasBody) {
-			pushBodyField("body");
-		}
-		if (d.hasFileUpload) {
-			pushBodyField("file");
-		}
-		for (const f of d.multipartFlagFields) {
-			pushBodyField(f.field.name, f.flag);
-		}
-		for (const f of d.multipartFileFields) {
-			pushBodyField(f.field.name, f.flag);
-		}
-	}
-	const bodyEntries = bodyFields.map(
-		([key, flag]) => `${quote(key)}: ${argvKey(flag)}`
-	);
-	const json = acceptsJson(ctx);
-	const multipartOnly =
-		d.multipart !== undefined &&
-		!op.requestContentTypes.includes("application/octet-stream");
-	const flagReads = [
-		...d.multipartFlagFields.map((f) => argvKey(f.flag)),
-		...d.multipartFileFields.map((f) => argvKey(f.flag)),
-	];
-	const usesMultipart =
-		flagReads.length === 0
-			? "false"
-			: flagReads.map((r) => `${r} !== undefined`).join(" || ");
+function dryRunCommand(ctx: Ctx): string {
 	const command = ["cf", ctx.resource];
 	if (ctx.group !== undefined && ctx.group !== "") {
 		command.push(ctx.group.replaceAll("/", " "));
 	}
 	command.push(ctx.method.name);
-	const commandStr = command.filter((c) => c !== "").join(" ");
-	let bodyKind: string;
-	if (!d.isMutating) {
-		bodyKind = "'none'";
-	} else if (multipartOnly) {
-		bodyKind = "'multipart'";
-	} else if (d.multipart !== undefined && flagReads.length > 0) {
-		bodyKind = `${usesMultipart} ? 'multipart' : 'octet-stream'`;
-	} else if (d.hasFileUpload && json) {
-		bodyKind = "argv.file !== undefined ? 'octet-stream' : 'json'";
-	} else if (op.requestContentTypes.length > 0 && !json) {
-		bodyKind = "'octet-stream'";
-	} else if (bodyEntries.length > 0 || d.hasBody) {
-		bodyKind = "'json'";
-	} else {
-		bodyKind = "'none'";
-	}
-	const lines = ["      if (argv.dryRun) {"];
-	lines.push(...dryRunPrompts(ctx).map((line) => `  ${line}`));
-	if (ctx.needsAccountId) {
-		lines.push(
-			ctx.hasAccountOrZoneScope
-				? "        const __cfDryRunAccountId = argv.zone === undefined ? await resolveAccountIdSilent() : undefined;"
-				: "        const __cfDryRunAccountId = await resolveAccountIdSilent();"
+	return command.filter((c) => c !== "").join(" ");
+}
+
+/**
+ * What a handler does before it sends a request: with `--dry-run`, shows the
+ * request with `preview` and returns; otherwise asks a destructive command's
+ * confirmation, and returns if it's declined.
+ */
+export function beforeSendLines(
+	ctx: Ctx,
+	indent: string,
+	preview: string
+): string[] {
+	return [
+		`${indent}if (argv.dryRun) {`,
+		`${indent}  await ${preview};`,
+		`${indent}  return;`,
+		`${indent}}`,
+		...(ctx.isDelete ? confirmLines(ctx, indent) : []),
+	];
+}
+
+/**
+ * What the dry run shows besides the request: the command, the path template
+ * and the flag each path parameter came from, and the body paths to redact.
+ */
+export function dryRunSpec(ctx: Ctx): string {
+	const pathParams = ctx.allPathParamNames
+		.filter((name) => !ACCOUNT_PATH_PARAMS.includes(name))
+		.map(
+			(name) =>
+				`${quote(name)}: ${quote(pathParamReadKey(ctx.derived.args, name))}`
 		);
-	}
-	if (ctx.hasAccountOrZoneScope) {
-		lines.push(
-			'        const accountOrZone = argv.zone === undefined ? "accounts" : "zones";'
-		);
-		lines.push(
-			'        const accountOrZoneId = argv.zone ?? __cfDryRunAccountId ?? "<account-id>";'
-		);
-	}
-	lines.push("        await formatDryRun({");
-	lines.push(`          command: '${commandStr}',`);
-	lines.push("          local: argv.local,");
-	lines.push('          persistTo: argv["persist-to"],');
-	lines.push(`          method: '${op.method.toUpperCase()}',`);
-	lines.push(
-		`          url: \`https://api.cloudflare.com/client/v4${template}\`,`
-	);
-	lines.push(`          pathParams: { ${pathEntries} },`);
+	const fields = [
+		`command: ${quote(dryRunCommand(ctx))}`,
+		`path: ${quote(ctx.op.path)}`,
+		`pathParams: { ${pathParams.join(", ")} }`,
+	];
 	if (ctx.hasParams) {
-		lines.push("          query: queryParams,");
+		fields.push("query: true");
 	}
-	lines.push(`          bodyKind: ${bodyKind},`);
-	if (d.hasBody) {
-		if (multipartOnly) {
-			lines.push(`          body: { ${bodyEntries.join(", ")} },`);
-		} else if (d.multipart !== undefined && flagReads.length > 0) {
-			lines.push(`          body: ${usesMultipart}`);
-			lines.push(`            ? { ${bodyEntries.join(", ")} }`);
-			lines.push("            : argv.body,");
-		} else if (json) {
-			if (d.hasFileUpload) {
-				lines.push("          body: argv.file !== undefined");
-				lines.push("            ? { file: argv.file }");
-				lines.push("            : argv.body !== undefined");
-			} else {
-				lines.push("          body: argv.body !== undefined");
-			}
-			lines.push(`            ? ${parseBodyExpression(ctx)}`);
-			if (d.hasBodyParams) {
-				lines.push(
-					`            : ${(op.bodyUnions?.length ?? 0) > 0 ? "validateBodyUnions(" : ""}compactBody(`
-				);
-				const object = bodyObject(ctx, "\t\t\t\t");
-				object[object.length - 1] += preservedBodyPaths(ctx);
-				for (const line of object) {
-					lines.push(`              ${line}`);
-				}
-				lines.push(
-					`            )${(op.bodyUnions?.length ?? 0) > 0 ? ", bodyUnions)" : ""},`
-				);
-			} else {
-				lines.push("            : undefined,");
-			}
-		} else if (d.hasFileUpload) {
-			lines.push(
-				"          body: argv.file !== undefined ? { file: argv.file } : argv.body,"
-			);
-		} else {
-			lines.push("          body: argv.body,");
-		}
-	} else if (bodyEntries.length > 0) {
-		lines.push(`          body: { ${bodyEntries.join(", ")} },`);
-	}
+	const sensitive = sensitiveBodyPaths(ctx);
 	if (sensitive.length > 0) {
-		lines.push(`          sensitiveBodyPaths: ${stringify(sensitive)},`);
+		fields.push(`sensitiveBodyPaths: ${stringify(sensitive)}`);
 	}
-	lines.push("        });");
-	lines.push("        return;");
-	lines.push("      }");
-	return lines;
+	return `{ ${fields.join(", ")} }`;
 }
 
 /** How `auth` picks an account-or-zone command's scope, as its help says it. */
@@ -443,6 +327,10 @@ export const ACCOUNT_OR_ZONE_HELP =
 	"Runs against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored.";
 
 function auth(ctx: Ctx): string[] {
+	// A dry run needs no credentials: it doesn't authenticate, select or
+	// provision an account, or look up a zone name.
+	const accountId = "await getAccountId({ dryRun: argv.dryRun })";
+	const zoneOptions = "{ quiet: argv.quiet, dryRun: argv.dryRun }";
 	const lines = ["      const client = await createCommandClient(argv);"];
 	if (ctx.hasAccountOrZoneScope) {
 		lines.push(
@@ -450,11 +338,9 @@ function auth(ctx: Ctx): string[] {
 		);
 		lines.push('      const accountOrZoneId = accountOrZone === "zones"');
 		lines.push(
-			"        ? await getZoneId({ zone: argv.zone }, client, { quiet: argv.quiet })"
+			`        ? await getZoneId({ zone: argv.zone }, client, ${zoneOptions})`
 		);
-		lines.push(
-			"        : argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();"
-		);
+		lines.push(`        : argv.local ? LOCAL_ACCOUNT_ID : ${accountId};`);
 		lines.push('      if (accountOrZone === "zones") {');
 		lines.push("        argv.zoneId = accountOrZoneId;");
 		lines.push("      } else {");
@@ -462,7 +348,7 @@ function auth(ctx: Ctx): string[] {
 		lines.push("      }");
 	} else if (ctx.needsAccountId) {
 		lines.push(
-			"      const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();"
+			`      const accountId = argv.local ? LOCAL_ACCOUNT_ID : ${accountId};`
 		);
 		lines.push("      argv.accountId = accountId;");
 	}
@@ -472,12 +358,12 @@ function auth(ctx: Ctx): string[] {
 			const local = argLocalIdent(pos.name);
 			const read = argvKey(pos.name);
 			lines.push(
-				`      const ${local} = await getZoneId({ zone: argv.zone, zoneId: ${read} }, client, { quiet: argv.quiet });`
+				`      const ${local} = await getZoneId({ zone: argv.zone, zoneId: ${read} }, client, ${zoneOptions});`
 			);
 			lines.push(`      ${read} = ${local};`);
 		} else {
 			lines.push(
-				"      const zoneId = await getZoneId({ zone: argv.zone }, client, { quiet: argv.quiet });"
+				`      const zoneId = await getZoneId({ zone: argv.zone }, client, ${zoneOptions});`
 			);
 			lines.push("      argv.zoneId = zoneId;");
 		}
@@ -485,7 +371,7 @@ function auth(ctx: Ctx): string[] {
 	return lines;
 }
 
-function deleteConfirm(ctx: Ctx): string[] {
+function confirmLines(ctx: Ctx, indent: string): string[] {
 	const warning =
 		ctx.requireConfirmation ??
 		(ctx.needsWorkerName
@@ -501,10 +387,9 @@ function deleteConfirm(ctx: Ctx): string[] {
 			? `{ force: Boolean(argv.force), message: \`${message}\` }`
 			: "{ force: Boolean(argv.force) }";
 	return [
-		"",
-		`      if (!(await confirmDelete(${opts}))) {`,
-		"        return;",
-		"      }",
+		`${indent}if (!(await confirmDelete(${opts}))) {`,
+		`${indent}  return;`,
+		`${indent}}`,
 	];
 }
 
@@ -543,6 +428,20 @@ function emitsFileUpload(ctx: Ctx): boolean {
 	);
 }
 
+/**
+ * The content type `fileUpload` sends `--file` as, or `undefined` when it
+ * emits no branch because `multipart` handles `--file`.
+ */
+function fileUploadType(ctx: Ctx): string | undefined {
+	if (!emitsFileUpload(ctx)) {
+		return undefined;
+	}
+	return (
+		ctx.op.requestContentTypes.find((c) => c !== "application/json") ??
+		"application/octet-stream"
+	);
+}
+
 function usesUploadQuery(ctx: Ctx): boolean {
 	return (
 		ctx.hasParams && (emitsFileUpload(ctx) || multipartGuard(ctx) !== undefined)
@@ -562,8 +461,7 @@ function multipart(ctx: Ctx): string[] {
 		`      if (${guard}) {`,
 		"        const formData = new FormData();",
 		"        if (argv.file !== undefined) {",
-		"          const fileContent = readFileForFlag(argv.file);",
-		`          formData.append('${payload}', new Blob([fileContent]), argv.file.split(/[\\\\/]/).filter(Boolean).pop());`,
+		`          formData.append('${payload}', readFileForFlagAsPart(argv.file));`,
 		"        } else if (argv.body !== undefined) {",
 		`          formData.append('${payload}', argv.body);`,
 		"        }",
@@ -611,9 +509,7 @@ function multipart(ctx: Ctx): string[] {
 			["body", "formData", false],
 			["headers", HEADERS_GUARDED, !ctx.hasHeaders],
 		]);
-		lines.push(
-			`        const result = ${wrapAwait(ctx, requestApi(ctx, url, opts))};`
-		);
+		lines.push(...resultLines(ctx, "        ", apiCall(ctx, url, opts)));
 		lines.push(formatOutputCall(ctx, "        "));
 		lines.push("        return;");
 	}
@@ -622,24 +518,17 @@ function multipart(ctx: Ctx): string[] {
 }
 
 function fileUpload(ctx: Ctx): string[] {
-	if (!emitsFileUpload(ctx)) {
+	const primary = fileUploadType(ctx);
+	if (primary === undefined) {
 		return [];
 	}
-	const d = ctx.derived;
-	const cts = ctx.op.requestContentTypes;
-	const lines = [
-		"",
-		"      if (argv.file !== undefined) {",
-		"        const fileContent = readFileForFlag(argv.file);",
-	];
-	const primary =
-		cts.find((c) => c !== "application/json") ?? "application/octet-stream";
+	const lines = ["", "      if (argv.file !== undefined) {"];
 	const url = uploadRequestUrl(ctx, lines);
 	if (primary === "multipart/form-data") {
-		const field = d.multipart?.payloadField ?? "file";
+		const field = ctx.derived.multipart?.payloadField ?? "file";
 		lines.push("        const formData = new FormData();");
 		lines.push(
-			`        formData.append('${field}', new Blob([fileContent]), argv.file.split(/[\\\\/]/).filter(Boolean).pop());`
+			`        formData.append('${field}', readFileForFlagAsPart(argv.file));`
 		);
 		if (ctx.isRawOutput) {
 			const parts = ["body: formData"];
@@ -652,19 +541,19 @@ function fileUpload(ctx: Ctx): string[] {
 				["body", "formData", false],
 				["headers", HEADERS_GUARDED, !ctx.hasHeaders],
 			]);
-			lines.push(
-				`        const result = ${wrapAwait(ctx, requestApi(ctx, url, opts))};`
-			);
+			lines.push(...resultLines(ctx, "        ", apiCall(ctx, url, opts)));
 			lines.push(formatOutputCall(ctx, "        "));
 			lines.push("        return;");
 		}
 	} else if (ctx.isRawOutput) {
+		lines.push("        const fileContent = readFileForFlag(argv.file);");
 		const parts = ["body: fileContent", `contentType: '${primary}'`];
 		if (ctx.hasHeaders) {
 			parts.push(`headers: ${HEADERS_GUARDED}`);
 		}
 		lines.push(...emitRawTail(ctx, "        ", url, parts));
 	} else {
+		lines.push("        const fileContent = readFileForFlag(argv.file);");
 		const ct = ctx.hasHeaders
 			? `{ 'Content-Type': '${primary}', ...${HEADERS_GUARDED} }`
 			: `{ 'Content-Type': '${primary}' }`;
@@ -672,9 +561,7 @@ function fileUpload(ctx: Ctx): string[] {
 			["body", "fileContent", false],
 			["headers", ct, false],
 		]);
-		lines.push(
-			`        const result = ${wrapAwait(ctx, requestApi(ctx, url, opts))};`
-		);
+		lines.push(...resultLines(ctx, "        ", apiCall(ctx, url, opts)));
 		lines.push(formatOutputCall(ctx, "        "));
 		lines.push("        return;");
 	}
@@ -734,7 +621,9 @@ function bodyBypass(ctx: Ctx): string[] {
 		}
 		lines.push(...emitRawTail(ctx, "        ", url, parts));
 	} else if (json && sdk.canEmitTypedJsonBodyCall(ctx)) {
-		lines.push(`        const result = ${wrapAwait(ctx, sdk.bodyCall(ctx))};`);
+		lines.push(
+			...resultLines(ctx, "        ", typedCall(ctx, sdk.bodyArgs(ctx)))
+		);
 		lines.push(formatOutputCall(ctx, "        "));
 		lines.push("        return;");
 	} else {
@@ -742,9 +631,7 @@ function bodyBypass(ctx: Ctx): string[] {
 			headerOpt !== undefined
 				? `{ body: bodyData, headers: ${headerOpt} }`
 				: "{ body: bodyData }";
-		lines.push(
-			`        const result = ${wrapAwait(ctx, requestApi(ctx, url, opts))};`
-		);
+		lines.push(...resultLines(ctx, "        ", apiCall(ctx, url, opts)));
 		lines.push(formatOutputCall(ctx, "        "));
 		lines.push("        return;");
 	}
@@ -991,11 +878,13 @@ function bodyAssembly(ctx: Ctx): string[] {
 		}
 		lines.push(...emitRawTail(ctx, "      ", url, parts));
 	} else if (typed) {
-		lines.push(`      const result = ${wrapAwait(ctx, sdk.bodyCall(ctx))};`);
+		lines.push(
+			...resultLines(ctx, "      ", typedCall(ctx, sdk.bodyArgs(ctx)))
+		);
 		lines.push(formatOutputCall(ctx, "      "));
 	} else {
 		lines.push(
-			`      const result = ${wrapAwait(ctx, requestApi(ctx, url, `{ ${opts.join(", ")} }`))};`
+			...resultLines(ctx, "      ", apiCall(ctx, url, `{ ${opts.join(", ")} }`))
 		);
 		lines.push(formatOutputCall(ctx, "      "));
 	}
@@ -1034,15 +923,19 @@ function plainCall(ctx: Ctx): string[] {
 			}
 			opts.push(`headers: ${HEADERS_GUARDED}`);
 			lines.push(
-				`      const result = ${wrapAwait(ctx, requestApi(ctx, url, `{ ${opts.join(", ")} }`))};`
+				...resultLines(
+					ctx,
+					"      ",
+					apiCall(ctx, url, `{ ${opts.join(", ")} }`)
+				)
 			);
 		} else if (typed) {
-			lines.push(`      const result = ${wrapAwait(ctx, sdk.typedCall(ctx))};`);
+			lines.push(
+				...resultLines(ctx, "      ", typedCall(ctx, sdk.typedArgs(ctx)))
+			);
 		} else {
 			const opts = ctx.hasParams ? "{ query: queryParams }" : "";
-			lines.push(
-				`      const result = ${wrapAwait(ctx, requestApi(ctx, url, opts))};`
-			);
+			lines.push(...resultLines(ctx, "      ", apiCall(ctx, url, opts)));
 		}
 		lines.push(formatOutputCall(ctx, "      "));
 	}
@@ -1201,7 +1094,7 @@ export function imports(ctx: Ctx): Imports {
 	i.typeFrom(`${lib}/cli-types.js`, ["CommonYargsOptions", "InferArgs"]);
 	const authNames = ["createCommandClient"];
 	if (ctx.needsAccountId) {
-		authNames.push("getAccountId", "resolveAccountIdSilent");
+		authNames.push("getAccountId");
 	}
 	if (ctx.needsZoneId) {
 		authNames.push("getZoneId");
@@ -1210,7 +1103,7 @@ export function imports(ctx: Ctx): Imports {
 		authNames.push("getWorkerName");
 	}
 	if (bodyBypassUsesRequestApi(ctx) || sdkCallUsesRequestApi(ctx)) {
-		authNames.push("requestApi");
+		authNames.push("requestApi", "previewApiRequest");
 	}
 	i.from(`${lib}/auth.js`, authNames);
 	if (usesUploadQuery(ctx)) {
@@ -1220,7 +1113,6 @@ export function imports(ctx: Ctx): Imports {
 		i.from(`${lib}/local.js`, ["LOCAL_ACCOUNT_ID"]);
 	}
 	i.from(`${lib}/output.js`, ["formatOutput"]);
-	i.from(`${lib}/dry-run.js`, ["formatDryRun"]);
 	if (positionals(d).some((arg) => arg.isWorkerName)) {
 		i.from(`${lib}/ui/theme.js`, ["theme"]);
 	}
@@ -1231,12 +1123,25 @@ export function imports(ctx: Ctx): Imports {
 	i.from(`${lib}/telemetry/index.js`, ["runWithTelemetry"]);
 	i.typeFrom(`${lib}/telemetry/index.js`, ["ArgClassification"]);
 	if (ctx.outputKind === "binary" || ctx.outputKind === "text") {
-		i.from(`${lib}/raw-fetch.js`, ["fetchRawBytes", "writeRawOutput"]);
+		i.from(`${lib}/raw-fetch.js`, [
+			"fetchRawBytes",
+			"previewRawRequest",
+			"writeRawOutput",
+		]);
 	}
 	const bodyFlags = bodyOptions(d);
 	const bodyArgs = [...bodyFlags, ...bodyFieldArgs(ctx).map(([arg]) => arg)];
 	if (d.hasFileUpload) {
-		i.from(`${lib}/input-validation.js`, ["readFileForFlag"]);
+		const uploadType = fileUploadType(ctx);
+		if (
+			multipartGuard(ctx) !== undefined ||
+			uploadType === "multipart/form-data"
+		) {
+			i.from(`${lib}/input-validation.js`, ["readFileForFlagAsPart"]);
+		}
+		if (uploadType !== undefined && uploadType !== "multipart/form-data") {
+			i.from(`${lib}/input-validation.js`, ["readFileForFlag"]);
+		}
 	}
 	if (d.multipartFileFields.length > 0) {
 		i.from(`${lib}/input-validation.js`, ["readMultipartFile"]);

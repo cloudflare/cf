@@ -251,7 +251,7 @@ from the running cf's, and never create missing ones
 | `body-parser.ts`      | Inline JSON `--body` parsing and compacting; generated file handlers use `input-validation.ts` for `--file`                                                                                                                                                                                                                                                                                            |
 | `request-headers.ts`  | User-Agent plus `X-CF-CLI-Mode` / detected-agent headers; authentication is owned by the API client/raw-fetch/auth layers                                                                                                                                                                                                                                                                              |
 | `runtime-headers.ts`  | Import-free names of the headers `request-headers.ts` sends on every request; the generator omits OpenAPI header parameters with these names, so no command asks for them as flags                                                                                                                                                                                                                     |
-| `dry-run.ts`          | `--dry-run` body-preview formatting (`bodyKind: 'json' \| 'multipart' \| 'octet-stream' \| 'none'`)                                                                                                                                                                                                                                                                                                    |
+| `dry-run.ts`          | `printDryRun` prints the request a generated command's preview built instead of sending it (`bodyKind: 'json' \| 'multipart' \| 'octet-stream' \| 'none'`), redacting sensitive fields                                                                                                                                                                                                                 |
 | `errors.ts`           | `handleError`; APIError box; status-level hints (no per-code knowledge in `src/`)                                                                                                                                                                                                                                                                                                                      |
 | `output.ts`           | `formatOutput` (silent on null; `✓ <successLabel>` on TTY stderr via `printSuccess`); `--quiet` knob                                                                                                                                                                                                                                                                                                   |
 | `progress.ts`         | `withProgress(label, task)` clack braille/timer spinner on stderr; active only for interactive humans with color enabled and no `CF_QUIET=1`                                                                                                                                                                                                                                                           |
@@ -259,7 +259,7 @@ from the running cf's, and never create missing ones
 | `session.ts`          | `openSession(version)` — idempotent once-per-process banner emission at interactive invocation startup; prompt helpers call it defensively                                                                                                                                                                                                                                                             |
 | `interactive.ts`      | `isNonInteractiveOrCI(output = stderr)` (stdin and `output` TTYs, outside CI; prompts and the spinner use stderr, JSON highlighting passes stdout) / `isCI` (via `ci-info`)                                                                                                                                                                                                                            |
 | `telemetry/`          | Opt-out preference and device state, product-agnostic argument/error sanitization, environment probes, lifecycle wrapping, and bounded Sparrow dispatch                                                                                                                                                                                                                                                |
-| `raw-fetch.ts`        | `fetchRawBytes` / `writeRawOutput` — bypasses the client's envelope decoding for generated `binary \| text` response kinds (e.g. `cf kv keys get`)                                                                                                                                                                                                                                                     |
+| `raw-fetch.ts`        | `fetchRawBytes` / `previewRawRequest` / `writeRawOutput` — bypasses the client's envelope decoding for generated `binary \| text` response kinds (e.g. `cf kv keys get`)                                                                                                                                                                                                                               |
 | `lazy-command.ts`     | `lazyCommand(command, describe, importer, telemetry)` — wraps a deferred `CommandModule`; telemetry is required or marked as handled by the imported command. **Critical for startup perf** — without it, every invocation pulls in all 178 generated root indexes.                                                                                                                                    |
 | `metadata.ts`         | `loadMeta()` loader + types for `_meta/*.json` (complete commands, hand-written provenance, and schemas); `isCommandsMetadata` guard                                                                                                                                                                                                                                                                   |
 | `local.ts`            | Dependency-free `--local` lazy runtime loading                                                                                                                                                                                                                                                                                                                                                         |
@@ -899,12 +899,20 @@ available, cf reports `--<flag> is required`, listing the choices for enums.
 Fields required only by a selected nested union branch fail body validation
 when missing, including on a TTY; they do not trigger interactive prompts.
 
-Generated dry runs resolve required inputs through the same prompts and
-sensitive-field stdin ingestion as execution, and reject missing required
-body input. Explicit flags or `--body` take precedence over implicit stdin.
-Previews redact sensitive values and return before authentication or API
-requests. Normal executions authenticate and resolve their account/zone
-before prompting for required fields or consuming their stdin values.
+Generated dry runs take the command's real code path up to the request, so
+they resolve required inputs through the same prompts and sensitive-field
+stdin ingestion as execution, and reject missing required body input and
+unreadable upload files. Explicit flags or `--body` take precedence over
+implicit stdin. Right before it would send, the handler calls the preview
+that matches its send call, with the same arguments, and returns:
+`client.preview` for `client.send`, `previewApiRequest` for `requestApi`,
+and `previewRawRequest` for `fetchRawBytes`. The preview builds the request
+with the send's own code, so it shows the request the command would send,
+with sensitive values redacted. A dry run needs no
+credentials: its client logs in only if it sends a request, and it doesn't
+select or provision an account or look up a zone name. Normal executions
+authenticate and resolve their account/zone before prompting for required
+fields or consuming their stdin values.
 
 This is the primary closure of wrangler's "interactive wizard" gap
 for the common case (single missing required field). Multi-step

@@ -116,14 +116,18 @@ describe("cf ai to-markdown file uploads", () => {
 		}
 	);
 
-	it("previews all file paths without uploading", async () => {
+	it("previews all files without uploading", async () => {
+		writeFileSync("first.html", "<p>first</p>");
+		writeFileSync("second.pdf", "%PDF");
 		await runCf(
 			["ai", "to-markdown", "--files", "first.html", "second.pdf", "--dry-run"],
 			env
 		);
 		expect(JSON.parse(output.stdout())).toMatchObject({
 			bodyKind: "multipart",
-			body: { files: ["first.html", "second.pdf"] },
+			body: {
+				files: ["<contents of first.html>", "<contents of second.pdf>"],
+			},
 		});
 		expect(forms).toHaveLength(0);
 	});

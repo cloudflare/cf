@@ -4,12 +4,15 @@ import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import * as bodyParser from "../../../lib/body-parser.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 function setup(code: string) {
-	const send = vi.fn(async () => undefined);
-	const createCommandClient = vi.fn(async () => ({ send }));
-	const formatDryRun = vi.fn();
+	const send = vi.fn(
+		async (_operation: unknown, _request: unknown) => undefined
+	);
+	const { preview, client, globals } = sandboxDryRun({ send });
+	const createCommandClient = vi.fn(async () => client);
 	const source = stripTypeScriptTypes(
 		code
 			.slice(code.indexOf("function builder"))
@@ -17,9 +20,9 @@ function setup(code: string) {
 	);
 	const command = new Script(source).runInNewContext({
 		...bodyParser,
+		...globals,
 		operation: {},
 		createCommandClient,
-		formatDryRun,
 		formatOutput: () => {},
 		runWithTelemetry: (
 			_meta: unknown,
@@ -31,7 +34,7 @@ function setup(code: string) {
 	return {
 		send,
 		createCommandClient,
-		formatDryRun,
+		preview,
 		run: async (args: string[]) =>
 			yargs(["save", ...args])
 				.exitProcess(false)
@@ -129,15 +132,13 @@ describe("body positionals with --body", () => {
 					{ script_tag: "tag", label: "raw" },
 				],
 			] as const) {
-				const { run, send, formatDryRun } = command();
+				const { run, send, preview } = command();
 				await run(["thing", ...args, ...(dryRun ? ["--dry-run"] : [])]);
 				if (dryRun) {
-					expect(formatDryRun).toHaveBeenCalledExactlyOnceWith(
-						expect.objectContaining({
-							body: expected,
-							pathParams: { "thing-id": "thing" },
-						})
-					);
+					expect(preview).toHaveBeenCalledExactlyOnceWith({
+						thing_id: "thing",
+						body: expected,
+					});
 					expect(send).not.toHaveBeenCalled();
 				} else {
 					expect(send).toHaveBeenCalledExactlyOnceWith(
@@ -152,7 +153,7 @@ describe("body positionals with --body", () => {
 	it.each([false, true])(
 		"rejects conflicting inputs before authentication (dry run: %s)",
 		async (dryRun) => {
-			const { run, send, createCommandClient, formatDryRun } = command();
+			const { run, send, createCommandClient, preview } = command();
 			await expect(
 				run([
 					"thing",
@@ -164,7 +165,7 @@ describe("body positionals with --body", () => {
 			).rejects.toThrow(/worker-tag.*script_tag.*--body/);
 			expect(createCommandClient).not.toHaveBeenCalled();
 			expect(send).not.toHaveBeenCalled();
-			expect(formatDryRun).not.toHaveBeenCalled();
+			expect(preview).not.toHaveBeenCalled();
 		}
 	);
 
@@ -183,13 +184,13 @@ describe("body positionals with --body", () => {
 		"requires a body positional even when --body contains its field (dry run: %s)",
 		async (dryRun) => {
 			for (const args of [[], ["--body", '{"script_tag":"tag"}']]) {
-				const { run, createCommandClient, send, formatDryRun } = command();
+				const { run, createCommandClient, send, preview } = command();
 				await expect(
 					run(["thing", ...args, ...(dryRun ? ["--dry-run"] : [])])
 				).rejects.toThrow(/Not enough non-option arguments/);
 				expect(createCommandClient).not.toHaveBeenCalled();
 				expect(send).not.toHaveBeenCalled();
-				expect(formatDryRun).not.toHaveBeenCalled();
+				expect(preview).not.toHaveBeenCalled();
 			}
 		}
 	);

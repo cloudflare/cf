@@ -58,6 +58,30 @@ describe("createCommandClient", () => {
 			);
 		});
 
+		it("logs a dry run in only when it sends a request", async () => {
+			const client = await createCommandClient({ dryRun: true });
+			await expect(client.send(listAccounts)).rejects.toThrow(
+				/No authentication token found/
+			);
+		});
+
+		it("refuses to log a dry run in with --temporary-account", async () => {
+			const requested = vi
+				.spyOn(oauth, "isTemporaryAccountRequested")
+				.mockReturnValue(true);
+			const token = vi.spyOn(oauth, "getValidToken");
+			try {
+				const client = await createCommandClient({ dryRun: true });
+				await expect(client.send(listAccounts)).rejects.toThrow(
+					"This command's dry run cannot be used with --temporary-account."
+				);
+				expect(token).not.toHaveBeenCalled();
+			} finally {
+				token.mockRestore();
+				requested.mockRestore();
+			}
+		});
+
 		it("succeeds when CLOUDFLARE_API_TOKEN is set", async () => {
 			process.env.CLOUDFLARE_API_TOKEN = "test-token";
 			const client = await createCommandClient({});

@@ -18,6 +18,7 @@ import {
 	operation,
 	wire,
 } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 
 describe.each([true, false])(
 	"scalar-union positionals (typed request: %s)",
@@ -71,18 +72,30 @@ describe.each([true, false])(
 					],
 					[["false", "--body", '{"threshold":false}'], { threshold: false }],
 				] as const) {
-					const send = vi.fn(async () => undefined);
-					const requestApi = vi.fn(async () => undefined);
-					const formatDryRun = vi.fn();
+					const send = vi.fn(
+						async (_operation: unknown, _request: unknown) => undefined
+					);
+					const requestApi = vi.fn(
+						async (
+							_client: unknown,
+							_method: string,
+							_path: string,
+							_request: unknown
+						) => undefined
+					);
+					const {
+						preview: formatDryRun,
+						client,
+						globals,
+					} = sandboxDryRun({ send, requestApi });
 					const run = new Script(source).runInNewContext({
 						compactBody,
 						mergeBodyPositionals,
 						parseBody,
 						parseScalarValue,
-						formatDryRun,
-						createCommandClient: async () => ({ send }),
+						...globals,
+						createCommandClient: async () => client,
 						operation: {},
-						requestApi,
 						withProgress: async (
 							_label: string,
 							task: () => Promise<unknown>

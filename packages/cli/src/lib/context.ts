@@ -108,6 +108,9 @@ export async function resolveAccountIdSilent(): Promise<string | undefined> {
 	}
 }
 
+/** The account in a dry run's URL when none is configured. */
+export const DRY_RUN_ACCOUNT_ID = "<account-id>";
+
 /**
  * Get account ID with priority resolution (temporary account → env → settings
  * → interactive picker / single-account auto-select).
@@ -118,7 +121,12 @@ export async function getAccountId(options?: {
 	isPreview?: boolean;
 	skipProjectSettings?: boolean;
 	complianceRegion?: ComplianceRegion;
+	/** A dry run neither provisions nor selects an account: it needs no credentials. */
+	dryRun?: boolean;
 }): Promise<string> {
+	if (options?.dryRun === true) {
+		return (await resolveAccountIdSilent()) ?? DRY_RUN_ACCOUNT_ID;
+	}
 	// oauth/index also consumes compliance context. Import it lazily after this
 	// module has initialised to avoid a static context ↔ OAuth dependency cycle.
 	const {
@@ -157,8 +165,15 @@ function announceAccount(accountId: string, source: string): void {
 export async function getZoneId(
 	argv?: { zone?: string; zoneId?: string },
 	client?: Cloudflare,
-	options?: { quiet?: boolean }
+	options?: {
+		quiet?: boolean;
+		/** Resolving a zone name is a request; a dry run shows the name instead. */
+		dryRun?: boolean;
+	}
 ): Promise<string> {
+	if (options?.dryRun === true) {
+		client = undefined;
+	}
 	if (argv?.zoneId) {
 		return resolveZoneValue(argv.zoneId, client);
 	}

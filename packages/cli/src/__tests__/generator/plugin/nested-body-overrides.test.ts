@@ -12,6 +12,7 @@ import {
 	method,
 	operation,
 } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 import type { Method } from "../../../../generator/plugin/commands.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -201,11 +202,27 @@ describe("emitted nested overrides and metadata", () => {
 			const source = stripTypeScriptTypes(files.get("things/create.ts") ?? "")
 				.replace(/^import[\s\S]*?;\n/gm, "")
 				.replace("export default command;", "command;");
-			const formatDryRun = vi.fn();
+			const send = vi.fn(
+				async (_operation: unknown, _request: unknown) => undefined
+			);
+			const requestApi = vi.fn(
+				async (
+					_client: unknown,
+					_method: string,
+					_path: string,
+					_request: unknown
+				) => undefined
+			);
+			const { preview, client, globals } = sandboxDryRun({ send, requestApi });
 			const command = new Script(source).runInNewContext({
 				compactBody,
 				parseBody,
-				formatDryRun,
+				...globals,
+				operation: {},
+				createCommandClient: async () => client,
+				withProgress: async (_label: string, task: () => Promise<unknown>) =>
+					task(),
+				formatOutput: () => {},
 				runWithTelemetry: (
 					_info: unknown,
 					_argv: unknown,
@@ -239,7 +256,7 @@ describe("emitted nested overrides and metadata", () => {
 			]);
 			await seed({ "sibling value.txt": "file sibling" });
 			await parse([]);
-			expect(formatDryRun).toHaveBeenLastCalledWith(
+			expect(preview).toHaveBeenLastCalledWith(
 				expect.objectContaining({
 					body: requiredParent
 						? {
@@ -259,13 +276,18 @@ describe("emitted nested overrides and metadata", () => {
 				"@sibling value.txt",
 				"--settings-enabled=false",
 			]);
-			const body = formatDryRun.mock.lastCall?.[0].body;
-			expect(body.settings.label).toBe("child");
-			expect(body.settings.sibling).toBe("@sibling value.txt");
-			expect(body.settings.enabled).toBe(false);
+			expect(preview.mock.lastCall?.[0]?.body).toMatchObject({
+				settings: {
+					label: "child",
+					sibling: "@sibling value.txt",
+					enabled: false,
+				},
+			});
 			await expect(parse(["--settings-label", "parent"])).rejects.toThrow(
 				"Invalid values"
 			);
+			expect(send).not.toHaveBeenCalled();
+			expect(requestApi).not.toHaveBeenCalled();
 		}
 	);
 });

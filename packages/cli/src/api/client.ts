@@ -49,6 +49,27 @@ export interface ClientOptions {
 	 */
 	fetch?: typeof fetch;
 	onSuccessMessages?: ((messages: unknown) => void) | undefined;
+	/**
+	 * Shows a request instead of sending it, for `--dry-run`; see
+	 * `Client.preview`.
+	 */
+	preview?: (request: PreparedRequest, spec: PreviewSpec) => Promise<void>;
+}
+
+/**
+ * What a preview shows besides the request itself, which the request can't
+ * say: the command, and where the values in its path came from.
+ */
+export interface PreviewSpec {
+	/** Full CLI command path, e.g. "cf dns records create" */
+	command: string;
+	/** The operation's path template, e.g. `/zones/{zone_id}/dns_records`. */
+	path: string;
+	/** The `pathParams` keys, by the template parameter whose value they show. */
+	pathParams: Readonly<Record<string, string>>;
+	/** Whether the command takes query parameters: `query` is shown even when empty. */
+	query?: boolean;
+	sensitiveBodyPaths?: readonly (readonly string[])[];
 }
 
 /**
@@ -115,6 +136,18 @@ export interface Operation {
 
 type Fields = Record<string, unknown>;
 
+/**
+ * A request as built to be sent, before the client adds its own headers and
+ * authentication: what a dry run shows.
+ */
+export interface PreparedRequest {
+	method: string;
+	/** The full URL, with the query string. */
+	url: string;
+	headers: HeadersInit;
+	body: BodyInit | null | undefined;
+}
+
 function mergeHeaders(
 	...all: (Record<string, unknown> | null | undefined)[]
 ): Record<string, unknown> {
@@ -176,50 +209,10 @@ export class Client {
 		request: Fields = {},
 		options?: RequestOptions
 	): Promise<unknown> {
-		const used = new Set<string>(operation.pathParams);
-		const path = operation.path(request);
-		const relative = path.replace(/^\//, "");
-		const query: [string, unknown][] = [];
-		for (const name of operation.query ?? []) {
-			used.add(name);
-			query.push([name, request[name]]);
-		}
-		const parameterHeaders: Record<string, unknown> = {};
-		for (const name of operation.headers ?? []) {
-			used.add(name);
-			parameterHeaders[name] = request[name];
-		}
-		let body: unknown;
-		let form: FormData | undefined;
-		if (operation.body === "json") {
-			body = request["body"];
-			const object =
-				typeof body === "object" && body !== null && !Array.isArray(body);
-			if (operation.constants !== undefined && (body === undefined || object)) {
-				body = { ...(body as Fields | undefined), ...operation.constants };
-			}
-		} else if (operation.body === "form") {
-			form = new FormData();
-			for (const [key, value] of Object.entries(request)) {
-				if (!used.has(key) && value !== null && value !== undefined) {
-					form.append(
-						key,
-						typeof value === "object"
-							? JSON.stringify(value)
-							: // oxlint-disable-next-line typescript/no-base-to-string -- value is not an object here
-								String(value)
-					);
-				}
-			}
-		}
-
-		const url = join(this.#options.baseUrl, relative);
-		const search = queryString(query, operation.joined);
-		const headers = new Headers();
-		headers.set("Accept", operation.response === "text" ? "text/plain" : "*/*");
-		if (body !== undefined && operation.body !== "form") {
-			headers.set("Content-Type", operation.contentType ?? "application/json");
-		}
+		const { url, path, headers, parameterHeaders, init } = this.#prepare(
+			operation,
+			request
+		);
 		const merged = mergeHeaders(
 			await this.#authHeaders(),
 			this.#options.headers,
@@ -236,31 +229,16 @@ export class Client {
 				typeof value === "string" ? value : `${value as string}`
 			);
 		}
-		const init: RequestInit & { duplex?: "half" } = {
-			method: operation.method,
-			headers,
-		};
-		if (form !== undefined) {
-			init.body = form;
-			init.duplex = "half";
-		} else if (body !== undefined) {
-			init.body = JSON.stringify(body);
-		}
 		const timeoutSeconds =
 			options?.timeoutInSeconds ?? this.#options.timeoutInSeconds ?? 60;
 		const signal = options?.abortSignal;
 		let data: unknown;
 		try {
-			const response = await send(
-				this.#options.fetch ?? fetch,
-				search ? `${url}?${search}` : url,
-				init,
-				{
-					timeoutMs: timeoutSeconds * 1000,
-					signal,
-					maxRetries: options?.maxRetries ?? this.#options.maxRetries,
-				}
-			);
+			const response = await send(this.#options.fetch ?? fetch, url, init, {
+				timeoutMs: timeoutSeconds * 1000,
+				signal,
+				maxRetries: options?.maxRetries ?? this.#options.maxRetries,
+			});
 			const raw = rawResponse(response);
 			if (response.status < 200 || response.status >= 400) {
 				const errorData = await errorBody(response);
@@ -307,6 +285,102 @@ export class Client {
 			return undefined;
 		}
 		return data;
+	}
+
+	/**
+	 * Shows the request `send` would make for `operation`, instead of sending
+	 * it: as `send` builds it, before the client adds its own headers and
+	 * authentication.
+	 */
+	async preview(
+		operation: Operation,
+		request: Fields,
+		spec: PreviewSpec
+	): Promise<void> {
+		const { url, headers, init } = this.#prepare(operation, request);
+		await this.previewRequest(
+			{ method: operation.method, url, headers, body: init.body },
+			spec
+		);
+	}
+
+	/** Shows a request built outside the client, such as a passthrough one. */
+	async previewRequest(
+		request: PreparedRequest,
+		spec: PreviewSpec
+	): Promise<void> {
+		if (this.#options.preview === undefined) {
+			throw new Error("This client can't preview requests.");
+		}
+		await this.#options.preview(request, spec);
+	}
+
+	/**
+	 * The part of `send` before the client adds its own headers and
+	 * authentication, which `preview` shows.
+	 */
+	#prepare(operation: Operation, request: Fields) {
+		const used = new Set<string>(operation.pathParams);
+		const path = operation.path(request);
+		const relative = path.replace(/^\//, "");
+		const query: [string, unknown][] = [];
+		for (const name of operation.query ?? []) {
+			used.add(name);
+			query.push([name, request[name]]);
+		}
+		const parameterHeaders: Record<string, unknown> = {};
+		for (const name of operation.headers ?? []) {
+			used.add(name);
+			parameterHeaders[name] = request[name];
+		}
+		let body: unknown;
+		let form: FormData | undefined;
+		if (operation.body === "json") {
+			body = request["body"];
+			const object =
+				typeof body === "object" && body !== null && !Array.isArray(body);
+			if (operation.constants !== undefined && (body === undefined || object)) {
+				body = { ...(body as Fields | undefined), ...operation.constants };
+			}
+		} else if (operation.body === "form") {
+			form = new FormData();
+			for (const [key, value] of Object.entries(request)) {
+				if (!used.has(key) && value !== null && value !== undefined) {
+					form.append(
+						key,
+						typeof value === "object"
+							? JSON.stringify(value)
+							: // oxlint-disable-next-line typescript/no-base-to-string -- value is not an object here
+								String(value)
+					);
+				}
+			}
+		}
+
+		const url = join(this.#options.baseUrl, relative);
+		const search = queryString(query, operation.joined);
+		const headers = new Headers();
+		headers.set("Accept", operation.response === "text" ? "text/plain" : "*/*");
+		if (body !== undefined && operation.body !== "form") {
+			headers.set("Content-Type", operation.contentType ?? "application/json");
+		}
+		const init: RequestInit & { duplex?: "half" } = {
+			method: operation.method,
+			headers,
+		};
+		if (form !== undefined) {
+			init.body = form;
+			init.duplex = "half";
+		} else if (body !== undefined) {
+			init.body = JSON.stringify(body);
+		}
+		return {
+			url: search ? `${url}?${search}` : url,
+			path,
+			headers,
+			parameterHeaders,
+			init,
+		};
 	}
 
 	/**

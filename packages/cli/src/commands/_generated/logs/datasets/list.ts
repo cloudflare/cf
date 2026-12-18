@@ -6,13 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/logs.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -54,45 +48,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					include_zones: argv["include-zones"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf logs datasets list",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/logs/explorer/datasets`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 				const accountOrZoneId =
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
 					argv.accountId = accountOrZoneId;
 				}
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+							...queryParams,
+						},
+						{
+							command: "cf logs datasets list",
+							path: "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets",
+							pathParams: {
+								account_or_zone: "account-or-zone",
+								account_or_zone_id: "account-or-zone-id",
+							},
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_or_zone: accountOrZone,

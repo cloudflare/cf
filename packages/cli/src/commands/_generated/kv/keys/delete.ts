@@ -6,12 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/kv.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -64,26 +59,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf kv keys delete",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/storage/kv/namespaces/${argv["namespace-id"] == null ? "<namespace-id>" : encodeURIComponent(String(argv["namespace-id"]))}/values/${argv["key-name"] == null ? "<key-name>" : encodeURIComponent(String(argv["key-name"]))}`,
-						pathParams: {
-							"namespace-id": String(argv["namespace-id"] ?? ""),
-							"key-name": String(argv["key-name"] ?? ""),
-						},
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							account_id: accountId,
+							namespace_id: argv["namespace-id"],
+							key_name: argv["key-name"],
+						},
+						{
+							command: "cf kv keys delete",
+							path: "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
+							pathParams: {
+								namespace_id: "namespace-id",
+								key_name: "key-name",
+							},
+						}
+					);
+					return;
+				}
 				if (
 					!(await confirmDelete({
 						force: Boolean(argv.force),
@@ -92,7 +92,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						account_id: accountId,

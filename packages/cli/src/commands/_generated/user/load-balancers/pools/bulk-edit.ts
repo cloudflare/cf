@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -50,30 +49,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf user load-balancers pools bulk-edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/user/load_balancers/pools`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										notification_email: argv["notification-email"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData },
+							{
+								command: "cf user load-balancers pools bulk-edit",
+								path: "/user/load_balancers/pools",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -85,6 +78,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					notification_email: argv["notification-email"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData },
+						{
+							command: "cf user load-balancers pools bulk-edit",
+							path: "/user/load_balancers/pools",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

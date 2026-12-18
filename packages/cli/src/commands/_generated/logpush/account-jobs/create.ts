@@ -6,14 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/logpush.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -258,67 +252,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf logpush account-jobs create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/logpush/jobs`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										dataset: argv["dataset"],
-										destination_conf: argv["destination-conf"],
-										enabled: argv["enabled"],
-										filter: argv["filter"],
-										filter_attack_traffic: argv["filter-attack-traffic"],
-										frequency: argv["frequency"],
-										kind: argv["kind"],
-										logpull_options: argv["logpull-options"],
-										max_upload_bytes: argv["max-upload-bytes"],
-										max_upload_interval_seconds:
-											argv["max-upload-interval-seconds"],
-										max_upload_records: argv["max-upload-records"],
-										name: argv["name"],
-										output_options: {
-											"CVE-2021-44228": argv["output-options-cve-2021-44228"],
-											batch_prefix: argv["output-options-batch-prefix"],
-											batch_suffix: argv["output-options-batch-suffix"],
-											field_delimiter: argv["output-options-field-delimiter"],
-											field_names: argv["output-options-field-names"],
-											merge_subrequests:
-												argv["output-options-merge-subrequests"],
-											output_type: argv["output-options-output-type"],
-											record_delimiter: argv["output-options-record-delimiter"],
-											record_prefix: argv["output-options-record-prefix"],
-											record_suffix: argv["output-options-record-suffix"],
-											record_template: argv["output-options-record-template"],
-											sample_rate: argv["output-options-sample-rate"],
-											timestamp_format: argv["output-options-timestamp-format"],
-										},
-										ownership_challenge: argv["ownership-challenge"],
-									}),
-						sensitiveBodyPaths: [["destination_conf"], ["ownership_challenge"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -327,10 +260,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -339,6 +273,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+							},
+							{
+								command: "cf logpush account-jobs create",
+								path: "/{account_or_zone}/{account_or_zone_id}/logpush/jobs",
+								pathParams: {
+									account_or_zone: "account-or-zone",
+									account_or_zone_id: "account-or-zone-id",
+								},
+								sensitiveBodyPaths: [
+									["destination_conf"],
+									["ownership_challenge"],
+								],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -382,6 +339,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					ownership_challenge: argv["ownership-challenge"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+						},
+						{
+							command: "cf logpush account-jobs create",
+							path: "/{account_or_zone}/{account_or_zone_id}/logpush/jobs",
+							pathParams: {
+								account_or_zone: "account-or-zone",
+								account_or_zone_id: "account-or-zone-id",
+							},
+							sensitiveBodyPaths: [
+								["destination_conf"],
+								["ownership_challenge"],
+							],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

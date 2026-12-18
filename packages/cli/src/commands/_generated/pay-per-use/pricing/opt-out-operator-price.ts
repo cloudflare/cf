@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
@@ -53,31 +52,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf pay-per-use pricing opt-out-operator-price",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/pay-per-use/operators/${argv["operator-id"] == null ? "<operator-id>" : encodeURIComponent(String(argv["operator-id"]))}/price`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"operator-id": String(argv["operator-id"] ?? ""),
-						},
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ zone_id: zoneId, operator_id: argv["operator-id"] },
+						{
+							command: "cf pay-per-use pricing opt-out-operator-price",
+							path: "/zones/{zone_id}/pay-per-use/operators/{operator_id}/price",
+							pathParams: { zone_id: "zone-id", operator_id: "operator-id" },
+						}
+					);
+					return;
+				}
 				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						zone_id: zoneId,

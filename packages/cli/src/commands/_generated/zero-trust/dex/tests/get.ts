@@ -6,12 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -50,23 +45,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust dex tests get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/devices/dex_tests/${argv["dex-test-id"] == null ? "<dex-test-id>" : encodeURIComponent(String(argv["dex-test-id"]))}`,
-						pathParams: { "dex-test-id": String(argv["dex-test-id"] ?? "") },
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ account_id: accountId, dex_test_id: argv["dex-test-id"] },
+						{
+							command: "cf zero-trust dex tests get",
+							path: "/accounts/{account_id}/dex/devices/dex_tests/{dex_test_id}",
+							pathParams: { dex_test_id: "dex-test-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

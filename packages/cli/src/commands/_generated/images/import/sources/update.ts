@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/images.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -68,36 +63,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf images import sources update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/images/v2/sourcingkit/sources/${argv["source-id"] == null ? "<source-id>" : encodeURIComponent(String(argv["source-id"]))}`,
-						pathParams: { "source-id": String(argv["source-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										name: argv["name"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_id: accountId,
+								source_id: argv["source-id"],
+							},
+							{
+								command: "cf images import sources update",
+								path: "/accounts/{account_id}/images/v2/sourcingkit/sources/{source_id}",
+								pathParams: { source_id: "source-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -114,6 +105,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					name: argv["name"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_id: accountId,
+							source_id: argv["source-id"],
+						},
+						{
+							command: "cf images import sources update",
+							path: "/accounts/{account_id}/images/v2/sourcingkit/sources/{source_id}",
+							pathParams: { source_id: "source-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

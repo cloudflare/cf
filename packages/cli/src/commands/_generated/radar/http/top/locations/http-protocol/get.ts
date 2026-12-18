@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -210,23 +209,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					browserFamily: argv["browser-family"],
 					format: argv["format"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf radar http top locations http-protocol get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/locations/http_protocol/${argv["http-protocol"] == null ? "<http-protocol>" : encodeURIComponent(String(argv["http-protocol"]))}`,
-						pathParams: {
-							"http-protocol": String(argv["http-protocol"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ http_protocol: argv["http-protocol"], ...queryParams },
+						{
+							command: "cf radar http top locations http-protocol get",
+							path: "/radar/http/top/locations/http_protocol/{http_protocol}",
+							pathParams: { http_protocol: "http-protocol" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						http_protocol: argv["http-protocol"],

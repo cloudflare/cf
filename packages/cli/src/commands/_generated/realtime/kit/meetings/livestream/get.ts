@@ -6,12 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/realtime.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -71,27 +66,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page_no: argv["page-no"],
 					per_page: argv["per-page"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf realtime kit meetings livestream get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/meetings/${argv["meeting-id"] == null ? "<meeting-id>" : encodeURIComponent(String(argv["meeting-id"]))}/livestream`,
-						pathParams: {
-							"app-id": String(argv["app-id"] ?? ""),
-							"meeting-id": String(argv["meeting-id"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							account_id: accountId,
+							app_id: argv["app-id"],
+							meeting_id: argv["meeting-id"],
+							...queryParams,
+						},
+						{
+							command: "cf realtime kit meetings livestream get",
+							path: "/accounts/{account_id}/realtime/kit/{app_id}/meetings/{meeting_id}/livestream",
+							pathParams: { app_id: "app-id", meeting_id: "meeting-id" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

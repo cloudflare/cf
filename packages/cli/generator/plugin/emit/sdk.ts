@@ -99,15 +99,13 @@ export function canEmitTypedBodyCall(ctx: Ctx): boolean {
 	return canEmitTypedJsonBodyCall(ctx) && ctx.derived.hasBodyParams;
 }
 
-function call(args: string): string {
-	return args === ""
-		? "client.send(operation)"
-		: `client.send(operation, ${args})`;
-}
-
-export function typedCall(ctx: Ctx): string {
+/**
+ * The request a typed call passes after its `operation`, as code, or "" when
+ * it passes none.
+ */
+export function typedArgs(ctx: Ctx): string {
 	if (!ctx.op.wire.hasRequest) {
-		return call("");
+		return "";
 	}
 	// A body that needs none of its fields is sent empty.
 	const fields =
@@ -115,22 +113,22 @@ export function typedCall(ctx: Ctx): string {
 	fields.push(...pathFields(ctx));
 	const hasQuery = queryArgs(ctx.derived).length > 0;
 	if (fields.length === 0 && hasQuery) {
-		return call("queryParams");
+		return "queryParams";
 	}
 	if (hasQuery) {
 		fields.push("...queryParams");
 	}
-	return call(`{ ${fields.join(", ")} }`);
+	return `{ ${fields.join(", ")} }`;
 }
 
-/** A typed call with the assembled or parsed `bodyData`. */
-export function bodyCall(ctx: Ctx): string {
+/** The request of a typed call with the assembled or parsed `bodyData`. */
+export function bodyArgs(ctx: Ctx): string {
 	const fields = ["body: bodyData"];
 	fields.push(...pathFields(ctx));
 	if (queryArgs(ctx.derived).length > 0) {
 		fields.push("...queryParams");
 	}
-	return call(`{ ${fields.join(", ")} }`);
+	return `{ ${fields.join(", ")} }`;
 }
 
 /** Reports whether the command makes a typed call, and so declares an `operation`. */

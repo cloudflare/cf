@@ -6,14 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/logs.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -91,42 +85,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf logs datasets update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/logs/explorer/datasets/${argv["dataset-id"] == null ? "<dataset-id>" : encodeURIComponent(String(argv["dataset-id"]))}`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-							"dataset-id": String(argv["dataset-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										deletion_protection: argv["deletion-protection"],
-										enabled: argv["enabled"],
-										fields: parseObjectArray(argv["fields"], "fields"),
-										filter: argv["filter"],
-										filter_attack_traffic: argv["filter-attack-traffic"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -135,10 +93,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -147,6 +106,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+								dataset_id: argv["dataset-id"],
+							},
+							{
+								command: "cf logs datasets update",
+								path: "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets/{dataset_id}",
+								pathParams: {
+									account_or_zone: "account-or-zone",
+									account_or_zone_id: "account-or-zone-id",
+									dataset_id: "dataset-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -168,6 +148,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					filter: argv["filter"],
 					filter_attack_traffic: argv["filter-attack-traffic"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+							dataset_id: argv["dataset-id"],
+						},
+						{
+							command: "cf logs datasets update",
+							path: "/{account_or_zone}/{account_or_zone_id}/logs/explorer/datasets/{dataset_id}",
+							pathParams: {
+								account_or_zone: "account-or-zone",
+								account_or_zone_id: "account-or-zone-id",
+								dataset_id: "dataset-id",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

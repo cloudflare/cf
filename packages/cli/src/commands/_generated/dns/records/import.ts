@@ -5,9 +5,13 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/dns.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag } from "#lib/input-validation.js";
+import {
+	createCommandClient,
+	getZoneId,
+	previewApiRequest,
+	requestApi,
+} from "#lib/auth.js";
+import { readFileForFlagAsPart } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -62,28 +66,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf dns records import",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/dns_records/import`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "multipart",
-						body: {
-							body: argv["body"],
-							file: argv["file"],
-							proxied: argv["proxied"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
@@ -94,17 +80,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
-						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"file",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("file", readFileForFlagAsPart(argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("file", argv.body);
 					}
 					if (argv["proxied"] !== undefined)
 						formData.append("proxied", String(argv["proxied"]));
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/zones/${argv.zoneId}/dns_records/import`,
+							{ body: formData },
+							{
+								command: "cf dns records import",
+								path: "/zones/{zone_id}/dns_records/import",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -119,6 +114,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/zones/${argv.zoneId}/dns_records/import`,
+							{
+								body: bodyData,
+								headers: { "Content-Type": "multipart/form-data" },
+							},
+							{
+								command: "cf dns records import",
+								path: "/zones/{zone_id}/dns_records/import",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

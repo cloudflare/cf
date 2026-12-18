@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -143,67 +142,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf bot-management feedback create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/bot_management/feedback`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [
-										{
-											path: ["requests_by_attribute"],
-											flag: "requests-by-attribute",
-										},
-										{ path: ["requests_by_score"], flag: "requests-by-score" },
-										{
-											path: ["requests_by_score_src"],
-											flag: "requests-by-score-src",
-										},
-									])
-								: compactBody(
-										{
-											description: argv["description"],
-											expression: argv["expression"],
-											first_request_seen_at: argv["first-request-seen-at"],
-											last_request_seen_at: argv["last-request-seen-at"],
-											requests: argv["requests"],
-											requests_by_attribute: parseJsonMap(
-												argv["requests-by-attribute"],
-												"requests-by-attribute",
-												true
-											),
-											requests_by_score: parseJsonMap(
-												argv["requests-by-score"],
-												"requests-by-score",
-												true
-											),
-											requests_by_score_src: parseJsonMap(
-												argv["requests-by-score-src"],
-												"requests-by-score-src",
-												true
-											),
-											subtype: argv["subtype"],
-											type: argv["type"],
-										},
-										[
-											["requests_by_attribute"],
-											["requests_by_score"],
-											["requests_by_score_src"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? parseBody(argv.body, [
@@ -221,11 +159,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId },
+							{
+								command: "cf bot-management feedback create",
+								path: "/zones/{zone_id}/bot_management/feedback",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -266,6 +217,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["requests_by_score_src"],
 					]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId },
+						{
+							command: "cf bot-management feedback create",
+							path: "/zones/{zone_id}/bot_management/feedback",
+							pathParams: { zone_id: "zone-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

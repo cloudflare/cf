@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -62,35 +61,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf mesh nodes edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/warp_connector/${argv["node-id"] == null ? "<node-id>" : encodeURIComponent(String(argv["node-id"]))}`,
-						pathParams: { "node-id": String(argv["node-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										name: argv["name"],
-										tunnel_secret: argv["tunnel-secret"],
-									}),
-						sensitiveBodyPaths: [["tunnel_secret"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/warp_connector/${encodeURIComponent(String(argv["node-id"]))}`,
+							{ body: bodyData },
+							{
+								command: "cf mesh nodes edit",
+								path: "/accounts/{account_id}/warp_connector/{tunnel_id}",
+								pathParams: { tunnel_id: "node-id" },
+								sensitiveBodyPaths: [["tunnel_secret"]],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -109,6 +104,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["tunnel-secret"] !== undefined)
 					setNestedValue(bodyData, ["tunnel_secret"], argv["tunnel-secret"]);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PATCH",
+						`/accounts/${accountId}/warp_connector/${encodeURIComponent(String(argv["node-id"]))}`,
+						{ body: bodyData },
+						{
+							command: "cf mesh nodes edit",
+							path: "/accounts/{account_id}/warp_connector/{tunnel_id}",
+							pathParams: { tunnel_id: "node-id" },
+							sensitiveBodyPaths: [["tunnel_secret"]],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

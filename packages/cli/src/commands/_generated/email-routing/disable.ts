@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
@@ -54,45 +53,37 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf email-routing disable",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/routing/dns`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										name: argv["name"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This operation disables Email Routing and removes its DNS records.`,
-					}))
-				) {
-					return;
-				}
-
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId },
+							{
+								command: "cf email-routing disable",
+								path: "/zones/{zone_id}/email/routing/dns",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This operation disables Email Routing and removes its DNS records.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Deleting`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -104,6 +95,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					name: argv["name"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId },
+						{
+							command: "cf email-routing disable",
+							path: "/zones/{zone_id}/email/routing/dns",
+							pathParams: { zone_id: "zone-id" },
+						}
+					);
+					return;
+				}
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This operation disables Email Routing and removes its DNS records.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

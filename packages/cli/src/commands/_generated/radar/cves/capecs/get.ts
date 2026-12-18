@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -53,21 +52,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					format: argv["format"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf radar cves capecs get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/cves/capecs/${argv["capec-id"] == null ? "<capec-id>" : encodeURIComponent(String(argv["capec-id"]))}`,
-						pathParams: { "capec-id": String(argv["capec-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ capec_id: argv["capec-id"], ...queryParams },
+						{
+							command: "cf radar cves capecs get",
+							path: "/radar/cves/capecs/{capec_id}",
+							pathParams: { capec_id: "capec-id" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { capec_id: argv["capec-id"], ...queryParams })
 				);

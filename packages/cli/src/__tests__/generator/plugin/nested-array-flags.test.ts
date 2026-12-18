@@ -12,6 +12,7 @@ import {
 } from "../../../lib/body-parser.js";
 import { finiteNumber } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 function generate(typed: boolean) {
@@ -113,9 +114,22 @@ describe.each([true, false])(
 				.replace(/^import[\s\S]*?;\n/gm, "")
 				.replace("export default command;", "command;");
 			const setup = () => {
-				const send = vi.fn(async () => undefined);
-				const requestApi = vi.fn(async () => undefined);
-				const formatDryRun = vi.fn();
+				const send = vi.fn(
+					async (_operation: unknown, _request: unknown) => undefined
+				);
+				const requestApi = vi.fn(
+					async (
+						_client: unknown,
+						_method: string,
+						_path: string,
+						_request: unknown
+					) => undefined
+				);
+				const {
+					preview: formatDryRun,
+					client,
+					globals,
+				} = sandboxDryRun({ send, requestApi });
 				const command = new Script(source).runInNewContext({
 					compactBody,
 					finiteNumber,
@@ -123,9 +137,8 @@ describe.each([true, false])(
 					parseNestedArray,
 					parseObjectArray,
 					setNestedValue,
-					formatDryRun,
-					createCommandClient: async () => ({ send }),
-					requestApi,
+					...globals,
+					createCommandClient: async () => client,
 					operation: {},
 					formatOutput: () => {},
 					withProgress: async (_label: string, task: () => Promise<unknown>) =>

@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -54,21 +53,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					format: argv["format"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf radar geolocations get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/geolocations/${argv["geo-id"] == null ? "<geo-id>" : encodeURIComponent(String(argv["geo-id"]))}`,
-						pathParams: { "geo-id": String(argv["geo-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ geo_id: argv["geo-id"], ...queryParams },
+						{
+							command: "cf radar geolocations get",
+							path: "/radar/geolocations/{geo_id}",
+							pathParams: { geo_id: "geo-id" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { geo_id: argv["geo-id"], ...queryParams })
 				);

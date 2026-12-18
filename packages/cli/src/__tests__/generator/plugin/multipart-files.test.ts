@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { derive } from "../../../../generator/plugin/args.js";
 import { builderLines } from "../../../../generator/plugin/emit/builder.js";
-import { dryRun, handler } from "../../../../generator/plugin/emit/handler.js";
+import { handler } from "../../../../generator/plugin/emit/handler.js";
 import {
 	bodyParam,
 	context,
@@ -11,6 +11,7 @@ import {
 	operation,
 	param,
 } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 import type {
 	MultipartField,
 	OperationInfo,
@@ -161,9 +162,6 @@ describe("binary multipart file flags", () => {
 		expect(handler(ctx).join("\n")).toContain(
 			'if (argv["source"] !== undefined) {'
 		);
-		expect(dryRun(ctx).join("\n")).toContain(
-			"bodyKind: argv[\"source\"] !== undefined ? 'multipart' : 'octet-stream'"
-		);
 	});
 
 	it.each(["file", "source", "label"])(
@@ -190,7 +188,15 @@ describe("binary multipart file flags", () => {
 				"example",
 				op
 			);
-			const requestApi = vi.fn(async () => undefined);
+			const requestApi = vi.fn(
+				async (
+					_client: unknown,
+					_method: string,
+					_path: string,
+					_request?: unknown
+				) => undefined
+			);
+			const { client, globals } = sandboxDryRun({ requestApi });
 			const confirmDelete = vi.fn(async () => true);
 			const fileContent = Buffer.from("file content");
 			const source = stripTypeScriptTypes(
@@ -199,9 +205,9 @@ describe("binary multipart file flags", () => {
 			const execute = new Script(source).runInNewContext({
 				Blob,
 				FormData,
-				createCommandClient: async () => ({}),
+				...globals,
+				createCommandClient: async () => client,
 				getAccountId: async () => "account",
-				requestApi,
 				confirmDelete,
 				readFileForFlag: () => fileContent,
 				readMultipartFile: (path: string) => new File([fileContent], path),
@@ -281,7 +287,8 @@ describe("multipart field flag names", () => {
 		).toEqual([["_worker.js", "worker-script"]]);
 	});
 
-	it("uses multipart wire field names as dry-run body keys while reading from CLI flags", () => {
+	// A dry run previews the request, so these names are also its body keys.
+	it("sends multipart fields under their wire names while reading from CLI flags", () => {
 		const op = multipartOperation([
 			binary("_headers"),
 			{
@@ -295,18 +302,22 @@ describe("multipart field flag names", () => {
 			binary("_worker.js"),
 		]);
 		const ctx = context(upload, "example", op);
-		const preview = dryRun(ctx).join("\n");
-		expect(preview).toContain(
-			'"requireSignedURLs": argv["require-signed-urls"]'
+		const code = handler(ctx).join("\n");
+		expect(code).toContain(
+			'formData.append("requireSignedURLs", String(argv["require-signed-urls"]))'
 		);
-		expect(preview).toContain('"commit_message": argv["commit-message"]');
-		expect(preview).toContain('"_worker.js": argv["worker-js"]');
-		expect(preview).not.toContain('"require-signed-urls":');
-		expect(preview).not.toContain('"commit-message":');
-		expect(preview).not.toContain('"worker-js":');
+		expect(code).toContain(
+			'formData.append("commit_message", String(argv["commit-message"]))'
+		);
+		expect(code).toContain(
+			'formData.append("_worker.js", readMultipartFile(argv["worker-js"], "worker-js"))'
+		);
+		expect(code).not.toContain('formData.append("require-signed-urls"');
+		expect(code).not.toContain('formData.append("commit-message"');
+		expect(code).not.toContain('formData.append("worker-js"');
 	});
 
-	it("uses the wire field name in dry-run for renamed multipart and JSON twin flags without duplicates", () => {
+	it("sends the wire field name for renamed multipart and JSON twin flags without duplicates", () => {
 		const op = multipartOperation([
 			binary("_headers"),
 			text("label"),
@@ -322,10 +333,15 @@ describe("multipart field flag names", () => {
 			"example",
 			op
 		);
-		const preview = dryRun(ctx).join("\n");
-		expect(preview).toContain('"label": argv["display-label"]');
-		expect(preview).toContain('"_worker.js": argv["worker-script"]');
-		expect(preview).not.toContain('"display-label":');
-		expect(preview).not.toContain('"worker-script":');
+		const code = handler(ctx).join("\n");
+		expect(code.split('formData.append("label", ').length - 1).toBe(1);
+		expect(code).toContain(
+			'formData.append("label", String(argv["display-label"]))'
+		);
+		expect(code).toContain(
+			'formData.append("_worker.js", readMultipartFile(argv["worker-script"], "worker-script"))'
+		);
+		expect(code).not.toContain('formData.append("display-label"');
+		expect(code).not.toContain('formData.append("worker-script"');
 	});
 });

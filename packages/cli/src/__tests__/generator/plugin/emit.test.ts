@@ -7,7 +7,7 @@ import {
 	ACCOUNT_OR_ZONE_HELP,
 	bodyObject,
 	bodyPrompts,
-	dryRun,
+	dryRunSpec,
 	handler,
 	variantPromptBlock,
 } from "../../../../generator/plugin/emit/handler.js";
@@ -142,6 +142,22 @@ describe("delete confirmation", () => {
 		);
 		expect(output).not.toContain("Aborted");
 	});
+
+	it("confirms after a dry run would have returned, right before the send", () => {
+		const ctx = context(
+			method("delete", "things-delete"),
+			"things",
+			operation("delete", "/things/{thing_id}", {
+				pathParams: [param("thing_id")],
+			})
+		);
+		const output = handler(ctx).join("\n");
+		const dryRun = output.indexOf("await client.preview(");
+		const confirm = output.indexOf("await confirmDelete(");
+		const send = output.indexOf("client.send(");
+		expect([dryRun, confirm, send].every((i) => i >= 0)).toBe(true);
+		expect(dryRun < confirm && confirm < send).toBe(true);
+	});
 });
 
 describe("an API force parameter on a delete", () => {
@@ -208,24 +224,23 @@ describe("telemetry", () => {
 	});
 });
 
-describe("dry run with mixed content", () => {
-	it("previews the file selected by the live handler before a JSON body", () => {
-		const op = operation("patch", "/uploads", {
-			hasRequestBody: true,
-			requestContentTypes: ["application/json", "application/merge-patch+json"],
-		});
-		const ctx = context(method("upload", "uploads-upload"), "uploads", op);
-		const d = ctx.derived;
-		expect(d.args).toEqual([]);
-		expect([d.isMutating, d.hasBody, d.hasBodyParams, d.hasFileUpload]).toEqual(
-			[true, true, false, true]
+describe("dry-run spec", () => {
+	it("names the command, path template, path parameter flags, and sensitive body paths", () => {
+		const ctx = context(
+			method("update", "things-update"),
+			"things",
+			operation("put", "/accounts/{account_id}/things/{thing_id}", {
+				pathParams: [param("account_id"), param("thing_id")],
+				queryParams: [param("validate")],
+				bodyParams: [
+					bodyParam("token", "string", ["auth", "token"], { sensitive: true }),
+				],
+				hasRequestBody: true,
+				requestContentTypes: ["application/json"],
+			})
 		);
-		const output = dryRun(ctx).join("\n");
-		expect(output).toContain(
-			"bodyKind: argv.file !== undefined ? 'octet-stream' : 'json'"
-		);
-		expect(output).toContain(
-			"body: argv.file !== undefined\n            ? { file: argv.file }\n            : argv.body !== undefined\n            ? parseBody(argv.body)"
+		expect(dryRunSpec(ctx)).toBe(
+			'{ command: "cf things update", path: "/accounts/{account_id}/things/{thing_id}", pathParams: { "thing_id": "thing-id" }, query: true, sensitiveBodyPaths: [["auth","token"]] }'
 		);
 	});
 });
@@ -471,7 +486,6 @@ describe("passthrough body assembly", () => {
 			})
 		);
 		const output = handler(ctx).join("\n");
-		const preview = dryRun(ctx).join("\n");
 
 		expect(output).toContain(
 			"headers['If-Match'] = String(argv[\"if-match\"])"
@@ -480,7 +494,6 @@ describe("passthrough body assembly", () => {
 		expect(output).toContain('setNestedValue(bodyData, ["name"]');
 		expect(output).not.toContain('bodyData["if_match"]');
 		expect(output).not.toContain('bodyData["validate"]');
-		expect(preview).not.toContain('if_match: argv["if-match"]');
 	});
 
 	it("sends an assembled body even when no flag set a field", () => {
@@ -579,6 +592,7 @@ describe("Fern names", () => {
 			handler: handler(ctx).join("\n"),
 			builder: builderLines(ctx).join("\n"),
 			resolvedRequestPath: ctx.resolvedRequestPath,
+			preview: dryRunSpec(ctx),
 		};
 	};
 
@@ -622,7 +636,11 @@ describe("Fern names", () => {
 	);
 
 	it("reads renamed path args in the request and dry run", () => {
-		const { handler: h, builder } = emit(method("get", "queues-get-consumer"), {
+		const {
+			handler: h,
+			builder,
+			preview,
+		} = emit(method("get", "queues-get-consumer"), {
 			...renamedConsumerGet(),
 			wire: wire({ hasRequest: true }),
 		});
@@ -636,14 +654,10 @@ describe("Fern names", () => {
 		expect(h).toContain(
 			`/queues/\${encodeURIComponent(String(argv["queue"]))}/consumers/\${encodeURIComponent(String(argv["consumer"]))}`
 		);
-		expect(h).toContain(
-			`/queues/\${argv["queue"] == null ? '<queue>' : encodeURIComponent(String(argv["queue"]))}`
+		// The dry run shows each path parameter under the flag it was read from.
+		expect(preview).toContain(
+			'pathParams: { "queue_id": "queue", "consumer_id": "consumer" }'
 		);
-		expect(h).toContain(
-			`/consumers/\${argv["consumer"] == null ? '<consumer>' : encodeURIComponent(String(argv["consumer"]))}`
-		);
-		expect(h).toContain(`"queue": String(argv["queue"] ?? '')`);
-		expect(h).toContain(`"consumer": String(argv["consumer"] ?? '')`);
 		expect(h).not.toContain(`argv["queue-id"]`);
 		expect(h).not.toContain(`argv["consumer-id"]`);
 	});

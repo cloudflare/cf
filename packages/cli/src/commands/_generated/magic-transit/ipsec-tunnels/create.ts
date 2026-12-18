@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -214,64 +213,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit ipsec-tunnels create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/ipsec_tunnels`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										automatic_return_routing: argv["automatic-return-routing"],
-										bgp: {
-											customer_asn: argv["bgp-customer-asn"],
-											export_filter_id: argv["bgp-export-filter-id"],
-											extra_prefixes: argv["bgp-extra-prefixes"],
-											import_filter_id: argv["bgp-import-filter-id"],
-											md5_key: argv["bgp-md5-key"],
-										},
-										cloudflare_endpoint: argv["cloudflare-endpoint"],
-										custom_remote_identities: {
-											fqdn_id: argv["custom-remote-identities-fqdn-id"],
-										},
-										customer_endpoint: argv["customer-endpoint"],
-										description: argv["description"],
-										health_check: {
-											enabled: argv["health-check-enabled"],
-											rate: argv["health-check-rate"],
-											target: {
-												saved: argv["health-check-target-saved"],
-											},
-											type: argv["health-check-type"],
-											direction: argv["health-check-direction"],
-										},
-										interface_address: argv["interface-address"],
-										interface_address6: argv["interface-address6"],
-										name: argv["name"],
-										psk: argv["psk"],
-										replay_protection: argv["replay-protection"],
-									}),
-						sensitiveBodyPaths: [["psk"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/magic/ipsec_tunnels`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							},
+							{
+								command: "cf magic-transit ipsec-tunnels create",
+								path: "/accounts/{account_id}/magic/ipsec_tunnels",
+								pathParams: {},
+								sensitiveBodyPaths: [["psk"]],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -394,6 +363,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["replay_protection"],
 						argv["replay-protection"]
 					);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"POST",
+						`/accounts/${accountId}/magic/ipsec_tunnels`,
+						{
+							body: bodyData,
+							headers: Object.keys(headers).length > 0 ? headers : undefined,
+						},
+						{
+							command: "cf magic-transit ipsec-tunnels create",
+							path: "/accounts/{account_id}/magic/ipsec_tunnels",
+							pathParams: {},
+							sensitiveBodyPaths: [["psk"]],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

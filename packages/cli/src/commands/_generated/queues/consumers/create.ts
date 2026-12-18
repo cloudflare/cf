@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/queues.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -141,47 +136,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf queues consumers create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/queues/${argv["queue-id"] == null ? "<queue-id>" : encodeURIComponent(String(argv["queue-id"]))}/consumers`,
-						pathParams: { "queue-id": String(argv["queue-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										dead_letter_queue: argv["dead-letter-queue"],
-										script_name: argv["script-name"],
-										settings: {
-											batch_size: argv["settings-batch-size"],
-											max_concurrency: argv["settings-max-concurrency"],
-											max_retries: argv["settings-max-retries"],
-											max_wait_time_ms: argv["settings-max-wait-time-ms"],
-											retry_delay: argv["settings-retry-delay"],
-											visibility_timeout_ms:
-												argv["settings-visibility-timeout-ms"],
-										},
-										type: argv["type"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_id: accountId,
+								queue_id: argv["queue-id"],
+							},
+							{
+								command: "cf queues consumers create",
+								path: "/accounts/{account_id}/queues/{queue_id}/consumers",
+								pathParams: { queue_id: "queue-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -208,6 +188,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_id: accountId,
+							queue_id: argv["queue-id"],
+						},
+						{
+							command: "cf queues consumers create",
+							path: "/accounts/{account_id}/queues/{queue_id}/consumers",
+							pathParams: { queue_id: "queue-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

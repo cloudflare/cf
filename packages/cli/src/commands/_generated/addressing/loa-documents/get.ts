@@ -5,16 +5,15 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/addressing.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	previewRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -56,25 +55,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf addressing loa-documents get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/addressing/loa_documents/${argv["loa-document-id"] == null ? "<loa-document-id>" : encodeURIComponent(String(argv["loa-document-id"]))}/download`,
-						pathParams: {
-							"loa-document-id": String(argv["loa-document-id"] ?? ""),
-						},
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await previewRawRequest(
+						`/accounts/${accountId}/addressing/loa_documents/${encodeURIComponent(String(argv["loa-document-id"]))}/download`,
+						{
+							method: "GET",
+							local: argv.local === true,
+							persistTo: argv.persistTo as string | undefined,
+						},
+						{
+							command: "cf addressing loa-documents get",
+							path: "/accounts/{account_id}/addressing/loa_documents/{loa_document_id}/download",
+							pathParams: { loa_document_id: "loa-document-id" },
+						}
+					);
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/accounts/${accountId}/addressing/loa_documents/${encodeURIComponent(String(argv["loa-document-id"]))}/download`,

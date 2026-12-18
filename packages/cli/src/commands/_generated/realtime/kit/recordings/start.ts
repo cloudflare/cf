@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/realtime.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -180,72 +175,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf realtime kit recordings start",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/recordings`,
-						pathParams: { "app-id": String(argv["app-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										allow_multiple_recordings:
-											argv["allow-multiple-recordings"],
-										audio_config: {
-											channel: argv["audio-config-channel"],
-											codec: argv["audio-config-codec"],
-											export_file: argv["audio-config-export-file"],
-										},
-										file_name_prefix: argv["file-name-prefix"],
-										interactive_config: {
-											type: argv["interactive-config-type"],
-										},
-										max_seconds: argv["max-seconds"],
-										meeting_id: argv["meeting-id"],
-										realtimekit_bucket_config: {
-											enabled: argv["realtimekit-bucket-config-enabled"],
-										},
-										rtmp_out_config: {
-											rtmp_url: argv["rtmp-out-config-rtmp-url"],
-										},
-										storage_config: {
-											type: argv["storage-config-type"],
-										},
-										url: argv["url"],
-										video_config: {
-											codec: argv["video-config-codec"],
-											export_file: argv["video-config-export-file"],
-											height: argv["video-config-height"],
-											watermark: {
-												position: argv["video-config-watermark-position"],
-												size: {
-													height: argv["video-config-watermark-size-height"],
-													width: argv["video-config-watermark-size-width"],
-												},
-												url: argv["video-config-watermark-url"],
-											},
-											width: argv["video-config-width"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId, app_id: argv["app-id"] },
+							{
+								command: "cf realtime kit recordings start",
+								path: "/accounts/{account_id}/realtime/kit/{app_id}/recordings",
+								pathParams: { app_id: "app-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -297,6 +248,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						width: argv["video-config-width"],
 					},
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId, app_id: argv["app-id"] },
+						{
+							command: "cf realtime kit recordings start",
+							path: "/accounts/{account_id}/realtime/kit/{app_id}/recordings",
+							pathParams: { app_id: "app-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

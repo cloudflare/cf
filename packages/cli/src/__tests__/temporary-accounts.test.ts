@@ -317,6 +317,38 @@ describe("--temporary-account", () => {
 		expect(existsSync(cachePath())).toBe(false);
 	});
 
+	it("previews a generated command without provisioning a temporary account", async () => {
+		captureStderr();
+		rmSync(cachePath());
+		const requests = captureProvisioningRequests();
+		const stdout = vi.spyOn(console, "log").mockImplementation(() => {});
+		stdout.mockClear();
+
+		await expect(
+			runCf(
+				[
+					"kv",
+					"keys",
+					"put",
+					"greeting",
+					"--namespace-id",
+					"ns",
+					"--body",
+					"hello",
+					"--dry-run",
+					"--temporary-account",
+				],
+				env
+			)
+		).resolves.toEqual({ exitCode: 0 });
+
+		expect(stdout.mock.calls.flat().join("\n")).toContain(
+			`${TEST_BASE_URL}/accounts/<account-id>/storage/kv/namespaces/ns/values/greeting`
+		);
+		expect(requests).toEqual([]);
+		expect(existsSync(cachePath())).toBe(false);
+	});
+
 	it("rejects existing credentials using cf's flag name", async () => {
 		captureStderr();
 		await expect(

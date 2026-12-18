@@ -6,19 +6,13 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/workers.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getWorkerName,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getWorkerName } from "#lib/auth.js";
 import {
 	compactBody,
 	mergeBodyPositionals,
 	parseBody,
 	parseJsonMap,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -163,41 +157,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf workers secrets update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/scripts/${encodeURIComponent(scriptName)}/secrets`,
-						pathParams: { worker: String(argv["worker"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? mergeBodyPositionals(parseBody(argv.body), [
-										{ name: "name", field: "name", value: argv["name"] },
-									])
-								: compactBody(
-										{
-											text: argv["text"],
-											type: argv["type"],
-											algorithm: parseJsonMap(argv["algorithm"], "algorithm"),
-											format: argv["format"],
-											key_base64: argv["key-base64"],
-											key_jwk: parseJsonMap(argv["key-jwk"], "key-jwk"),
-											usages: argv["usages"],
-											name: argv["name"],
-										},
-										[["algorithm"], ["key_jwk"]]
-									),
-						sensitiveBodyPaths: [["text"], ["key_base64"], ["key_jwk"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? mergeBodyPositionals(parseBody(argv.body), [
@@ -205,11 +164,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							])
 						: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_id: accountId,
+								script_name: scriptName,
+							},
+							{
+								command: "cf workers secrets update",
+								path: "/accounts/{account_id}/workers/scripts/{script_name}/secrets",
+								pathParams: { script_name: "worker" },
+								sensitiveBodyPaths: [["text"], ["key_base64"], ["key_jwk"]],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -236,6 +214,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["algorithm"], ["key_jwk"]]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId, script_name: scriptName },
+						{
+							command: "cf workers secrets update",
+							path: "/accounts/{account_id}/workers/scripts/{script_name}/secrets",
+							pathParams: { script_name: "worker" },
+							sensitiveBodyPaths: [["text"], ["key_base64"], ["key_jwk"]],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

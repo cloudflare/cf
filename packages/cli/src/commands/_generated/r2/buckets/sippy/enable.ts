@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -138,58 +137,40 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["cf-r2-jurisdiction"] !== undefined)
 					headers["cf-r2-jurisdiction"] = String(argv["cf-r2-jurisdiction"]);
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 buckets sippy enable",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/sippy`,
-						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										destination: {
-											accessKeyId: argv["destination-access-key-id"],
-											provider: argv["destination-provider"],
-											secretAccessKey: argv["destination-secret-access-key"],
-										},
-										source: {
-											accessKeyId: argv["source-access-key-id"],
-											bucket: argv["source-bucket"],
-											provider: argv["source-provider"],
-											region: argv["source-region"],
-											secretAccessKey: argv["source-secret-access-key"],
-											clientEmail: argv["source-client-email"],
-											privateKey: argv["source-private-key"],
-											bucketUrl: argv["source-bucket-url"],
-											accountKey: argv["source-account-key"],
-											accountName: argv["source-account-name"],
-											container: argv["source-container"],
-											sasToken: argv["source-sas-token"],
-										},
-									}),
-						sensitiveBodyPaths: [
-							["destination", "secretAccessKey"],
-							["source", "secretAccessKey"],
-							["source", "privateKey"],
-							["source", "accountKey"],
-							["source", "sasToken"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/sippy`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							},
+							{
+								command: "cf r2 buckets sippy enable",
+								path: "/accounts/{account_id}/r2/buckets/{bucket_name}/sippy",
+								pathParams: { bucket_name: "bucket-name" },
+								sensitiveBodyPaths: [
+									["destination", "secretAccessKey"],
+									["source", "secretAccessKey"],
+									["source", "privateKey"],
+									["source", "accountKey"],
+									["source", "sasToken"],
+								],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -289,6 +270,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["source", "sasToken"],
 						argv["source-sas-token"]
 					);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/sippy`,
+						{
+							body: bodyData,
+							headers: Object.keys(headers).length > 0 ? headers : undefined,
+						},
+						{
+							command: "cf r2 buckets sippy enable",
+							path: "/accounts/{account_id}/r2/buckets/{bucket_name}/sippy",
+							pathParams: { bucket_name: "bucket-name" },
+							sensitiveBodyPaths: [
+								["destination", "secretAccessKey"],
+								["source", "secretAccessKey"],
+								["source", "privateKey"],
+								["source", "accountKey"],
+								["source", "sasToken"],
+							],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

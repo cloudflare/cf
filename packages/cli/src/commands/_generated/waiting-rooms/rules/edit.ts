@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -109,49 +108,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf waiting-rooms rules edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/waiting_rooms/${argv["waiting-room-id"] == null ? "<waiting-room-id>" : encodeURIComponent(String(argv["waiting-room-id"]))}/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"waiting-room-id": String(argv["waiting-room-id"] ?? ""),
-							"rule-id": String(argv["rule-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										action: argv["action"],
-										description: argv["description"],
-										enabled: argv["enabled"],
-										expression: argv["expression"],
-										position: {
-											index: argv["position-index"],
-											before: argv["position-before"],
-											after: argv["position-after"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								zone_id: zoneId,
+								waiting_room_id: argv["waiting-room-id"],
+								rule_id: argv["rule-id"],
+							},
+							{
+								command: "cf waiting-rooms rules edit",
+								path: "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules/{rule_id}",
+								pathParams: {
+									zone_id: "zone-id",
+									waiting_room_id: "waiting-room-id",
+									rule_id: "rule-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -177,6 +165,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						after: argv["position-after"],
 					},
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							zone_id: zoneId,
+							waiting_room_id: argv["waiting-room-id"],
+							rule_id: argv["rule-id"],
+						},
+						{
+							command: "cf waiting-rooms rules edit",
+							path: "/zones/{zone_id}/waiting_rooms/{waiting_room_id}/rules/{rule_id}",
+							pathParams: {
+								zone_id: "zone-id",
+								waiting_room_id: "waiting-room-id",
+								rule_id: "rule-id",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

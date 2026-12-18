@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -147,48 +146,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf user load-balancers pools preview create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/user/load_balancers/pools/${argv["pool-id"] == null ? "<pool-id>" : encodeURIComponent(String(argv["pool-id"]))}/preview`,
-						pathParams: { "pool-id": String(argv["pool-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											allow_insecure: argv["allow-insecure"],
-											consecutive_down: argv["consecutive-down"],
-											consecutive_up: argv["consecutive-up"],
-											description: argv["description"],
-											expected_body: argv["expected-body"],
-											expected_codes: argv["expected-codes"],
-											follow_redirects: argv["follow-redirects"],
-											header: parseJsonMap(argv["header"], "header"),
-											interval: argv["interval"],
-											method: argv["method"],
-											path: argv["path"],
-											port: argv["port"],
-											probe_zone: argv["probe-zone"],
-											retries: argv["retries"],
-											timeout: argv["timeout"],
-											type: argv["type"],
-										},
-										[["header"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, pool_id: argv["pool-id"] },
+							{
+								command: "cf user load-balancers pools preview create",
+								path: "/user/load_balancers/pools/{pool_id}/preview",
+								pathParams: { pool_id: "pool-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, pool_id: argv["pool-id"] })
 					);
@@ -218,6 +193,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["header"]]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, pool_id: argv["pool-id"] },
+						{
+							command: "cf user load-balancers pools preview create",
+							path: "/user/load_balancers/pools/{pool_id}/preview",
+							pathParams: { pool_id: "pool-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, pool_id: argv["pool-id"] })
 				);

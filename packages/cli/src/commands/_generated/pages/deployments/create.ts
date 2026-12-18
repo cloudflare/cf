@@ -9,11 +9,13 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
+import {
+	readFileForFlagAsPart,
+	readMultipartFile,
+} from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -123,38 +125,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pages deployments create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects/${argv["project-name"] == null ? "<project-name>" : encodeURIComponent(String(argv["project-name"]))}/deployments`,
-						pathParams: { "project-name": String(argv["project-name"] ?? "") },
-						bodyKind: "multipart",
-						body: {
-							body: argv["body"],
-							file: argv["file"],
-							branch: argv["branch"],
-							commit_dirty: argv["commit-dirty"],
-							commit_hash: argv["commit-hash"],
-							commit_message: argv["commit-message"],
-							manifest: argv["manifest"],
-							pages_build_output_dir: argv["pages-build-output-dir"],
-							wrangler_config_hash: argv["wrangler-config-hash"],
-							_redirects: argv["redirects"],
-							"_routes.json": argv["routes-json"],
-							"_worker.bundle": argv["worker-bundle"],
-							"_worker.js": argv["worker-js"],
-							"functions-filepath-routing-config.json":
-								argv["functions-filepath-routing-config-json"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (
@@ -175,12 +149,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
-						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"_headers",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("_headers", readFileForFlagAsPart(argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("_headers", argv.body);
 					}
@@ -237,6 +206,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							)
 						);
 					}
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/pages/projects/${encodeURIComponent(String(argv["project-name"]))}/deployments`,
+							{ body: formData },
+							{
+								command: "cf pages deployments create",
+								path: "/accounts/{account_id}/pages/projects/{project_name}/deployments",
+								pathParams: { project_name: "project-name" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -251,6 +234,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/pages/projects/${encodeURIComponent(String(argv["project-name"]))}/deployments`,
+							{
+								body: bodyData,
+								headers: { "Content-Type": "multipart/form-data" },
+							},
+							{
+								command: "cf pages deployments create",
+								path: "/accounts/{account_id}/pages/projects/{project_name}/deployments",
+								pathParams: { project_name: "project-name" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -266,6 +266,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					return;
 				}
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ account_id: accountId, project_name: argv["project-name"] },
+						{
+							command: "cf pages deployments create",
+							path: "/accounts/{account_id}/pages/projects/{project_name}/deployments",
+							pathParams: { project_name: "project-name" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						account_id: accountId,

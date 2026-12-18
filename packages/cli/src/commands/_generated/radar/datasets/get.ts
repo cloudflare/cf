@@ -6,10 +6,13 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	previewRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -45,20 +48,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf radar datasets get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/datasets/${argv["alias"] == null ? "<alias>" : encodeURIComponent(String(argv["alias"]))}`,
-						pathParams: { alias: String(argv["alias"] ?? "") },
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await previewRawRequest(
+						`/radar/datasets/${encodeURIComponent(String(argv["alias"]))}`,
+						{
+							method: "GET",
+							local: argv.local === true,
+							persistTo: argv.persistTo as string | undefined,
+						},
+						{
+							command: "cf radar datasets get",
+							path: "/radar/datasets/{alias}",
+							pathParams: { alias: "alias" },
+						}
+					);
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/radar/datasets/${encodeURIComponent(String(argv["alias"]))}`,

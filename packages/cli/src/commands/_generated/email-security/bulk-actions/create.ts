@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/email-security.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -216,64 +211,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf email-security bulk-actions create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/investigate/bulk`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											action: argv["action"],
-											comment: argv["comment"],
-											destination: argv["destination"],
-											expected_disposition: argv["expected-disposition"],
-											search_params: {
-												action_log: argv["search-params-action-log"],
-												alert_id: argv["search-params-alert-id"],
-												delivery_status: argv["search-params-delivery-status"],
-												detections_only: argv["search-params-detections-only"],
-												domain: argv["search-params-domain"],
-												end: argv["search-params-end"],
-												exact_subject: argv["search-params-exact-subject"],
-												final_disposition:
-													argv["search-params-final-disposition"],
-												message_action: argv["search-params-message-action"],
-												message_id: argv["search-params-message-id"],
-												metric: argv["search-params-metric"],
-												query: argv["search-params-query"],
-												recipient: argv["search-params-recipient"],
-												sender: argv["search-params-sender"],
-												smtp_helo_ip: argv["search-params-smtp-helo-ip"],
-												start: argv["search-params-start"],
-												subject: argv["search-params-subject"],
-												submissions: argv["search-params-submissions"],
-											},
-										},
-										[],
-										["search_params"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf email-security bulk-actions create",
+								path: "/accounts/{account_id}/email-security/investigate/bulk",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -313,6 +272,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[],
 					["search_params"]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf email-security bulk-actions create",
+							path: "/accounts/{account_id}/email-security/investigate/bulk",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

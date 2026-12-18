@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -69,42 +68,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds workers migrate-to-previews",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}/migrate_to_previews`,
-						pathParams: { worker: String(argv["worker"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										deploy_command: argv["deploy-command"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This operation switches the Worker to Previews and removes its legacy non-production trigger. It cannot be reversed.`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/migrate_to_previews`,
+							{ body: bodyData },
+							{
+								command: "cf builds workers migrate-to-previews",
+								path: "/accounts/{account_id}/builds/workers/{script_tag}/migrate_to_previews",
+								pathParams: { script_tag: "worker" },
+							}
+						);
+						return;
+					}
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This operation switches the Worker to Previews and removes its legacy non-production trigger. It cannot be reversed.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Processing`, async () =>
 						requestApi<unknown>(
 							client,
@@ -121,6 +116,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData: Record<string, unknown> = {};
 				if (argv["deploy-command"] !== undefined)
 					setNestedValue(bodyData, ["deploy_command"], argv["deploy-command"]);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"POST",
+						`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/migrate_to_previews`,
+						{ body: bodyData },
+						{
+							command: "cf builds workers migrate-to-previews",
+							path: "/accounts/{account_id}/builds/workers/{script_tag}/migrate_to_previews",
+							pathParams: { script_tag: "worker" },
+						}
+					);
+					return;
+				}
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This operation switches the Worker to Previews and removes its legacy non-production trigger. It cannot be reversed.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Processing`, async () =>
 					requestApi<unknown>(
 						client,

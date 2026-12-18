@@ -13,6 +13,7 @@ import {
 	method,
 	operation,
 } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 import type { MultipartField } from "../../../../generator/plugin/operation.js";
 
 const ok = {
@@ -29,8 +30,10 @@ const thingId = {
 };
 
 function setup(code: string) {
-	const send = vi.fn(async () => undefined);
-	const formatDryRun = vi.fn();
+	const send = vi.fn(
+		async (_operation: unknown, _request: unknown) => undefined
+	);
+	const { preview: formatDryRun, client, globals } = sandboxDryRun({ send });
 	const source = stripTypeScriptTypes(
 		code
 			.slice(code.indexOf("function builder"))
@@ -41,8 +44,8 @@ function setup(code: string) {
 		finiteNumber,
 		URLSearchParams,
 		operation: {},
-		createCommandClient: async () => ({ send }),
-		formatDryRun,
+		createCommandClient: async () => client,
+		...globals,
 		formatOutput: () => {},
 		runWithTelemetry: (
 			_meta: unknown,

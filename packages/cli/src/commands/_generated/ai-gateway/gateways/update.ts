@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -17,7 +17,6 @@ import {
 	parseObjectArray,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -408,107 +407,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-gateway gateways update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/gateways/${argv["gateway-id"] == null ? "<gateway-id>" : encodeURIComponent(String(argv["gateway-id"]))}`,
-						pathParams: { "gateway-id": String(argv["gateway-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										authentication: argv["authentication"],
-										byok_only: argv["byok-only"],
-										cache_invalidate_on_update:
-											argv["cache-invalidate-on-update"],
-										cache_ttl: argv["cache-ttl"],
-										collect_logs: argv["collect-logs"],
-										guardrails: {
-											prompt: {
-												P1: argv["guardrails-prompt-p1"],
-												S1: argv["guardrails-prompt-s1"],
-												S10: argv["guardrails-prompt-s10"],
-												S11: argv["guardrails-prompt-s11"],
-												S12: argv["guardrails-prompt-s12"],
-												S13: argv["guardrails-prompt-s13"],
-												S14: argv["guardrails-prompt-s14"],
-												S2: argv["guardrails-prompt-s2"],
-												S3: argv["guardrails-prompt-s3"],
-												S4: argv["guardrails-prompt-s4"],
-												S5: argv["guardrails-prompt-s5"],
-												S6: argv["guardrails-prompt-s6"],
-												S7: argv["guardrails-prompt-s7"],
-												S8: argv["guardrails-prompt-s8"],
-												S9: argv["guardrails-prompt-s9"],
-											},
-											response: {
-												P1: argv["guardrails-response-p1"],
-												S1: argv["guardrails-response-s1"],
-												S10: argv["guardrails-response-s10"],
-												S11: argv["guardrails-response-s11"],
-												S12: argv["guardrails-response-s12"],
-												S13: argv["guardrails-response-s13"],
-												S14: argv["guardrails-response-s14"],
-												S2: argv["guardrails-response-s2"],
-												S3: argv["guardrails-response-s3"],
-												S4: argv["guardrails-response-s4"],
-												S5: argv["guardrails-response-s5"],
-												S6: argv["guardrails-response-s6"],
-												S7: argv["guardrails-response-s7"],
-												S8: argv["guardrails-response-s8"],
-												S9: argv["guardrails-response-s9"],
-											},
-										},
-										log_classification: argv["log-classification"],
-										log_management: argv["log-management"],
-										log_management_strategy: argv["log-management-strategy"],
-										logpush: argv["logpush"],
-										logpush_public_key: argv["logpush-public-key"],
-										multiprovider_enabled: argv["multiprovider-enabled"],
-										otel: parseObjectArray(argv["otel"], "otel", true),
-										rate_limiting_interval: argv["rate-limiting-interval"],
-										rate_limiting_limit: argv["rate-limiting-limit"],
-										rate_limiting_technique: argv["rate-limiting-technique"],
-										retry_backoff: argv["retry-backoff"],
-										retry_delay: argv["retry-delay"],
-										retry_max_attempts: argv["retry-max-attempts"],
-										spend_limits: {
-											enabled: argv["spend-limits-enabled"],
-											rules: parseObjectArray(
-												argv["spend-limits-rules"],
-												"spend-limits-rules"
-											),
-										},
-										store_id: argv["store-id"],
-										stripe: {
-											authorization: argv["stripe-authorization"],
-											usage_events: parseObjectArray(
-												argv["stripe-usage-events"],
-												"stripe-usage-events"
-											),
-										},
-										workers_ai_billing_mode: argv["workers-ai-billing-mode"],
-										zdr: argv["zdr"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/ai-gateway/gateways/${encodeURIComponent(String(argv["gateway-id"]))}`,
+							{ body: bodyData },
+							{
+								command: "cf ai-gateway gateways update",
+								path: "/accounts/{account_id}/ai-gateway/gateways/{id}",
+								pathParams: { id: "gateway-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -814,6 +736,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv["zdr"] !== undefined)
 					setNestedValue(bodyData, ["zdr"], argv["zdr"]);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/accounts/${accountId}/ai-gateway/gateways/${encodeURIComponent(String(argv["gateway-id"]))}`,
+						{ body: bodyData },
+						{
+							command: "cf ai-gateway gateways update",
+							path: "/accounts/{account_id}/ai-gateway/gateways/{id}",
+							pathParams: { id: "gateway-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

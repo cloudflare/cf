@@ -9,10 +9,9 @@ import {
 	createCommandClient,
 	getAccountId,
 	getZoneId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -60,39 +59,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf logs query",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/logs/explorer/query/sql`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						bodyKind: "octet-stream",
-						body: argv.file !== undefined ? { file: argv.file } : argv.body,
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 				const accountOrZoneId =
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -101,6 +78,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/${accountOrZone}/${accountOrZoneId}/logs/explorer/query/sql`,
+							{ body: fileContent, headers: { "Content-Type": "text/plain" } },
+							{
+								command: "cf logs query",
+								path: "/{account_or_zone}/{account_or_zone_id}/logs/explorer/query/sql",
+								pathParams: {
+									account_or_zone: "account-or-zone",
+									account_or_zone_id: "account-or-zone-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,
@@ -115,6 +109,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/${accountOrZone}/${accountOrZoneId}/logs/explorer/query/sql`,
+							{ body: bodyData, headers: { "Content-Type": "text/plain" } },
+							{
+								command: "cf logs query",
+								path: "/{account_or_zone}/{account_or_zone_id}/logs/explorer/query/sql",
+								pathParams: {
+									account_or_zone: "account-or-zone",
+									account_or_zone_id: "account-or-zone-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,

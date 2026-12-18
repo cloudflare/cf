@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -51,35 +50,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf billing addresses validate",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/billing/address-validation`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										address: argv["address"],
-										address2: argv["address2"],
-										city: argv["city"],
-										country: argv["country"],
-										state: argv["state"],
-										zipcode: argv["zipcode"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData },
+							{
+								command: "cf billing addresses validate",
+								path: "/billing/address-validation",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Validating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -96,6 +84,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					state: argv["state"],
 					zipcode: argv["zipcode"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData },
+						{
+							command: "cf billing addresses validate",
+							path: "/billing/address-validation",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Validating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

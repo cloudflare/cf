@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -133,69 +132,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-search namespace update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/namespaces/${argv["namespace"] == null ? "<namespace>" : encodeURIComponent(String(argv["namespace"]))}`,
-						pathParams: { namespace: String(argv["namespace"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										public_endpoint_params: {
-											authorized_hosts:
-												argv["public-endpoint-params-authorized-hosts"],
-											chat_completions_endpoint: {
-												disabled:
-													argv[
-														"public-endpoint-params-chat-completions-endpoint-disabled"
-													],
-											},
-											custom_domains:
-												argv["public-endpoint-params-custom-domains"],
-											default_domain_enabled:
-												argv["public-endpoint-params-default-domain-enabled"],
-											enabled: argv["public-endpoint-params-enabled"],
-											instances_allowed:
-												argv["public-endpoint-params-instances-allowed"],
-											mcp: {
-												description:
-													argv["public-endpoint-params-mcp-description"],
-												disabled: argv["public-endpoint-params-mcp-disabled"],
-											},
-											rate_limit: {
-												period_ms:
-													argv["public-endpoint-params-rate-limit-period-ms"],
-												requests:
-													argv["public-endpoint-params-rate-limit-requests"],
-												technique:
-													argv["public-endpoint-params-rate-limit-technique"],
-											},
-											search_endpoint: {
-												disabled:
-													argv[
-														"public-endpoint-params-search-endpoint-disabled"
-													],
-											},
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/ai-search/namespaces/${encodeURIComponent(String(argv["namespace"]))}`,
+							{ body: bodyData },
+							{
+								command: "cf ai-search namespace update",
+								path: "/accounts/{account_id}/ai-search/namespaces/{name}",
+								pathParams: { name: "namespace" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -289,6 +249,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["public_endpoint_params", "search_endpoint", "disabled"],
 						argv["public-endpoint-params-search-endpoint-disabled"]
 					);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/accounts/${accountId}/ai-search/namespaces/${encodeURIComponent(String(argv["namespace"]))}`,
+						{ body: bodyData },
+						{
+							command: "cf ai-search namespace update",
+							path: "/accounts/{account_id}/ai-search/namespaces/{name}",
+							pathParams: { name: "namespace" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

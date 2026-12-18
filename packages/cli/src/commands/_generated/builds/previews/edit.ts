@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -17,7 +17,6 @@ import {
 	parseJsonMap,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -121,55 +120,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds previews edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}/previews/${argv["preview"] == null ? "<preview>" : encodeURIComponent(String(argv["preview"]))}`,
-						pathParams: {
-							worker: String(argv["worker"] ?? ""),
-							preview: String(argv["preview"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											auto_build: argv["auto-build"],
-											auto_delete: argv["auto-delete"],
-											branch: argv["branch"],
-											settings: {
-												build_caching_enabled:
-													argv["settings-build-caching-enabled"],
-												build_command: argv["settings-build-command"],
-												build_token_uuid: argv["settings-build-token-uuid"],
-												deploy_command: argv["settings-deploy-command"],
-												environment_variables: parseJsonMap(
-													argv["settings-environment-variables"],
-													"settings-environment-variables"
-												),
-												path_excludes: argv["settings-path-excludes"],
-												path_includes: argv["settings-path-includes"],
-												root_directory: argv["settings-root-directory"],
-											},
-										},
-										[["settings", "environment_variables"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/previews/${encodeURIComponent(String(argv["preview"]))}`,
+							{ body: bodyData },
+							{
+								command: "cf builds previews edit",
+								path: "/accounts/{account_id}/builds/workers/{script_tag}/previews/{preview_id}",
+								pathParams: { script_tag: "worker", preview_id: "preview" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -241,6 +215,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["settings", "root_directory"],
 						argv["settings-root-directory"]
 					);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PATCH",
+						`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/previews/${encodeURIComponent(String(argv["preview"]))}`,
+						{ body: bodyData },
+						{
+							command: "cf builds previews edit",
+							path: "/accounts/{account_id}/builds/workers/{script_tag}/previews/{preview_id}",
+							pathParams: { script_tag: "worker", preview_id: "preview" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

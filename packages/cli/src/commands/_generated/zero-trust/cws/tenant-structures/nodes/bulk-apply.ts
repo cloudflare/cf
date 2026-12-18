@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -95,47 +90,40 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust cws tenant-structures nodes bulk-apply",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cws/tenant-structures/${argv["structure-id"] == null ? "<structure-id>" : encodeURIComponent(String(argv["structure-id"]))}/nodes/batch`,
-						pathParams: { "structure-id": String(argv["structure-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										creates: parseObjectArray(argv["creates"], "creates"),
-										deletes: parseObjectArray(argv["deletes"], "deletes"),
-										updates: parseObjectArray(argv["updates"], "updates"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `Apply this tenant node batch?`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_id: accountId,
+								structure_id: argv["structure-id"],
+							},
+							{
+								command: "cf zero-trust cws tenant-structures nodes bulk-apply",
+								path: "/accounts/{account_id}/cws/tenant-structures/{structure_id}/nodes/batch",
+								pathParams: { structure_id: "structure-id" },
+							}
+						);
+						return;
+					}
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `Apply this tenant node batch?`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Processing`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -154,6 +142,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					deletes: parseObjectArray(argv["deletes"], "deletes"),
 					updates: parseObjectArray(argv["updates"], "updates"),
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_id: accountId,
+							structure_id: argv["structure-id"],
+						},
+						{
+							command: "cf zero-trust cws tenant-structures nodes bulk-apply",
+							path: "/accounts/{account_id}/cws/tenant-structures/{structure_id}/nodes/batch",
+							pathParams: { structure_id: "structure-id" },
+						}
+					);
+					return;
+				}
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `Apply this tenant node batch?`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, {
 						body: bodyData,

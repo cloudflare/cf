@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/workers-vpc.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -170,62 +165,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf workers-vpc services create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/connectivity/directory/services`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										host: {
-											ipv4: argv["host-ipv4"],
-											network: {
-												tunnel_id: argv["host-network-tunnel-id"],
-											},
-											ipv6: argv["host-ipv6"],
-											hostname: argv["host-hostname"],
-											resolver_network: {
-												resolver_ips:
-													argv["host-resolver-network-resolver-ips"],
-												tunnel_id: argv["host-resolver-network-tunnel-id"],
-											},
-										},
-										name: argv["name"],
-										tls_settings: {
-											cert_verification_mode:
-												argv["tls-settings-cert-verification-mode"],
-											certificate_authority:
-												argv["tls-settings-certificate-authority"],
-											client_certificate:
-												argv["tls-settings-client-certificate"],
-										},
-										type: argv["type"],
-										http_port: argv["http-port"],
-										https_port: argv["https-port"],
-										app_protocol: argv["app-protocol"],
-										tcp_port: argv["tcp-port"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf workers-vpc services create",
+								path: "/accounts/{account_id}/connectivity/directory/services",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -260,6 +221,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					app_protocol: argv["app-protocol"],
 					tcp_port: argv["tcp-port"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf workers-vpc services create",
+							path: "/accounts/{account_id}/connectivity/directory/services",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

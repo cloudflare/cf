@@ -8,12 +8,11 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
-import { finiteNumber, readFileForFlag } from "#lib/input-validation.js";
+import { finiteNumber, readFileForFlagAsPart } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -91,31 +90,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf stream watermarks create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/watermarks`,
-						pathParams: {},
-						bodyKind: "multipart",
-						body: {
-							name: argv["name"],
-							opacity: argv["opacity"],
-							padding: argv["padding"],
-							position: argv["position"],
-							scale: argv["scale"],
-							url: argv["url"],
-							body: argv["body"],
-							file: argv["file"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (
@@ -129,12 +107,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
-						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"file",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("file", readFileForFlagAsPart(argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("file", argv.body);
 					}
@@ -148,6 +121,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("position", String(argv["position"]));
 					if (argv["scale"] !== undefined)
 						formData.append("scale", String(argv["scale"]));
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/stream/watermarks`,
+							{ body: formData },
+							{
+								command: "cf stream watermarks create",
+								path: "/accounts/{account_id}/stream/watermarks",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -162,6 +149,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parseBody(argv.body);
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/stream/watermarks`,
+							{ body: bodyData },
+							{
+								command: "cf stream watermarks create",
+								path: "/accounts/{account_id}/stream/watermarks",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -188,6 +189,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["scale"], argv["scale"]);
 				if (argv["url"] !== undefined)
 					setNestedValue(bodyData, ["url"], argv["url"]);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"POST",
+						`/accounts/${accountId}/stream/watermarks`,
+						{ body: bodyData },
+						{
+							command: "cf stream watermarks create",
+							path: "/accounts/{account_id}/stream/watermarks",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -17,7 +17,6 @@ import {
 	parseJsonMap,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -159,79 +158,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					patch_existing_previews: argv["patch-existing-previews"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds workers edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}`,
-						pathParams: { worker: String(argv["worker"] ?? "") },
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											git_repository: {
-												branch: argv["git-repository-branch"],
-											},
-											previews_base_config: {
-												build_caching_enabled:
-													argv["previews-base-config-build-caching-enabled"],
-												build_command:
-													argv["previews-base-config-build-command"],
-												build_token_uuid:
-													argv["previews-base-config-build-token-uuid"],
-												deploy_command:
-													argv["previews-base-config-deploy-command"],
-												environment_variables: parseJsonMap(
-													argv["previews-base-config-environment-variables"],
-													"previews-base-config-environment-variables"
-												),
-												path_excludes:
-													argv["previews-base-config-path-excludes"],
-												path_includes:
-													argv["previews-base-config-path-includes"],
-												root_directory:
-													argv["previews-base-config-root-directory"],
-											},
-											previews_enabled: argv["previews-enabled"],
-											production_settings: {
-												build_caching_enabled:
-													argv["production-settings-build-caching-enabled"],
-												build_command:
-													argv["production-settings-build-command"],
-												build_token_uuid:
-													argv["production-settings-build-token-uuid"],
-												deploy_command:
-													argv["production-settings-deploy-command"],
-												environment_variables: parseJsonMap(
-													argv["production-settings-environment-variables"],
-													"production-settings-environment-variables"
-												),
-												path_excludes:
-													argv["production-settings-path-excludes"],
-												path_includes:
-													argv["production-settings-path-includes"],
-												root_directory:
-													argv["production-settings-root-directory"],
-											},
-										},
-										[
-											["previews_base_config", "environment_variables"],
-											["production_settings", "environment_variables"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
@@ -241,6 +173,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}${qs ? "?" + qs : ""}`,
+							{ body: bodyData },
+							{
+								command: "cf builds workers edit",
+								path: "/accounts/{account_id}/builds/workers/{script_tag}",
+								pathParams: { script_tag: "worker" },
+								query: true,
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -374,6 +321,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PATCH",
+						`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}${qs ? "?" + qs : ""}`,
+						{ body: bodyData },
+						{
+							command: "cf builds workers edit",
+							path: "/accounts/{account_id}/builds/workers/{script_tag}",
+							pathParams: { script_tag: "worker" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -11,6 +11,7 @@ import {
 	param,
 	wire,
 } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 
 describe("authentication before required input", () => {
 	function setup() {
@@ -35,12 +36,13 @@ describe("authentication before required input", () => {
 			})
 		);
 		const events: string[] = [];
-		const send = vi.fn(async () => {
+		const send = vi.fn(async (_operation: unknown, _request: unknown) => {
 			events.push("send");
 		});
-		const createCommandClient = vi.fn(async () => {
+		const { preview: formatDryRun, client, globals } = sandboxDryRun({ send });
+		const createCommandClient = vi.fn(async (_argv: unknown) => {
 			events.push("auth");
-			return { send };
+			return client;
 		});
 		const getAccountId = vi.fn(async () => {
 			events.push("account");
@@ -54,19 +56,17 @@ describe("authentication before required input", () => {
 			events.push("secret");
 			return "secret-value";
 		});
-		const formatDryRun = vi.fn();
 		const execute = new Script(
 			stripTypeScriptTypes(`(async (argv) => {\n${handler(ctx).join("\n")}\n})`)
 		).runInNewContext({
+			...globals,
 			createCommandClient,
 			getAccountId,
-			resolveAccountIdSilent: async () => undefined,
 			promptForRequiredEnumField,
 			promptForRequiredField,
 			compactBody,
 			parseBody,
 			operation: {},
-			formatDryRun,
 			formatOutput: () => {},
 			withProgress: async (_label: string, task: () => Promise<unknown>) =>
 				task(),
@@ -107,13 +107,19 @@ describe("authentication before required input", () => {
 		expect(c.events).toEqual(["auth", "account", "enum", "secret", "send"]);
 	});
 
-	it("resolves dry-run input without authenticating or selecting an account", async () => {
+	// The dry-run client and account need no credentials; see
+	// commands/dry-run-from-request.test.ts.
+	it("resolves dry-run input in the same order and previews the request instead of sending it", async () => {
 		const c = setup();
 		await c.execute({ dryRun: true });
-		expect(c.events).toEqual(["enum", "secret"]);
-		expect(c.formatDryRun).toHaveBeenCalledOnce();
-		expect(c.createCommandClient).not.toHaveBeenCalled();
-		expect(c.getAccountId).not.toHaveBeenCalled();
+		expect(c.events).toEqual(["auth", "account", "enum", "secret"]);
+		expect(c.createCommandClient).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ dryRun: true })
+		);
+		expect(c.getAccountId).toHaveBeenCalledExactlyOnceWith({ dryRun: true });
+		expect(c.formatDryRun).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ body: { kind: "one", value: "secret-value" } })
+		);
 		expect(c.send).not.toHaveBeenCalled();
 	});
 });

@@ -9,6 +9,7 @@ import { getComplianceRegion } from "./context.js";
 import { isAgenticOrNonInteractive } from "./interactive.js";
 import { createLocalFetch } from "./local.js";
 import { getDefaultHeaders } from "./request-headers.js";
+import type { PreviewSpec } from "#api";
 /**
  * Raw-output fetch helper.
  *
@@ -118,11 +119,11 @@ export async function fetchRawResponse(
 	path: string,
 	options: FetchRawOptions = {}
 ): Promise<Response> {
-	const { method = "GET", local = false, timeoutMs = API_TIMEOUT_MS } = options;
-	const baseURL = getCloudflareApiBaseUrl({
-		compliance_region: await getComplianceRegion(),
-	});
-	const url = `${baseURL.replace(/\/+$/, "")}${path}`;
+	const { local = false, timeoutMs = API_TIMEOUT_MS } = options;
+	const { method, baseURL, url, headers, body } = await prepareRawRequest(
+		path,
+		options
+	);
 
 	// In local mode the URL gets rewritten and the Authorization header
 	// gets stripped by `createLocalFetch`. Resolving an auth token would
@@ -130,14 +131,6 @@ export async function fetchRawResponse(
 	// have a real Cloudflare API token configured even though the
 	// request never reaches production. Skip token resolution entirely
 	// when `local` is set.
-	const headers: Record<string, string> = {
-		...getDefaultHeaders(),
-	};
-	// Caller-supplied headers are applied first so a body-derived
-	// `Content-Type` (set below via `??=`) never clobbers an explicit one.
-	if (options.headers) {
-		Object.assign(headers, options.headers);
-	}
 	let fetchImpl = createApiFetch(globalThis.fetch);
 	if (local) {
 		fetchImpl = createLocalFetch({
@@ -151,34 +144,6 @@ export async function fetchRawResponse(
 	} else {
 		const token = await getAuthToken();
 		headers["Authorization"] = `Bearer ${token}`;
-	}
-
-	// Normalize the request body to a `fetch`-acceptable `BodyInit` and
-	// derive a `Content-Type` when the caller hasn't pinned one. Mirrors
-	// how the client serializes mutating requests so the wire shape matches.
-	let body: BodyInit | undefined;
-	const rawBody = options.body;
-	if (rawBody !== undefined && rawBody !== null) {
-		if (rawBody instanceof FormData) {
-			// Let fetch set multipart/form-data + boundary.
-			body = rawBody;
-		} else if (
-			Buffer.isBuffer(rawBody) ||
-			rawBody instanceof Uint8Array ||
-			rawBody instanceof ArrayBuffer
-		) {
-			body = rawBody as BodyInit;
-			headers["Content-Type"] ??=
-				options.contentType ?? "application/octet-stream";
-		} else if (typeof rawBody === "string") {
-			body = rawBody;
-			if (options.contentType) {
-				headers["Content-Type"] ??= options.contentType;
-			}
-		} else {
-			body = JSON.stringify(rawBody);
-			headers["Content-Type"] ??= options.contentType ?? "application/json";
-		}
 	}
 
 	const fetchAttempt: typeof fetch =
@@ -227,6 +192,71 @@ export async function fetchRawResponse(
 		});
 	}
 	return response;
+}
+
+/**
+ * Shows the request {@link fetchRawBytes} would send, instead of sending it,
+ * as `--dry-run` output: as {@link fetchRawResponse} builds it, before it
+ * adds authorization.
+ */
+export async function previewRawRequest(
+	path: string,
+	options: FetchRawOptions,
+	spec: PreviewSpec
+): Promise<void> {
+	const { method, url, headers, body } = await prepareRawRequest(path, options);
+	const { printDryRun } = await import("./dry-run.js");
+	await printDryRun({ method, url, headers, body }, options, spec);
+}
+
+/**
+ * The part of {@link fetchRawResponse} before it adds authorization and
+ * sends the request, which {@link previewRawRequest} shows.
+ */
+async function prepareRawRequest(path: string, options: FetchRawOptions) {
+	const { method = "GET" } = options;
+	const baseURL = getCloudflareApiBaseUrl({
+		compliance_region: await getComplianceRegion(),
+	});
+	const url = `${baseURL.replace(/\/+$/, "")}${path}`;
+
+	const headers: Record<string, string> = {
+		...getDefaultHeaders(),
+	};
+	// Caller-supplied headers are applied first so a body-derived
+	// `Content-Type` (set below via `??=`) never clobbers an explicit one.
+	if (options.headers) {
+		Object.assign(headers, options.headers);
+	}
+
+	// Normalize the request body to a `fetch`-acceptable `BodyInit` and
+	// derive a `Content-Type` when the caller hasn't pinned one. Mirrors
+	// how the client serializes mutating requests so the wire shape matches.
+	let body: BodyInit | undefined;
+	const rawBody = options.body;
+	if (rawBody !== undefined && rawBody !== null) {
+		if (rawBody instanceof FormData) {
+			// Let fetch set multipart/form-data + boundary.
+			body = rawBody;
+		} else if (
+			Buffer.isBuffer(rawBody) ||
+			rawBody instanceof Uint8Array ||
+			rawBody instanceof ArrayBuffer
+		) {
+			body = rawBody as BodyInit;
+			headers["Content-Type"] ??=
+				options.contentType ?? "application/octet-stream";
+		} else if (typeof rawBody === "string") {
+			body = rawBody;
+			if (options.contentType) {
+				headers["Content-Type"] ??= options.contentType;
+			}
+		} else {
+			body = JSON.stringify(rawBody);
+			headers["Content-Type"] ??= options.contentType ?? "application/json";
+		}
+	}
+	return { method, baseURL, url, headers, body };
 }
 
 /**

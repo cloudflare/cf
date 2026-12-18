@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
@@ -68,47 +67,44 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf web-assets operations labels delete",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/operations/${argv["operation-id"] == null ? "<operation-id>" : encodeURIComponent(String(argv["operation-id"]))}/labels`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"operation-id": String(argv["operation-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										managed: argv["managed"],
-										user: argv["user"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This operation removes the selected labels from the web or API operation.`,
-					}))
-				) {
-					return;
-				}
-
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								zone_id: zoneId,
+								operation_id: argv["operation-id"],
+							},
+							{
+								command: "cf web-assets operations labels delete",
+								path: "/zones/{zone_id}/api_gateway/operations/{operation_id}/labels",
+								pathParams: {
+									zone_id: "zone-id",
+									operation_id: "operation-id",
+								},
+							}
+						);
+						return;
+					}
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This operation removes the selected labels from the web or API operation.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Deleting`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -125,6 +121,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					managed: argv["managed"],
 					user: argv["user"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							zone_id: zoneId,
+							operation_id: argv["operation-id"],
+						},
+						{
+							command: "cf web-assets operations labels delete",
+							path: "/zones/{zone_id}/api_gateway/operations/{operation_id}/labels",
+							pathParams: { zone_id: "zone-id", operation_id: "operation-id" },
+						}
+					);
+					return;
+				}
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This operation removes the selected labels from the web or API operation.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -11,6 +11,7 @@ import {
 	param,
 	wire,
 } from "../../helpers/cli-plugin.js";
+import { sandboxDryRun } from "../../helpers/sandbox-dry-run.js";
 
 describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 	runInTempDir();
@@ -39,27 +40,40 @@ describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 				responses: [["200", { content: [contentType] }]],
 			})
 		);
-		const send = vi.fn(async () => undefined);
-		const requestApi = vi.fn(async () => undefined);
-		const fetchRawBytes = vi.fn(async () => Buffer.from("result"));
-		const formatDryRun = vi.fn();
+		const send = vi.fn(
+			async (_operation: unknown, _request: unknown) => undefined
+		);
+		const requestApi = vi.fn(
+			async (
+				_client: unknown,
+				_method: string,
+				_path: string,
+				_request: unknown
+			) => undefined
+		);
+		const fetchRawBytes = vi.fn(async (_path: string, _options?: unknown) =>
+			Buffer.from("result")
+		);
+		const {
+			preview: formatDryRun,
+			client,
+			globals,
+		} = sandboxDryRun({ send, requestApi, fetchRawBytes });
 		const confirmDelete = vi.fn(async () => true);
-		const createCommandClient = vi.fn(async () => ({ send }));
+		const createCommandClient = vi.fn(async () => client);
 		const source = stripTypeScriptTypes(
 			`(async (argv) => {\n${handler(ctx).join("\n")}\n})`
 		);
 		const execute = new Script(source).runInNewContext({
+			...globals,
 			parseBody,
 			createCommandClient,
 			operation: {},
-			requestApi,
-			fetchRawBytes,
 			writeRawOutput: () => {},
 			confirmDelete,
 			withProgress: async (_label: string, task: () => Promise<unknown>) =>
 				task(),
 			formatOutput: () => {},
-			formatDryRun,
 		}) as (argv: Record<string, unknown>) => Promise<void>;
 		return {
 			ctx,
@@ -170,12 +184,17 @@ describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 			"accepts arrays below and at the limit unchanged (dry run: %s)",
 			async (dryRun) => {
 				for (const body of [[], ["one"], ["one", "two"]]) {
-					const { run, send, requestApi, formatDryRun } = setup(httpMethod, 2);
+					const { run, send, requestApi, formatDryRun, confirmDelete } = setup(
+						httpMethod,
+						2
+					);
 					await run(JSON.stringify(body), dryRun);
 					if (dryRun) {
 						expect(formatDryRun).toHaveBeenCalledExactlyOnceWith(
 							expect.objectContaining({ body })
 						);
+						// A dry run sends nothing, so there's nothing to confirm.
+						expect(confirmDelete).not.toHaveBeenCalled();
 						expect(send).not.toHaveBeenCalled();
 						expect(requestApi).not.toHaveBeenCalled();
 					} else if (headers) {

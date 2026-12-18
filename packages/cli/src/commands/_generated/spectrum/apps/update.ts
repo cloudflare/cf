@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -188,67 +187,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf spectrum apps update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/spectrum/apps/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"app-id": String(argv["app-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										argo_smart_routing: argv["argo-smart-routing"],
-										dns: {
-											name: argv["dns-name"],
-											type: argv["dns-type"],
-										},
-										edge_alpn_protocols: argv["edge-alpn-protocols"],
-										edge_ips: {
-											connectivity: argv["edge-ips-connectivity"],
-											type: argv["edge-ips-type"],
-											ips: argv["edge-ips-ips"],
-										},
-										ip_firewall: argv["ip-firewall"],
-										origin_direct: argv["origin-direct"],
-										origin_dns: {
-											name: argv["origin-dns-name"],
-											ttl: argv["origin-dns-ttl"],
-											type: argv["origin-dns-type"],
-										},
-										origin_port: parseScalarValue(
-											argv["origin-port"],
-											"origin-port"
-										),
-										origin_worker_id: argv["origin-worker-id"],
-										protocol: argv["protocol"],
-										proxy_protocol: argv["proxy-protocol"],
-										tls: argv["tls"],
-										traffic_type: argv["traffic-type"],
-										virtual_network_id: argv["virtual-network-id"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId, app_id: argv["app-id"] },
+							{
+								command: "cf spectrum apps update",
+								path: "/zones/{zone_id}/spectrum/apps/{app_id}",
+								pathParams: { zone_id: "zone-id", app_id: "app-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -289,6 +250,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					traffic_type: argv["traffic-type"],
 					virtual_network_id: argv["virtual-network-id"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId, app_id: argv["app-id"] },
+						{
+							command: "cf spectrum apps update",
+							path: "/zones/{zone_id}/spectrum/apps/{app_id}",
+							pathParams: { zone_id: "zone-id", app_id: "app-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -34,3 +34,5 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: "*"
+patchedDependencies:
+  "@cloudflare/autoconfig@0.21.0": patches/@cloudflare__autoconfig@0.21.0.patch

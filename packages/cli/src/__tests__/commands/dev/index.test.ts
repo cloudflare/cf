@@ -791,37 +791,61 @@ describe("cf dev", () => {
 			});
 		});
 
-		it("does not set up a localized Angular build as a root SPA", async () => {
-			await seed({
-				"package.json": JSON.stringify({
-					name: "store-worker",
-					dependencies: { "@angular/core": "^22.0.0" },
-					devDependencies: { "@angular/cli": "^22.0.0", cf: "^1.0.0" },
-				}),
-				"package-lock.json": "{}",
-				"angular.json": JSON.stringify({
-					projects: {
-						store: {
-							projectType: "application",
-							architect: {
-								build: {
-									builder: "@angular/build:application",
-									options: {
-										browser: "src/main.ts",
-										outputPath: { base: "site", browser: "client" },
-										localize: true,
+		it.each([
+			{
+				name: "localized build",
+				version: "22.0.0",
+				options: { localize: true },
+			},
+			{
+				name: "nested index on an older builder",
+				version: "19.0.2",
+				options: {
+					index: { input: "src/index.html", output: "nested/index.html" },
+				},
+			},
+		])(
+			"does not set up Angular as a root SPA for a $name",
+			async ({ version, options }) => {
+				await seed({
+					"package.json": JSON.stringify({
+						name: "store-worker",
+						dependencies: { "@angular/core": version },
+						devDependencies: {
+							"@angular/cli": version,
+							"@angular/build": version,
+							cf: "^1.0.0",
+						},
+					}),
+					"node_modules/@angular/build/package.json": JSON.stringify({
+						name: "@angular/build",
+						version,
+					}),
+					"package-lock.json": "{}",
+					"angular.json": JSON.stringify({
+						projects: {
+							store: {
+								projectType: "application",
+								architect: {
+									build: {
+										builder: "@angular/build:application",
+										options: {
+											browser: "src/main.ts",
+											outputPath: { base: "site", browser: "client" },
+											...options,
+										},
 									},
 								},
 							},
 						},
-					},
-				}),
-				"src/index.html": "<app-root />",
-			});
+					}),
+					"src/index.html": "<app-root />",
+				});
 
-			await expect(runCf(["dev"])).rejects.toThrow("a root index.html");
-			expect(existsSync("cloudflare.config.ts")).toBe(false);
-		});
+				await expect(runCf(["dev"])).rejects.toThrow("a root index.html");
+				expect(existsSync("cloudflare.config.ts")).toBe(false);
+			}
+		);
 
 		it("rejects mode when the detected framework does not support it", async () => {
 			await seed({

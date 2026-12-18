@@ -26,6 +26,21 @@ export default [
 					"Parse arguments and show the command without executing it",
 				default: false,
 			},
+			{
+				name: "usage",
+				type: "boolean",
+				required: false,
+				description:
+					"Experimental: count what your Workers do locally: requests, binding calls, rows and keys",
+				default: false,
+			},
+			{
+				name: "usage-report",
+				type: "string",
+				required: false,
+				description:
+					"Experimental: write the usage as JSON to this path when the dev server stops",
+			},
 		],
 	},
 ] satisfies CommandMeta[];

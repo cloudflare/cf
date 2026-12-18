@@ -446,6 +446,11 @@ When autoconfig detects legacy Pages Functions alongside root static assets,
 unattended `cf deploy` builds stop before setup and print migration guidance.
 
 Autoconfig owns the dev/build command choice, including Vite versus Vite+.
+For a single client-rendered Angular CLI application, autoconfig selects
+`ng serve` and `ng build` and reads the browser output directory from
+`angular.json` (default `dist/<project>/browser`). Setup enables single-page
+application routing without editing the Angular workspace. Server-rendered
+builds and multi-project workspaces do not use this static setup.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum
@@ -1080,7 +1085,9 @@ updates only the lockfile and never changes these ranges, so the minimum
 versions stay low. Raise a minimum by hand when cf needs a newer release,
 including a new major.
 Dependency patches are registered in `pnpm-workspace.yaml` under
-`patchedDependencies`; workers-auth is not patched.
+`patchedDependencies`; workers-auth is not patched. Remove the
+`@cloudflare/autoconfig@0.21.0` patch when cf pins a release that includes
+Angular CLI static-site detection and setup.
 
 The two Forge inputs are updated separately:
 

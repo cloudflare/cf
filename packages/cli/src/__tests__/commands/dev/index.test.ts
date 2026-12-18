@@ -729,6 +729,68 @@ describe("cf dev", () => {
 			).toBe("next");
 		});
 
+		it("sets up a new Angular app, serves it with ng and builds only its browser assets", async () => {
+			const angularJson = JSON.stringify({
+				projects: {
+					store: {
+						projectType: "application",
+						architect: {
+							build: {
+								builder: "@angular/build:application",
+								options: { browser: "src/main.ts" },
+							},
+						},
+					},
+				},
+			});
+			await seed({
+				"angular.json": angularJson,
+				"package.json": JSON.stringify({
+					name: "store-worker",
+					dependencies: { "@angular/core": "^22.0.0" },
+					devDependencies: { "@angular/cli": "^22.0.0", cf: "^1.0.0" },
+					scripts: { start: "ng serve", build: "ng build" },
+				}),
+				"package-lock.json": "{}",
+				"tsconfig.json": "{}",
+				"node_modules/.bin/ng": nodeScript(`
+					const fs = require("node:fs");
+					const args = process.argv.slice(2);
+					fs.writeFileSync("ng-args.json", JSON.stringify(args));
+					if (args[0] === "build") {
+						fs.mkdirSync("dist/store/browser", { recursive: true });
+						fs.writeFileSync("dist/store/browser/index.html", "Angular");
+						fs.writeFileSync("dist/store/3rdpartylicenses.txt", "licenses");
+					}
+				`),
+			});
+			makeExecutable("node_modules/.bin/ng", { npmBin: true });
+
+			expect(await runCf(["dev", "--port", "4314"])).toEqual({ exitCode: 0 });
+			expect(JSON.parse(readFileSync("ng-args.json", "utf8"))).toEqual([
+				"serve",
+				"--port",
+				"4314",
+			]);
+			expect(readFileSync("angular.json", "utf8")).toBe(angularJson);
+			expect(existsSync("wrangler.config.ts")).toBe(false);
+
+			expect(await runCf(["build"])).toEqual({ exitCode: 0 });
+			expect(JSON.parse(readFileSync("ng-args.json", "utf8"))).toEqual([
+				"build",
+			]);
+			const worker = ".cloudflare/output/v1/workers/default";
+			expect(readFileSync(`${worker}/assets/index.html`, "utf8")).toBe(
+				"Angular"
+			);
+			expect(existsSync(`${worker}/assets/3rdpartylicenses.txt`)).toBe(false);
+			expect(
+				JSON.parse(readFileSync(`${worker}/worker.config.json`, "utf8"))
+			).toMatchObject({
+				assets: { notFoundHandling: "single-page-application" },
+			});
+		});
+
 		it("rejects mode when the detected framework does not support it", async () => {
 			await seed({
 				"cloudflare.config.ts": "export default {};",

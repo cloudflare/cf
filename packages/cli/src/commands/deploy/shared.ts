@@ -32,6 +32,7 @@ import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
+import { provisioningRecovery } from "./provisioning-recovery.js";
 import { secretsFileDescription } from "./secrets-file-description.js";
 import { rethrowWorkerUploadError } from "./upload-error.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
@@ -255,6 +256,7 @@ async function uploadBuildOutput(
 					"cf workers deployments create --worker <worker-name> --strategy percentage --versions <versions-json>",
 				d1ListCommand: "cf d1 list",
 				d1DeleteCommand: "cf d1 delete <database-id>",
+				provisioningRecovery,
 				queueCreateCommand: (queueName) =>
 					`cf queues create --queue-name ${queueName}`,
 				secretPutCommand:
@@ -304,6 +306,7 @@ async function uploadBuildOutput(
 					triggersDeployCommand: "cf workers triggers deploy",
 					d1ListCommand: "cf d1 list",
 					d1DeleteCommand: "cf d1 delete <database-id>",
+					provisioningRecovery,
 					queueCreateCommand: (queueName) =>
 						`cf queues create --queue-name ${queueName}`,
 					versionsSecretPutCommand: "wrangler versions secret put",

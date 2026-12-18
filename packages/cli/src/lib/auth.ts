@@ -3,7 +3,8 @@ import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { logApiWarnings } from "./api-messages.js";
 import { isUploadBody } from "./api-upload.js";
-import { getAuthToken } from "./auth-token.js";
+import { type TokenRecovery, withTokenRecovery } from "./auth-retry.js";
+import { getAuthToken, recoverRejectedOAuthToken } from "./auth-token.js";
 import { getComplianceRegion, resolveAccountIdSilent } from "./context.js";
 import { isTemporaryAccountRequested } from "./oauth/index.js";
 import { getDefaultHeaders } from "./request-headers.js";
@@ -60,6 +61,8 @@ interface CloudflareClientOptions {
 	customApiHeaders?: boolean;
 	retryRateLimits?: boolean;
 	onSuccessMessages?: ClientOptions["onSuccessMessages"];
+	/** Replace `apiToken` and retry once when the API rejects it. */
+	recoverToken?: TokenRecovery;
 }
 
 /** A list response, unwrapped from its envelope. */
@@ -260,23 +263,32 @@ export function createCloudflareClientWithToken(
 	options: CloudflareClientOptions
 ): Cloudflare {
 	const baseURL = options.baseURL ?? DEFAULT_BASE_URL;
+	let recoveredToken =
+		typeof options.apiToken === "string" ? options.apiToken : "";
+	const baseFetch =
+		options.customApiHeaders === false
+			? (options.fetch ?? globalThis.fetch)
+			: createApiFetch(options.fetch ?? globalThis.fetch);
 	const clientOptions: ClientOptions = {
 		baseUrl: baseURL,
 		auth: async () => {
 			const token =
 				typeof options.apiToken === "function"
 					? await options.apiToken()
-					: options.apiToken;
+					: recoveredToken;
 			return { headers: { Authorization: `Bearer ${token}` } };
 		},
 		headers: options.defaultHeaders,
 		timeoutInSeconds: (options.timeout ?? API_TIMEOUT_MS) / 1000,
 		...(options.retryRateLimits ? {} : { maxRetries: 0 }),
 		onSuccessMessages: options.onSuccessMessages,
-		fetch:
-			options.customApiHeaders === false
-				? (options.fetch ?? globalThis.fetch)
-				: createApiFetch(options.fetch ?? globalThis.fetch),
+		fetch: options.recoverToken
+			? withTokenRecovery(baseFetch, options.recoverToken, (token) => {
+					// A token function reads the stored token again on the next
+					// request; a fixed token has to be replaced.
+					recoveredToken = token;
+				})
+			: baseFetch,
 	};
 
 	const client = new Client(clientOptions);
@@ -326,6 +338,7 @@ export async function resolveAccountIdForHelp(
 			apiToken: token,
 			baseURL,
 			defaultHeaders: getDefaultHeaders(),
+			recoverToken: recoverRejectedOAuthToken,
 		});
 		const requestOptions = {
 			timeoutInSeconds: timeout / 1000,
@@ -476,5 +489,6 @@ export async function createCommandClient(
 		baseURL,
 		defaultHeaders: getDefaultHeaders(),
 		retryRateLimits: rateLimitRetriesEnabled(),
+		recoverToken: recoverRejectedOAuthToken,
 	});
 }

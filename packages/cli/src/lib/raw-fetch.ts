@@ -4,7 +4,8 @@ import { send } from "../api/fetch.js";
 import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { isUploadBody } from "./api-upload.js";
-import { getAuthToken } from "./auth-token.js";
+import { withTokenRecovery } from "./auth-retry.js";
+import { getAuthToken, recoverRejectedOAuthToken } from "./auth-token.js";
 import { getComplianceRegion } from "./context.js";
 import { isAgenticOrNonInteractive } from "./interactive.js";
 import { createLocalFetch } from "./local.js";
@@ -151,6 +152,7 @@ export async function fetchRawResponse(
 	} else {
 		const token = await getAuthToken();
 		headers["Authorization"] = `Bearer ${token}`;
+		fetchImpl = withTokenRecovery(fetchImpl, recoverRejectedOAuthToken);
 	}
 
 	// Normalize the request body to a `fetch`-acceptable `BodyInit` and

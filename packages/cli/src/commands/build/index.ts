@@ -9,6 +9,7 @@ import {
 	selectBuildOutputWorker,
 } from "../../lib/build-output.js";
 import { CliExit } from "../../lib/cli-exit.js";
+import { terminalStatus } from "../../lib/terminal-status.js";
 import { log } from "../../lib/ui/log.js";
 import {
 	isAssetsOnlyProject,
@@ -67,6 +68,7 @@ export async function runBuild(
 	if (output !== "silent") {
 		log.section("Build");
 	}
+	terminalStatus.report({ state: "working", message: "Building" });
 
 	const buildArgs = mode ? ["--mode", mode] : [];
 	let result: { exitCode: number; signal?: NodeJS.Signals };
@@ -147,7 +149,10 @@ const buildCommand: CommandModule<CommonYargsOptions, BuildArgs> = {
 	builder,
 
 	handler: async (argv): Promise<void> => {
-		await runBuild(argv.mode);
+		await terminalStatus.track(
+			{ working: "Building", done: "Build complete", failed: "Build failed" },
+			() => runBuild(argv.mode)
+		);
 	},
 };
 

@@ -1,4 +1,5 @@
 import { finiteNumber } from "../../lib/input-validation.js";
+import { terminalStatus } from "../../lib/terminal-status.js";
 import { log } from "../../lib/ui/log.js";
 import {
 	durableObjectsCodeUpdateMaxDelayDescription,
@@ -78,12 +79,23 @@ const deployCommand: CommandModule<CommonYargsOptions, DeployArgs> = {
 				"Using --force may overwrite conflicting remote Worker changes."
 			);
 		}
-		const preparedStaticAssets = await prepareStaticAssetsBuildOutput(argv, {
-			isPreview: false,
-		});
-		await runUpload(preparedStaticAssets ? { ...argv, prebuilt: true } : argv, {
-			command: "Deploy",
-		});
+		await terminalStatus.track(
+			{
+				working: "Deploying",
+				done: argv["dry-run"] ? "Dry run complete" : "Deploy complete",
+				failed: "Deploy failed",
+			},
+			async () => {
+				const preparedStaticAssets = await prepareStaticAssetsBuildOutput(
+					argv,
+					{ isPreview: false }
+				);
+				await runUpload(
+					preparedStaticAssets ? { ...argv, prebuilt: true } : argv,
+					{ command: "Deploy" }
+				);
+			}
+		);
 	},
 };
 

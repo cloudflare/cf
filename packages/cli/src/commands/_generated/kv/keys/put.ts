@@ -5,6 +5,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/kv.ts
  */
 import type { Argv, CommandModule } from "yargs";
+import { queryString } from "#api";
 import {
 	createCommandClient,
 	getAccountId,
@@ -138,11 +139,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					}
 					if (argv["metadata"] !== undefined)
 						formData.append("metadata", String(argv["metadata"]));
+					const qs = queryString(Object.entries(queryParams));
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
 							"PUT",
-							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}`,
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
 							{ body: formData }
 						)
 					);
@@ -152,11 +154,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					const qs = queryString(Object.entries(queryParams));
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
 							"PUT",
-							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}`,
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
 							{
 								body: fileContent,
 								headers: { "Content-Type": "application/octet-stream" },
@@ -169,11 +172,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
-					const qs = new URLSearchParams(
-						Object.entries(queryParams)
-							.filter(([, v]) => v !== undefined)
-							.map(([k, v]) => [k, String(v)])
-					).toString();
+					const qs = queryString(Object.entries(queryParams));
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,

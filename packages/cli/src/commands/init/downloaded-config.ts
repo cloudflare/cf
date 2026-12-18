@@ -10,10 +10,8 @@ import type {
 	DownloadedBinding,
 	DownloadedExport,
 } from "./downloaded-exports.js";
-import type {
-	ServiceMetadataRes,
-	WorkerMetadataBinding,
-} from "@cloudflare/workers-utils";
+import type { WorkerMetadataBinding } from "@cloudflare/workers-utils";
+import type { Observability } from "@cloudflare/workers-utils/config";
 
 export type DeployedDomain = {
 	hostname: string;
@@ -38,11 +36,12 @@ export type DeployedPlacement = PlacementTarget & {
 type DownloadedConfig = {
 	worker: string;
 	entrypoint: string;
-	script: Omit<
-		NonNullable<ServiceMetadataRes["default_environment"]["script"]>,
-		"limits"
-	> & {
+	script: {
+		compatibility_date?: string;
+		compatibility_flags?: string[];
 		limits?: { cpu_ms?: number; subrequests?: number };
+		observability?: Observability;
+		tail_consumers?: { name: string }[];
 	};
 	bindings: DownloadedBinding[];
 	routes: DeployedRoute[];
@@ -410,15 +409,12 @@ function renderObservability(
 }
 
 function renderPlacement(
-	placement: DownloadedConfig["placement"],
-	legacyMode: string | undefined
+	placement: DownloadedConfig["placement"]
 ): WorkerConfig["placement"] {
-	if (placement === null || (placement === undefined && !legacyMode)) {
+	if (!placement) {
 		return undefined;
 	}
-	const { mode, hint, target, ...directTarget } = placement ?? {
-		mode: legacyMode,
-	};
+	const { mode, hint, target, ...directTarget } = placement;
 	const targets: PlacementTarget[] = [];
 	if (
 		directTarget.region !== undefined ||
@@ -495,15 +491,15 @@ export function renderDownloadedConfig({
 		workersDev: subdomain.enabled,
 		previewUrls: subdomain.previews_enabled,
 		cache,
-		placement: renderPlacement(placement, script.placement_mode),
+		placement: renderPlacement(placement),
 		limits: script.limits
 			? { cpuMs: script.limits.cpu_ms, subrequests: script.limits.subrequests }
 			: undefined,
 		logpush,
 		observability: renderObservability(script.observability),
-		tailConsumers: script.tail_consumers?.map(({ service, environment }) => ({
-			worker: workerName(service, environment),
-		})),
+		tailConsumers: script.tail_consumers?.length
+			? script.tail_consumers.map(({ name }) => ({ worker: name }))
+			: undefined,
 		domains: domains.length
 			? domains.map<string | CustomDomain>(
 					({ hostname, enabled = true, previews_enabled = false }) => {

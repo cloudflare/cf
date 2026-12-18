@@ -266,11 +266,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("spend-limits-enabled", {
 			type: "boolean",
 			description: "The spend_limits.enabled field",
+			defaultDescription: "false",
 		})
 		.option("spend-limits-rules", {
 			type: "string",
 			description:
 				'The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{"limit": number, "limitType": "cost", "window": number, "enabled"?: boolean, "id"?: string, ...more}]. ? marks optional keys.',
+			defaultDescription: "[]",
 		})
 		.option("store-id", {
 			type: "string",

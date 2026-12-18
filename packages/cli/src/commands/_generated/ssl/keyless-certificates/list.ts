@@ -21,11 +21,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of Keyless SSL configurations, starting at 1.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of Keyless SSL configurations per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

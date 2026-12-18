@@ -28,11 +28,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The UUID of the policy test.",
 			demandOption: true,
 		})
-		.option("page", { type: "number", description: "Page number of results." })
+		.option("page", {
+			type: "number",
+			description: "Page number of results.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "25",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("status", {

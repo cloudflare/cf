@@ -52,7 +52,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("preset-name", {
 			type: "string",
 			description: "Name of the preset to apply to this participant.",
-			default: "group_call_host",
 		})
 		.option("token-expires-on", {
 			type: "string",

@@ -34,7 +34,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			deprecated: true,
 		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "50",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("cursor", {
 			type: "string",

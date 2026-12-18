@@ -55,6 +55,7 @@ export interface ParameterInfo {
 	type: string;
 	description?: string;
 	enumValues?: string[];
+	default?: Value;
 }
 
 /** A body property that becomes a flag. */
@@ -430,6 +431,7 @@ function parameter(field: Field, path: boolean): ParameterInfo {
 		description:
 			nonEmpty(field.description.trim()) ?? referencedDescription(type, 0),
 		enumValues: path ? undefined : parameterEnum(type),
+		default: field.default,
 	};
 }
 

@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "Maximum number of versions to return.",
+			defaultDescription: "10",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {

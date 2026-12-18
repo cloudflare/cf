@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 cloudforce-one credential-monitor domains list\n\nList all domains registered for credential monitoring."
 		)
-		.option("page", { type: "number", description: "Page number" })
+		.option("page", {
+			type: "number",
+			description: "Page number",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Items per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Items per page",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

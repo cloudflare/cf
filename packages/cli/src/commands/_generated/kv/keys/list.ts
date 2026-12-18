@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum number of keys to return in one response. Pass `result_info.cursor` from the response as `cursor` to request the next page.",
+			defaultDescription: "1000",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("prefix", {

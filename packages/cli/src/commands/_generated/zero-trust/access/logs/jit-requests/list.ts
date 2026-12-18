@@ -23,11 +23,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 zero-trust access logs jit-requests list\n\nLists account-wide Access JIT request logs reconstructed from request lifecycle events."
 		)
-		.option("page", { type: "number", description: "Page number of results." })
+		.option("page", {
+			type: "number",
+			description: "Page number of results.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "25",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("status", {

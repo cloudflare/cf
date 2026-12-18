@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 browser-run devtools session list\n\nList active browser sessions."
 		)
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "200",
+		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
+		.option("offset", {
+			type: "number",
+			description: "Offset",
+			defaultDescription: "0",
+		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("dry-run", {
 			type: "boolean",

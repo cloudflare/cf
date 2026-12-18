@@ -39,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "The source_ips field",
+			defaultDescription: "[]",
 		})
 		.option("dry-run", {
 			type: "boolean",

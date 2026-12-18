@@ -21,6 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("description", {
@@ -55,6 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("created-on", {

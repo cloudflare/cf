@@ -21,17 +21,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Maximum number of results per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("omit-source", {
 			type: "boolean",
 			description:
 				"Omit the source-files of schemas and only retrieve their meta-data.",
+			defaultDescription: "false",
 		})
 		.option("validation-enabled", {
 			type: "boolean",

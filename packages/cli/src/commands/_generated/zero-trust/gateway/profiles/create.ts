@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"A description of the profile. Defaults to an empty string when omitted on create or update.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("expression", {
 			type: "string",

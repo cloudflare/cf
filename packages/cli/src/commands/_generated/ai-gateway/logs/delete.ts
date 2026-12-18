@@ -45,14 +45,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"duration",
 				"feedback",
 			],
+			defaultDescription: '"created_at"',
 		})
 		.option("order-by-direction", {
 			type: "string",
 			description: "Order by direction",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("filters", { type: "string", array: true, description: "Filters" })
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "10000",
+		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {
 			type: "boolean",

@@ -22,6 +22,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cdn-traffic", {
 			type: "boolean",
 			description: "Include CDN traffic in the bandwidth aggregation.",
+			defaultDescription: "true",
 		})
 		.option("dry-run", {
 			type: "boolean",

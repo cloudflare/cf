@@ -27,17 +27,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Sets the maximum number of results per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("direction", {
 			type: "string",
 			description: "Sets the direction by which results are ordered.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("order", {
 			type: "string",
 			description: "Application field by which results are ordered.",
 			choices: ["protocol", "app_id", "created_on", "modified_on", "dns"],
+			defaultDescription: '"dns"',
 		})
 		.option("dry-run", {
 			type: "boolean",

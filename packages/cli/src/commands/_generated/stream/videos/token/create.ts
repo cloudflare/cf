@@ -39,7 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"The optional boolean value that enables using signed tokens to access MP4 download links for a video.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("exp", {
 			type: "number",
@@ -51,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether to return the original video without transformations.",
+			defaultDescription: "false",
 		})
 		.option("id", {
 			type: "string",

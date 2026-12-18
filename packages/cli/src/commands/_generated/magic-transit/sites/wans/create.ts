@@ -34,12 +34,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Magic WAN health check rate for tunnels created on this link. The default value is `mid`.",
 			choices: ["low", "mid", "high"],
-			default: "mid",
+			defaultDescription: '"mid"',
 		})
 		.option("load-balance-inner-flows", {
 			type: "boolean",
 			description: "The load_balance_inner_flows field",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("name", { type: "string", description: "The name field" })
 		.option("physport", { type: "number", description: "The physport field" })

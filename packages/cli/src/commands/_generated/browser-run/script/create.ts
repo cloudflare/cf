@@ -28,16 +28,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("keep-alive", {
 			type: "number",
 			description: "Keep-alive time in milliseconds",
+			defaultDescription: "60000",
 		})
 		.coerce("keep-alive", finiteNumber("--keep-alive"))
 		.option("lab", {
 			type: "boolean",
 			description: "Use experimental browser.",
+			defaultDescription: "false",
 		})
 		.option("recording", {
 			type: "boolean",
 			description:
 				"Record the browser session. Retrieve it with `GET /recording/:session_id`.",
+			defaultDescription: "false",
 		})
 		.option("browser", {
 			type: "string",
@@ -59,7 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("timeout", {
 			type: "number",
 			description: "Maximum script run time in milliseconds.",
-			default: 60000,
+			defaultDescription: "60000",
 		})
 		.coerce("timeout", finiteNumber("--timeout"))
 		.option("dry-run", {

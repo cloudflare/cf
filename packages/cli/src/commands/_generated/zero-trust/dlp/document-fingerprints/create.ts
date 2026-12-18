@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("description", {
 			type: "string",
 			description: "The description field",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("match-percent", {
 			type: "number",

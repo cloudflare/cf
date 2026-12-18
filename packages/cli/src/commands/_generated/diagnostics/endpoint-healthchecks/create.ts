@@ -31,7 +31,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "type of check to perform",
 			choices: ["icmp"],
-			default: "icmp",
 		})
 		.option("endpoint", {
 			type: "string",

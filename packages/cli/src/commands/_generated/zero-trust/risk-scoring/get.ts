@@ -41,23 +41,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number, starting at 1.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description:
 				"Number of results per page. The server uses 100 for a larger value.",
+			defaultDescription: "25",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order-by", {
 			type: "string",
 			description: "Field to sort the events by.",
 			choices: ["timestamp", "risk_level"],
+			defaultDescription: '"timestamp"',
 		})
 		.option("direction", {
 			type: "string",
 			description: "Sort direction.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

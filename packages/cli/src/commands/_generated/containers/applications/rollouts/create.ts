@@ -43,7 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'Kind of the rollout process. Defaults to "full_auto".\n - "full_auto": For rolling rollouts, starts progressing steps upon rollout creation. For new_instances rollouts, advances percentage targets automatically after target-version health is observed.\n - "full_manual": Requires manually progressing each step in the rollout using the UpdateRollout\'s action parameter.\n',
 			choices: ["full_auto", "full_manual"],
-			default: "full_auto",
+			defaultDescription: '"full_auto"',
 		})
 		.option("percentage", {
 			type: "number",
@@ -106,11 +106,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"standard-3",
 				"standard-4",
 			],
-			default: "lite",
+			defaultDescription: '"lite"',
 		})
 		.option("target-configuration-observability-logs-enabled", {
 			type: "boolean",
 			description: "The target_configuration.observability.logs.enabled field",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

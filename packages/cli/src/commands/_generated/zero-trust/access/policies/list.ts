@@ -23,11 +23,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 zero-trust access policies list\n\nLists Access reusable policies."
 		)
-		.option("page", { type: "number", description: "Page number of results." })
+		.option("page", {
+			type: "number",
+			description: "Page number of results.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "100",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

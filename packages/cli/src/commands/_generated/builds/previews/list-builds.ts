@@ -36,11 +36,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number for pagination",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of items per page",
+			defaultDescription: "50",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

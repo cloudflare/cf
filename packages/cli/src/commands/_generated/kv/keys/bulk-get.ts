@@ -38,12 +38,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Return values as strings with `text`, or parse stored JSON values with `json`.",
 			choices: ["text", "json"],
-			default: "text",
+			defaultDescription: '"text"',
 		})
 		.option("with-metadata", {
 			type: "boolean",
 			description: "Whether to include metadata in the response.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Maximum number of buckets to return in a single call.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order", {
@@ -57,6 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			defaultDescription: '"default"',
 		})
 		.option("dry-run", {
 			type: "boolean",

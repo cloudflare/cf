@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("comment", {
 			type: "string",
 			description: "Optional remark describing the route.",
+			defaultDescription: '""',
 		})
 		.option("network", {
 			type: "string",

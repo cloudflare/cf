@@ -110,7 +110,7 @@ describe("exact body-field overrides", () => {
 		);
 	});
 
-	it("preserves top-level overrides, including false defaults", () => {
+	it("ignores defaults for fields made required by an override", () => {
 		expect(
 			find(
 				args({
@@ -126,7 +126,7 @@ describe("exact body-field overrides", () => {
 			type: "enum",
 			choices: ["top"],
 			required: true,
-			default: false,
+			default: undefined,
 		});
 	});
 });
@@ -228,11 +228,7 @@ describe("emitted nested overrides and metadata", () => {
 			] as const) {
 				const option = options.find((o) => o.name === flag);
 				expect(option?.required).toBe(false);
-				if (requiredParent) {
-					expect(option).toHaveProperty("default", value);
-				} else {
-					expect(option).not.toHaveProperty("default");
-				}
+				expect(option).toHaveProperty("default", value);
 			}
 			expect(options.find((o) => o.name === "settings-label")?.enum).toEqual([
 				"child",
@@ -241,15 +237,7 @@ describe("emitted nested overrides and metadata", () => {
 			await parse([]);
 			expect(formatDryRun).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					body: requiredParent
-						? {
-								settings: {
-									label: "child",
-									sibling: "sibling",
-									enabled: false,
-								},
-							}
-						: {},
+					body: requiredParent ? { settings: {} } : {},
 				})
 			);
 			await parse([

@@ -31,12 +31,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Number of items per page",
+			defaultDescription: "1000",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("sort-order", {
 			type: "string",
 			description: "Sorting order by upload time",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("creator", {
 			type: "string",

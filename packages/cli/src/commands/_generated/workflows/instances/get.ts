@@ -38,12 +38,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"When true, omits step details and returns only metadata with step_count.",
 			choices: ["true", "false"],
+			defaultDescription: '"false"',
 		})
 		.option("order", {
 			type: "string",
 			description:
 				'Step ordering: "asc" (default, oldest first) or "desc" (newest first).',
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

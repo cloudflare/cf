@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"How long the live view URL remains valid, in milliseconds (max 60 minutes)",
+			defaultDescription: "300000",
 		})
 		.coerce(
 			"live-view-url-expires-in-ms",

@@ -33,7 +33,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"`result_info.cursor` from the previous page. Omit for the newest matches.",
 		})
-		.option("per-page", { type: "number", description: "Matches per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Matches per page.",
+			defaultDescription: "50",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("triage-state", {
 			type: "string",

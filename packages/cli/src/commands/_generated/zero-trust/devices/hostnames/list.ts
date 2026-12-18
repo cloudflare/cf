@@ -42,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames.",
+			defaultDescription: "false",
 		})
 		.option("per-page", {
 			type: "number",
@@ -49,7 +50,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Number of results to display, up to 1000. The server caps larger values at 1000.",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", { type: "number", description: "Page number to return." })
+		.option("page", {
+			type: "number",
+			description: "Page number to return.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("dry-run", {
 			type: "boolean",

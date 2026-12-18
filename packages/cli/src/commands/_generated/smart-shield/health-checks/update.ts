@@ -55,6 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The number of consecutive fails required from a health check before changing the health to unhealthy.",
+			defaultDescription: "1",
 		})
 		.coerce(
 			"result-consecutive-fails",
@@ -64,6 +65,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The number of consecutive successes required from a health check before changing the health to healthy.",
+			defaultDescription: "1",
 		})
 		.coerce(
 			"result-consecutive-successes",
@@ -77,6 +79,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Do not validate the certificate when the health check uses HTTPS.",
+			defaultDescription: "false",
 		})
 		.option("result-http-config-expected-body", {
 			type: "string",
@@ -88,10 +91,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				'The expected HTTP response codes (e.g. "200") or code ranges (e.g. "2xx" for all codes starting with 2) of the health check.',
+			defaultDescription: '["200"]',
 		})
 		.option("result-http-config-follow-redirects", {
 			type: "boolean",
 			description: "Follow redirects if the origin returns a 3xx status code.",
+			defaultDescription: "false",
 		})
 		.option("result-http-config-header", {
 			type: "string",
@@ -102,15 +107,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The HTTP method to use for the health check.",
 			choices: ["GET", "HEAD"],
+			defaultDescription: '"GET"',
 		})
 		.option("result-http-config-path", {
 			type: "string",
 			description: "The endpoint path to health check against.",
+			defaultDescription: '"/"',
 		})
 		.option("result-http-config-port", {
 			type: "number",
 			description:
 				"Port number to connect to for the health check. Defaults to 80 if type is HTTP or 443 if type is HTTPS.",
+			defaultDescription: "80",
 		})
 		.coerce(
 			"result-http-config-port",
@@ -120,6 +128,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The interval between each health check. Shorter intervals may give quicker notifications if the origin status changes, but will increase load on the origin as we check from multiple locations.",
+			defaultDescription: "60",
 		})
 		.coerce("result-interval", finiteNumber("--result-interval"))
 		.option("result-name", {
@@ -131,33 +140,39 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
+			defaultDescription: "2",
 		})
 		.coerce("result-retries", finiteNumber("--result-retries"))
 		.option("result-suspended", {
 			type: "boolean",
 			description: "If suspended, no health checks are sent to the origin.",
+			defaultDescription: "false",
 		})
 		.option("result-tcp-config-method", {
 			type: "string",
 			description: "The TCP connection method to use for the health check.",
 			choices: ["connection_established"],
+			defaultDescription: '"connection_established"',
 		})
 		.option("result-tcp-config-port", {
 			type: "number",
 			description:
 				"Port number to connect to for the health check. Defaults to 80.",
+			defaultDescription: "80",
 		})
 		.coerce("result-tcp-config-port", finiteNumber("--result-tcp-config-port"))
 		.option("result-timeout", {
 			type: "number",
 			description:
 				"The timeout (in seconds) before marking the health check as failed.",
+			defaultDescription: "5",
 		})
 		.coerce("result-timeout", finiteNumber("--result-timeout"))
 		.option("result-type", {
 			type: "string",
 			description:
 				"The protocol to use for the health check. Currently supported protocols are 'HTTP', 'HTTPS' and 'TCP'.",
+			defaultDescription: '"HTTP"',
 		})
 		.option("success", {
 			type: "boolean",

@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 pay-per-use proposals list\n\nLists a paginated set of outstanding pay-per-use publisher price proposals for an operator. Listing remains available while the operator is disabled or its name is unverified so proposals can be rejected."
 		)
-		.option("page", { type: "number", description: "Page number." })
+		.option("page", {
+			type: "number",
+			description: "Page number.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Results per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Results per page.",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

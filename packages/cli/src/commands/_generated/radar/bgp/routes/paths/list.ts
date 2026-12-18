@@ -26,6 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Address family of the observed paths. Defaults to IPv4.",
 			choices: ["IPv4", "IPv6"],
+			defaultDescription: '"IPv4"',
 		})
 		.option("collector", {
 			type: "string",

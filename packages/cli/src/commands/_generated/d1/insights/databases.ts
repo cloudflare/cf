@@ -27,6 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The usage metric to sort by, from highest to lowest.",
 			choices: ["rows_read", "rows_written", "queries"],
+			defaultDescription: '"rows_read"',
 		})
 		.option("database-name", {
 			type: "string",
@@ -37,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If true, `database_name` must match the full database name, case-sensitive.",
+			defaultDescription: "false",
 		})
 		.option("since", {
 			type: "string",
@@ -52,6 +54,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum number of databases to return. Results are not paginated, so only the top `limit` databases are returned.",
+			defaultDescription: "20",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {

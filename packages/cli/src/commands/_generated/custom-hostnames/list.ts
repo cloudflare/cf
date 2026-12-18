@@ -46,17 +46,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of hostnames per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("order", {
 			type: "string",
 			description: "Field to order hostnames by.",
 			choices: ["ssl", "ssl_status"],
+			defaultDescription: '"ssl"',
 		})
 		.option("direction", {
 			type: "string",
@@ -132,6 +135,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Whether to filter hostnames based on if they have SSL enabled.",
 			choices: ["0", "1"],
+			defaultDescription: "0",
 		})
 		.option("dry-run", {
 			type: "boolean",

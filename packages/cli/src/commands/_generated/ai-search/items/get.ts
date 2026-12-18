@@ -30,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("namespace", {
 			type: "string",
 			description: "Namespace to use for this operation.",
-			default: "default",
+			demandOption: true,
 		})
 		.option("instance-id", {
 			type: "string",

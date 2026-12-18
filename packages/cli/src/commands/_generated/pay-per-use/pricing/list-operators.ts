@@ -18,9 +18,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 pay-per-use pricing list-operators\n\nLists a paginated set of enabled pay-per-use operators with verified names and their prices for a zone."
 		)
-		.option("page", { type: "number", description: "Page number." })
+		.option("page", {
+			type: "number",
+			description: "Page number.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Results per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Results per page.",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

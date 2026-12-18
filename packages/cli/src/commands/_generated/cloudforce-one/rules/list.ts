@@ -45,9 +45,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Limits rules to the specified public visibility.",
 			choices: ["true", "false"],
 		})
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "50",
+		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
+		.option("offset", {
+			type: "number",
+			description: "Offset",
+			defaultDescription: "0",
+		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("dry-run", {
 			type: "boolean",

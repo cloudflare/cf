@@ -45,6 +45,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "Limits the number of briefings returned, up to 100.",
+			defaultDescription: "20",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", {

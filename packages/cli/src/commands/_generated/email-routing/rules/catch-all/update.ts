@@ -23,7 +23,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'List actions for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
 		})
-		.option("enabled", { type: "boolean", description: "Routing rule status." })
+		.option("enabled", {
+			type: "boolean",
+			description: "Routing rule status.",
+			defaultDescription: "true",
+		})
 		.option("matchers", {
 			type: "string",
 			description:
@@ -40,6 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
 			choices: ["api", "wrangler"],
+			defaultDescription: '"api"',
 		})
 		.option("dry-run", {
 			type: "boolean",

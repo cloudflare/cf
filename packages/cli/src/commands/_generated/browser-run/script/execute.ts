@@ -49,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("timeout", {
 			type: "number",
 			description: "Maximum script run time in milliseconds.",
-			default: 60000,
+			defaultDescription: "60000",
 		})
 		.coerce("timeout", finiteNumber("--timeout"))
 		.option("dry-run", {

@@ -37,10 +37,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "State",
 			choices: ["active", "expired", "revoked", "all"],
+			defaultDescription: '"active"',
 		})
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "30",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

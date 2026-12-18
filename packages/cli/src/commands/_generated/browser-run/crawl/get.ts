@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cache-ttl", {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
+			defaultDescription: "5",
 		})
 		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("status", {
@@ -45,9 +46,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"cancelled",
 			],
 		})
-		.option("cursor", { type: "number", description: "Cursor for pagination." })
+		.option("cursor", {
+			type: "number",
+			description: "Cursor for pagination.",
+			defaultDescription: "0",
+		})
 		.coerce("cursor", finiteNumber("--cursor"))
-		.option("limit", { type: "number", description: "Limit for pagination." })
+		.option("limit", {
+			type: "number",
+			description: "Limit for pagination.",
+			defaultDescription: "50",
+		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("dry-run", {
 			type: "boolean",

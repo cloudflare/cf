@@ -48,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Sets the record retention period from 1 hour (3600 seconds) to 30 days (2592000 seconds), inclusive.",
-			default: 604800,
+			defaultDescription: "604800",
 		})
 		.coerce("retention-seconds", finiteNumber("--retention-seconds"))
 		.option("worker-binding-enabled", {

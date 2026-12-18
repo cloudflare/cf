@@ -70,6 +70,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Sort response by event timestamp.",
 			choices: ["ASC", "DESC"],
+			defaultDescription: '"ASC"',
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -27,12 +27,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("description", {
 			type: "string",
 			description: "Optional description",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("members", {
 			type: "string",
 			description:
 				'Tunnels to add to the group. Provide as a JSON array of objects. Shape: [{"id": string, "type": "gre" | "ipsec" | "cni"}].',
+			defaultDescription: "[]",
 		})
 		.option("name", {
 			type: "string",

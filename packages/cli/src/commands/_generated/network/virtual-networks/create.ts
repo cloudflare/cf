@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("comment", {
 			type: "string",
 			description: "Optional remark describing the virtual network.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("is-default", {
 			type: "boolean",
@@ -39,7 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If `true`, this virtual network is the default for the account.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("name", {
 			type: "string",

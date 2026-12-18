@@ -30,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"A full zone implies that DNS is hosted with Cloudflare. A partial zone is\ntypically a partner-hosted zone or a CNAME setup.\n",
 			choices: ["full", "partial", "secondary", "internal"],
-			default: "full",
+			defaultDescription: '"full"',
 		})
 		.option("dry-run", {
 			type: "boolean",

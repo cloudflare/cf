@@ -29,11 +29,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("id", { type: "string", description: "ID", demandOption: true })
-		.option("page", { type: "number", description: "Page number" })
+		.option("page", {
+			type: "number",
+			description: "Page number",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of versions per page",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

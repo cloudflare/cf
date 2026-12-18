@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("destination-batch-max-bytes", {
 			type: "number",
 			description: "Specifies rough maximum size of files.",
-			default: 100000000,
+			defaultDescription: "100000000",
 		})
 		.coerce(
 			"destination-batch-max-bytes",
@@ -40,7 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("destination-batch-max-duration-s", {
 			type: "number",
 			description: "Specifies duration to wait to aggregate batches files.",
-			default: 300,
+			defaultDescription: "300",
 		})
 		.coerce(
 			"destination-batch-max-duration-s",
@@ -49,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("destination-batch-max-rows", {
 			type: "number",
 			description: "Specifies rough maximum number of rows per file.",
-			default: 10000000,
+			defaultDescription: "10000000",
 		})
 		.coerce(
 			"destination-batch-max-rows",
@@ -59,7 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Specifies the desired compression algorithm and format.",
 			choices: ["none", "gzip", "deflate"],
-			default: "gzip",
+			defaultDescription: '"gzip"',
 		})
 		.option("destination-credentials-access-key-id", {
 			type: "string",

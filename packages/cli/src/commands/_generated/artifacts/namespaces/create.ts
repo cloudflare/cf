@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The jurisdiction field",
 			choices: ["unrestricted", "us", "eu", "fedramp"],
-			default: "unrestricted",
+			defaultDescription: '"unrestricted"',
 		})
 		.option("namespace", { type: "string", description: "The namespace field" })
 		.option("dry-run", {

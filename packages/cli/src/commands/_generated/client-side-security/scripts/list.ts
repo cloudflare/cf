@@ -62,11 +62,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When true, excludes scripts seen in a `/cdn-cgi` path from the returned scripts. The default value is true.",
+			defaultDescription: "true",
 		})
 		.option("exclude-duplicates", {
 			type: "boolean",
 			description:
 				"When true, excludes duplicate scripts. We consider a script duplicate of another if their javascript\ncontent matches and they share the same url host and zone hostname. In such case, we return the most\nrecent script for the URL host and zone hostname combination.",
+			defaultDescription: "true",
 		})
 		.option("status", {
 			type: "string",

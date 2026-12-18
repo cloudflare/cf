@@ -35,8 +35,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Sort direction.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", { type: "number", description: "Per page" })
 		.coerce("per-page", finiteNumber("--per-page"))

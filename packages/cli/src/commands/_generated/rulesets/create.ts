@@ -32,11 +32,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Validates the request without persisting changes when set to `true`. Responses that normally return 200 return `result: null`; endpoints that normally return 204 continue to return 204.",
+			defaultDescription: "false",
 		})
 		.option("description", {
 			type: "string",
 			description: "An informative description of the ruleset.",
-			default: "",
+			defaultDescription: '""',
 		})
 		.option("name", {
 			type: "string",
@@ -82,6 +83,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				'The list of rules in the ruleset. Provide as a JSON array of objects. Shape: [(({"action"?: string, "action_parameters"?: {...}, "description"?: string, "enabled"?: boolean, "exposed_credential_check"?: {...}, ...more} & {"action"?: "block", "action_parameters"?: {...}, "description"?: string}) | ...more)]. ? marks optional keys.',
+			defaultDescription: "[]",
 		})
 		.option("dry-run", {
 			type: "boolean",

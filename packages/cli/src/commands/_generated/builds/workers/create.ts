@@ -73,7 +73,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether builds reuse cached dependencies and build artifacts.",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("previews-base-config-build-command", {
 			type: "string",
@@ -101,12 +101,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Path patterns that can start builds.",
+			defaultDescription: '["*"]',
 		})
 		.option("previews-base-config-root-directory", {
 			type: "string",
 			description:
 				"Repository directory in which build and deploy commands run.",
-			default: "/",
+			defaultDescription: '"/"',
 		})
 		.option("previews-enabled", {
 			type: "boolean",
@@ -116,7 +117,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether builds reuse cached dependencies and build artifacts.",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("production-settings-build-command", {
 			type: "string",
@@ -144,12 +145,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Path patterns that can start builds.",
+			defaultDescription: '["*"]',
 		})
 		.option("production-settings-root-directory", {
 			type: "string",
 			description:
 				"Repository directory in which build and deploy commands run.",
-			default: "/",
+			defaultDescription: '"/"',
 		})
 		.option("dry-run", {
 			type: "boolean",

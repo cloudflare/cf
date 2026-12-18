@@ -28,7 +28,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Artifacts namespace name.",
 			demandOption: true,
 		})
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "50",
+		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("cursor", { type: "string", description: "Cursor" })
 		.option("search", { type: "string", description: "Search" })
@@ -36,11 +40,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Sort",
 			choices: ["created_at", "updated_at", "last_push_at", "name"],
+			defaultDescription: '"created_at"',
 		})
 		.option("direction", {
 			type: "string",
 			description: "Direction",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -34,7 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If true, also search previously scanned images for matches above the similarity threshold. Defaults to `true`.",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("similarity-threshold", {
 			type: "number",

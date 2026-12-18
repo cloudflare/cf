@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 ai finetunes public list\n\nLists publicly available fine-tuned models that can be used with Workers AI."
 		)
-		.option("limit", { type: "number", description: "Pagination Limit." })
+		.option("limit", {
+			type: "number",
+			description: "Pagination Limit.",
+			defaultDescription: "20",
+		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Pagination Offset." })
+		.option("offset", {
+			type: "number",
+			description: "Pagination Offset.",
+			defaultDescription: "0",
+		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("order-by", {
 			type: "string",

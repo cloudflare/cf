@@ -47,6 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"If `true`, only return deleted hostname routes. If `false`, exclude deleted hostname routes.",
+			defaultDescription: "false",
 		})
 		.option("per-page", {
 			type: "number",
@@ -56,6 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("dry-run", {

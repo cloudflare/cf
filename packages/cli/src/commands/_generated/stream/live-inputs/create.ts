@@ -51,7 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Indicates whether the live input is enabled and can accept streams.",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("meta", {
 			type: "string",
@@ -62,7 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"When enabled, the live stream is delivered using Low-Latency HLS (LL-HLS), reducing glass-to-glass latency for viewers at the cost of reduced player compatibility.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("recording-allowed-origins", {
 			type: "string",
@@ -74,22 +74,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Disables reporting the number of live viewers when this property is set to `true`.",
+			defaultDescription: "false",
 		})
 		.option("recording-mode", {
 			type: "string",
 			description:
 				"Specifies the recording behavior for the live input. Set this value to `off` to prevent a recording. Set the value to `automatic` to begin a recording and transition to on-demand after Stream Live stops receiving input.",
 			choices: ["off", "automatic"],
+			defaultDescription: '"off"',
 		})
 		.option("recording-require-signed-urls", {
 			type: "boolean",
 			description:
 				"Indicates if a video using the live input has the `requireSignedURLs` property set. Also enforces access controls on any video recording of the livestream with the live input.",
+			defaultDescription: "false",
 		})
 		.option("recording-timeout-seconds", {
 			type: "number",
 			description:
 				"Determines the amount of time a live input configured in `automatic` mode should wait before a recording transitions from live to on-demand. `0` is recommended for most use cases and indicates the platform default should be used.",
+			defaultDescription: "0",
 		})
 		.coerce(
 			"recording-timeout-seconds",

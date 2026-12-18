@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "Top values returned per field.",
+			defaultDescription: "10",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("since", {
@@ -48,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Include matches from the 30 days before activation. Defaults to true.",
 			choices: ["true", "false"],
+			defaultDescription: '"true"',
 		})
 		.option("dry-run", {
 			type: "boolean",

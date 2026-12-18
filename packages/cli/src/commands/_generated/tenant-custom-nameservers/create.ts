@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("ns-set", {
 			type: "number",
 			description: "The number of the set that this name server belongs to.",
-			default: 1,
+			defaultDescription: "1",
 		})
 		.coerce("ns-set", finiteNumber("--ns-set"))
 		.option("dry-run", {

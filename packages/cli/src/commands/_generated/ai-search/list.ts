@@ -24,13 +24,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("namespace", {
 			type: "string",
 			description: "Namespace to use for this operation.",
-			default: "default",
+			demandOption: true,
 		})
-		.option("page", { type: "number", description: "Page number (1-indexed)." })
+		.option("page", {
+			type: "number",
+			description: "Page number (1-indexed).",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("search", {
@@ -47,11 +52,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Field to order results by.",
 			choices: ["created_at"],
+			defaultDescription: '"created_at"',
 		})
 		.option("order-by-direction", {
 			type: "string",
 			description: "Order direction.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"desc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Indicates whether membership in this account requires that\nTwo-Factor Authentication is enabled",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

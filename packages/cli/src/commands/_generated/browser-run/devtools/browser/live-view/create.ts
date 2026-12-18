@@ -33,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"How long the live view URLs remain valid, in milliseconds. Default: 5 minutes. Max: 60 minutes.",
-			default: 300000,
+			defaultDescription: "300000",
 		})
 		.coerce("expires-in-ms", finiteNumber("--expires-in-ms"))
 		.option("guardrails-mode", {
@@ -46,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"UI mode: 'devtools' (Chrome DevTools), 'tab' (single tab view), 'full' (multi-tab browser)",
 			choices: ["devtools", "tab", "full"],
-			default: "devtools",
+			defaultDescription: '"devtools"',
 		})
 		.option("target-id", {
 			type: "string",

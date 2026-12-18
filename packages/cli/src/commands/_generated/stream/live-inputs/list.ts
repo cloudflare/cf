@@ -26,6 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Includes the total number of videos associated with the submitted query parameters.",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

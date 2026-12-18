@@ -37,12 +37,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum number of relays to return per page. Values above the maximum are\nclamped to it rather than rejected.",
+			defaultDescription: "1000",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("asc", {
 			type: "boolean",
 			description:
 				"Sort order by `created`. When true, results are returned oldest-first\n(ascending); otherwise newest-first (descending, the default).",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("cache-ttl", {
 			type: "number",
 			description: "Cache TTL default is 5s. Set to 0 to disable.",
+			defaultDescription: "5",
 		})
 		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
 		.option("browser", {
@@ -90,7 +91,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("exclude-external-links", {
 			type: "boolean",
 			description: "The excludeExternalLinks field",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("goto-options-referer", {
 			type: "string",
@@ -103,6 +104,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("goto-options-timeout", {
 			type: "number",
 			description: "The gotoOptions.timeout field",
+			defaultDescription: "30000",
 		})
 		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
 		.option("html", {
@@ -138,8 +140,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("user-agent", {
 			type: "string",
 			description: "The userAgent field",
-			default:
-				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+			defaultDescription:
+				'"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"',
 		})
 		.option("viewport-device-scale-factor", {
 			type: "number",
@@ -174,7 +176,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("visible-links-only", {
 			type: "boolean",
 			description: "The visibleLinksOnly field",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("wait-for-selector-hidden", {
 			type: "boolean",

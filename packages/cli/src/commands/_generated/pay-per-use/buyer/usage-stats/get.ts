@@ -40,9 +40,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Reports only this publisher, totals included. A publisher the buyer has no usage of gives an empty result.",
 		})
-		.option("page", { type: "number", description: "Page number." })
+		.option("page", {
+			type: "number",
+			description: "Page number.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Results per page." })
+		.option("per-page", {
+			type: "number",
+			description: "Results per page.",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

@@ -38,12 +38,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Number of times to prepend the Cloudflare ASN to the BGP AS-Path attribute",
+			defaultDescription: "0",
 		})
 		.coerce("asn-prepend-count", finiteNumber("--asn-prepend-count"))
 		.option("auto-advertise-withdraw", {
 			type: "boolean",
 			description:
 				"Determines if Cloudflare advertises a BYOIP BGP prefix even when there is no matching BGP prefix in the Magic routing table. When true, Cloudflare will automatically withdraw the BGP prefix when there are no matching BGP routes, and will resume advertising when there is at least one matching BGP route.",
+			defaultDescription: "false",
 		})
 		.option("on-demand-advertised", {
 			type: "boolean",

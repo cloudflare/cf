@@ -39,11 +39,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of paginated results.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Maximum number of results per page.",
+			defaultDescription: "100",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("direction", {
@@ -51,6 +53,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The sort order of returned user groups by name (ascending or descending).",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("dry-run", {
 			type: "boolean",

@@ -26,16 +26,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("namespace", {
 			type: "string",
 			description: "Namespace to use for this operation.",
-			default: "default",
+			demandOption: true,
 		})
 		.option("instance-id", {
 			type: "string",
 			description: "AI Search instance ID.",
 			demandOption: true,
 		})
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "20",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("search", { type: "string", description: "Search" })
 		.option("sort-by", {
@@ -43,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'Sort order for items. "status" (default) sorts items according to status priority, then last_seen_at. "modified_at" sorts items according to file modification time (most recent first), falling back to created_at.',
 			choices: ["status", "modified_at"],
+			defaultDescription: '"status"',
 		})
 		.option("status", {
 			type: "string",

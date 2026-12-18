@@ -68,6 +68,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Enable Bot Preference Sync for this zone. When enabled, Cloudflare can serve robots.txt content derived from the zone's AI Search, AI User, and AI Training preferences.",
+			defaultDescription: "false",
 		})
 		.option("cf-robots-variant", {
 			type: "string",
@@ -96,6 +97,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Enable cloudflare managed robots.txt. If an existing robots.txt is detected, then managed robots.txt will be prepended to the existing robots.txt.",
+			defaultDescription: "false",
 		})
 		.option("jsd-api-results-enabled", {
 			type: "boolean",

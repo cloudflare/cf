@@ -3,7 +3,6 @@ import {
 	hasChoices,
 	isBody,
 	multipartFileFlagDescription,
-	optionDefaults,
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
@@ -48,7 +47,6 @@ export function builderLines(ctx: Ctx): string[] {
 	const op = ctx.op;
 	const positional = positionals(d);
 	const options = optionArgs(d);
-	const defaults = optionDefaults(d, op);
 	const lines: string[] = [];
 	for (const arg of positional) {
 		lines.push(`      .positional('${kebab(arg.name)}', {`);
@@ -61,6 +59,11 @@ export function builderLines(ctx: Ctx): string[] {
 		const base = escapeSingle(arg.description);
 		const desc = arg.isZone ? `${base} (or use --zone flag)` : base;
 		lines.push(`        description: '${desc}',`);
+		if (arg.default !== undefined) {
+			lines.push(
+				`        defaultDescription: ${quote(stringify(arg.default))},`
+			);
+		}
 		if (arg.required && !arg.isZone && !arg.isWorkerName) {
 			lines.push("        demandOption: true,");
 		}
@@ -97,7 +100,10 @@ export function builderLines(ctx: Ctx): string[] {
 				["description", arg.description],
 				["deprecated", arg.deprecated || undefined],
 				["choices", arg.choices],
-				["default", defaults.get(arg.name)],
+				[
+					"defaultDescription",
+					arg.default === undefined ? undefined : stringify(arg.default),
+				],
 				["demandOption", demand ? true : undefined],
 			])
 		);

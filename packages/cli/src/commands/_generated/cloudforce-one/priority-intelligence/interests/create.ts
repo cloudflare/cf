@@ -45,7 +45,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("enabled", {
 			type: "boolean",
 			description: "The enabled field",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("value", { type: "string", description: "The value field" })
 		.option("dry-run", {

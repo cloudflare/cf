@@ -50,7 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Action for runtime Rego errors. Omit to use BLOCK.",
 			choices: ["BLOCK", "SKIP"],
-			default: "BLOCK",
+			defaultDescription: '"BLOCK"',
 		})
 		.option("policy-set-ids", {
 			type: "string",
@@ -61,7 +61,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether OPA builtin failures are raised as runtime evaluation errors. Omit to use the default true value.",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("tags", {
 			type: "string",

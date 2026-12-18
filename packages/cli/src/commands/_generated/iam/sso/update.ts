@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Controls the display of FedRAMP language to the user during SSO login",
+			defaultDescription: "false",
 		})
 		.option("dry-run", {
 			type: "boolean",

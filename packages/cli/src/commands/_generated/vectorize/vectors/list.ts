@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("result-count", {
 			type: "number",
 			description: "Maximum number of vectors to return",
+			defaultDescription: "100",
 		})
 		.coerce("result-count", finiteNumber("--result-count"))
 		.option("cursor", {

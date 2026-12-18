@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"The number of objects to return. The cursor attribute may be used to iterate over the next batch of objects if there are more than the limit.",
+			defaultDescription: "1000",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("cursor", {

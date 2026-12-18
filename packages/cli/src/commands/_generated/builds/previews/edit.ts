@@ -55,6 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether builds reuse cached dependencies and build artifacts.",
+			defaultDescription: "false",
 		})
 		.option("settings-build-command", {
 			type: "string",
@@ -82,6 +83,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			array: true,
 			description: "Path patterns that can start builds.",
+			defaultDescription: '["*"]',
 		})
 		.option("settings-root-directory", {
 			type: "string",

@@ -27,6 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description:
 				"Maximum number of audit entries to return. Defaults to 50. Values above 100 are capped at 100 rather than rejected.",
+			defaultDescription: "50",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("period", {
@@ -34,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Select current subscription billing-cycle history or history across all cycles.",
 			choices: ["current_billing_cycle", "all"],
+			defaultDescription: '"current_billing_cycle"',
 		})
 		.option("cursor", {
 			type: "string",

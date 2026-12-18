@@ -28,16 +28,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Selects approval statuses. Repeat the parameter to OR-match statuses (for example, status=pending&status=rejected). Use status=all alone to disable status filtering.",
 			choices: ["pending", "approved", "rejected", "cancelled", "all"],
+			defaultDescription: '"pending"',
 		})
 		.option("latest-only", {
 			type: "string",
 			description:
 				"When true, returns the newest revision in each approval chain.",
 			choices: ["true", "false"],
+			defaultDescription: '"false"',
 		})
-		.option("limit", { type: "number", description: "Limit" })
+		.option("limit", {
+			type: "number",
+			description: "Limit",
+			defaultDescription: "50",
+		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
+		.option("offset", {
+			type: "number",
+			description: "Offset",
+			defaultDescription: "0",
+		})
 		.coerce("offset", finiteNumber("--offset"))
 		.option("reviewer-scope", {
 			type: "string",

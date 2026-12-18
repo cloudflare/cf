@@ -23,9 +23,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 ai-gateway custom-providers list\n\nLists the custom providers configured for the account, ordered by position and then name."
 		)
-		.option("page", { type: "number", description: "Page" })
+		.option("page", {
+			type: "number",
+			description: "Page",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Per page",
+			defaultDescription: "20",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("beta", { type: "boolean", description: "Beta" })
 		.option("enable", { type: "boolean", description: "Enable" })

@@ -29,11 +29,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Search for groups by other listed query parameters.",
 		})
-		.option("page", { type: "number", description: "Page number of results." })
+		.option("page", {
+			type: "number",
+			description: "Page number of results.",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results per page.",
+			defaultDescription: "1000",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

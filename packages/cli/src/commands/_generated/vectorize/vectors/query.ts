@@ -39,18 +39,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Whether to return no metadata, indexed metadata or all metadata associated with the closest vectors.",
 			choices: ["none", "indexed", "all"],
-			default: "none",
+			defaultDescription: '"none"',
 		})
 		.option("return-values", {
 			type: "boolean",
 			description:
 				"Whether to return the values associated with the closest vectors.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("top-k", {
 			type: "number",
 			description: "The number of nearest neighbors to find.",
-			default: 5,
+			defaultDescription: "5",
 		})
 		.coerce("top-k", finiteNumber("--top-k"))
 		.option("vector", {

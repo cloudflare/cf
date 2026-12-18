@@ -49,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("enabled", {
 			type: "boolean",
 			description: "The enabled field",
-			default: true,
+			defaultDescription: "true",
 		})
 		.option("meta", {
 			type: "string",
@@ -62,12 +62,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Disposition for matching email. This emits status metadata with the selected value.",
 			choices: ["silent", "blocking"],
-			default: "silent",
+			defaultDescription: '"silent"',
 		})
 		.option("strings", {
 			type: "string",
 			description:
 				'The strings field. Provide as a JSON array of objects. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
+			defaultDescription: "[]",
 		})
 		.option("dry-run", {
 			type: "boolean",

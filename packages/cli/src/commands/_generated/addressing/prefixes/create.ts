@@ -39,7 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "boolean",
 			description:
 				"Whether Cloudflare is allowed to generate the LOA document on behalf of the prefix owner.",
-			default: false,
+			defaultDescription: "false",
 		})
 		.option("description", {
 			type: "string",

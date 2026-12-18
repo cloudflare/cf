@@ -38,10 +38,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("configuration-wrangler-ssh-enabled", {
 			type: "boolean",
 			description: "The configuration.wrangler_ssh.enabled field",
+			defaultDescription: "true",
 		})
 		.option("configuration-wrangler-ssh-port", {
 			type: "number",
 			description: "The configuration.wrangler_ssh.port field",
+			defaultDescription: "22",
 		})
 		.coerce(
 			"configuration-wrangler-ssh-port",
@@ -66,11 +68,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("observability-logs-enabled", {
 			type: "boolean",
 			description: "The observability.logs.enabled field",
+			defaultDescription: "false",
 		})
 		.option("rollout-active-grace-period", {
 			type: "number",
 			description:
 				"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
+			defaultDescription: "0",
 		})
 		.coerce(
 			"rollout-active-grace-period",

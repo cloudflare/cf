@@ -24,11 +24,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("page", {
 			type: "number",
 			description: "Page number of results to return.",
+			defaultDescription: "1",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("per-page", {
 			type: "number",
 			description: "Number of results to return per page (maximum 10).",
+			defaultDescription: "10",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {

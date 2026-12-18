@@ -21,6 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description: "Limits the number of objects returned in the response.",
+			defaultDescription: "5",
 		})
 		.coerce("limit", finiteNumber("--limit"))
 		.option("offset", {
@@ -33,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Metric to rank ASNs by.",
 			choices: ["OFFENSE_COUNT", "NUMBER_OF_OFFENDING_IPS"],
+			defaultDescription: '"NUMBER_OF_OFFENDING_IPS"',
 		})
 		.option("date", {
 			type: "string",

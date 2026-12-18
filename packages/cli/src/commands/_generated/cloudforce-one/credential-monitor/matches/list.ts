@@ -31,9 +31,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "Filter by username (partial match)",
 		})
-		.option("page", { type: "number", description: "Page number" })
+		.option("page", {
+			type: "number",
+			description: "Page number",
+			defaultDescription: "1",
+		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Items per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Items per page",
+			defaultDescription: "100",
+		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("dry-run", {
 			type: "boolean",

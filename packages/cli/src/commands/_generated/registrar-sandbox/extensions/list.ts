@@ -36,18 +36,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("per-page", {
 			type: "number",
 			description: "Number of items to return per page.",
+			defaultDescription: "20",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("direction", {
 			type: "string",
 			description: "Sort direction for results. Defaults to ascending order.",
 			choices: ["asc", "desc"],
+			defaultDescription: '"asc"',
 		})
 		.option("sort-by", {
 			type: "string",
 			description:
 				"Column to sort results by. Defaults to `name` when omitted.",
 			choices: ["name", "created_at", "updated_at"],
+			defaultDescription: '"name"',
 		})
 		.option("dry-run", {
 			type: "boolean",

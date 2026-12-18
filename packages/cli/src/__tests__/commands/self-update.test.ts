@@ -134,6 +134,45 @@ describe("cf self-update", () => {
 		}
 	);
 
+	it.skipIf(process.platform === "win32")(
+		"accepts a release that links cloudflare to its own bin entry",
+		async () => {
+			const modules = "prefix/lib/node_modules";
+			await seed({
+				[`${modules}/cf/package.json`]: JSON.stringify({
+					name: "cf",
+					version: "1.2.3",
+					bin: { cf: "./bin/cf", cloudflare: "./bin/cloudflare" },
+				}),
+				[`${modules}/cf/bin/cf`]: "#!/usr/bin/env node\n",
+				[`${modules}/cf/bin/cloudflare`]: "#!/usr/bin/env node\n",
+			});
+			await mkdir("prefix/bin", { recursive: true });
+			for (const alias of ["cf", "cloudflare"]) {
+				const entrypoint = `${modules}/cf/bin/${alias}`;
+				await chmod(entrypoint, 0o755);
+				await symlink(join(process.cwd(), entrypoint), `prefix/bin/${alias}`);
+			}
+			const globalRoot = join(process.cwd(), modules);
+			vi.mocked(findOwnPackageJson).mockReturnValue(
+				join(globalRoot, "cf", "package.json")
+			);
+			vi.mocked(x).mockImplementation((name, args) =>
+				name === "npm" && args?.[0] === "root"
+					? probeResult(globalRoot, 0)
+					: probeResult('"1.2.3"', 0)
+			);
+			mockUpdateExit(0, null);
+
+			await expect(runCf(["self-update", "latest"])).resolves.toEqual({
+				exitCode: 0,
+			});
+
+			expect(spawn).not.toHaveBeenCalled();
+			expect(std.err).toContain("cf 1.2.3 is already installed");
+		}
+	);
+
 	it("shows the self-update command in help without probing", async () => {
 		await expect(runCf(["self-update", "--help"])).resolves.toEqual({
 			exitCode: 0,

@@ -66,6 +66,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description:
 				"The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name.",
+			defaultDescription: "[]",
 		})
 		.option("identity-cf-user-id", {
 			type: "string",

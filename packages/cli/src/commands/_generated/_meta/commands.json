@@ -11297,7 +11297,8 @@
 					"name": "identity-cf-user-groups",
 					"type": "string",
 					"required": false,
-					"description": "The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name."
+					"description": "The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name.",
+					"default": []
 				},
 				{
 					"name": "identity-cf-user-id",

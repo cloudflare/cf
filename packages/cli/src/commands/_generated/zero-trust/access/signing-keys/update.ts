@@ -22,8 +22,13 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 zero-trust access signing-keys update\n\nUpdates the Access key rotation settings for an account."
+			"$0 zero-trust access signing-keys update\n\nUpdates the Access key rotation settings for an account. Settings left out of the request keep their current value."
 		)
+		.option("enable-post-quantum-keys", {
+			type: "boolean",
+			description:
+				"Whether the account has post-quantum (ML-DSA-44) signing keys. Setting it to `true` provisions them, after which applications can set `assertion_alg`. The keys cannot be removed, so it cannot be set back to `false`. Post-quantum signing keys are currently in beta.",
+		})
 		.option("key-rotation-interval-days", {
 			type: "number",
 			description: "The number of days between key rotations.",
@@ -54,22 +59,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "zero-trust access signing-keys update",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["enable-post-quantum-keys", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				const resolveRequiredFields = async (): Promise<void> => {
-					if (argv["key-rotation-interval-days"] === undefined) {
-						throw new Error(
-							"--key-rotation-interval-days is required (or pass --body with this field set)."
-						);
-					}
-				};
 				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust access signing-keys update",
@@ -83,6 +78,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
+										enable_post_quantum_keys: argv["enable-post-quantum-keys"],
 										key_rotation_interval_days:
 											argv["key-rotation-interval-days"],
 									}),
@@ -103,10 +99,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Updated` });
 					return;
 				}
-				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
+					enable_post_quantum_keys: argv["enable-post-quantum-keys"],
 					key_rotation_interval_days: argv["key-rotation-interval-days"],
 				});
 				const result = await withProgress(`Updating`, async () =>

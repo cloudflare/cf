@@ -64,7 +64,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("manifest", {
 			type: "string",
 			description:
-				"JSON-encoded object mapping deployment file paths to their uploaded content hashes. Required for Direct Upload deployments. Maximum 20,000 entries. ",
+				"JSON-encoded object mapping paths relative to the deployment root, each starting with \`/\`, to the corresponding asset upload \`key\`. Each asset ID is the first 32 lowercase hex characters of \`BLAKE3(base64(file bytes) + extension)\`, where \`extension\` is the file extension without the leading dot (or the empty string if none). For example, the asset ID for \`hello.txt\` containing \`Hello, World!\` with no trailing newline is \`7d210d8a1c7bde2e87e5d0e0a8d701ba\`. Required for Direct Upload deployments. Maximum 20,000 entries. ",
 		})
 		.option("pages-build-output-dir", {
 			type: "string",

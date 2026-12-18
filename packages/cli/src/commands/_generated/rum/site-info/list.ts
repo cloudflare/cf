@@ -25,12 +25,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		)
 		.option("per-page", {
 			type: "number",
-			description: "Number of items to return per page of results.",
+			description:
+				"Number of items to return per page of results. Missing, invalid, or zero values fall back to the default of 10.",
 		})
 		.coerce("per-page", finiteNumber("--per-page"))
 		.option("page", {
 			type: "number",
-			description: "Current page within the paginated list of results.",
+			description:
+				"Current page within the paginated list of results. Missing, invalid, or zero values fall back to the default of 1.",
 		})
 		.coerce("page", finiteNumber("--page"))
 		.option("order-by", {

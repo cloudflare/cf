@@ -415,7 +415,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/pdf`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/pdf`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "json",
@@ -537,7 +537,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					).toString();
 					const __cfRawBytes = await withProgress(`Creating`, async () =>
 						fetchRawBytes(
-							`/accounts/${accountId}/browser-rendering/pdf${qs ? "?" + qs : ""}`,
+							`/accounts/${accountId}/browser-run/pdf${qs ? "?" + qs : ""}`,
 							{
 								method: "POST",
 								local: argv.local === true,
@@ -854,7 +854,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				).toString();
 				const __cfRawBytes = await withProgress(`Creating`, async () =>
 					fetchRawBytes(
-						`/accounts/${accountId}/browser-rendering/pdf${qs ? "?" + qs : ""}`,
+						`/accounts/${accountId}/browser-run/pdf${qs ? "?" + qs : ""}`,
 						{
 							method: "POST",
 							local: argv.local === true,

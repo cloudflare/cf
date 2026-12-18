@@ -1,0 +1,128 @@
+import operation from "../../_operations/organizations/members/replace.js";
+import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
+import type { ArgClassification } from "#lib/telemetry/index.js";
+/**
+ * replace command
+ * @generated from apis/overlays/organizations.ts
+ */
+import type { Argv, CommandModule } from "yargs";
+import { createCommandClient } from "#lib/auth.js";
+import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
+import { formatDryRun } from "#lib/dry-run.js";
+import { formatOutput } from "#lib/output.js";
+import { withProgress } from "#lib/progress.js";
+import { runWithTelemetry } from "#lib/telemetry/index.js";
+
+function builder(yargs: Argv<CommonYargsOptions>) {
+	return yargs
+		.usage(
+			"$0 organizations members replace <member-id>\n\nReplace an active organization member's policies. **Access Control:** Availability depends on the organization's capabilities. Organization Roles must be available for the member, and actors cannot update their own membership."
+		)
+		.positional("member-id", {
+			type: "string",
+			description: "The ID of the organization membership to update.",
+			demandOption: true,
+		})
+		.option("organization-id", {
+			type: "string",
+			description: "The ID of the organization containing the membership.",
+			demandOption: true,
+		})
+		.option("policies", {
+			type: "string",
+			description:
+				'The complete desired policy assignment. An empty array removes every policy. Provide as a JSON array of objects. Shape: [{"roles": [{...}], "scopes": [{...}], "id"?: string}]. ? marks optional keys.',
+		})
+		.option("dry-run", {
+			type: "boolean",
+			description: "Validate and show what would happen without executing",
+			default: false,
+		})
+		.option("body", {
+			type: "string",
+			description: "Raw JSON request body (bypasses individual flags)",
+		});
+}
+
+type Args = InferArgs<typeof builder>;
+
+const command: CommandModule<CommonYargsOptions, Args> = {
+	command: "replace <member-id>",
+	describe: "Replace organization member policies",
+	builder,
+	handler: async (argv): Promise<void> =>
+		runWithTelemetry(
+			{
+				command: "organizations members replace",
+				classification: {
+					safeFlags: ["dry-run"],
+				} satisfies ArgClassification<Args>,
+			},
+			argv as Record<string, unknown>,
+			async () => {
+				const resolveRequiredFields = async (): Promise<void> => {
+					if (argv["policies"] === undefined) {
+						throw new Error(
+							"--policies is required (or pass --body with this field set)."
+						);
+					}
+				};
+				if (argv.dryRun) {
+					if (argv.body === undefined) {
+						await resolveRequiredFields();
+					}
+					await formatDryRun({
+						command: "cf organizations members replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/members/${argv["member-id"] == null ? "<member-id>" : encodeURIComponent(String(argv["member-id"]))}`,
+						pathParams: {
+							"organization-id": String(argv["organization-id"] ?? ""),
+							"member-id": String(argv["member-id"] ?? ""),
+						},
+						bodyKind: "json",
+						body:
+							argv.body !== undefined
+								? parseBody(argv.body)
+								: compactBody({
+										policies: parseObjectArray(argv["policies"], "policies"),
+									}),
+					});
+					return;
+				}
+				const parsedBody =
+					argv.body !== undefined ? parseBody(argv.body) : undefined;
+				const client = await createCommandClient(argv);
+
+				if (argv.body !== undefined) {
+					const bodyData = parsedBody;
+					const result = await withProgress(`Updating`, async () =>
+						client.send(operation, {
+							body: bodyData,
+							organization_id: argv["organization-id"],
+							member_id: argv["member-id"],
+						})
+					);
+					formatOutput(result, { successLabel: `Updated` });
+					return;
+				}
+				await resolveRequiredFields();
+
+				// Assemble request body from individual flags
+				const bodyData = compactBody({
+					policies: parseObjectArray(argv["policies"], "policies"),
+				});
+				const result = await withProgress(`Updating`, async () =>
+					client.send(operation, {
+						body: bodyData,
+						organization_id: argv["organization-id"],
+						member_id: argv["member-id"],
+					})
+				);
+				formatOutput(result, { successLabel: `Updated` });
+			}
+		),
+};
+
+export default command;

@@ -1,0 +1,80 @@
+import operation from "../../../../_operations/ai-gateway/catalog/models/workers-ai/get.js";
+import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
+import type { ArgClassification } from "#lib/telemetry/index.js";
+/**
+ * get command
+ * @generated from apis/overlays/ai-gateway.ts
+ */
+import type { Argv, CommandModule } from "yargs";
+import { createCommandClient } from "#lib/auth.js";
+import { formatDryRun } from "#lib/dry-run.js";
+import { formatOutput } from "#lib/output.js";
+import { withProgress } from "#lib/progress.js";
+import { runWithTelemetry } from "#lib/telemetry/index.js";
+
+function builder(yargs: Argv<CommonYargsOptions>) {
+	return yargs
+		.usage(
+			"$0 ai-gateway catalog models workers-ai get <name>\n\nGets one published Workers AI model whose ID has the form @cf/author/name, such as @cf/aisingapore/gemma-sea-lion-v4-27b-it, including its examples and its input/output schema when available."
+		)
+		.positional("name", {
+			type: "string",
+			description:
+				"The last part of a Workers AI model ID. For @cf/aisingapore/gemma-sea-lion-v4-27b-it, use gemma-sea-lion-v4-27b-it.",
+			demandOption: true,
+		})
+		.option("author", {
+			type: "string",
+			description:
+				"The middle part of a Workers AI model ID. For @cf/aisingapore/gemma-sea-lion-v4-27b-it, use aisingapore.",
+			demandOption: true,
+		})
+		.option("dry-run", {
+			type: "boolean",
+			description: "Validate and show what would happen without executing",
+			default: false,
+		});
+}
+
+type Args = InferArgs<typeof builder>;
+
+const command: CommandModule<CommonYargsOptions, Args> = {
+	command: "get <name>",
+	describe: "Get a public Workers AI model",
+	builder,
+	handler: async (argv): Promise<void> =>
+		runWithTelemetry(
+			{
+				command: "ai-gateway catalog models workers-ai get",
+				classification: {
+					safeFlags: ["dry-run"],
+				} satisfies ArgClassification<Args>,
+			},
+			argv as Record<string, unknown>,
+			async () => {
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf ai-gateway catalog models workers-ai get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "GET",
+						url: `https://api.cloudflare.com/client/v4/ai/catalog/models/@cf/${argv["author"] == null ? "<author>" : encodeURIComponent(String(argv["author"]))}/${argv["name"] == null ? "<name>" : encodeURIComponent(String(argv["name"]))}`,
+						pathParams: {
+							author: String(argv["author"] ?? ""),
+							name: String(argv["name"] ?? ""),
+						},
+						bodyKind: "none",
+					});
+					return;
+				}
+				const client = await createCommandClient(argv);
+
+				const result = await withProgress(`Loading`, async () =>
+					client.send(operation, { author: argv["author"], name: argv["name"] })
+				);
+				formatOutput(result, { successLabel: `Loaded` });
+			}
+		),
+};
+
+export default command;

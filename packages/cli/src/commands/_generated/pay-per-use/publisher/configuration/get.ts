@@ -20,7 +20,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 pay-per-use publisher configuration get\n\nReturns the publisher's own configuration, including its stable publisher ID, the one deals and usage reports name, plus its display name and enabled state. The account needs the pay-per-use publisher entitlement."
+			"$0 pay-per-use publisher configuration get\n\nReturns the publisher's own configuration, including its stable publisher ID (the one deals and usage reports name), its display name and enabled state, its ordered suggested prices, and the domains, description and labels Cloudflare manages for its buyer-catalog listing. The account needs the pay-per-use publisher entitlement."
 		)
 		.option("dry-run", {
 			type: "boolean",

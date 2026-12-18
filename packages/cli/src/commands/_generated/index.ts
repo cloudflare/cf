@@ -149,6 +149,15 @@ export const generatedCommands: GeneratedCommand[] = [
 	},
 	{
 		command: lazyCommand<CommonYargsOptions>(
+			"api-versioning",
+			"api-versioning",
+			() => import("./api-versioning/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
 			"argo",
 			"Network optimization features that speed up and improve reliability of traffic to your origins",
 			() => import("./argo/index.js"),
@@ -215,6 +224,15 @@ export const generatedCommands: GeneratedCommand[] = [
 			"brand-protection",
 			"brand-protection",
 			() => import("./brand-protection/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
+			"browser",
+			"browser",
+			() => import("./browser/index.js"),
 			null
 		),
 		hideCommand: false,
@@ -746,6 +764,15 @@ export const generatedCommands: GeneratedCommand[] = [
 			"ohttp-gateway",
 			"ohttp-gateway",
 			() => import("./ohttp-gateway/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
+			"organization-policies",
+			"organization-policies",
+			() => import("./organization-policies/index.js"),
 			null
 		),
 		hideCommand: false,

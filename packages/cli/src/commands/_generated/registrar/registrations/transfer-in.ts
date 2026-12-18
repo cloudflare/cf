@@ -57,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("contacts-administrator-email", {
 			type: "string",
 			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+				"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 		})
 		.option("contacts-administrator-fax", {
 			type: "string",
@@ -82,7 +82,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("contacts-billing-email", {
 			type: "string",
 			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+				"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 		})
 		.option("contacts-billing-fax", {
 			type: "string",
@@ -107,7 +107,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("contacts-registrant-email", {
 			type: "string",
 			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+				"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 		})
 		.option("contacts-registrant-fax", {
 			type: "string",
@@ -132,7 +132,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("contacts-technical-email", {
 			type: "string",
 			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+				"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 		})
 		.option("contacts-technical-fax", {
 			type: "string",

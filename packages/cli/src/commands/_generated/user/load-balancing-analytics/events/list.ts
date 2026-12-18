@@ -8,6 +8,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -17,6 +18,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 user load-balancing-analytics events list\n\nList origin health changes."
 		)
+		.option("page", {
+			type: "number",
+			description: "Page number of health events, starting at 1.",
+		})
+		.coerce("page", finiteNumber("--page"))
+		.option("per-page", {
+			type: "number",
+			description: "Number of health events per page.",
+		})
+		.coerce("per-page", finiteNumber("--per-page"))
 		.option("until", {
 			type: "string",
 			description:
@@ -70,6 +81,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				const queryParams: Record<string, unknown> = {
+					page: argv["page"],
+					per_page: argv["per-page"],
 					until: argv["until"],
 					pool_name: argv["pool-name"],
 					origin_healthy: argv["origin-healthy"],

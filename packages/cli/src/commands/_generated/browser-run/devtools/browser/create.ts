@@ -59,6 +59,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Hostname patterns, max 50. Supports exact hosts (example.com) or a single * wildcard anywhere. Prefer *.example.com (subdomain wildcard) over *example.com (prefix wildcard) to avoid matching overbroad lookalikes like evilexample.com.",
 		})
+		.option("guardrails-denied-domain-sets", {
+			type: "string",
+			array: true,
+			description:
+				"Max 4 entries, same format as allowedDomainSets. Every hostname they list is blocked, as if it were in deniedDomains.",
+		})
+		.option("guardrails-denied-domains", {
+			type: "string",
+			array: true,
+			description:
+				"Hostname patterns to block, max 50, same syntax as allowedDomains. Takes precedence over allowedDomains and allowedDomainSets. On its own, every other hostname stays allowed, and WebRTC UDP traffic is not blocked: only allowedDomains turns off non-proxied UDP. An entry may not also appear in allowedDomains.",
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -100,7 +112,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/devtools/browser`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/devtools/browser`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "json",
@@ -111,6 +123,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										guardrails: {
 											allowedDomainSets: argv["guardrails-allowed-domain-sets"],
 											allowedDomains: argv["guardrails-allowed-domains"],
+											deniedDomainSets: argv["guardrails-denied-domain-sets"],
+											deniedDomains: argv["guardrails-denied-domains"],
 										},
 									}),
 					});
@@ -145,6 +159,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					guardrails: {
 						allowedDomainSets: argv["guardrails-allowed-domain-sets"],
 						allowedDomains: argv["guardrails-allowed-domains"],
+						deniedDomainSets: argv["guardrails-denied-domain-sets"],
+						deniedDomains: argv["guardrails-denied-domains"],
 					},
 				});
 				const qs = new URLSearchParams(

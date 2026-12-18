@@ -979,35 +979,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"accounts applications tags update": {
-			"operationId": "accounts.applications.tags.update",
-			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/resource-library/applications/{id}/tags",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "id",
-					"flag": "id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "tags",
-					"type": "string",
-					"required": true,
-					"description": "Tags as key-value pairs. An empty value makes a key-only tag. Provide as a JSON object. Shape: {\"<key>\": string}."
-				}
-			]
-		},
 		"accounts applications update": {
 			"operationId": "accounts.applications.update",
 			"httpMethod": "PATCH",
@@ -5598,6 +5569,174 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"ai-gateway catalog models get": {
+			"operationId": "ai-gateway.catalog.models.get",
+			"httpMethod": "GET",
+			"path": "/ai/catalog/models/{author}/{name}",
+			"pathParams": [
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway catalog models list": {
+			"operationId": "ai-gateway.catalog.models.list",
+			"httpMethod": "GET",
+			"path": "/ai/catalog/models",
+			"pathParams": [],
+			"queryParams": [
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "modality",
+					"flag": "modality",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "task",
+					"flag": "task",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "provider_id",
+					"flag": "provider-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "tags",
+					"flag": "tags",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by",
+					"flag": "order-by",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by_direction",
+					"flag": "order-by-direction",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "examples",
+					"flag": "examples",
+					"type": "boolean",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway catalog models schemas get": {
+			"operationId": "ai-gateway.catalog.models.schemas.get",
+			"httpMethod": "GET",
+			"path": "/ai/catalog/models/{author}/{name}/schema",
+			"pathParams": [
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway catalog models workers-ai get": {
+			"operationId": "ai-gateway.catalog.models.workers-ai.get",
+			"httpMethod": "GET",
+			"path": "/ai/catalog/models/@cf/{author}/{name}",
+			"pathParams": [
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway catalog models workers-ai schemas get": {
+			"operationId": "ai-gateway.catalog.models.workers-ai.schemas.get",
+			"httpMethod": "GET",
+			"path": "/ai/catalog/models/@cf/{author}/{name}/schema",
+			"pathParams": [
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"ai-gateway custom-domains create": {
 			"operationId": "ai-gateway.custom-domains.create",
 			"httpMethod": "POST",
@@ -6670,12 +6809,6 @@
 					"description": "Maximum number of retry attempts for failed requests (1-5)"
 				},
 				{
-					"name": "secret-name-format",
-					"type": "string",
-					"required": false,
-					"description": "The naming scheme of the Secrets Store secrets this gateway reads. `id`: names start with the gateway's `id` and `_`, for example `my-gateway_openai_default`. `internal_id`: names start with `cf-aig-`, the gateway's internal ID and `-`, for example `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-openai-default`, and a custom provider's keys are named by its `id`. Set on create only. Without it, a new gateway gets the account's default. `internal_id` is not available to every account yet."
-				},
-				{
 					"name": "spend-limits-enabled",
 					"type": "boolean",
 					"required": false,
@@ -6859,10 +6992,22 @@
 					"description": "The alias field"
 				},
 				{
+					"name": "aws-role-identity-tracking",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether AI Gateway tells AWS who made each request. When on, AI Gateway assumes the role a second time with the request's identity as source identity and session tags, so CloudTrail and cost reports show each user. This needs the trust policy to let the role assume itself. When off, every request uses the session named in `role_session_name`. Defaults to on."
+				},
+				{
 					"name": "aws-role-role-arn",
 					"type": "string",
 					"required": false,
 					"description": "ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe."
+				},
+				{
+					"name": "aws-role-source-identity",
+					"type": "string",
+					"required": false,
+					"description": "The source identity and session name that AI Gateway sends AWS when the Cloudflare Access principal is a user: the user's ID (`uuid`) or email address (`email`). When the principal is a service token, AI Gateway sends its common name (the Client ID) instead. A value longer than 64 characters is cut to 64. A user value with characters that AWS does not accept is replaced by the user's ID. Defaults to `uuid`."
 				},
 				{
 					"name": "aws-role-sts-region",
@@ -7054,10 +7199,22 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
+					"name": "aws-role-identity-tracking",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether AI Gateway tells AWS who made each request. When on, AI Gateway assumes the role a second time with the request's identity as source identity and session tags, so CloudTrail and cost reports show each user. This needs the trust policy to let the role assume itself. When off, every request uses the session named in `role_session_name`. Defaults to on."
+				},
+				{
+					"name": "aws-role-source-identity",
+					"type": "string",
+					"required": false,
+					"description": "The source identity and session name that AI Gateway sends AWS when the Cloudflare Access principal is a user: the user's ID (`uuid`) or email address (`email`). When the principal is a service token, AI Gateway sends its common name (the Client ID) instead. A value longer than 64 characters is cut to 64. A user value with characters that AWS does not accept is replaced by the user's ID. Defaults to `uuid`."
+				},
+				{
 					"name": "secret",
 					"type": "string",
-					"required": true,
-					"description": "Provider API key to store in the Secrets Store configured on the gateway."
+					"required": false,
+					"description": "Provider API key to store in the Secrets Store configured on the gateway. Required for a config that holds a key."
 				}
 			]
 		},
@@ -7987,6 +8144,200 @@
 				}
 			]
 		},
+		"ai-gateway models get": {
+			"operationId": "ai-gateway.models.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai/models/{author}/{name}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway models list": {
+			"operationId": "ai-gateway.models.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai/models",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "modality",
+					"flag": "modality",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "task",
+					"flag": "task",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "provider_id",
+					"flag": "provider-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "tags",
+					"flag": "tags",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by",
+					"flag": "order-by",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "order_by_direction",
+					"flag": "order-by-direction",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "examples",
+					"flag": "examples",
+					"type": "boolean",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway models schemas get": {
+			"operationId": "ai-gateway.models.schemas.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai/models/{author}/{name}/schema",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway models workers-ai get": {
+			"operationId": "ai-gateway.models.workers-ai.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai/models/@cf/{author}/{name}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway models workers-ai schemas get": {
+			"operationId": "ai-gateway.models.workers-ai.schemas.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai/models/@cf/{author}/{name}/schema",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "author",
+					"flag": "author",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"ai-gateway policies create": {
 			"operationId": "ai-gateway.policies.create",
 			"httpMethod": "POST",
@@ -8388,7 +8739,7 @@
 					"name": "model",
 					"type": "string",
 					"required": true,
-					"description": "The model the test request asks for, as its full ID with the provider, such as `openai/gpt-5.5`. Policies match this ID. The gateway works it out from each request, but simulate takes it as given, so don't pass a short name such as `gpt-5.5`."
+					"description": "The model the test request asks for, as a caller sends it, such as `openai/gpt-5.5`, or `gpt-5.5` with the provider `openai`. Simulate resolves it to its full ID as the gateway does, and policies match that ID. An alias such as `dynamic/support` or `cloudflare/auto` is matched as an alias only. Policies on the models behind the alias are not evaluated, so the result can differ from the gateway for an alias. A Workers AI model whose `@cf/` name does not resolve to its catalog ID, such as `@cf/black-forest-labs/flux-1-schnell-v2` for `black-forest-labs/flux-schnell`, matches policies on only the name you send here; the gateway matches both."
 				},
 				{
 					"name": "provider",
@@ -11829,6 +12180,15 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
+					"name": "headers",
+					"type": "array",
+					"required": false,
+					"description": "Custom HTTP headers sent on every delivery attempt, retries included. Only supported for `generic` webhooks. At most 10 headers with at most 8 KiB of names and values combined. When custom headers are set, redirects are not followed and a 3xx response is a failed delivery. Provide as a JSON array of objects. Shape: [{\"name\": string, \"value\": string, \"secret\"?: boolean}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
 					"name": "name",
 					"type": "string",
 					"required": true,
@@ -11928,6 +12288,15 @@
 			"queryParams": [],
 			"hasRequestBody": true,
 			"requestBodyFields": [
+				{
+					"name": "headers",
+					"type": "array",
+					"required": false,
+					"description": "Custom HTTP headers for a `generic` webhook. Omit to keep the current headers. A list replaces them. An empty list removes them all. A secret header sent without `value` keeps its stored value. Provide as a JSON array of objects. Shape: [{\"name\": string, \"secret\"?: boolean, \"value\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
 				{
 					"name": "name",
 					"type": "string",
@@ -14177,6 +14546,64 @@
 				}
 			]
 		},
+		"api-security session-identifier delete": {
+			"operationId": "api-security.session-identifier.delete",
+			"httpMethod": "DELETE",
+			"path": "/zones/{zone_id}/session_identifier",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"api-security session-identifier get": {
+			"operationId": "api-security.session-identifier.get",
+			"httpMethod": "GET",
+			"path": "/zones/{zone_id}/session_identifier",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"api-security session-identifier replace": {
+			"operationId": "api-security.session-identifier.replace",
+			"httpMethod": "PUT",
+			"path": "/zones/{zone_id}/session_identifier",
+			"pathParams": [
+				{
+					"name": "zone_id",
+					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "fields",
+					"type": "array",
+					"required": true,
+					"description": "The fields to use, in order. Each header, cookie or claim can appear only once. Provide as a JSON array of objects. Shape: [({\"name\": string, \"type\": \"header\" | \"cookie\"} | {\"claim\": string, \"sources\": [{...}], \"type\": \"jwt_claim\"})].",
+					"items": {
+						"type": "object"
+					}
+				}
+			]
+		},
 		"api-security session-identifiers get": {
 			"operationId": "api-security.session-identifiers.get",
 			"httpMethod": "GET",
@@ -15477,6 +15904,15 @@
 				}
 			]
 		},
+		"api-versioning list": {
+			"operationId": "api-versioning.list",
+			"httpMethod": "GET",
+			"path": "/versions/calendar",
+			"pathParams": [],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"argo smart-routing count-zones-enabled-for-account": {
 			"operationId": "argo.smart-routing.count-zones-enabled-for-account",
 			"httpMethod": "GET",
@@ -15903,6 +16339,12 @@
 					"description": "The description field"
 				},
 				{
+					"name": "target-name",
+					"type": "string",
+					"required": true,
+					"description": "The name field"
+				},
+				{
 					"name": "read-only",
 					"type": "boolean",
 					"required": false,
@@ -16130,6 +16572,105 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"artifacts namespaces repos refs list": {
+			"operationId": "artifacts.namespaces.repos.refs.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/artifacts/namespaces/{namespace}/repos/{name}/refs",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "namespace",
+					"flag": "namespace",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "prefix",
+					"flag": "prefix",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"artifacts namespaces repos shallow-fork": {
+			"operationId": "artifacts.namespaces.repos.shallow-fork",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/artifacts/namespaces/{namespace}/repos/{name}/shallow-fork",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "namespace",
+					"flag": "namespace",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "commit",
+					"type": "string",
+					"required": true,
+					"description": "40-character hexadecimal Git commit hash."
+				},
+				{
+					"name": "message",
+					"type": "string",
+					"required": false,
+					"description": "Optional commit message for the parentless commit. Must not contain NUL bytes."
+				},
+				{
+					"name": "source-name",
+					"type": "string",
+					"required": true,
+					"description": "Source repository name."
+				},
+				{
+					"name": "source-namespace",
+					"type": "string",
+					"required": true,
+					"description": "Source Artifacts namespace name."
+				}
+			]
+		},
 		"artifacts namespaces repos tokens list": {
 			"operationId": "artifacts.namespaces.repos.tokens.list",
 			"httpMethod": "GET",
@@ -16207,6 +16748,70 @@
 				}
 			],
 			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"artifacts namespaces repos trees list": {
+			"operationId": "artifacts.namespaces.repos.trees.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/artifacts/namespaces/{namespace}/repos/{name}/tree",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "namespace",
+					"flag": "namespace",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "ref",
+					"flag": "ref",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "path",
+					"flag": "path",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "recursive",
+					"flag": "recursive",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "max_depth",
+					"flag": "max-depth",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -16495,6 +17100,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Provides the Cloudflare API token for accessing R2."
+				},
+				{
+					"name": "jurisdiction",
+					"type": "string",
+					"required": false,
+					"description": "Specifies the data-locality jurisdiction of the catalog. The first enable sets it, and it cannot change. Must match the jurisdiction of the R2 bucket."
 				}
 			]
 		},
@@ -17703,6 +18314,15 @@
 					}
 				},
 				{
+					"name": "filter-by-dimensions",
+					"type": "array",
+					"required": false,
+					"description": "Restrict results by usage dimensions (e.g. `region`). Filters for different keys are combined with AND, while values within one filter are combined with OR. Keys must be unique and are case-sensitive. Not supported with `Metric` `cost`. Provide as a JSON array of objects. Shape: [{\"Key\": string, \"Values\": [string]}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
 					"name": "filter-by-product-family-ids",
 					"type": "array",
 					"required": false,
@@ -17910,10 +18530,16 @@
 					"description": "Action to apply to one supported personal AI agent."
 				},
 				{
+					"name": "ai-bots-migration-opt-out",
+					"type": "boolean",
+					"required": false,
+					"description": "Deprecated temporary migration flag tracking zones opted out of AI bots managed-rule updates."
+				},
+				{
 					"name": "ai-bots-protection",
 					"type": "string",
 					"required": false,
-					"description": "Enable rule to block AI Scrapers and Crawlers."
+					"description": "Deprecated. Use ai_training, ai_search, and ai_user instead."
 				},
 				{
 					"name": "ai-search",
@@ -17943,7 +18569,7 @@
 					"name": "cf-robots-variant",
 					"type": "string",
 					"required": false,
-					"description": "Specifies the Robots Access Control License variant to use."
+					"description": "Deprecated Robots Access Control License variant used for managed robots.txt content."
 				},
 				{
 					"name": "content-bots-protection",
@@ -17967,7 +18593,7 @@
 					"name": "is-robots-txt-managed",
 					"type": "boolean",
 					"required": false,
-					"description": "Enable cloudflare managed robots.txt. If an existing robots.txt is detected, then managed robots.txt will be prepended to the existing robots.txt."
+					"description": "Deprecated. Use bot_preference_sync_enabled instead."
 				},
 				{
 					"name": "jsd-api-results-enabled",
@@ -18587,10 +19213,713 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"browser watermarks create": {
+			"operationId": "browser.watermarks.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/browser/watermarks",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": []
+		},
+		"browser watermarks delete": {
+			"operationId": "browser.watermarks.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/browser/watermarks/{watermarkId}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "watermarkId",
+					"flag": "watermark-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"browser watermarks get": {
+			"operationId": "browser.watermarks.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/browser/watermarks/{watermarkId}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "watermarkId",
+					"flag": "watermark-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "include_logo",
+					"flag": "include-logo",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"browser watermarks list": {
+			"operationId": "browser.watermarks.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/browser/watermarks",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "include_logo",
+					"flag": "include-logo",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"browser watermarks replace": {
+			"operationId": "browser.watermarks.replace",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/browser/watermarks/{watermarkId}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "watermarkId",
+					"flag": "watermark-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": []
+		},
+		"browser-run batch create": {
+			"operationId": "browser-run.batch.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/browser-run/batch",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "browser",
+					"type": "string",
+					"required": false,
+					"description": "Rendering backend for this batch job. Set to `kitesurf` to use Kitesurf (beta)."
+				},
+				{
+					"name": "content-use",
+					"type": "string",
+					"required": false,
+					"description": "Intended content use level to respect the `use` Content-Signal directive in robots.txt. Levels (least to most permissive): 'reference', 'full'. A URL is disallowed when the publisher's declared `use` level is lower than this intent. Learn more: https://contentsignals.org/. Default: 'full'."
+				},
+				{
+					"name": "crawl-purposes",
+					"type": "array",
+					"required": false,
+					"description": "List of crawl purposes to respect Content-Signal directives in robots.txt. Allowed values: 'search', 'ai-input', 'ai-train'. Learn more: https://contentsignals.org/. Default: ['search', 'ai-input', 'ai-train'].",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "formats",
+					"type": "array",
+					"required": true,
+					"description": "Formats to return for every URL.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "max-age",
+					"type": "number",
+					"required": false,
+					"description": "Oldest cached result to accept, in seconds (0 to 604800). Default is 3600."
+				},
+				{
+					"name": "options-action-timeout",
+					"type": "number",
+					"required": false,
+					"description": "The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error."
+				},
+				{
+					"name": "options-add-script-tag",
+					"type": "array",
+					"required": false,
+					"description": "Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"id\"?: string, \"type\"?: string, \"url\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "options-add-style-tag",
+					"type": "array",
+					"required": false,
+					"description": "Adds a `<link rel=\"stylesheet\">` tag into the page with the desired URL or a `<style type=\"text/css\">` tag with the content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"url\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "options-allow-request-pattern",
+					"type": "array",
+					"required": false,
+					"description": "Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "options-allow-resource-types",
+					"type": "array",
+					"required": false,
+					"description": "Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "options-authenticate-password",
+					"type": "string",
+					"required": false,
+					"description": "The options.authenticate.password field"
+				},
+				{
+					"name": "options-authenticate-username",
+					"type": "string",
+					"required": false,
+					"description": "The options.authenticate.username field"
+				},
+				{
+					"name": "options-best-attempt",
+					"type": "boolean",
+					"required": false,
+					"description": "Attempt to proceed when 'awaited' events fail or timeout."
+				},
+				{
+					"name": "options-cookies",
+					"type": "array",
+					"required": false,
+					"description": "Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{\"name\": string, \"value\": string, \"domain\"?: string, \"expires\"?: number, \"httpOnly\"?: boolean, ...more}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "options-elements",
+					"type": "array",
+					"required": false,
+					"description": "CSS selectors to extract when `formats` includes `scrape`. Provide as a JSON array of objects. Shape: [{\"selector\": string}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "options-emulate-media-type",
+					"type": "string",
+					"required": false,
+					"description": "The options.emulateMediaType field"
+				},
+				{
+					"name": "options-goto-options-referer",
+					"type": "string",
+					"required": false,
+					"description": "The options.gotoOptions.referer field"
+				},
+				{
+					"name": "options-goto-options-referrer-policy",
+					"type": "string",
+					"required": false,
+					"description": "The options.gotoOptions.referrerPolicy field"
+				},
+				{
+					"name": "options-goto-options-timeout",
+					"type": "number",
+					"required": false,
+					"description": "The options.gotoOptions.timeout field"
+				},
+				{
+					"name": "options-interesting-only",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.interestingOnly field"
+				},
+				{
+					"name": "options-json-options-custom-ai",
+					"type": "array",
+					"required": false,
+					"description": "Optional list of custom AI models to use for the request. The models will be tried in the order provided, and in case a model returns an error, the next one will be used as fallback. Provide as a JSON array of objects. Shape: [{\"model\": string, \"authorization\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "options-json-options-prompt",
+					"type": "string",
+					"required": false,
+					"description": "The options.jsonOptions.prompt field"
+				},
+				{
+					"name": "options-json-options-response-format-json-schema",
+					"type": "string",
+					"required": false,
+					"description": "Schema for the response format. More information here: https://developers.cloudflare.com/workers-ai/json-mode/. Provide as a JSON object. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "options-json-options-response-format-type",
+					"type": "string",
+					"required": false,
+					"description": "The options.jsonOptions.response_format.type field"
+				},
+				{
+					"name": "options-pdf-options-display-header-footer",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to show the header and footer."
+				},
+				{
+					"name": "options-pdf-options-footer-template",
+					"type": "string",
+					"required": false,
+					"description": "HTML template for the print footer."
+				},
+				{
+					"name": "options-pdf-options-format",
+					"type": "string",
+					"required": false,
+					"description": "Paper format. Takes priority over width and height if set."
+				},
+				{
+					"name": "options-pdf-options-header-template",
+					"type": "string",
+					"required": false,
+					"description": "HTML template for the print header."
+				},
+				{
+					"name": "options-pdf-options-height",
+					"type": "string",
+					"required": false,
+					"description": "Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "options-pdf-options-landscape",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to print in landscape orientation."
+				},
+				{
+					"name": "options-pdf-options-margin-bottom",
+					"type": "string",
+					"required": false,
+					"description": "The options.pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "options-pdf-options-margin-left",
+					"type": "string",
+					"required": false,
+					"description": "The options.pdfOptions.margin.left field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "options-pdf-options-margin-right",
+					"type": "string",
+					"required": false,
+					"description": "The options.pdfOptions.margin.right field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "options-pdf-options-margin-top",
+					"type": "string",
+					"required": false,
+					"description": "The options.pdfOptions.margin.top field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "options-pdf-options-omit-background",
+					"type": "boolean",
+					"required": false,
+					"description": "Hides default white background and allows generating pdfs with transparency."
+				},
+				{
+					"name": "options-pdf-options-outline",
+					"type": "boolean",
+					"required": false,
+					"description": "Generate document outline."
+				},
+				{
+					"name": "options-pdf-options-page-ranges",
+					"type": "string",
+					"required": false,
+					"description": "Paper ranges to print, e.g. '1-5, 8, 11-13'."
+				},
+				{
+					"name": "options-pdf-options-prefer-csspage-size",
+					"type": "boolean",
+					"required": false,
+					"description": "Give CSS @page size priority over other size declarations."
+				},
+				{
+					"name": "options-pdf-options-print-background",
+					"type": "boolean",
+					"required": false,
+					"description": "Set to true to print background graphics."
+				},
+				{
+					"name": "options-pdf-options-scale",
+					"type": "number",
+					"required": false,
+					"description": "Scales the rendering of the web page. Amount must be between 0.1 and 2."
+				},
+				{
+					"name": "options-pdf-options-tagged",
+					"type": "boolean",
+					"required": false,
+					"description": "Generate tagged (accessible) PDF."
+				},
+				{
+					"name": "options-pdf-options-timeout",
+					"type": "number",
+					"required": false,
+					"description": "Timeout in milliseconds."
+				},
+				{
+					"name": "options-pdf-options-width",
+					"type": "string",
+					"required": false,
+					"description": "Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "options-reject-request-pattern",
+					"type": "array",
+					"required": false,
+					"description": "Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "options-reject-resource-types",
+					"type": "array",
+					"required": false,
+					"description": "Block undesired requests that match the provided resource types, eg. 'image' or 'script'.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "options-root",
+					"type": "string",
+					"required": false,
+					"description": "The options.root field"
+				},
+				{
+					"name": "options-screenshot-options-capture-beyond-viewport",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.screenshotOptions.captureBeyondViewport field"
+				},
+				{
+					"name": "options-screenshot-options-clip-height",
+					"type": "number",
+					"required": false,
+					"description": "The options.screenshotOptions.clip.height field"
+				},
+				{
+					"name": "options-screenshot-options-clip-scale",
+					"type": "number",
+					"required": false,
+					"description": "The options.screenshotOptions.clip.scale field"
+				},
+				{
+					"name": "options-screenshot-options-clip-width",
+					"type": "number",
+					"required": false,
+					"description": "The options.screenshotOptions.clip.width field"
+				},
+				{
+					"name": "options-screenshot-options-clip-x",
+					"type": "number",
+					"required": false,
+					"description": "The options.screenshotOptions.clip.x field"
+				},
+				{
+					"name": "options-screenshot-options-clip-y",
+					"type": "number",
+					"required": false,
+					"description": "The options.screenshotOptions.clip.y field"
+				},
+				{
+					"name": "options-screenshot-options-from-surface",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.screenshotOptions.fromSurface field"
+				},
+				{
+					"name": "options-screenshot-options-full-page",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.screenshotOptions.fullPage field"
+				},
+				{
+					"name": "options-screenshot-options-omit-background",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.screenshotOptions.omitBackground field"
+				},
+				{
+					"name": "options-screenshot-options-optimize-for-speed",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.screenshotOptions.optimizeForSpeed field"
+				},
+				{
+					"name": "options-screenshot-options-quality",
+					"type": "number",
+					"required": false,
+					"description": "The options.screenshotOptions.quality field"
+				},
+				{
+					"name": "options-screenshot-options-type",
+					"type": "string",
+					"required": false,
+					"description": "The options.screenshotOptions.type field"
+				},
+				{
+					"name": "options-scroll-page",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.scrollPage field"
+				},
+				{
+					"name": "options-selector",
+					"type": "string",
+					"required": false,
+					"description": "The options.selector field"
+				},
+				{
+					"name": "options-set-extra-httpheaders",
+					"type": "string",
+					"required": false,
+					"description": "The options.setExtraHTTPHeaders field. Provide as a JSON object. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "options-set-java-script-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.setJavaScriptEnabled field"
+				},
+				{
+					"name": "options-viewport-device-scale-factor",
+					"type": "number",
+					"required": false,
+					"description": "The options.viewport.deviceScaleFactor field"
+				},
+				{
+					"name": "options-viewport-has-touch",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.viewport.hasTouch field"
+				},
+				{
+					"name": "options-viewport-height",
+					"type": "number",
+					"required": false,
+					"description": "The options.viewport.height field"
+				},
+				{
+					"name": "options-viewport-is-landscape",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.viewport.isLandscape field"
+				},
+				{
+					"name": "options-viewport-is-mobile",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.viewport.isMobile field"
+				},
+				{
+					"name": "options-viewport-width",
+					"type": "number",
+					"required": false,
+					"description": "The options.viewport.width field"
+				},
+				{
+					"name": "options-wait-for-selector-hidden",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.waitForSelector.hidden field"
+				},
+				{
+					"name": "options-wait-for-selector-selector",
+					"type": "string",
+					"required": false,
+					"description": "The options.waitForSelector.selector field"
+				},
+				{
+					"name": "options-wait-for-selector-timeout",
+					"type": "number",
+					"required": false,
+					"description": "The options.waitForSelector.timeout field"
+				},
+				{
+					"name": "options-wait-for-selector-visible",
+					"type": "boolean",
+					"required": false,
+					"description": "The options.waitForSelector.visible field"
+				},
+				{
+					"name": "options-wait-for-timeout",
+					"type": "number",
+					"required": false,
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
+				},
+				{
+					"name": "urls",
+					"type": "array",
+					"required": true,
+					"description": "List of URLs to process. Provide as a JSON array of objects. Shape: [{\"url\": string, \"id\"?: string, \"maxAge\"?: number, \"options\"?: {...}}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				}
+			]
+		},
+		"browser-run batch delete": {
+			"operationId": "browser-run.batch.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/browser-run/batch/{job_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "job_id",
+					"flag": "job-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"browser-run batch get": {
+			"operationId": "browser-run.batch.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/browser-run/batch/{job_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "job_id",
+					"flag": "job-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "status",
+					"flag": "status",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"browser-run batch records get": {
+			"operationId": "browser-run.batch.records.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/browser-run/batch/{job_id}/records/{record_id}/{format}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "job_id",
+					"flag": "job-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "record_id",
+					"flag": "record-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"browser-run crawl create": {
 			"operationId": "browser-run.crawl.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/crawl",
+			"path": "/accounts/{account_id}/browser-run/crawl",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -18705,6 +20034,15 @@
 					"description": "Maximum number of levels deep the crawler will traverse from the starting URL."
 				},
 				{
+					"name": "elements",
+					"type": "array",
+					"required": false,
+					"description": "CSS selectors to extract when `formats` includes `scrape`. Provide as a JSON array of objects. Shape: [{\"selector\": string}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
 					"name": "emulate-media-type",
 					"type": "string",
 					"required": false,
@@ -18714,7 +20052,7 @@
 					"name": "formats",
 					"type": "array",
 					"required": false,
-					"description": "Formats to return. Default is `html`.",
+					"description": "Variant descriptions:\n- Formats to return. Default is `html`. `links` returns the links found on the page that the crawler can follow. Browser captures (screenshot, pdf, scrape, accessibilityTree) require `render`.\n- Formats to return. Default is `html`. `links` returns the links found on the page that the crawler can follow.",
 					"items": {
 						"type": "string"
 					}
@@ -18736,6 +20074,12 @@
 					"type": "number",
 					"required": false,
 					"description": "The gotoOptions.timeout field"
+				},
+				{
+					"name": "interesting-only",
+					"type": "boolean",
+					"required": false,
+					"description": "The interestingOnly field"
 				},
 				{
 					"name": "json-options-custom-ai",
@@ -18813,6 +20157,126 @@
 					"description": "Include links to subdomains in the crawl job. This option is ignored if includeExternalLinks is true."
 				},
 				{
+					"name": "owned-zone-crawl",
+					"type": "boolean",
+					"required": false,
+					"description": "Crawl a site on a Cloudflare zone that your account owns faster: the crawler ignores the robots.txt Crawl-delay and fetches several pages of the site at once, adapting to how the origin responds. Requests to that site identify as `CloudflareBrowserRenderingCrawler/1.0 (owned-zone; ...)`. robots.txt Allow/Disallow rules and Content-Signal still apply. The URL's hostname must be on an active zone owned by your account, or the request fails with 400. Links to sites on other zones are crawled normally. Default: false."
+				},
+				{
+					"name": "pdf-options-display-header-footer",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to show the header and footer."
+				},
+				{
+					"name": "pdf-options-footer-template",
+					"type": "string",
+					"required": false,
+					"description": "HTML template for the print footer."
+				},
+				{
+					"name": "pdf-options-format",
+					"type": "string",
+					"required": false,
+					"description": "Paper format. Takes priority over width and height if set."
+				},
+				{
+					"name": "pdf-options-header-template",
+					"type": "string",
+					"required": false,
+					"description": "HTML template for the print header."
+				},
+				{
+					"name": "pdf-options-height",
+					"type": "string",
+					"required": false,
+					"description": "Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "pdf-options-landscape",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to print in landscape orientation."
+				},
+				{
+					"name": "pdf-options-margin-bottom",
+					"type": "string",
+					"required": false,
+					"description": "The pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "pdf-options-margin-left",
+					"type": "string",
+					"required": false,
+					"description": "The pdfOptions.margin.left field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "pdf-options-margin-right",
+					"type": "string",
+					"required": false,
+					"description": "The pdfOptions.margin.right field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "pdf-options-margin-top",
+					"type": "string",
+					"required": false,
+					"description": "The pdfOptions.margin.top field. Accepts a JSON scalar or plain string."
+				},
+				{
+					"name": "pdf-options-omit-background",
+					"type": "boolean",
+					"required": false,
+					"description": "Hides default white background and allows generating pdfs with transparency."
+				},
+				{
+					"name": "pdf-options-outline",
+					"type": "boolean",
+					"required": false,
+					"description": "Generate document outline."
+				},
+				{
+					"name": "pdf-options-page-ranges",
+					"type": "string",
+					"required": false,
+					"description": "Paper ranges to print, e.g. '1-5, 8, 11-13'."
+				},
+				{
+					"name": "pdf-options-prefer-csspage-size",
+					"type": "boolean",
+					"required": false,
+					"description": "Give CSS @page size priority over other size declarations."
+				},
+				{
+					"name": "pdf-options-print-background",
+					"type": "boolean",
+					"required": false,
+					"description": "Set to true to print background graphics."
+				},
+				{
+					"name": "pdf-options-scale",
+					"type": "number",
+					"required": false,
+					"description": "Scales the rendering of the web page. Amount must be between 0.1 and 2."
+				},
+				{
+					"name": "pdf-options-tagged",
+					"type": "boolean",
+					"required": false,
+					"description": "Generate tagged (accessible) PDF."
+				},
+				{
+					"name": "pdf-options-timeout",
+					"type": "number",
+					"required": false,
+					"description": "Timeout in milliseconds."
+				},
+				{
+					"name": "pdf-options-width",
+					"type": "string",
+					"required": false,
+					"description": "Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string."
+				},
+				{
 					"name": "reject-request-pattern",
 					"type": "array",
 					"required": false,
@@ -18835,6 +20299,96 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Whether to render the page or fetch static content. True by default."
+				},
+				{
+					"name": "root",
+					"type": "string",
+					"required": false,
+					"description": "The root field"
+				},
+				{
+					"name": "screenshot-options-capture-beyond-viewport",
+					"type": "boolean",
+					"required": false,
+					"description": "The screenshotOptions.captureBeyondViewport field"
+				},
+				{
+					"name": "screenshot-options-clip-height",
+					"type": "number",
+					"required": false,
+					"description": "The screenshotOptions.clip.height field"
+				},
+				{
+					"name": "screenshot-options-clip-scale",
+					"type": "number",
+					"required": false,
+					"description": "The screenshotOptions.clip.scale field"
+				},
+				{
+					"name": "screenshot-options-clip-width",
+					"type": "number",
+					"required": false,
+					"description": "The screenshotOptions.clip.width field"
+				},
+				{
+					"name": "screenshot-options-clip-x",
+					"type": "number",
+					"required": false,
+					"description": "The screenshotOptions.clip.x field"
+				},
+				{
+					"name": "screenshot-options-clip-y",
+					"type": "number",
+					"required": false,
+					"description": "The screenshotOptions.clip.y field"
+				},
+				{
+					"name": "screenshot-options-from-surface",
+					"type": "boolean",
+					"required": false,
+					"description": "The screenshotOptions.fromSurface field"
+				},
+				{
+					"name": "screenshot-options-full-page",
+					"type": "boolean",
+					"required": false,
+					"description": "The screenshotOptions.fullPage field"
+				},
+				{
+					"name": "screenshot-options-omit-background",
+					"type": "boolean",
+					"required": false,
+					"description": "The screenshotOptions.omitBackground field"
+				},
+				{
+					"name": "screenshot-options-optimize-for-speed",
+					"type": "boolean",
+					"required": false,
+					"description": "The screenshotOptions.optimizeForSpeed field"
+				},
+				{
+					"name": "screenshot-options-quality",
+					"type": "number",
+					"required": false,
+					"description": "The screenshotOptions.quality field"
+				},
+				{
+					"name": "screenshot-options-type",
+					"type": "string",
+					"required": false,
+					"description": "The screenshotOptions.type field"
+				},
+				{
+					"name": "scroll-page",
+					"type": "boolean",
+					"required": false,
+					"description": "The scrollPage field"
+				},
+				{
+					"name": "selector",
+					"type": "string",
+					"required": false,
+					"description": "The selector field"
 				},
 				{
 					"name": "set-extra-httpheaders",
@@ -18931,7 +20485,7 @@
 		"browser-run crawl delete": {
 			"operationId": "browser-run.crawl.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/browser-rendering/crawl/{job_id}",
+			"path": "/accounts/{account_id}/browser-run/crawl/{job_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -18953,7 +20507,7 @@
 		"browser-run crawl get": {
 			"operationId": "browser-run.crawl.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/crawl/{job_id}",
+			"path": "/accounts/{account_id}/browser-run/crawl/{job_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -18997,10 +20551,44 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"browser-run crawl records get": {
+			"operationId": "browser-run.crawl.records.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/browser-run/crawl/{job_id}/records/{record_id}/{format}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "job_id",
+					"flag": "job-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "record_id",
+					"flag": "record-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "format",
+					"flag": "format",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"browser-run devtools browser create": {
 			"operationId": "browser-run.devtools.browser.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19059,13 +20647,31 @@
 					"items": {
 						"type": "string"
 					}
+				},
+				{
+					"name": "guardrails-denied-domain-sets",
+					"type": "array",
+					"required": false,
+					"description": "Max 4 entries, same format as allowedDomainSets. Every hostname they list is blocked, as if it were in deniedDomains.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "guardrails-denied-domains",
+					"type": "array",
+					"required": false,
+					"description": "Hostname patterns to block, max 50, same syntax as allowedDomains. Takes precedence over allowedDomains and allowedDomainSets. On its own, every other hostname stays allowed, and WebRTC UDP traffic is not blocked: only allowedDomains turns off non-proxied UDP. An entry may not also appear in allowedDomains.",
+					"items": {
+						"type": "string"
+					}
 				}
 			]
 		},
 		"browser-run devtools browser delete": {
 			"operationId": "browser-run.devtools.browser.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19087,7 +20693,7 @@
 		"browser-run devtools browser live-view create": {
 			"operationId": "browser-run.devtools.browser.live-view.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/live_view",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/live_view",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19134,7 +20740,7 @@
 		"browser-run devtools browser protocol": {
 			"operationId": "browser-run.devtools.browser.protocol",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/protocol",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/protocol",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19156,7 +20762,7 @@
 		"browser-run devtools browser targets activate": {
 			"operationId": "browser-run.devtools.browser.targets.activate",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/activate/{target_id}",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/activate/{target_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19184,7 +20790,7 @@
 		"browser-run devtools browser targets close": {
 			"operationId": "browser-run.devtools.browser.targets.close",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/close/{target_id}",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/close/{target_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19212,7 +20818,7 @@
 		"browser-run devtools browser targets create": {
 			"operationId": "browser-run.devtools.browser.targets.create",
 			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/new",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/new",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19247,7 +20853,7 @@
 		"browser-run devtools browser targets get": {
 			"operationId": "browser-run.devtools.browser.targets.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/list/{target_id}",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/list/{target_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19275,7 +20881,7 @@
 		"browser-run devtools browser targets list": {
 			"operationId": "browser-run.devtools.browser.targets.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/list",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/list",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19303,7 +20909,7 @@
 		"browser-run devtools browser version": {
 			"operationId": "browser-run.devtools.browser.version",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/version",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json/version",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19325,7 +20931,7 @@
 		"browser-run devtools json get": {
 			"operationId": "browser-run.devtools.json.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json",
+			"path": "/accounts/{account_id}/browser-run/devtools/browser/{session_id}/json",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19354,7 +20960,7 @@
 		"browser-run devtools session get": {
 			"operationId": "browser-run.devtools.session.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/session/{session_id}",
+			"path": "/accounts/{account_id}/browser-run/devtools/session/{session_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19376,7 +20982,7 @@
 		"browser-run devtools session list": {
 			"operationId": "browser-run.devtools.session.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/devtools/session",
+			"path": "/accounts/{account_id}/browser-run/devtools/session",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19404,7 +21010,7 @@
 		"browser-run quick-action accessibility-tree": {
 			"operationId": "browser-run.quick-action.accessibility-tree",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/accessibilityTree",
+			"path": "/accounts/{account_id}/browser-run/accessibilityTree",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19652,7 +21258,7 @@
 		"browser-run quick-action content": {
 			"operationId": "browser-run.quick-action.content",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/content",
+			"path": "/accounts/{account_id}/browser-run/content",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -19888,7 +21494,7 @@
 		"browser-run quick-action json": {
 			"operationId": "browser-run.quick-action.json",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/json",
+			"path": "/accounts/{account_id}/browser-run/json",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -20151,7 +21757,7 @@
 		"browser-run quick-action links": {
 			"operationId": "browser-run.quick-action.links",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/links",
+			"path": "/accounts/{account_id}/browser-run/links",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -20399,7 +22005,7 @@
 		"browser-run quick-action markdown": {
 			"operationId": "browser-run.quick-action.markdown",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/markdown",
+			"path": "/accounts/{account_id}/browser-run/markdown",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -20635,7 +22241,7 @@
 		"browser-run quick-action pdf": {
 			"operationId": "browser-run.quick-action.pdf",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/pdf",
+			"path": "/accounts/{account_id}/browser-run/pdf",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -20985,7 +22591,7 @@
 		"browser-run quick-action scrape": {
 			"operationId": "browser-run.quick-action.scrape",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/scrape",
+			"path": "/accounts/{account_id}/browser-run/scrape",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -21230,7 +22836,7 @@
 		"browser-run quick-action screenshot": {
 			"operationId": "browser-run.quick-action.screenshot",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/screenshot",
+			"path": "/accounts/{account_id}/browser-run/screenshot",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -21556,7 +23162,7 @@
 		"browser-run quick-action snapshot": {
 			"operationId": "browser-run.quick-action.snapshot",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/snapshot",
+			"path": "/accounts/{account_id}/browser-run/snapshot",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -22059,7 +23665,7 @@
 		"browser-run recording get": {
 			"operationId": "browser-run.recording.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/recording/{session_id}",
+			"path": "/accounts/{account_id}/browser-run/recording/{session_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -22081,7 +23687,7 @@
 		"browser-run recording network get": {
 			"operationId": "browser-run.recording.network.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/browser-rendering/recording/{session_id}/network",
+			"path": "/accounts/{account_id}/browser-run/recording/{session_id}/network",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -22116,7 +23722,7 @@
 		"browser-run script create": {
 			"operationId": "browser-run.script.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/script",
+			"path": "/accounts/{account_id}/browser-run/script",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -22156,7 +23762,7 @@
 					"name": "code",
 					"type": "string",
 					"required": true,
-					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
+					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level `console` of its own, because the runner provides one to capture its calls."
 				},
 				{
 					"name": "library",
@@ -22175,7 +23781,7 @@
 		"browser-run script execute": {
 			"operationId": "browser-run.script.execute",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/browser-rendering/script/{session_id}",
+			"path": "/accounts/{account_id}/browser-run/script/{session_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -22197,7 +23803,7 @@
 					"name": "code",
 					"type": "string",
 					"required": true,
-					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
+					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level `console` of its own, because the runner provides one to capture its calls."
 				},
 				{
 					"name": "library",
@@ -27021,6 +28627,203 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"cloudforce-one requests assets multipart complete": {
+			"operationId": "cloudforce-one.requests.assets.multipart.complete",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/requests/{project_type}/{request_id}/assets/multipart/complete",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "project_type",
+					"flag": "project-type",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "request_id",
+					"flag": "request-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "description",
+					"type": "string",
+					"required": false,
+					"description": "Optional description of the file."
+				},
+				{
+					"name": "key",
+					"type": "string",
+					"required": true,
+					"description": "Upload key returned when the upload was started."
+				},
+				{
+					"name": "metadata",
+					"type": "string",
+					"required": false,
+					"description": "Optional string key/value metadata. Provide as a JSON object. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "parts",
+					"type": "array",
+					"required": true,
+					"description": "Every uploaded part, in part-number order. Provide as a JSON array of objects. Shape: [{\"etag\": string, \"part_number\": number}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "upload-id",
+					"type": "string",
+					"required": true,
+					"description": "Upload id returned when the upload was started."
+				}
+			]
+		},
+		"cloudforce-one requests assets multipart create": {
+			"operationId": "cloudforce-one.requests.assets.multipart.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/requests/{project_type}/{request_id}/assets/multipart",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "project_type",
+					"flag": "project-type",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "request_id",
+					"flag": "request-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "content-type",
+					"type": "string",
+					"required": true,
+					"description": "MIME type of the file."
+				},
+				{
+					"name": "file-name",
+					"type": "string",
+					"required": true,
+					"description": "Original file name, shown on the request."
+				},
+				{
+					"name": "file-size",
+					"type": "number",
+					"required": true,
+					"description": "Exact size of the whole file, in bytes."
+				}
+			]
+		},
+		"cloudforce-one requests assets multipart delete": {
+			"operationId": "cloudforce-one.requests.assets.multipart.delete",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/requests/{project_type}/{request_id}/assets/multipart/abort",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "project_type",
+					"flag": "project-type",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "request_id",
+					"flag": "request-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "key",
+					"type": "string",
+					"required": true,
+					"description": "Upload key returned when the upload was started."
+				},
+				{
+					"name": "upload-id",
+					"type": "string",
+					"required": true,
+					"description": "Upload id returned when the upload was started."
+				}
+			]
+		},
+		"cloudforce-one requests assets multipart upload": {
+			"operationId": "cloudforce-one.requests.assets.multipart.upload",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/cloudforce-one/v2/requests/{project_type}/{request_id}/assets/multipart/parts/{part_number}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "project_type",
+					"flag": "project-type",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "request_id",
+					"flag": "request-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "part_number",
+					"flag": "part-number",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "key",
+					"flag": "key",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "upload_id",
+					"flag": "upload-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"hasRequestBody": true,
+			"requestBodyFields": []
+		},
 		"cloudforce-one requests assets upload": {
 			"operationId": "cloudforce-one.requests.assets.upload",
 			"httpMethod": "POST",
@@ -30267,6 +32070,12 @@
 					"description": "The category field"
 				},
 				{
+					"name": "dataset-attributes",
+					"type": "string",
+					"required": false,
+					"description": "Dataset-specific attributes as a JSON object, at most 16 KiB when serialized. Accepted only for datasets that support event attributes. Provide as a JSON object. Shape: {\"<key>\": unknown}."
+				},
+				{
 					"name": "dataset-id",
 					"type": "string",
 					"required": false,
@@ -30922,14 +32731,21 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "dry_run",
+					"flag": "validate-only",
+					"type": "boolean",
+					"required": false
+				}
+			],
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
 					"name": "alert-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy."
+					"description": "Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy. Turning it on, or changing query_json while it is on, returns 400 with a `saved_view_alert_*` reason when the view cannot alert: the plan does not include alerts, a filter is unsupported or invalid, or there are too many filter conditions. Turning it on also fails when the account is at its limit of saved views with alerts on. Only the first problem found is reported."
 				},
 				{
 					"name": "alert-rollup-enabled",
@@ -31009,14 +32825,21 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "dry_run",
+					"flag": "validate-only",
+					"type": "boolean",
+					"required": false
+				}
+			],
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
 					"name": "alert-enabled",
 					"type": "boolean",
 					"required": false,
-					"description": "Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy."
+					"description": "Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy. Turning it on, or changing query_json while it is on, returns 400 with a `saved_view_alert_*` reason when the view cannot alert: the plan does not include alerts, a filter is unsupported or invalid, or there are too many filter conditions. Turning it on also fails when the account is at its limit of saved views with alerts on. Only the first problem found is reported."
 				},
 				{
 					"name": "alert-rollup-enabled",
@@ -31393,7 +33216,7 @@
 					"name": "indicators",
 					"type": "array",
 					"required": true,
-					"description": "The indicators field. Provide as a JSON array of objects. Shape: [{\"indicatorType\": string, \"value\": string, \"autoCreateType\"?: boolean, \"relatedEvents\"?: [{...}], \"tags\"?: [(string | {...})], ...more}]. ? marks optional keys.",
+					"description": "Indicators to create, at least 1. Accounts outside Cloudforce One may send up to 100 per request. Provide as a JSON array of objects. Shape: [{\"indicatorType\": string, \"value\": string, \"autoCreateType\"?: boolean, \"relatedEvents\"?: [{...}], \"tags\"?: [(string | {...})], ...more}]. ? marks optional keys.",
 					"items": {
 						"type": "object"
 					}
@@ -33728,6 +35551,12 @@
 					"required": false
 				},
 				{
+					"name": "value",
+					"flag": "value",
+					"type": "string",
+					"required": false
+				},
+				{
 					"name": "search",
 					"flag": "search",
 					"type": "string",
@@ -35188,6 +37017,12 @@
 					"items": {
 						"type": "string"
 					}
+				},
+				{
+					"name": "service",
+					"type": "string",
+					"required": false,
+					"description": "A name for the workload that uses Cloudflare managed registry credentials, so that its credentials can be revoked together. Must be a single DNS label of at most 63 lowercase letters, digits, and hyphens. The `cf-` prefix is reserved. For external registries, Cloudflare validates the value and then ignores it."
 				}
 			]
 		},
@@ -45811,7 +47646,14 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "flagConfigEtag",
+					"flag": "flag-config-etag",
+					"type": "string",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -45962,6 +47804,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {\"<key>\": (boolean | string | number)}."
+				},
+				{
+					"name": "public",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, anyone who knows the account, app, and flag key can evaluate this flag without credentials, including from a browser, on the `/public/evaluate` and `/public/ofrep` routes. The regular `/evaluate` routes still require auth. Only the evaluation result and flag metadata are exposed; rules stay private. Defaults to false; omission semantics depend on the endpoint (PUT makes the flag private, PATCH preserves it)."
 				},
 				{
 					"name": "rules",
@@ -46161,6 +48009,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {\"<key>\": (boolean | string | number)}."
+				},
+				{
+					"name": "public",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, anyone who knows the account, app, and flag key can evaluate this flag without credentials, including from a browser, on the `/public/evaluate` and `/public/ofrep` routes. The regular `/evaluate` routes still require auth. Only the evaluation result and flag metadata are exposed; rules stay private. Defaults to false; omission semantics depend on the endpoint (PUT makes the flag private, PATCH preserves it)."
 				}
 			]
 		},
@@ -46220,6 +48074,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {\"<key>\": (boolean | string | number)}."
+				},
+				{
+					"name": "public",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, anyone who knows the account, app, and flag key can evaluate this flag without credentials, including from a browser, on the `/public/evaluate` and `/public/ofrep` routes. The regular `/evaluate` routes still require auth. Only the evaluation result and flag metadata are exposed; rules stay private. Defaults to false; omission semantics depend on the endpoint (PUT makes the flag private, PATCH preserves it)."
 				},
 				{
 					"name": "rules",
@@ -51862,7 +53722,32 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -52210,7 +54095,32 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -52559,7 +54469,32 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -52833,7 +54768,32 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
@@ -53404,6 +55364,30 @@
 				}
 			],
 			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				},
 				{
 					"name": "monitor",
 					"flag": "monitor",
@@ -61700,6 +63684,12 @@
 					"description": "Authentication method used to connect to the upstream MCP server."
 				},
 				{
+					"name": "automatic-xaa-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Compatibility field for xaa_mode. Both automatic and allow_unadvertised read as true. Writing this field alone selects automatic for true or off for false. Omit it on unrelated updates to preserve the current mode. New servers default to off."
+				},
+				{
 					"name": "client-secret",
 					"type": "string",
 					"required": false,
@@ -61758,6 +63748,12 @@
 					"items": {
 						"type": "object"
 					}
+				},
+				{
+					"name": "xaa-mode",
+					"type": "string",
+					"required": false,
+					"description": "Per-server XAA preference for on-behalf connections. The automatic mode requires advertised support. The allow_unadvertised mode also permits attempts after successful discovery without the profile. Off skips attempts. Unknown discovery never enables a new attempt. Omit on create for off or on update to preserve the setting."
 				}
 			]
 		},
@@ -61942,6 +63938,12 @@
 					"description": "Credential configuration for the upstream MCP server. For auth_type \"bearer\", either a raw token string (e.g. \"sk-abc123\"), which is wrapped server-side as `Authorization: Bearer <token>`, or a JSON-encoded object of the form `{\"headers\":{\"Header-Name\":\"value\",...}}` for custom or multiple static headers (e.g. Cloudflare Access service tokens: `{\"headers\":{\"cf-access-client-id\":\"...\",\"cf-access-client-secret\":\"...\"}}`). For auth_type \"oauth\" with a pre-registered client, send a JSON-encoded object containing `auth_mode:\"manual\"`, `config.authorization_endpoint`, `config.token_endpoint`, and `registration_info.client_id`. Also provide `registration_info.redirect_uris` unless `is_shared_oauth_callback_enabled` is true. Optional fields include `config.issuer`, `config.revocation_endpoint`, `registration_info.scope`, and `registration_info.token_endpoint_auth_method`. Send the client secret in the separate `client_secret` field. Omit `auth_credentials` on update to preserve the existing configuration."
 				},
 				{
+					"name": "automatic-xaa-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Compatibility field for xaa_mode. Both automatic and allow_unadvertised read as true. Writing this field alone selects automatic for true or off for false. Omit it on unrelated updates to preserve the current mode. New servers default to off."
+				},
+				{
 					"name": "client-secret",
 					"type": "string",
 					"required": false,
@@ -61988,6 +63990,12 @@
 					"items": {
 						"type": "object"
 					}
+				},
+				{
+					"name": "xaa-mode",
+					"type": "string",
+					"required": false,
+					"description": "Per-server XAA preference for on-behalf connections. The automatic mode requires advertised support. The allow_unadvertised mode also permits attempts after successful discovery without the profile. Off skips attempts. Unknown discovery never enables a new attempt. Omit on create for off or on update to preserve the setting."
 				}
 			]
 		},
@@ -62981,7 +64989,13 @@
 					"name": "hostname",
 					"type": "string",
 					"required": false,
-					"description": "The hostname of the route."
+					"description": "The hostname of the route. Exact routes require a canonical lowercase ASCII/Punycode hostname, without a trailing dot or wildcards. Suffix routes normalize the hostname when it is written."
+				},
+				{
+					"name": "match-type",
+					"type": "string",
+					"required": false,
+					"description": "Whether the route matches only its hostname (`exact`) or also all of its subdomains (`suffix`). Routes created before match types were introduced use `suffix`."
 				},
 				{
 					"name": "tunnel-id",
@@ -63044,7 +65058,13 @@
 					"name": "hostname",
 					"type": "string",
 					"required": false,
-					"description": "The hostname of the route."
+					"description": "The hostname of the route. Exact routes require a canonical lowercase ASCII/Punycode hostname, without a trailing dot or wildcards. Suffix routes normalize the hostname when it is written."
+				},
+				{
+					"name": "match-type",
+					"type": "string",
+					"required": false,
+					"description": "Whether the route matches only its hostname (`exact`) or also all of its subdomains (`suffix`). Routes created before match types were introduced use `suffix`."
 				},
 				{
 					"name": "tunnel-id",
@@ -63101,6 +65121,18 @@
 					"required": false
 				},
 				{
+					"name": "match_type",
+					"flag": "match-type",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "hostname_suffix",
+					"flag": "hostname-suffix",
+					"type": "string",
+					"required": false
+				},
+				{
 					"name": "tunnel_id",
 					"flag": "tunnel-id",
 					"type": "string",
@@ -63137,6 +65169,28 @@
 					"required": false
 				}
 			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"network routes hostname resolve": {
+			"operationId": "network.routes.hostname.resolve",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/zerotrust/routes/hostname/resolve/{hostname}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "hostname",
+					"flag": "hostname",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -64334,10 +66388,62 @@
 				}
 			]
 		},
+		"o11y agents sessions list": {
+			"operationId": "o11y.agents.sessions.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/observability/agents/sessions",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "service",
+					"flag": "service",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "agent",
+					"flag": "agent",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "from",
+					"flag": "from",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "to",
+					"flag": "to",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"o11y agents traces events": {
 			"operationId": "o11y.agents.traces.events",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/workers/observability/agents/traces/{traceId}/events",
+			"path": "/accounts/{account_id}/observability/agents/traces/{traceId}/events",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -64384,7 +66490,7 @@
 		"o11y agents traces get": {
 			"operationId": "o11y.agents.traces.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/workers/observability/agents/traces/{traceId}",
+			"path": "/accounts/{account_id}/observability/agents/traces/{traceId}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -64419,7 +66525,7 @@
 		"o11y agents traces list": {
 			"operationId": "o11y.agents.traces.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/workers/observability/agents/traces",
+			"path": "/accounts/{account_id}/observability/agents/traces",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -64465,6 +66571,179 @@
 					"required": false
 				}
 			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"o11y config datasets delete": {
+			"operationId": "o11y.config.datasets.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/observability/config/datasets/{dataset}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset",
+					"flag": "dataset",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"o11y config datasets get": {
+			"operationId": "o11y.config.datasets.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/observability/config/datasets/{dataset}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset",
+					"flag": "dataset",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"o11y config datasets update": {
+			"operationId": "o11y.config.datasets.update",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/observability/config/datasets/{dataset}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "dataset",
+					"flag": "dataset",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "dataset-config-invocation-logs",
+					"type": "boolean",
+					"required": false,
+					"description": "workers-logs: whether each invocation gets a log with its request and response details."
+				},
+				{
+					"name": "dataset-config-redact-query-string",
+					"type": "boolean",
+					"required": false,
+					"description": "workers-logs, workers-traces: whether URL query strings are removed before they're stored."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Whether the data is collected. Turning it off keeps `send_to` for when it's turned back on."
+				},
+				{
+					"name": "head-sampling-rate",
+					"type": "number",
+					"required": false,
+					"description": "Ratio of events kept, from 0 to 1. Defaults to 1."
+				},
+				{
+					"name": "overrides",
+					"type": "array",
+					"required": false,
+					"description": "Settings for matching resources. Fields set here replace the dataset's values, except config, which is merged key by key; the rest are inherited. Provide as a JSON array of objects. Shape: [{\"match\": {...}, \"config\"?: {...}, \"enabled\"?: boolean, \"head_sampling_rate\"?: number, \"send_to\"?: [{...}]}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "send-to",
+					"type": "array",
+					"required": true,
+					"description": "Where the data goes: Cloudflare, your destinations, or both. Needs at least one place while the data is collected. Provide as a JSON array of objects. Shape: [({\"type\": \"cloudflare\"} | {\"name\": string, \"type\": \"destination\"})].",
+					"items": {
+						"type": "object"
+					}
+				}
+			]
+		},
+		"o11y config effective get": {
+			"operationId": "o11y.config.effective.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/observability/config/effective",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "dataset",
+					"flag": "dataset",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "resource",
+					"flag": "resource",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "tag",
+					"flag": "tag",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"o11y config get": {
+			"operationId": "o11y.config.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/observability/config",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"o11y datasets list": {
+			"operationId": "o11y.datasets.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/observability/datasets",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -65686,7 +67965,7 @@
 					"name": "query-id",
 					"type": "string",
 					"required": true,
-					"description": "Identifier for the query. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID)."
+					"description": "Identifier for the query. Always required, including for ad-hoc queries that provide parameters inline. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID); it is not used to look up a saved query."
 				},
 				{
 					"name": "timeframe-from",
@@ -65978,7 +68257,7 @@
 					"name": "query-id",
 					"type": "string",
 					"required": true,
-					"description": "Identifier for the query. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID)."
+					"description": "Identifier for the query. Always required, including for ad-hoc queries that provide parameters inline. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID); it is not used to look up a saved query."
 				},
 				{
 					"name": "timeframe-from",
@@ -66251,6 +68530,12 @@
 					"flag": "tz",
 					"type": "string",
 					"required": false
+				},
+				{
+					"name": "includeZoneNames",
+					"flag": "include-zone-names",
+					"type": "string",
+					"required": false
 				}
 			],
 			"hasRequestBody": false,
@@ -66311,6 +68596,372 @@
 				{
 					"name": "zone_id",
 					"flag": "zone",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies default-deny accounts list": {
+			"operationId": "organization-policies.default-deny.accounts.list",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies/default-deny/accounts",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "status",
+					"flag": "status",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "has_issue",
+					"flag": "has-issue",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "page_size",
+					"flag": "page-size",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_token",
+					"flag": "page-token",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies default-deny exclusions create": {
+			"operationId": "organization-policies.default-deny.exclusions.create",
+			"httpMethod": "PUT",
+			"path": "/organizations/{organization_id}/policies/default-deny/exclusions/{excluded_account_id}",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "excluded_account_id",
+					"flag": "excluded-account-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies default-deny exclusions delete": {
+			"operationId": "organization-policies.default-deny.exclusions.delete",
+			"httpMethod": "DELETE",
+			"path": "/organizations/{organization_id}/policies/default-deny/exclusions/{excluded_account_id}",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "excluded_account_id",
+					"flag": "excluded-account-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies default-deny exclusions list": {
+			"operationId": "organization-policies.default-deny.exclusions.list",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies/default-deny/exclusions",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "page_size",
+					"flag": "page-size",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_token",
+					"flag": "page-token",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies default-deny get": {
+			"operationId": "organization-policies.default-deny.get",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies/default-deny",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies default-deny replace": {
+			"operationId": "organization-policies.default-deny.replace",
+			"httpMethod": "PUT",
+			"path": "/organizations/{organization_id}/policies/default-deny",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Variant descriptions:\n- `true`: Must be true to request default-deny On intent.\n- `false`: Must be false to request lock-only policy disablement."
+				},
+				{
+					"name": "initial-excluded-account-ids",
+					"type": "array",
+					"required": false,
+					"description": "Whole-Account exclusions committed atomically on first enable.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "risk-acknowledged",
+					"type": "boolean",
+					"required": false,
+					"description": "Required acknowledgement of the default-deny traffic risk."
+				}
+			]
+		},
+		"organization-policies enforce-twofactor accounts list": {
+			"operationId": "organization-policies.enforce-twofactor.accounts.list",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies/enforce-twofactor/accounts",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "status",
+					"flag": "status",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "has_issue",
+					"flag": "has-issue",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "page_size",
+					"flag": "page-size",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_token",
+					"flag": "page-token",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies enforce-twofactor exclusions create": {
+			"operationId": "organization-policies.enforce-twofactor.exclusions.create",
+			"httpMethod": "PUT",
+			"path": "/organizations/{organization_id}/policies/enforce-twofactor/exclusions/{excluded_account_id}",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "excluded_account_id",
+					"flag": "excluded-account-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies enforce-twofactor exclusions delete": {
+			"operationId": "organization-policies.enforce-twofactor.exclusions.delete",
+			"httpMethod": "DELETE",
+			"path": "/organizations/{organization_id}/policies/enforce-twofactor/exclusions/{excluded_account_id}",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "excluded_account_id",
+					"flag": "excluded-account-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies enforce-twofactor exclusions list": {
+			"operationId": "organization-policies.enforce-twofactor.exclusions.list",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies/enforce-twofactor/exclusions",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "page_size",
+					"flag": "page-size",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_token",
+					"flag": "page-token",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies enforce-twofactor get": {
+			"operationId": "organization-policies.enforce-twofactor.get",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies/enforce-twofactor",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"organization-policies enforce-twofactor replace": {
+			"operationId": "organization-policies.enforce-twofactor.replace",
+			"httpMethod": "PUT",
+			"path": "/organizations/{organization_id}/policies/enforce-twofactor",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Variant descriptions:\n- `true`: Must be true to request enforce-twofactor On intent at a root organization.\n- `false`: Must be false to request lock-only policy disablement."
+				},
+				{
+					"name": "initial-excluded-account-ids",
+					"type": "array",
+					"required": false,
+					"description": "Whole-Account exclusions committed atomically on first enable.",
+					"items": {
+						"type": "string"
+					}
+				}
+			]
+		},
+		"organization-policies list": {
+			"operationId": "organization-policies.list",
+			"httpMethod": "GET",
+			"path": "/organizations/{organization_id}/policies",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
 					"type": "string",
 					"required": true
 				}
@@ -67015,7 +69666,7 @@
 					"name": "members",
 					"type": "array",
 					"required": false,
-					"description": "Omitted or null members are treated as an empty batch. Provide as a JSON array of objects or null. Shape: [{\"user\": {...}}].",
+					"description": "Omitted or null members are treated as an empty batch. Provide as a JSON array of objects or null. Shape: [{\"user\": {...}, \"policies\"?: ([{...}] | null)}]. ? marks optional keys.",
 					"items": {
 						"type": "object"
 					}
@@ -67038,6 +69689,15 @@
 			"queryParams": [],
 			"hasRequestBody": true,
 			"requestBodyFields": [
+				{
+					"name": "member-policies",
+					"type": "array",
+					"required": false,
+					"description": "Custom policies can be supplied only for eligible users. Omitted or null policies use the default organization-scoped policy.\nPolicies supplied for an already-active membership do not replace its existing policies.\nUse `PUT /organizations/{organization_id}/members/{member_id}` to update an existing member's policies. Provide as a JSON array of objects or null. Shape: [{\"roles\": [{...}], \"scopes\": [{...}], \"id\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
 				{
 					"name": "member-user-email",
 					"type": "string",
@@ -67150,6 +69810,39 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"organizations members replace": {
+			"operationId": "organizations.members.replace",
+			"httpMethod": "PUT",
+			"path": "/organizations/{organization_id}/members/{member_id}",
+			"pathParams": [
+				{
+					"name": "organization_id",
+					"flag": "organization-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "member_id",
+					"flag": "member-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "policies",
+					"type": "array",
+					"required": true,
+					"description": "The complete desired policy assignment. An empty array removes every policy. Provide as a JSON array of objects. Shape: [{\"roles\": [{...}], \"scopes\": [{...}], \"id\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				}
+			]
 		},
 		"organizations profile get": {
 			"operationId": "organizations.profile.get",
@@ -69345,21 +72038,9 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				},
-				{
 					"name": "name",
 					"type": "string",
-					"required": false,
+					"required": true,
 					"description": "The name field"
 				}
 			]
@@ -69393,18 +72074,6 @@
 			"queryParams": [],
 			"hasRequestBody": true,
 			"requestBodyFields": [
-				{
-					"name": "default-price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared."
-				},
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "Optional: when omitted or null the operator is disabled."
-				},
 				{
 					"name": "name",
 					"type": "string",
@@ -69578,34 +72247,6 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"pay-per-use enabled-domains list": {
-			"operationId": "pay-per-use.enabled-domains.list",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/pay-per-use/enabled-domains",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "cursor",
-					"flag": "cursor",
-					"type": "string",
-					"required": false
-				},
-				{
-					"name": "per_page",
-					"flag": "per-page",
-					"type": "number",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
 		"pay-per-use enabled-publishers list": {
 			"operationId": "pay-per-use.enabled-publishers.list",
 			"httpMethod": "GET",
@@ -69622,150 +72263,6 @@
 					"name": "cursor",
 					"flag": "cursor",
 					"type": "string",
-					"required": false
-				},
-				{
-					"name": "per_page",
-					"flag": "per-page",
-					"type": "number",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use pricing list-operators": {
-			"operationId": "pay-per-use.pricing.list-operators",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/operators",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "page",
-					"flag": "page",
-					"type": "number",
-					"required": false
-				},
-				{
-					"name": "per_page",
-					"flag": "per-page",
-					"type": "number",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use pricing opt-out-operator-price": {
-			"operationId": "pay-per-use.pricing.opt-out-operator-price",
-			"httpMethod": "DELETE",
-			"path": "/zones/{zone_id}/pay-per-use/operators/{operator_id}/price",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "operator_id",
-					"flag": "operator-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use pricing set-operator-price": {
-			"operationId": "pay-per-use.pricing.set-operator-price",
-			"httpMethod": "POST",
-			"path": "/zones/{zone_id}/pay-per-use/operators/{operator_id}/price",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "operator_id",
-					"flag": "operator-id",
-					"positional": true,
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "action",
-					"type": "string",
-					"required": true,
-					"description": "The action field"
-				},
-				{
-					"name": "price-usd-microcents",
-					"type": "number",
-					"required": false,
-					"description": "Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999."
-				}
-			]
-		},
-		"pay-per-use proposals decide": {
-			"operationId": "pay-per-use.proposals.decide",
-			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/pay-per-use/proposals",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "action",
-					"type": "string",
-					"required": true,
-					"description": "The action field"
-				},
-				{
-					"name": "price-id",
-					"type": "number",
-					"required": true,
-					"description": "Pending pay-per-use price id returned in the operator proposal queue."
-				}
-			]
-		},
-		"pay-per-use proposals list": {
-			"operationId": "pay-per-use.proposals.list",
-			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/pay-per-use/proposals",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "page",
-					"flag": "page",
-					"type": "number",
 					"required": false
 				},
 				{
@@ -69954,131 +72451,6 @@
 			],
 			"queryParams": [],
 			"hasRequestBody": true,
-			"requestBodyFields": []
-		},
-		"pay-per-use usage-stats get-account": {
-			"operationId": "pay-per-use.usage-stats.get-account",
-			"httpMethod": "GET",
-			"path": "/{account_or_zone}/{account_or_zone_id}/pay-per-use/usage-stats",
-			"pathParams": [
-				{
-					"name": "account_or_zone",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "account_or_zone_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [
-				{
-					"name": "since",
-					"flag": "since",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "until",
-					"flag": "until",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "page",
-					"flag": "page",
-					"type": "number",
-					"required": false
-				},
-				{
-					"name": "per_page",
-					"flag": "per-page",
-					"type": "number",
-					"required": false
-				}
-			],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use zones configuration edit": {
-			"operationId": "pay-per-use.zones.configuration.edit",
-			"httpMethod": "PATCH",
-			"path": "/zones/{zone_id}/pay-per-use/configuration",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "enabled",
-					"type": "boolean",
-					"required": false,
-					"description": "The enabled field"
-				}
-			]
-		},
-		"pay-per-use zones configuration get": {
-			"operationId": "pay-per-use.zones.configuration.get",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/configuration",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
-			"requestBodyFields": []
-		},
-		"pay-per-use zones eligibility bulk-edit": {
-			"operationId": "pay-per-use.zones.eligibility.bulk-edit",
-			"httpMethod": "PATCH",
-			"path": "/accounts/{account_id}/pay-per-use/zones_can_be_enabled",
-			"pathParams": [
-				{
-					"name": "account_id",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": true,
-			"requestBodyFields": [
-				{
-					"name": "zones",
-					"type": "array",
-					"required": true,
-					"description": "The zones field. Provide as a JSON array of objects. Shape: [{\"id\": string, \"can_be_enabled\"?: boolean}]. ? marks optional keys.",
-					"items": {
-						"type": "object"
-					}
-				}
-			]
-		},
-		"pay-per-use zones eligibility get": {
-			"operationId": "pay-per-use.zones.eligibility.get",
-			"httpMethod": "GET",
-			"path": "/zones/{zone_id}/pay-per-use/can_be_enabled",
-			"pathParams": [
-				{
-					"name": "zone_id",
-					"flag": "zone",
-					"type": "string",
-					"required": true
-				}
-			],
-			"queryParams": [],
-			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
 		"pipelines create": {
@@ -90525,7 +92897,7 @@
 		"realtime sfu apps create": {
 			"operationId": "realtime.sfu.apps.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/calls/apps",
+			"path": "/accounts/{account_id}/realtime/sfu_apps",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90547,7 +92919,7 @@
 		"realtime sfu apps delete": {
 			"operationId": "realtime.sfu.apps.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/calls/apps/{app_id}",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90569,7 +92941,7 @@
 		"realtime sfu apps get": {
 			"operationId": "realtime.sfu.apps.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/apps/{app_id}",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90591,7 +92963,7 @@
 		"realtime sfu apps list": {
 			"operationId": "realtime.sfu.apps.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/apps",
+			"path": "/accounts/{account_id}/realtime/sfu_apps",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90603,10 +92975,32 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"realtime sfu apps rotate-secret": {
+			"operationId": "realtime.sfu.apps.rotate-secret",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}/secrets/rotate",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "app_id",
+					"flag": "app-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"realtime sfu apps update": {
 			"operationId": "realtime.sfu.apps.update",
 			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/calls/apps/{app_id}",
+			"path": "/accounts/{account_id}/realtime/sfu_apps/{app_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90635,7 +93029,7 @@
 		"realtime turn keys create": {
 			"operationId": "realtime.turn.keys.create",
 			"httpMethod": "POST",
-			"path": "/accounts/{account_id}/calls/turn_keys",
+			"path": "/accounts/{account_id}/realtime/turn_keys",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90657,7 +93051,7 @@
 		"realtime turn keys delete": {
 			"operationId": "realtime.turn.keys.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"path": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90679,7 +93073,7 @@
 		"realtime turn keys get": {
 			"operationId": "realtime.turn.keys.get",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"path": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90701,7 +93095,7 @@
 		"realtime turn keys list": {
 			"operationId": "realtime.turn.keys.list",
 			"httpMethod": "GET",
-			"path": "/accounts/{account_id}/calls/turn_keys",
+			"path": "/accounts/{account_id}/realtime/turn_keys",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90716,7 +93110,7 @@
 		"realtime turn keys update": {
 			"operationId": "realtime.turn.keys.update",
 			"httpMethod": "PUT",
-			"path": "/accounts/{account_id}/calls/turn_keys/{key_id}",
+			"path": "/accounts/{account_id}/realtime/turn_keys/{key_id}",
 			"pathParams": [
 				{
 					"name": "account_id",
@@ -90835,6 +93229,275 @@
 				}
 			]
 		},
+		"registrar registrations contacts cancel-update": {
+			"operationId": "registrar.registrations.contacts.cancel-update",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/registrar/registrations/{domain_name}/contacts/update-cancel",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"registrar registrations contacts get": {
+			"operationId": "registrar.registrations.contacts.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/registrar/registrations/{domain_name}/contacts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"registrar registrations contacts get-update-status": {
+			"operationId": "registrar.registrations.contacts.get-update-status",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/registrar/registrations/{domain_name}/contacts/update-status",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"registrar registrations contacts update": {
+			"operationId": "registrar.registrations.contacts.update",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/registrar/registrations/{domain_name}/contacts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "contacts-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-postal-info-address-city",
+					"type": "string",
+					"required": false,
+					"description": "City or locality name."
+				},
+				{
+					"name": "contacts-postal-info-address-country-code",
+					"type": "string",
+					"required": false,
+					"description": "Two-letter country code per ISO 3166-1 alpha-2."
+				},
+				{
+					"name": "contacts-postal-info-address-postal-code",
+					"type": "string",
+					"required": false,
+					"description": "Postal or ZIP code."
+				},
+				{
+					"name": "contacts-postal-info-address-state",
+					"type": "string",
+					"required": false,
+					"description": "State, province, or region."
+				},
+				{
+					"name": "contacts-postal-info-address-street",
+					"type": "string",
+					"required": false,
+					"description": "Complete street address, including any building or suite number."
+				},
+				{
+					"name": "contacts-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-administrator-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-administrator-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-administrator-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-administrator-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-administrator-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-billing-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-billing-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-billing-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-billing-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-billing-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-registrant-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-registrant-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-registrant-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-registrant-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-registrant-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-technical-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-technical-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-technical-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-technical-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-technical-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				}
+			]
+		},
 		"registrar registrations create": {
 			"operationId": "registrar.registrations.create",
 			"httpMethod": "POST",
@@ -90871,7 +93534,7 @@
 					"name": "contacts-administrator-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-administrator-fax",
@@ -90901,7 +93564,7 @@
 					"name": "contacts-billing-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-billing-fax",
@@ -90931,7 +93594,7 @@
 					"name": "contacts-registrant-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-registrant-fax",
@@ -90961,7 +93624,7 @@
 					"name": "contacts-technical-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-technical-fax",
@@ -91237,7 +93900,7 @@
 					"name": "contacts-administrator-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-administrator-fax",
@@ -91267,7 +93930,7 @@
 					"name": "contacts-billing-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-billing-fax",
@@ -91297,7 +93960,7 @@
 					"name": "contacts-registrant-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-registrant-fax",
@@ -91327,7 +93990,7 @@
 					"name": "contacts-technical-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-technical-fax",
@@ -91483,6 +94146,275 @@
 				}
 			]
 		},
+		"registrar-sandbox registrations contacts cancel-update": {
+			"operationId": "registrar-sandbox.registrations.contacts.cancel-update",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/registrar-sandbox/registrations/{domain_name}/contacts/update-cancel",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"registrar-sandbox registrations contacts get": {
+			"operationId": "registrar-sandbox.registrations.contacts.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/registrar-sandbox/registrations/{domain_name}/contacts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"registrar-sandbox registrations contacts get-update-status": {
+			"operationId": "registrar-sandbox.registrations.contacts.get-update-status",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/registrar-sandbox/registrations/{domain_name}/contacts/update-status",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"registrar-sandbox registrations contacts update": {
+			"operationId": "registrar-sandbox.registrations.contacts.update",
+			"httpMethod": "PATCH",
+			"path": "/accounts/{account_id}/registrar-sandbox/registrations/{domain_name}/contacts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "domain_name",
+					"flag": "domain-name",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "contacts-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-postal-info-address-city",
+					"type": "string",
+					"required": false,
+					"description": "City or locality name."
+				},
+				{
+					"name": "contacts-postal-info-address-country-code",
+					"type": "string",
+					"required": false,
+					"description": "Two-letter country code per ISO 3166-1 alpha-2."
+				},
+				{
+					"name": "contacts-postal-info-address-postal-code",
+					"type": "string",
+					"required": false,
+					"description": "Postal or ZIP code."
+				},
+				{
+					"name": "contacts-postal-info-address-state",
+					"type": "string",
+					"required": false,
+					"description": "State, province, or region."
+				},
+				{
+					"name": "contacts-postal-info-address-street",
+					"type": "string",
+					"required": false,
+					"description": "Complete street address, including any building or suite number."
+				},
+				{
+					"name": "contacts-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-administrator-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-administrator-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-administrator-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-administrator-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-administrator-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-billing-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-billing-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-billing-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-billing-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-billing-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-registrant-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-registrant-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-registrant-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-registrant-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-registrant-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				},
+				{
+					"name": "contacts-technical-email",
+					"type": "string",
+					"required": false,
+					"description": "Email address for the contact."
+				},
+				{
+					"name": "contacts-technical-fax",
+					"type": "string",
+					"required": false,
+					"description": "Fax number in international format (`+{country_code}.{number}`). Send `null` to clear it."
+				},
+				{
+					"name": "contacts-technical-phone",
+					"type": "string",
+					"required": false,
+					"description": "Phone number in international format (`+{country_code}.{number}`)."
+				},
+				{
+					"name": "contacts-technical-postal-info-name",
+					"type": "string",
+					"required": false,
+					"description": "Full contact name as a single string."
+				},
+				{
+					"name": "contacts-technical-postal-info-organization",
+					"type": "string",
+					"required": false,
+					"description": "Organization or company name. Send `null` to clear it where the registry allows."
+				}
+			]
+		},
 		"registrar-sandbox registrations create": {
 			"operationId": "registrar-sandbox.registrations.create",
 			"httpMethod": "POST",
@@ -91519,7 +94451,7 @@
 					"name": "contacts-administrator-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-administrator-fax",
@@ -91549,7 +94481,7 @@
 					"name": "contacts-billing-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-billing-fax",
@@ -91579,7 +94511,7 @@
 					"name": "contacts-registrant-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-registrant-fax",
@@ -91609,7 +94541,7 @@
 					"name": "contacts-technical-email",
 					"type": "string",
 					"required": false,
-					"description": "Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n"
+					"description": "Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n"
 				},
 				{
 					"name": "contacts-technical-fax",
@@ -100240,7 +103172,7 @@
 					"name": "expiry",
 					"type": "string",
 					"required": false,
-					"description": "The date and time after upload when videos will not be accepted."
+					"description": "The date and time after upload when videos will not be accepted. Defaults to 30 minutes from creation."
 				},
 				{
 					"name": "max-duration-seconds",
@@ -100984,6 +103916,52 @@
 					"name": "tag",
 					"flag": "tag",
 					"type": "array",
+					"required": false
+				},
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"tags suggestions list": {
+			"operationId": "tags.suggestions.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/tags/suggestions",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "kind",
+					"flag": "kind",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "key",
+					"flag": "key",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "q",
+					"flag": "query",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
 					"required": false
 				},
 				{
@@ -103018,7 +105996,32 @@
 			"httpMethod": "GET",
 			"path": "/user/load_balancers/monitors",
 			"pathParams": [],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -103271,7 +106274,32 @@
 			"httpMethod": "PATCH",
 			"path": "/user/load_balancers/pools",
 			"pathParams": [],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				}
+			],
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
@@ -103692,6 +106720,30 @@
 			"pathParams": [],
 			"queryParams": [
 				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "limit",
+					"flag": "limit",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "offset",
+					"flag": "offset",
+					"type": "number",
+					"required": false
+				},
+				{
 					"name": "monitor",
 					"flag": "monitor",
 					"type": "string",
@@ -104056,6 +107108,18 @@
 			"path": "/user/load_balancing_analytics/events",
 			"pathParams": [],
 			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				},
 				{
 					"name": "until",
 					"flag": "until",
@@ -111552,6 +114616,70 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"zero-trust access logs idp-diagnostics list": {
+			"operationId": "zero-trust.access.logs.idp-diagnostics.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/access/logs/idp_diagnostics",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "idp_id",
+					"flag": "idp-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "ray_id",
+					"flag": "ray-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "user_email",
+					"flag": "user-email",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "env",
+					"flag": "env",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "outcome",
+					"flag": "outcome",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "since",
+					"flag": "since",
+					"type": "unknown",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"zero-trust access logs jit-requests get": {
 			"operationId": "zero-trust.access.logs.jit-requests.get",
 			"httpMethod": "GET",
@@ -112320,6 +115448,41 @@
 				}
 			]
 		},
+		"zero-trust access policies usage get": {
+			"operationId": "zero-trust.access.policies.usage.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/access/policies/{policy_id}/usage",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "policy_id",
+					"flag": "policy-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"zero-trust access rule-groups create": {
 			"operationId": "zero-trust.access.rule-groups.create",
 			"httpMethod": "POST",
@@ -112943,7 +116106,14 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "algorithm",
+					"flag": "algorithm",
+					"type": "string",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
@@ -112962,9 +116132,15 @@
 			"hasRequestBody": true,
 			"requestBodyFields": [
 				{
+					"name": "enable-post-quantum-keys",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the account has post-quantum (ML-DSA-44) signing keys. Setting it to `true` provisions them, after which applications can set `assertion_alg`. The keys cannot be removed, so it cannot be set back to `false`. Post-quantum signing keys are currently in beta."
+				},
+				{
 					"name": "key-rotation-interval-days",
 					"type": "number",
-					"required": true,
+					"required": false,
 					"description": "The number of days between key rotations."
 				}
 			]
@@ -113187,7 +116363,7 @@
 					"name": "hostname",
 					"type": "string",
 					"required": true,
-					"description": "A non-unique field that refers to a target. Case insensitive, maximum\nlength of 255 characters, supports the use of special characters dash\nand period, does not support spaces, and must start and end with an\nalphanumeric character."
+					"description": "For an IP target, a non-unique label for the target. Case\ninsensitive, maximum length of 255 characters, supports the use of\nspecial characters dash and period, does not support spaces, and must\nstart and end with an alphanumeric character.\n\nFor a hostname target, the fully qualified domain name that\nidentifies the target, unique in the account. It must be in canonical\nform: lowercase, without a trailing dot, with internationalized names\nin Punycode, and without wildcards. A name that is not canonical is\nrejected, and the error includes its canonical form."
 				},
 				{
 					"name": "ip-ipv4-ip-addr",
@@ -113218,6 +116394,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "target-type",
+					"type": "string",
+					"required": false,
+					"description": "The type of target. `ip` (the default) targets a server by its IP addresses and requires `ip`. `hostname` targets a server by its fully qualified domain name, which a Cloudflare Tunnel hostname route makes reachable, and must not include `ip`. The type of an existing target cannot be changed."
 				}
 			]
 		},
@@ -113380,6 +116562,18 @@
 					"required": false
 				},
 				{
+					"name": "target_type",
+					"flag": "target-type",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "hostname_suffix",
+					"flag": "hostname-suffix",
+					"type": "string",
+					"required": false
+				},
+				{
 					"name": "page",
 					"flag": "page",
 					"type": "number",
@@ -113432,7 +116626,7 @@
 					"name": "hostname",
 					"type": "string",
 					"required": true,
-					"description": "A non-unique field that refers to a target. Case insensitive, maximum\nlength of 255 characters, supports the use of special characters dash\nand period, does not support spaces, and must start and end with an\nalphanumeric character."
+					"description": "For an IP target, a non-unique label for the target. Case\ninsensitive, maximum length of 255 characters, supports the use of\nspecial characters dash and period, does not support spaces, and must\nstart and end with an alphanumeric character.\n\nFor a hostname target, the fully qualified domain name that\nidentifies the target, unique in the account. It must be in canonical\nform: lowercase, without a trailing dot, with internationalized names\nin Punycode, and without wildcards. A name that is not canonical is\nrejected, and the error includes its canonical form."
 				},
 				{
 					"name": "ip-ipv4-ip-addr",
@@ -113463,6 +116657,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "target-type",
+					"type": "string",
+					"required": false,
+					"description": "The type of target. `ip` (the default) targets a server by its IP addresses and requires `ip`. `hostname` targets a server by its fully qualified domain name, which a Cloudflare Tunnel hostname route makes reachable, and must not include `ip`. The type of an existing target cannot be changed."
 				}
 			]
 		},
@@ -114315,6 +117515,49 @@
 				}
 			]
 		},
+		"zero-trust casb actions jobs create": {
+			"operationId": "zero-trust.casb.actions.jobs.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/data-security/posture/actions/jobs",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action-id",
+					"type": "string",
+					"required": true,
+					"description": "The action to run against the provided asset(s)."
+				},
+				{
+					"name": "asset-ids",
+					"type": "array",
+					"required": true,
+					"description": "The assets to act on. At most 500 per request. Duplicates are ignored.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "integration-id",
+					"type": "string",
+					"required": true,
+					"description": "The integration that owns every asset in `asset_ids`."
+				},
+				{
+					"name": "parameters",
+					"type": "string",
+					"required": false,
+					"description": "Parameters passed to the remediation action. Defaults to an empty object. Provide as a JSON object. Shape: {\"<key>\": unknown}."
+				}
+			]
+		},
 		"zero-trust casb applications auth-methods list": {
 			"operationId": "zero-trust.casb.applications.auth-methods.list",
 			"httpMethod": "GET",
@@ -114411,6 +117654,40 @@
 				{
 					"name": "page_size",
 					"flag": "page-size",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust casb asset-schemas action-types list": {
+			"operationId": "zero-trust.casb.asset-schemas.action-types.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/data-security/posture/asset_schemas/{asset_class}/action_types",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "asset_class",
+					"flag": "asset-class",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "cursor",
+					"flag": "cursor",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
 					"type": "number",
 					"required": false
 				}
@@ -115781,6 +119058,119 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"zero-trust casb integrations oauth-apps get": {
+			"operationId": "zero-trust.casb.integrations.oauth-apps.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/one/integrations/{id}/oauth-apps/{app_id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "app_id",
+					"flag": "app-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust casb integrations oauth-apps global-grants list": {
+			"operationId": "zero-trust.casb.integrations.oauth-apps.global-grants.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/one/integrations/{id}/oauth-apps/{app_id}/global-grants",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "app_id",
+					"flag": "app-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"zero-trust casb integrations oauth-apps users list": {
+			"operationId": "zero-trust.casb.integrations.oauth-apps.users.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/one/integrations/{id}/oauth-apps/{app_id}/users",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "app_id",
+					"flag": "app-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_size",
+					"flag": "page-size",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "permission",
+					"flag": "permission",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "resource",
+					"flag": "resource",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"zero-trust casb integrations pause": {
 			"operationId": "zero-trust.casb.integrations.pause",
 			"httpMethod": "POST",
@@ -115904,6 +119294,46 @@
 					}
 				}
 			]
+		},
+		"zero-trust casb oauth-apps list": {
+			"operationId": "zero-trust.casb.oauth-apps.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/one/oauth-apps",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "integration",
+					"flag": "integration",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "page_size",
+					"flag": "page-size",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "search",
+					"flag": "search",
+					"type": "string",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"zero-trust casb policies create": {
 			"operationId": "zero-trust.casb.policies.create",
@@ -119637,6 +123067,58 @@
 				}
 			]
 		},
+		"zero-trust devices posture checks list": {
+			"operationId": "zero-trust.devices.posture.checks.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/devices/physical-devices/{device_id}/posture/check",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "device_id",
+					"flag": "device-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "posture_category",
+					"flag": "posture-category",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "platform",
+					"flag": "platform",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "enrich",
+					"flag": "enrich",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
 		"zero-trust devices posture integrations create": {
 			"operationId": "zero-trust.devices.posture.integrations.create",
 			"httpMethod": "POST",
@@ -119866,6 +123348,70 @@
 					"description": "The type of device posture integration."
 				}
 			]
+		},
+		"zero-trust devices posture logs list": {
+			"operationId": "zero-trust.devices.posture.logs.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/devices/logs/posture",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "since",
+					"flag": "since",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "until",
+					"flag": "until",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "device_id",
+					"flag": "device-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "rule_id",
+					"flag": "rule-id",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "os",
+					"flag": "os",
+					"type": "array",
+					"required": false
+				},
+				{
+					"name": "result",
+					"flag": "result",
+					"type": "boolean",
+					"required": false
+				},
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
 		},
 		"zero-trust devices posture rules create": {
 			"operationId": "zero-trust.devices.posture.rules.create",
@@ -125068,7 +128614,20 @@
 					"required": true
 				}
 			],
-			"queryParams": [],
+			"queryParams": [
+				{
+					"name": "key_type",
+					"flag": "key-type",
+					"type": "string",
+					"required": false
+				},
+				{
+					"name": "key_type_ne",
+					"flag": "key-type-ne",
+					"type": "string",
+					"required": false
+				}
+			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},

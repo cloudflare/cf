@@ -16,6 +16,7 @@ import {
 	parseBody,
 	parseJsonMap,
 	parseObjectArray,
+	parseScalarValue,
 } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
@@ -104,6 +105,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Maximum number of levels deep the crawler will traverse from the starting URL.",
 		})
 		.coerce("depth", finiteNumber("--depth"))
+		.option("elements", {
+			type: "string",
+			description:
+				'CSS selectors to extract when `formats` includes `scrape`. Provide as a JSON array of objects. Shape: [{"selector": string}].',
+		})
 		.option("emulate-media-type", {
 			type: "string",
 			description: "The emulateMediaType field",
@@ -111,7 +117,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("formats", {
 			type: "string",
 			array: true,
-			description: "Formats to return. Default is `html`.",
+			description:
+				"Variant descriptions:\n- Formats to return. Default is `html`. `links` returns the links found on the page that the crawler can follow. Browser captures (screenshot, pdf, scrape, accessibilityTree) require `render`.\n- Formats to return. Default is `html`. `links` returns the links found on the page that the crawler can follow.",
 		})
 		.option("goto-options-referer", {
 			type: "string",
@@ -126,6 +133,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The gotoOptions.timeout field",
 		})
 		.coerce("goto-options-timeout", finiteNumber("--goto-options-timeout"))
+		.option("interesting-only", {
+			type: "boolean",
+			description: "The interestingOnly field",
+		})
 		.option("json-options-custom-ai", {
 			type: "string",
 			description:
@@ -183,6 +194,110 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Include links to subdomains in the crawl job. This option is ignored if includeExternalLinks is true.",
 		})
+		.option("owned-zone-crawl", {
+			type: "boolean",
+			description:
+				"Crawl a site on a Cloudflare zone that your account owns faster: the crawler ignores the robots.txt Crawl-delay and fetches several pages of the site at once, adapting to how the origin responds. Requests to that site identify as `CloudflareBrowserRenderingCrawler/1.0 (owned-zone; ...)`. robots.txt Allow/Disallow rules and Content-Signal still apply. The URL's hostname must be on an active zone owned by your account, or the request fails with 400. Links to sites on other zones are crawled normally. Default: false.",
+		})
+		.option("pdf-options-display-header-footer", {
+			type: "boolean",
+			description: "Whether to show the header and footer.",
+		})
+		.option("pdf-options-footer-template", {
+			type: "string",
+			description: "HTML template for the print footer.",
+		})
+		.option("pdf-options-format", {
+			type: "string",
+			description: "Paper format. Takes priority over width and height if set.",
+			choices: [
+				"letter",
+				"legal",
+				"tabloid",
+				"ledger",
+				"a0",
+				"a1",
+				"a2",
+				"a3",
+				"a4",
+				"a5",
+				"a6",
+			],
+		})
+		.option("pdf-options-header-template", {
+			type: "string",
+			description: "HTML template for the print header.",
+		})
+		.option("pdf-options-height", {
+			type: "string",
+			description:
+				"Sets the height of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string.",
+		})
+		.option("pdf-options-landscape", {
+			type: "boolean",
+			description: "Whether to print in landscape orientation.",
+		})
+		.option("pdf-options-margin-bottom", {
+			type: "string",
+			description:
+				"The pdfOptions.margin.bottom field. Accepts a JSON scalar or plain string.",
+		})
+		.option("pdf-options-margin-left", {
+			type: "string",
+			description:
+				"The pdfOptions.margin.left field. Accepts a JSON scalar or plain string.",
+		})
+		.option("pdf-options-margin-right", {
+			type: "string",
+			description:
+				"The pdfOptions.margin.right field. Accepts a JSON scalar or plain string.",
+		})
+		.option("pdf-options-margin-top", {
+			type: "string",
+			description:
+				"The pdfOptions.margin.top field. Accepts a JSON scalar or plain string.",
+		})
+		.option("pdf-options-omit-background", {
+			type: "boolean",
+			description:
+				"Hides default white background and allows generating pdfs with transparency.",
+		})
+		.option("pdf-options-outline", {
+			type: "boolean",
+			description: "Generate document outline.",
+		})
+		.option("pdf-options-page-ranges", {
+			type: "string",
+			description: "Paper ranges to print, e.g. '1-5, 8, 11-13'.",
+		})
+		.option("pdf-options-prefer-csspage-size", {
+			type: "boolean",
+			description: "Give CSS @page size priority over other size declarations.",
+		})
+		.option("pdf-options-print-background", {
+			type: "boolean",
+			description: "Set to true to print background graphics.",
+		})
+		.option("pdf-options-scale", {
+			type: "number",
+			description:
+				"Scales the rendering of the web page. Amount must be between 0.1 and 2.",
+		})
+		.coerce("pdf-options-scale", finiteNumber("--pdf-options-scale"))
+		.option("pdf-options-tagged", {
+			type: "boolean",
+			description: "Generate tagged (accessible) PDF.",
+		})
+		.option("pdf-options-timeout", {
+			type: "number",
+			description: "Timeout in milliseconds.",
+		})
+		.coerce("pdf-options-timeout", finiteNumber("--pdf-options-timeout"))
+		.option("pdf-options-width", {
+			type: "string",
+			description:
+				"Sets the width of paper. Can be a number or string with unit. Accepts a JSON scalar or plain string.",
+		})
 		.option("reject-request-pattern", {
 			type: "string",
 			array: true,
@@ -200,6 +315,85 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Whether to render the page or fetch static content. True by default.",
 		})
+		.option("root", { type: "string", description: "The root field" })
+		.option("screenshot-options-capture-beyond-viewport", {
+			type: "boolean",
+			description: "The screenshotOptions.captureBeyondViewport field",
+		})
+		.option("screenshot-options-clip-height", {
+			type: "number",
+			description: "The screenshotOptions.clip.height field",
+		})
+		.coerce(
+			"screenshot-options-clip-height",
+			finiteNumber("--screenshot-options-clip-height")
+		)
+		.option("screenshot-options-clip-scale", {
+			type: "number",
+			description: "The screenshotOptions.clip.scale field",
+		})
+		.coerce(
+			"screenshot-options-clip-scale",
+			finiteNumber("--screenshot-options-clip-scale")
+		)
+		.option("screenshot-options-clip-width", {
+			type: "number",
+			description: "The screenshotOptions.clip.width field",
+		})
+		.coerce(
+			"screenshot-options-clip-width",
+			finiteNumber("--screenshot-options-clip-width")
+		)
+		.option("screenshot-options-clip-x", {
+			type: "number",
+			description: "The screenshotOptions.clip.x field",
+		})
+		.coerce(
+			"screenshot-options-clip-x",
+			finiteNumber("--screenshot-options-clip-x")
+		)
+		.option("screenshot-options-clip-y", {
+			type: "number",
+			description: "The screenshotOptions.clip.y field",
+		})
+		.coerce(
+			"screenshot-options-clip-y",
+			finiteNumber("--screenshot-options-clip-y")
+		)
+		.option("screenshot-options-from-surface", {
+			type: "boolean",
+			description: "The screenshotOptions.fromSurface field",
+		})
+		.option("screenshot-options-full-page", {
+			type: "boolean",
+			description: "The screenshotOptions.fullPage field",
+		})
+		.option("screenshot-options-omit-background", {
+			type: "boolean",
+			description: "The screenshotOptions.omitBackground field",
+		})
+		.option("screenshot-options-optimize-for-speed", {
+			type: "boolean",
+			description: "The screenshotOptions.optimizeForSpeed field",
+		})
+		.option("screenshot-options-quality", {
+			type: "number",
+			description: "The screenshotOptions.quality field",
+		})
+		.coerce(
+			"screenshot-options-quality",
+			finiteNumber("--screenshot-options-quality")
+		)
+		.option("screenshot-options-type", {
+			type: "string",
+			description: "The screenshotOptions.type field",
+			choices: ["png", "jpeg", "webp"],
+		})
+		.option("scroll-page", {
+			type: "boolean",
+			description: "The scrollPage field",
+		})
+		.option("selector", { type: "string", description: "The selector field" })
 		.option("set-extra-httpheaders", {
 			type: "string",
 			description:
@@ -389,10 +583,31 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 						maxItems: 3,
 					},
 					depth: { type: "number" },
+					elements: {
+						type: "array",
+						items: {
+							type: "object",
+							properties: { selector: { type: "string" } },
+							required: ["selector"],
+							additionalProperties: false,
+						},
+						maxItems: 100,
+					},
 					emulateMediaType: { type: "string" },
 					formats: {
 						type: "array",
-						items: { enum: ["html", "markdown", "json"] },
+						items: {
+							enum: [
+								"html",
+								"markdown",
+								"json",
+								"links",
+								"screenshot",
+								"pdf",
+								"scrape",
+								"accessibilityTree",
+							],
+						},
 					},
 					gotoOptions: {
 						type: "object",
@@ -427,6 +642,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 						required: [],
 						additionalProperties: false,
 					},
+					interestingOnly: { type: "boolean" },
 					jsonOptions: {
 						type: "object",
 						properties: {
@@ -488,6 +704,54 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 						required: [],
 						additionalProperties: false,
 					},
+					ownedZoneCrawl: { type: "boolean" },
+					pdfOptions: {
+						type: "object",
+						properties: {
+							displayHeaderFooter: { type: "boolean" },
+							footerTemplate: { type: "string" },
+							format: {
+								enum: [
+									"letter",
+									"legal",
+									"tabloid",
+									"ledger",
+									"a0",
+									"a1",
+									"a2",
+									"a3",
+									"a4",
+									"a5",
+									"a6",
+								],
+							},
+							headerTemplate: { type: "string" },
+							height: { anyOf: [{ type: "string" }, { type: "number" }] },
+							landscape: { type: "boolean" },
+							margin: {
+								type: "object",
+								properties: {
+									bottom: { anyOf: [{ type: "string" }, { type: "number" }] },
+									left: { anyOf: [{ type: "string" }, { type: "number" }] },
+									right: { anyOf: [{ type: "string" }, { type: "number" }] },
+									top: { anyOf: [{ type: "string" }, { type: "number" }] },
+								},
+								required: [],
+								additionalProperties: false,
+							},
+							omitBackground: { type: "boolean" },
+							outline: { type: "boolean" },
+							pageRanges: { type: "string" },
+							preferCSSPageSize: { type: "boolean" },
+							printBackground: { type: "boolean" },
+							scale: { type: "number" },
+							tagged: { type: "boolean" },
+							timeout: { type: "number" },
+							width: { anyOf: [{ type: "string" }, { type: "number" }] },
+						},
+						required: [],
+						additionalProperties: false,
+					},
 					rejectRequestPattern: { type: "array", items: { type: "string" } },
 					rejectResourceTypes: {
 						type: "array",
@@ -515,6 +779,35 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 						},
 					},
 					render: { enum: [true] },
+					root: { type: "string" },
+					screenshotOptions: {
+						type: "object",
+						properties: {
+							captureBeyondViewport: { type: "boolean" },
+							clip: {
+								type: "object",
+								properties: {
+									height: { type: "number" },
+									scale: { type: "number" },
+									width: { type: "number" },
+									x: { type: "number" },
+									y: { type: "number" },
+								},
+								required: ["height", "width", "x", "y"],
+								additionalProperties: false,
+							},
+							fromSurface: { type: "boolean" },
+							fullPage: { type: "boolean" },
+							omitBackground: { type: "boolean" },
+							optimizeForSpeed: { type: "boolean" },
+							quality: { type: "number" },
+							type: { enum: ["png", "jpeg", "webp"] },
+						},
+						required: [],
+						additionalProperties: false,
+					},
+					scrollPage: { type: "boolean" },
+					selector: { type: "string" },
 					setExtraHTTPHeaders: {
 						type: "object",
 						properties: {},
@@ -565,7 +858,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 					depth: { type: "number" },
 					formats: {
 						type: "array",
-						items: { enum: ["html", "markdown", "json"] },
+						items: { enum: ["html", "markdown", "json", "links"] },
 					},
 					jsonOptions: {
 						type: "object",
@@ -628,6 +921,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 						required: [],
 						additionalProperties: false,
 					},
+					ownedZoneCrawl: { type: "boolean" },
 					render: { enum: [false] },
 					source: { enum: ["sitemaps", "links", "all"] },
 					url: { type: "string" },
@@ -650,6 +944,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 			{ path: ["cookies"], name: "--cookies" },
 			{ path: ["crawlPurposes"], name: "--crawl-purposes" },
 			{ path: ["depth"], name: "--depth" },
+			{ path: ["elements"], name: "--elements" },
 			{ path: ["emulateMediaType"], name: "--emulate-media-type" },
 			{ path: ["formats"], name: "--formats" },
 			{ path: ["gotoOptions", "referer"], name: "--goto-options-referer" },
@@ -658,6 +953,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 				name: "--goto-options-referrer-policy",
 			},
 			{ path: ["gotoOptions", "timeout"], name: "--goto-options-timeout" },
+			{ path: ["interestingOnly"], name: "--interesting-only" },
 			{ path: ["jsonOptions", "custom_ai"], name: "--json-options-custom-ai" },
 			{ path: ["jsonOptions", "prompt"], name: "--json-options-prompt" },
 			{
@@ -687,9 +983,110 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 				path: ["options", "includeSubdomains"],
 				name: "--options-include-subdomains",
 			},
+			{ path: ["ownedZoneCrawl"], name: "--owned-zone-crawl" },
+			{
+				path: ["pdfOptions", "displayHeaderFooter"],
+				name: "--pdf-options-display-header-footer",
+			},
+			{
+				path: ["pdfOptions", "footerTemplate"],
+				name: "--pdf-options-footer-template",
+			},
+			{ path: ["pdfOptions", "format"], name: "--pdf-options-format" },
+			{
+				path: ["pdfOptions", "headerTemplate"],
+				name: "--pdf-options-header-template",
+			},
+			{ path: ["pdfOptions", "height"], name: "--pdf-options-height" },
+			{ path: ["pdfOptions", "landscape"], name: "--pdf-options-landscape" },
+			{
+				path: ["pdfOptions", "margin", "bottom"],
+				name: "--pdf-options-margin-bottom",
+			},
+			{
+				path: ["pdfOptions", "margin", "left"],
+				name: "--pdf-options-margin-left",
+			},
+			{
+				path: ["pdfOptions", "margin", "right"],
+				name: "--pdf-options-margin-right",
+			},
+			{
+				path: ["pdfOptions", "margin", "top"],
+				name: "--pdf-options-margin-top",
+			},
+			{
+				path: ["pdfOptions", "omitBackground"],
+				name: "--pdf-options-omit-background",
+			},
+			{ path: ["pdfOptions", "outline"], name: "--pdf-options-outline" },
+			{ path: ["pdfOptions", "pageRanges"], name: "--pdf-options-page-ranges" },
+			{
+				path: ["pdfOptions", "preferCSSPageSize"],
+				name: "--pdf-options-prefer-csspage-size",
+			},
+			{
+				path: ["pdfOptions", "printBackground"],
+				name: "--pdf-options-print-background",
+			},
+			{ path: ["pdfOptions", "scale"], name: "--pdf-options-scale" },
+			{ path: ["pdfOptions", "tagged"], name: "--pdf-options-tagged" },
+			{ path: ["pdfOptions", "timeout"], name: "--pdf-options-timeout" },
+			{ path: ["pdfOptions", "width"], name: "--pdf-options-width" },
 			{ path: ["rejectRequestPattern"], name: "--reject-request-pattern" },
 			{ path: ["rejectResourceTypes"], name: "--reject-resource-types" },
 			{ path: ["render"], name: "--render" },
+			{ path: ["root"], name: "--root" },
+			{
+				path: ["screenshotOptions", "captureBeyondViewport"],
+				name: "--screenshot-options-capture-beyond-viewport",
+			},
+			{
+				path: ["screenshotOptions", "clip", "height"],
+				name: "--screenshot-options-clip-height",
+			},
+			{
+				path: ["screenshotOptions", "clip", "scale"],
+				name: "--screenshot-options-clip-scale",
+			},
+			{
+				path: ["screenshotOptions", "clip", "width"],
+				name: "--screenshot-options-clip-width",
+			},
+			{
+				path: ["screenshotOptions", "clip", "x"],
+				name: "--screenshot-options-clip-x",
+			},
+			{
+				path: ["screenshotOptions", "clip", "y"],
+				name: "--screenshot-options-clip-y",
+			},
+			{
+				path: ["screenshotOptions", "fromSurface"],
+				name: "--screenshot-options-from-surface",
+			},
+			{
+				path: ["screenshotOptions", "fullPage"],
+				name: "--screenshot-options-full-page",
+			},
+			{
+				path: ["screenshotOptions", "omitBackground"],
+				name: "--screenshot-options-omit-background",
+			},
+			{
+				path: ["screenshotOptions", "optimizeForSpeed"],
+				name: "--screenshot-options-optimize-for-speed",
+			},
+			{
+				path: ["screenshotOptions", "quality"],
+				name: "--screenshot-options-quality",
+			},
+			{
+				path: ["screenshotOptions", "type"],
+				name: "--screenshot-options-type",
+			},
+			{ path: ["scrollPage"], name: "--scroll-page" },
+			{ path: ["selector"], name: "--selector" },
 			{ path: ["setExtraHTTPHeaders"], name: "--set-extra-httpheaders" },
 			{ path: ["setJavaScriptEnabled"], name: "--set-java-script-enabled" },
 			{ path: ["source"], name: "--source" },
@@ -737,9 +1134,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"best-attempt",
 						"browser",
 						"content-use",
+						"interesting-only",
 						"options-include-external-links",
 						"options-include-subdomains",
+						"owned-zone-crawl",
+						"pdf-options-display-header-footer",
+						"pdf-options-format",
+						"pdf-options-landscape",
+						"pdf-options-omit-background",
+						"pdf-options-outline",
+						"pdf-options-prefer-csspage-size",
+						"pdf-options-print-background",
+						"pdf-options-tagged",
 						"render",
+						"screenshot-options-capture-beyond-viewport",
+						"screenshot-options-from-surface",
+						"screenshot-options-full-page",
+						"screenshot-options-omit-background",
+						"screenshot-options-optimize-for-speed",
+						"screenshot-options-type",
+						"scroll-page",
 						"set-java-script-enabled",
 						"source",
 						"viewport-has-touch",
@@ -763,7 +1177,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/crawl`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/crawl`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "json",
@@ -794,6 +1208,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												cookies: parseObjectArray(argv["cookies"], "cookies"),
 												crawlPurposes: argv["crawl-purposes"],
 												depth: argv["depth"],
+												elements: parseObjectArray(
+													argv["elements"],
+													"elements"
+												),
 												emulateMediaType: argv["emulate-media-type"],
 												formats: argv["formats"],
 												gotoOptions: {
@@ -801,6 +1219,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													referrerPolicy: argv["goto-options-referrer-policy"],
 													timeout: argv["goto-options-timeout"],
 												},
+												interestingOnly: argv["interesting-only"],
 												jsonOptions: {
 													custom_ai: parseObjectArray(
 														argv["json-options-custom-ai"],
@@ -825,9 +1244,75 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													includePatterns: argv["options-include-patterns"],
 													includeSubdomains: argv["options-include-subdomains"],
 												},
+												ownedZoneCrawl: argv["owned-zone-crawl"],
+												pdfOptions: {
+													displayHeaderFooter:
+														argv["pdf-options-display-header-footer"],
+													footerTemplate: argv["pdf-options-footer-template"],
+													format: argv["pdf-options-format"],
+													headerTemplate: argv["pdf-options-header-template"],
+													height: parseScalarValue(
+														argv["pdf-options-height"],
+														"pdf-options-height"
+													),
+													landscape: argv["pdf-options-landscape"],
+													margin: {
+														bottom: parseScalarValue(
+															argv["pdf-options-margin-bottom"],
+															"pdf-options-margin-bottom"
+														),
+														left: parseScalarValue(
+															argv["pdf-options-margin-left"],
+															"pdf-options-margin-left"
+														),
+														right: parseScalarValue(
+															argv["pdf-options-margin-right"],
+															"pdf-options-margin-right"
+														),
+														top: parseScalarValue(
+															argv["pdf-options-margin-top"],
+															"pdf-options-margin-top"
+														),
+													},
+													omitBackground: argv["pdf-options-omit-background"],
+													outline: argv["pdf-options-outline"],
+													pageRanges: argv["pdf-options-page-ranges"],
+													preferCSSPageSize:
+														argv["pdf-options-prefer-csspage-size"],
+													printBackground: argv["pdf-options-print-background"],
+													scale: argv["pdf-options-scale"],
+													tagged: argv["pdf-options-tagged"],
+													timeout: argv["pdf-options-timeout"],
+													width: parseScalarValue(
+														argv["pdf-options-width"],
+														"pdf-options-width"
+													),
+												},
 												rejectRequestPattern: argv["reject-request-pattern"],
 												rejectResourceTypes: argv["reject-resource-types"],
 												render: argv["render"],
+												root: argv["root"],
+												screenshotOptions: {
+													captureBeyondViewport:
+														argv["screenshot-options-capture-beyond-viewport"],
+													clip: {
+														height: argv["screenshot-options-clip-height"],
+														scale: argv["screenshot-options-clip-scale"],
+														width: argv["screenshot-options-clip-width"],
+														x: argv["screenshot-options-clip-x"],
+														y: argv["screenshot-options-clip-y"],
+													},
+													fromSurface: argv["screenshot-options-from-surface"],
+													fullPage: argv["screenshot-options-full-page"],
+													omitBackground:
+														argv["screenshot-options-omit-background"],
+													optimizeForSpeed:
+														argv["screenshot-options-optimize-for-speed"],
+													quality: argv["screenshot-options-quality"],
+													type: argv["screenshot-options-type"],
+												},
+												scrollPage: argv["scroll-page"],
+												selector: argv["selector"],
 												setExtraHTTPHeaders: parseJsonMap(
 													argv["set-extra-httpheaders"],
 													"set-extra-httpheaders"
@@ -911,6 +1396,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						cookies: parseObjectArray(argv["cookies"], "cookies"),
 						crawlPurposes: argv["crawl-purposes"],
 						depth: argv["depth"],
+						elements: parseObjectArray(argv["elements"], "elements"),
 						emulateMediaType: argv["emulate-media-type"],
 						formats: argv["formats"],
 						gotoOptions: {
@@ -918,6 +1404,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							referrerPolicy: argv["goto-options-referrer-policy"],
 							timeout: argv["goto-options-timeout"],
 						},
+						interestingOnly: argv["interesting-only"],
 						jsonOptions: {
 							custom_ai: parseObjectArray(
 								argv["json-options-custom-ai"],
@@ -941,9 +1428,71 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							includePatterns: argv["options-include-patterns"],
 							includeSubdomains: argv["options-include-subdomains"],
 						},
+						ownedZoneCrawl: argv["owned-zone-crawl"],
+						pdfOptions: {
+							displayHeaderFooter: argv["pdf-options-display-header-footer"],
+							footerTemplate: argv["pdf-options-footer-template"],
+							format: argv["pdf-options-format"],
+							headerTemplate: argv["pdf-options-header-template"],
+							height: parseScalarValue(
+								argv["pdf-options-height"],
+								"pdf-options-height"
+							),
+							landscape: argv["pdf-options-landscape"],
+							margin: {
+								bottom: parseScalarValue(
+									argv["pdf-options-margin-bottom"],
+									"pdf-options-margin-bottom"
+								),
+								left: parseScalarValue(
+									argv["pdf-options-margin-left"],
+									"pdf-options-margin-left"
+								),
+								right: parseScalarValue(
+									argv["pdf-options-margin-right"],
+									"pdf-options-margin-right"
+								),
+								top: parseScalarValue(
+									argv["pdf-options-margin-top"],
+									"pdf-options-margin-top"
+								),
+							},
+							omitBackground: argv["pdf-options-omit-background"],
+							outline: argv["pdf-options-outline"],
+							pageRanges: argv["pdf-options-page-ranges"],
+							preferCSSPageSize: argv["pdf-options-prefer-csspage-size"],
+							printBackground: argv["pdf-options-print-background"],
+							scale: argv["pdf-options-scale"],
+							tagged: argv["pdf-options-tagged"],
+							timeout: argv["pdf-options-timeout"],
+							width: parseScalarValue(
+								argv["pdf-options-width"],
+								"pdf-options-width"
+							),
+						},
 						rejectRequestPattern: argv["reject-request-pattern"],
 						rejectResourceTypes: argv["reject-resource-types"],
 						render: argv["render"],
+						root: argv["root"],
+						screenshotOptions: {
+							captureBeyondViewport:
+								argv["screenshot-options-capture-beyond-viewport"],
+							clip: {
+								height: argv["screenshot-options-clip-height"],
+								scale: argv["screenshot-options-clip-scale"],
+								width: argv["screenshot-options-clip-width"],
+								x: argv["screenshot-options-clip-x"],
+								y: argv["screenshot-options-clip-y"],
+							},
+							fromSurface: argv["screenshot-options-from-surface"],
+							fullPage: argv["screenshot-options-full-page"],
+							omitBackground: argv["screenshot-options-omit-background"],
+							optimizeForSpeed: argv["screenshot-options-optimize-for-speed"],
+							quality: argv["screenshot-options-quality"],
+							type: argv["screenshot-options-type"],
+						},
+						scrollPage: argv["scroll-page"],
+						selector: argv["selector"],
 						setExtraHTTPHeaders: parseJsonMap(
 							argv["set-extra-httpheaders"],
 							"set-extra-httpheaders"

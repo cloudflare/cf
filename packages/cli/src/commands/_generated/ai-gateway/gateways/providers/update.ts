@@ -16,13 +16,12 @@ import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 ai-gateway gateways providers update <id>\n\nReplaces the stored API key of a provider key configuration. Only the key can change."
+			"$0 ai-gateway gateways providers update <id>\n\nReplaces the stored API key of a provider key configuration, or changes the identity settings of one that holds an IAM role. Nothing else can change."
 		)
 		.positional("id", {
 			type: "string",
@@ -34,10 +33,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Unique identifier of the AI Gateway within the account.",
 			demandOption: true,
 		})
+		.option("aws-role-identity-tracking", {
+			type: "boolean",
+			description:
+				"Whether AI Gateway tells AWS who made each request. When on, AI Gateway assumes the role a second time with the request's identity as source identity and session tags, so CloudTrail and cost reports show each user. This needs the trust policy to let the role assume itself. When off, every request uses the session named in `role_session_name`. Defaults to on.",
+		})
+		.option("aws-role-source-identity", {
+			type: "string",
+			description:
+				"The source identity and session name that AI Gateway sends AWS when the Cloudflare Access principal is a user: the user's ID (`uuid`) or email address (`email`). When the principal is a service token, AI Gateway sends its common name (the Client ID) instead. A value longer than 64 characters is cut to 64. A user value with characters that AWS does not accept is replaced by the user's ID. Defaults to `uuid`.",
+			choices: ["uuid", "email"],
+		})
 		.option("secret", {
 			type: "string",
 			description:
-				"Provider API key to store in the Secrets Store configured on the gateway.",
+				"Provider API key to store in the Secrets Store configured on the gateway. Required for a config that holds a key.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -54,31 +64,23 @@ type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
 	command: "update <id>",
-	describe: "Rotate a provider key",
+	describe: "Update a provider config",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
 				command: "ai-gateway gateways providers update",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: [
+						"aws-role-identity-tracking",
+						"aws-role-source-identity",
+						"dry-run",
+					],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				const resolveRequiredFields = async (): Promise<void> => {
-					if (argv["secret"] === undefined) {
-						argv["secret"] = await promptForRequiredField(
-							"secret",
-							"Provider API key to store in the Secrets Store configured on the gateway.",
-							{ kind: "secret" }
-						);
-					}
-				};
 				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf ai-gateway gateways providers update",
@@ -95,6 +97,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
+										aws_role: {
+											identity_tracking: argv["aws-role-identity-tracking"],
+											source_identity: argv["aws-role-source-identity"],
+										},
 										secret: argv["secret"],
 									}),
 						sensitiveBodyPaths: [["secret"]],
@@ -120,10 +126,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Updated` });
 					return;
 				}
-				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
+					aws_role: {
+						identity_tracking: argv["aws-role-identity-tracking"],
+						source_identity: argv["aws-role-source-identity"],
+					},
 					secret: argv["secret"],
 				});
 				const result = await withProgress(`Updating`, async () =>

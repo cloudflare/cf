@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,6 +24,30 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.usage(
 			"$0 load-balancers account list\n\nList configured account or zone-scoped load balancers.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
 		)
+		.option("page", {
+			type: "number",
+			description:
+				"Page number, starting at 1. Defaults to 1 when pagination is requested. Ignored when a nonzero offset is provided. Omit all pagination parameters to return all records.",
+		})
+		.coerce("page", finiteNumber("--page"))
+		.option("per-page", {
+			type: "number",
+			description:
+				"Maximum number of records per page. Must be 1 or a multiple of 5, up to 1000. Defaults to 25 when pagination is requested and neither per_page nor limit is provided. Takes precedence over limit. Omit all pagination parameters to return all records.",
+		})
+		.coerce("per-page", finiteNumber("--per-page"))
+		.option("limit", {
+			type: "number",
+			description:
+				"Alias for per_page. Must be 1 or a multiple of 5, up to 1000. Defaults to 25 when pagination is requested and neither per_page nor limit is provided. Ignored when per_page is provided. Omit all pagination parameters to return all records.",
+		})
+		.coerce("limit", finiteNumber("--limit"))
+		.option("offset", {
+			type: "number",
+			description:
+				"Number of records to skip. Must be zero or a multiple of the effective page size (per_page or limit). Defaults to zero when pagination is requested. A nonzero value takes precedence over page. Omit all pagination parameters to return all records.",
+		})
+		.coerce("offset", finiteNumber("--offset"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -46,6 +71,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const queryParams: Record<string, unknown> = {
+					page: argv["page"],
+					per_page: argv["per-page"],
+					limit: argv["limit"],
+					offset: argv["offset"],
+				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId =
 						argv.zone === undefined
@@ -64,6 +95,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"account-or-zone": String(accountOrZone),
 							"account-or-zone-id": String(accountOrZoneId),
 						},
+						query: queryParams,
 						bodyKind: "none",
 					});
 					return;
@@ -88,6 +120,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					client.send(operation, {
 						account_or_zone: accountOrZone,
 						account_or_zone_id: accountOrZoneId,
+						...queryParams,
 					})
 				);
 				formatOutput(result, { successLabel: `Loaded` });

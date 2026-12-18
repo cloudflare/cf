@@ -36,7 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("indicators", {
 			type: "string",
 			description:
-				'The indicators field. Provide as a JSON array of objects. Shape: [{"indicatorType": string, "value": string, "autoCreateType"?: boolean, "relatedEvents"?: [{...}], "tags"?: [(string | {...})], ...more}]. ? marks optional keys.',
+				'Indicators to create, at least 1. Accounts outside Cloudforce One may send up to 100 per request. Provide as a JSON array of objects. Shape: [{"indicatorType": string, "value": string, "autoCreateType"?: boolean, "relatedEvents"?: [{...}], "tags"?: [(string | {...})], ...more}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",

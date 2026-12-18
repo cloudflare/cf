@@ -37,6 +37,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"IANA timezone used to align daily bins to local midnight (e.g. 'America/Chicago'). Defaults to UTC.",
 		})
+		.option("include-zone-names", {
+			type: "string",
+			description:
+				"Group Cloudflare Traces by zone and return available zone names.",
+			choices: ["true", "false"],
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -55,7 +61,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "o11y usage",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["include-zone-names", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -64,6 +70,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					from: argv["from"],
 					to: argv["to"],
 					tz: argv["tz"],
+					includeZoneNames: argv["include-zone-names"],
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();

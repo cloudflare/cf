@@ -5,7 +5,7 @@ export default {
 	method: "GET",
 	path: (request: Record<string, unknown>) =>
 		path`/accounts/${request.account_id}/workers/observability/usage`,
-	query: ["from", "to", "tz"],
+	query: ["from", "to", "tz", "includeZoneNames"],
 	errors: {
 		400: "BadRequestError",
 		401: "UnauthorizedError",

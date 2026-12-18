@@ -21,7 +21,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 addressing prefixes service-bindings delete <binding-id>\n\nDelete a Service Binding"
+			"$0 addressing prefixes service-bindings delete <binding-id>\n\nDelete an eligible CDN or Spectrum service binding. Some legacy bindings cannot be deleted through this endpoint. Contact Cloudflare Support to request manual deletion."
 		)
 		.positional("binding-id", {
 			type: "string",

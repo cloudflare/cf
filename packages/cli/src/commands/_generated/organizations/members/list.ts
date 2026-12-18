@@ -20,7 +20,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		)
 		.option("organization-id", {
 			type: "string",
-			description: "Organization ID",
+			description: "The ID of the organization whose members to list.",
 			demandOption: true,
 		})
 		.option("status", {

@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("hostname", {
 			type: "string",
 			description:
-				"A non-unique field that refers to a target. Case insensitive, maximum\nlength of 255 characters, supports the use of special characters dash\nand period, does not support spaces, and must start and end with an\nalphanumeric character.",
+				"For an IP target, a non-unique label for the target. Case\ninsensitive, maximum length of 255 characters, supports the use of\nspecial characters dash and period, does not support spaces, and must\nstart and end with an alphanumeric character.\n\nFor a hostname target, the fully qualified domain name that\nidentifies the target, unique in the account. It must be in canonical\nform: lowercase, without a trailing dot, with internationalized names\nin Punycode, and without wildcards. A name that is not canonical is\nrejected, and the error includes its canonical form.",
 		})
 		.option("ip-ipv4-ip-addr", {
 			type: "string",
@@ -52,6 +52,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				'Optional tags to associate with the target. Keys and values are\nuser-defined strings. Provide as a JSON object. Shape: {"<key>": string}.',
 		})
+		.option("target-type", {
+			type: "string",
+			description:
+				"The type of target. `ip` (the default) targets a server by its IP addresses and requires `ip`. `hostname` targets a server by its fully qualified domain name, which a Cloudflare Tunnel hostname route makes reachable, and must not include `ip`. The type of an existing target cannot be changed.",
+			choices: ["ip", "hostname"],
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -74,7 +80,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "zero-trust access targets create",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["target-type", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -83,7 +89,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["hostname"] === undefined) {
 						argv["hostname"] = await promptForRequiredField(
 							"hostname",
-							"A non-unique field that refers to a target. Case insensitive, maximum length of 255 characters, supports the use of special characters dash and period, does not support spaces, and must start and end with an alphanumeric character."
+							"For an IP target, a non-unique label for the target. Case insensitive, maximum length of 255 characters, supports the use of special characters dash and period, does not support spaces, and must start and end with an alphanumeric character.  For a hostname target, the fully qualified domain name that identifies the target, unique in the account. It must be in canonical form: lowercase, without a trailing dot, with internationalized names in Punycode, and without wildcards. A name that is not canonical is rejected, and the error includes its canonical form."
 						);
 					}
 				};
@@ -119,9 +125,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 												},
 											},
 											tags: parseJsonMap(argv["tags"], "tags"),
+											target_type: argv["target-type"],
 										},
-										[["tags"]],
-										["ip"]
+										[["tags"]]
 									),
 					});
 					return;
@@ -157,9 +163,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							},
 						},
 						tags: parseJsonMap(argv["tags"], "tags"),
+						target_type: argv["target-type"],
 					},
-					[["tags"]],
-					["ip"]
+					[["tags"]]
 				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

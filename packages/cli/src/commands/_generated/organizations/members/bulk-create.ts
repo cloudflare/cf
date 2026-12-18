@@ -20,13 +20,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		)
 		.option("organization-id", {
 			type: "string",
-			description: "Organization ID",
+			description: "The ID of the organization to add members to.",
 			demandOption: true,
 		})
 		.option("members", {
 			type: "string",
 			description:
-				'Omitted or null members are treated as an empty batch. Provide as a JSON array of objects or null. Shape: [{"user": {...}}].',
+				'Omitted or null members are treated as an empty batch. Provide as a JSON array of objects or null. Shape: [{"user": {...}, "policies"?: ([{...}] | null)}]. ? marks optional keys.',
 		})
 		.option("dry-run", {
 			type: "boolean",

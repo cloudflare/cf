@@ -1,4 +1,5 @@
 import $schemavalidation from "./schema-validation/index.js";
+import $sessionidentifier from "./session-identifier/index.js";
 import $sessionidentifiers from "./session-identifiers/index.js";
 import $tokenvalidation from "./token-validation/index.js";
 import $vulnerabilityscanner from "./vulnerability-scanner/index.js";
@@ -16,6 +17,7 @@ const command: CommandModule<CommonYargsOptions> = {
 	builder: (yargs) => {
 		return yargs
 			.command($schemavalidation)
+			.command($sessionidentifier)
 			.command($sessionidentifiers)
 			.command($tokenvalidation)
 			.command($vulnerabilityscanner)

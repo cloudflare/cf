@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -45,20 +44,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf billing rate-plans get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/billing/rate_plans/${argv["public-key"] == null ? "<public-key>" : encodeURIComponent(String(argv["public-key"]))}`,
-						pathParams: { "public-key": String(argv["public-key"] ?? "") },
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ public_key: argv["public-key"] },
+						{
+							command: "cf billing rate-plans get",
+							path: "/billing/rate_plans/{public_key}",
+							pathParams: { public_key: "public-key" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { public_key: argv["public-key"] })
 				);

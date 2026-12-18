@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -99,37 +98,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf ssl origin-ca-certificates create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/certificates`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										csr: argv["csr"],
-										hostnames: argv["hostnames"],
-										request_type: argv["request-type"],
-										requested_validity: argv["requested-validity"],
-										zone_id: argv["zone-id"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData },
+							{
+								command: "cf ssl origin-ca-certificates create",
+								path: "/certificates",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -146,6 +132,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					requested_validity: argv["requested-validity"],
 					zone_id: argv["zone-id"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData },
+						{
+							command: "cf ssl origin-ca-certificates create",
+							path: "/certificates",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

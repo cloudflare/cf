@@ -9,11 +9,14 @@ import { queryString } from "#api";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
-import { finiteNumber, readFileForFlag } from "#lib/input-validation.js";
+import {
+	finiteNumber,
+	readFileForFlag,
+	readFileForFlagAsPart,
+} from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -95,51 +98,40 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf kv keys put",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/storage/kv/namespaces/${argv["namespace-id"] == null ? "<namespace-id>" : encodeURIComponent(String(argv["namespace-id"]))}/values/${argv["key-name"] == null ? "<key-name>" : encodeURIComponent(String(argv["key-name"]))}`,
-						pathParams: {
-							"namespace-id": String(argv["namespace-id"] ?? ""),
-							"key-name": String(argv["key-name"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind:
-							argv["metadata"] !== undefined ? "multipart" : "octet-stream",
-						body:
-							argv["metadata"] !== undefined
-								? {
-										body: argv["body"],
-										file: argv["file"],
-										metadata: argv["metadata"],
-									}
-								: argv.body,
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv["metadata"] !== undefined) {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
-						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"value",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("value", readFileForFlagAsPart(argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("value", argv.body);
 					}
 					if (argv["metadata"] !== undefined)
 						formData.append("metadata", String(argv["metadata"]));
 					const qs = queryString(Object.entries(queryParams));
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
+							{ body: formData },
+							{
+								command: "cf kv keys put",
+								path: "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
+								pathParams: {
+									namespace_id: "namespace-id",
+									key_name: "key-name",
+								},
+								query: true,
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -153,8 +145,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				}
 
 				if (argv.file !== undefined) {
-					const fileContent = readFileForFlag(argv.file);
 					const qs = queryString(Object.entries(queryParams));
+					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
+							{
+								body: fileContent,
+								headers: { "Content-Type": "application/octet-stream" },
+							},
+							{
+								command: "cf kv keys put",
+								path: "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
+								pathParams: {
+									namespace_id: "namespace-id",
+									key_name: "key-name",
+								},
+								query: true,
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -173,6 +186,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
 					const qs = queryString(Object.entries(queryParams));
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/storage/kv/namespaces/${encodeURIComponent(String(argv["namespace-id"]))}/values/${encodeURIComponent(String(argv["key-name"]))}${qs ? "?" + qs : ""}`,
+							{
+								body: bodyData,
+								headers: { "Content-Type": "application/octet-stream" },
+							},
+							{
+								command: "cf kv keys put",
+								path: "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
+								pathParams: {
+									namespace_id: "namespace-id",
+									key_name: "key-name",
+								},
+								query: true,
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,

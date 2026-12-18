@@ -9,8 +9,8 @@ import {
 	createCommandClient,
 	getAccountId,
 	getZoneId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -82,38 +81,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					dry_run: argv["validate-only"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf rulesets entrypoint replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${argv["phase"] == null ? "<phase>" : encodeURIComponent(String(argv["phase"]))}/entrypoint`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-							phase: String(argv["phase"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										name: argv["name"],
-										rules: parseObjectArray(argv["rules"], "rules"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -122,10 +89,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -139,6 +107,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${encodeURIComponent(String(argv["phase"]))}/entrypoint${qs ? "?" + qs : ""}`,
+							{ body: bodyData },
+							{
+								command: "cf rulesets entrypoint replace",
+								path: "/{account_or_zone}/{account_or_zone_id}/rulesets/phases/{ruleset_phase}/entrypoint",
+								pathParams: {
+									account_or_zone: "account-or-zone",
+									account_or_zone_id: "account-or-zone-id",
+									ruleset_phase: "phase",
+								},
+								query: true,
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -168,6 +155,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/${accountOrZone}/${accountOrZoneId}/rulesets/phases/${encodeURIComponent(String(argv["phase"]))}/entrypoint${qs ? "?" + qs : ""}`,
+						{ body: bodyData },
+						{
+							command: "cf rulesets entrypoint replace",
+							path: "/{account_or_zone}/{account_or_zone_id}/rulesets/phases/{ruleset_phase}/entrypoint",
+							pathParams: {
+								account_or_zone: "account-or-zone",
+								account_or_zone_id: "account-or-zone-id",
+								ruleset_phase: "phase",
+							},
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

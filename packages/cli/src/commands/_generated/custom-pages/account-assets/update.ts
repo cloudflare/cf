@@ -6,14 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/custom-pages.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -80,39 +74,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf custom-pages account-assets update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/custom_pages/assets/${argv["asset-name"] == null ? "<asset-name>" : encodeURIComponent(String(argv["asset-name"]))}`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-							"asset-name": String(argv["asset-name"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										url: argv["url"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -121,10 +82,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -133,6 +95,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+								asset_name: argv["asset-name"],
+							},
+							{
+								command: "cf custom-pages account-assets update",
+								path: "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets/{asset_name}",
+								pathParams: {
+									account_or_zone: "account-or-zone",
+									account_or_zone_id: "account-or-zone-id",
+									asset_name: "asset-name",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -151,6 +134,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					description: argv["description"],
 					url: argv["url"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+							asset_name: argv["asset-name"],
+						},
+						{
+							command: "cf custom-pages account-assets update",
+							path: "/{account_or_zone}/{account_or_zone_id}/custom_pages/assets/{asset_name}",
+							pathParams: {
+								account_or_zone: "account-or-zone",
+								account_or_zone_id: "account-or-zone-id",
+								asset_name: "asset-name",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

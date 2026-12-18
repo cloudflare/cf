@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -51,31 +50,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command:
-							"cf web3 hostnames ipfs-universal-paths content-lists entries get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/web3/hostnames/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}/ipfs_universal_path/content_list/entries/${argv["content-list-entry-identifier"] == null ? "<content-list-entry-identifier>" : encodeURIComponent(String(argv["content-list-entry-identifier"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							identifier: String(argv["identifier"] ?? ""),
-							"content-list-entry-identifier": String(
-								argv["content-list-entry-identifier"] ?? ""
-							),
-						},
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							zone_id: zoneId,
+							identifier: argv["identifier"],
+							content_list_entry_identifier:
+								argv["content-list-entry-identifier"],
+						},
+						{
+							command:
+								"cf web3 hostnames ipfs-universal-paths content-lists entries get",
+							path: "/zones/{zone_id}/web3/hostnames/{identifier}/ipfs_universal_path/content_list/entries/{content_list_entry_identifier}",
+							pathParams: {
+								zone_id: "zone-id",
+								identifier: "identifier",
+								content_list_entry_identifier: "content-list-entry-identifier",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						zone_id: zoneId,

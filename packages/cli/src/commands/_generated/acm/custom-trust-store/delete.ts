@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
@@ -53,33 +52,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf acm custom-trust-store delete",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/acm/custom_trust_store/${argv["custom-origin-trust-store-id"] == null ? "<custom-origin-trust-store-id>" : encodeURIComponent(String(argv["custom-origin-trust-store-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"custom-origin-trust-store-id": String(
-								argv["custom-origin-trust-store-id"] ?? ""
-							),
-						},
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							zone_id: zoneId,
+							custom_origin_trust_store_id:
+								argv["custom-origin-trust-store-id"],
+						},
+						{
+							command: "cf acm custom-trust-store delete",
+							path: "/zones/{zone_id}/acm/custom_trust_store/{custom_origin_trust_store_id}",
+							pathParams: {
+								zone_id: "zone-id",
+								custom_origin_trust_store_id: "custom-origin-trust-store-id",
+							},
+						}
+					);
+					return;
+				}
 				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						zone_id: zoneId,

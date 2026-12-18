@@ -8,10 +8,9 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -58,23 +57,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-search tokens delete",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/tokens/${argv["token-id"] == null ? "<token-id>" : encodeURIComponent(String(argv["token-id"]))}`,
-						pathParams: { "token-id": String(argv["token-id"] ?? "") },
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"DELETE",
+						`/accounts/${accountId}/ai-search/tokens/${encodeURIComponent(String(argv["token-id"]))}`,
+						{},
+						{
+							command: "cf ai-search tokens delete",
+							path: "/accounts/{account_id}/ai-search/tokens/{id}",
+							pathParams: { id: "token-id" },
+						}
+					);
+					return;
+				}
 				if (
 					!(await confirmDelete({
 						force: Boolean(argv.force),
@@ -83,7 +85,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					requestApi<unknown>(
 						client,

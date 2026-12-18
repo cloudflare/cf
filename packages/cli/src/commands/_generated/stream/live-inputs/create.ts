@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -17,7 +17,6 @@ import {
 	parseJsonMap,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -132,50 +131,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["idempotency-key"] !== undefined)
 					headers["Idempotency-Key"] = String(argv["idempotency-key"]);
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf stream live-inputs create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/live_inputs`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											defaultCreator: argv["default-creator"],
-											deleteRecordingAfterDays:
-												argv["delete-recording-after-days"],
-											enabled: argv["enabled"],
-											meta: parseJsonMap(argv["meta"], "meta"),
-											preferLowLatency: argv["prefer-low-latency"],
-											recording: {
-												allowedOrigins: argv["recording-allowed-origins"],
-												hideLiveViewerCount:
-													argv["recording-hide-live-viewer-count"],
-												mode: argv["recording-mode"],
-												requireSignedURLs:
-													argv["recording-require-signed-urls"],
-												timeoutSeconds: argv["recording-timeout-seconds"],
-											},
-										},
-										[["meta"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/stream/live_inputs`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							},
+							{
+								command: "cf stream live-inputs create",
+								path: "/accounts/{account_id}/stream/live_inputs",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -245,6 +227,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["recording", "timeoutSeconds"],
 						argv["recording-timeout-seconds"]
 					);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"POST",
+						`/accounts/${accountId}/stream/live_inputs`,
+						{
+							body: bodyData,
+							headers: Object.keys(headers).length > 0 ? headers : undefined,
+						},
+						{
+							command: "cf stream live-inputs create",
+							path: "/accounts/{account_id}/stream/live_inputs",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

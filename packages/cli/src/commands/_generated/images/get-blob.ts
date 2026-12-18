@@ -5,16 +5,15 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/images.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	previewRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -56,23 +55,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf images get-blob",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/images/v1/${argv["image-id"] == null ? "<image-id>" : encodeURIComponent(String(argv["image-id"]))}/blob`,
-						pathParams: { "image-id": String(argv["image-id"] ?? "") },
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await previewRawRequest(
+						`/accounts/${accountId}/images/v1/${encodeURIComponent(String(argv["image-id"]))}/blob`,
+						{
+							method: "GET",
+							local: argv.local === true,
+							persistTo: argv.persistTo as string | undefined,
+						},
+						{
+							command: "cf images get-blob",
+							path: "/accounts/{account_id}/images/v1/{image_id}/blob",
+							pathParams: { image_id: "image-id" },
+						}
+					);
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/accounts/${accountId}/images/v1/${encodeURIComponent(String(argv["image-id"]))}/blob`,

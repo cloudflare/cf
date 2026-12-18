@@ -6,14 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -1094,132 +1089,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one priority-intelligence resolve",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/priority-intelligence/resolve`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: validateBodyUnions(
-										compactBody({
-											definition: {
-												additional_criteria: parseObjectArray(
-													argv["definition-additional-criteria"],
-													"definition-additional-criteria"
-												),
-												criterion_selections: {
-													add: argv["definition-criterion-selections-add"],
-													remove:
-														argv["definition-criterion-selections-remove"],
-												},
-												event_source: argv["definition-event-source"],
-												mode: argv["definition-mode"],
-												question: {
-													mode: argv["definition-question-mode"],
-													value: argv["definition-question-value"],
-												},
-												schema_version: argv["definition-schema-version"],
-												selections: {
-													actor_notes:
-														argv["definition-selections-actor-notes"],
-													actor_types: {
-														mode: argv[
-															"definition-selections-actor-types-mode"
-														],
-														value:
-															argv["definition-selections-actor-types-value"],
-													},
-													actors: {
-														add: argv["definition-selections-actors-add"],
-														remove: argv["definition-selections-actors-remove"],
-													},
-													attributed_countries:
-														argv["definition-selections-attributed-countries"],
-													countries: {
-														mode: argv["definition-selections-countries-mode"],
-														value:
-															argv["definition-selections-countries-value"],
-													},
-													cves: argv["definition-selections-cves"],
-													excluded_actors:
-														argv["definition-selections-excluded-actors"],
-													key_suppliers: {
-														mode: argv[
-															"definition-selections-key-suppliers-mode"
-														],
-														value: parseObjectArray(
-															argv["definition-selections-key-suppliers-value"],
-															"definition-selections-key-suppliers-value"
-														),
-													},
-													malware_tools:
-														argv["definition-selections-malware-tools"],
-													motivations: {
-														mode: argv[
-															"definition-selections-motivations-mode"
-														],
-														value:
-															argv["definition-selections-motivations-value"],
-													},
-													peers: {
-														mode: argv["definition-selections-peers-mode"],
-														value: parseObjectArray(
-															argv["definition-selections-peers-value"],
-															"definition-selections-peers-value"
-														),
-													},
-													sectors: {
-														mode: argv["definition-selections-sectors-mode"],
-														value: argv["definition-selections-sectors-value"],
-													},
-													targets: {
-														mode: argv["definition-selections-targets-mode"],
-														value: argv["definition-selections-targets-value"],
-													},
-													technique_ids:
-														argv["definition-selections-technique-ids"],
-													technologies: {
-														mode: argv[
-															"definition-selections-technologies-mode"
-														],
-														value:
-															argv["definition-selections-technologies-value"],
-													},
-												},
-												title: {
-													mode: argv["definition-title-mode"],
-													value: argv["definition-title-value"],
-												},
-												topic_id: argv["definition-topic-id"],
-												relevance_criteria: parseObjectArray(
-													argv["definition-relevance-criteria"],
-													"definition-relevance-criteria"
-												),
-											},
-										}),
-										bodyUnions
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf cloudforce-one priority-intelligence resolve",
+								path: "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/resolve",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -1309,6 +1200,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 				});
 				validateBodyUnions(bodyData, bodyUnions);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf cloudforce-one priority-intelligence resolve",
+							path: "/accounts/{account_id}/cloudforce-one/v2/priority-intelligence/resolve",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -65,39 +64,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf email-sending subdomains update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/sending/subdomains/${argv["subdomain-id"] == null ? "<subdomain-id>" : encodeURIComponent(String(argv["subdomain-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"subdomain-id": String(argv["subdomain-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										drop_suppressed_recipients:
-											argv["drop-suppressed-recipients"],
-										preview_enabled: argv["preview-enabled"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								zone_id: zoneId,
+								subdomain_id: argv["subdomain-id"],
+							},
+							{
+								command: "cf email-sending subdomains update",
+								path: "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}",
+								pathParams: {
+									zone_id: "zone-id",
+									subdomain_id: "subdomain-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -114,6 +110,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					drop_suppressed_recipients: argv["drop-suppressed-recipients"],
 					preview_enabled: argv["preview-enabled"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							zone_id: zoneId,
+							subdomain_id: argv["subdomain-id"],
+						},
+						{
+							command: "cf email-sending subdomains update",
+							path: "/zones/{zone_id}/email/sending/subdomains/{subdomain_id}",
+							pathParams: { zone_id: "zone-id", subdomain_id: "subdomain-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

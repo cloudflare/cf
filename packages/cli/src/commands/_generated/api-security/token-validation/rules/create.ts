@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -115,59 +114,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf api-security token-validation rules create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/token_validation/rules`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											action: argv["action"],
-											description: argv["description"],
-											enabled: argv["enabled"],
-											expression: argv["expression"],
-											selector: {
-												exclude: parseObjectArray(
-													argv["selector-exclude"],
-													"selector-exclude",
-													true
-												),
-												include: parseObjectArray(
-													argv["selector-include"],
-													"selector-include",
-													true
-												),
-											},
-											title: argv["title"],
-										},
-										[],
-										["selector"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId },
+							{
+								command: "cf api-security token-validation rules create",
+								path: "/zones/{zone_id}/token_validation/rules",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -200,6 +169,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[],
 					["selector"]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId },
+						{
+							command: "cf api-security token-validation rules create",
+							path: "/zones/{zone_id}/token_validation/rules",
+							pathParams: { zone_id: "zone-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

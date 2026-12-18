@@ -6,13 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -64,45 +58,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page: argv["page"],
 					per_page: argv["per-page"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf zero-trust identity-providers list",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/access/identity_providers`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
 				const accountOrZoneId =
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
 					argv.accountId = accountOrZoneId;
 				}
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+							...queryParams,
+						},
+						{
+							command: "cf zero-trust identity-providers list",
+							path: "/{account_or_zone}/{account_or_zone_id}/access/identity_providers",
+							pathParams: {
+								account_or_zone: "account-or-zone",
+								account_or_zone_id: "account-or-zone-id",
+							},
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_or_zone: accountOrZone,

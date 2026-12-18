@@ -6,9 +6,13 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zaraz.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
+import {
+	createCommandClient,
+	getZoneId,
+	previewApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -46,31 +50,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf zaraz publish create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/zaraz/publish`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId },
+							{
+								command: "cf zaraz publish create",
+								path: "/zones/{zone_id}/settings/zaraz/publish",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -78,6 +80,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					return;
 				}
 
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"POST",
+						`/zones/${argv.zoneId}/settings/zaraz/publish`,
+						{},
+						{
+							command: "cf zaraz publish create",
+							path: "/zones/{zone_id}/settings/zaraz/publish",
+							pathParams: { zone_id: "zone-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -96,38 +95,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 objects bulk-delete",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/objects`,
-						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [], 1000)
-								: undefined,
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body, [], 1000) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This permanently deletes the listed R2 objects. With the deprecated \`prefix\` parameter it deletes every object under that prefix, and an empty prefix empties the bucket.`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
@@ -136,6 +110,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"DELETE",
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/objects${qs ? "?" + qs : ""}`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							},
+							{
+								command: "cf r2 objects bulk-delete",
+								path: "/accounts/{account_id}/r2/buckets/{bucket_name}/objects",
+								pathParams: { bucket_name: "bucket-name" },
+								query: true,
+							}
+						);
+						return;
+					}
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This permanently deletes the listed R2 objects. With the deprecated \`prefix\` parameter it deletes every object under that prefix, and an empty prefix empties the bucket.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Deleting`, async () =>
 						requestApi<unknown>(
 							client,

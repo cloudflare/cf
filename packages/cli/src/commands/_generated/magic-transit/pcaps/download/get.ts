@@ -5,16 +5,15 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	previewRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -56,23 +55,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit pcaps download get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pcaps/${argv["pcap-id"] == null ? "<pcap-id>" : encodeURIComponent(String(argv["pcap-id"]))}/download`,
-						pathParams: { "pcap-id": String(argv["pcap-id"] ?? "") },
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
+				if (argv.dryRun) {
+					await previewRawRequest(
+						`/accounts/${accountId}/pcaps/${encodeURIComponent(String(argv["pcap-id"]))}/download`,
+						{
+							method: "GET",
+							local: argv.local === true,
+							persistTo: argv.persistTo as string | undefined,
+						},
+						{
+							command: "cf magic-transit pcaps download get",
+							path: "/accounts/{account_id}/pcaps/{pcap_id}/download",
+							pathParams: { pcap_id: "pcap-id" },
+						}
+					);
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/accounts/${accountId}/pcaps/${encodeURIComponent(String(argv["pcap-id"]))}/download`,

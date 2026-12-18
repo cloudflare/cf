@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -134,41 +133,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf billing spend-policies update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/billing/spend-policies/${argv["policy-id"] == null ? "<policy-id>" : encodeURIComponent(String(argv["policy-id"]))}`,
-						pathParams: { "policy-id": String(argv["policy-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										action: argv["action"],
-										enabled: argv["enabled"],
-										name: argv["name"],
-										notification_email: argv["notification-email"],
-										product_id: argv["product-id"],
-										threshold_cents: argv["threshold-cents"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/billing/spend-policies/${encodeURIComponent(String(argv["policy-id"]))}`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							},
+							{
+								command: "cf billing spend-policies update",
+								path: "/accounts/{account_id}/billing/spend-policies/{policy_id}",
+								pathParams: { policy_id: "policy-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -207,6 +198,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["threshold_cents"],
 						argv["threshold-cents"]
 					);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/accounts/${accountId}/billing/spend-policies/${encodeURIComponent(String(argv["policy-id"]))}`,
+						{
+							body: bodyData,
+							headers: Object.keys(headers).length > 0 ? headers : undefined,
+						},
+						{
+							command: "cf billing spend-policies update",
+							path: "/accounts/{account_id}/billing/spend-policies/{policy_id}",
+							pathParams: { policy_id: "policy-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

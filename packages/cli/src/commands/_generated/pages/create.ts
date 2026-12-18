@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pages.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -446,329 +441,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pages create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											build_config: {
-												build_caching: argv["build-config-build-caching"],
-												build_command: argv["build-config-build-command"],
-												destination_dir: argv["build-config-destination-dir"],
-												root_dir: argv["build-config-root-dir"],
-												web_analytics_tag:
-													argv["build-config-web-analytics-tag"],
-												web_analytics_token:
-													argv["build-config-web-analytics-token"],
-											},
-											deployment_configs: {
-												preview: {
-													ai_bindings: parseJsonMap(
-														argv["deployment-configs-preview-ai-bindings"],
-														"deployment-configs-preview-ai-bindings"
-													),
-													always_use_latest_compatibility_date:
-														argv[
-															"deployment-configs-preview-always-use-latest-compatibility-date"
-														],
-													analytics_engine_datasets: parseJsonMap(
-														argv[
-															"deployment-configs-preview-analytics-engine-datasets"
-														],
-														"deployment-configs-preview-analytics-engine-datasets"
-													),
-													browsers: parseJsonMap(
-														argv["deployment-configs-preview-browsers"],
-														"deployment-configs-preview-browsers"
-													),
-													build_image_major_version:
-														argv[
-															"deployment-configs-preview-build-image-major-version"
-														],
-													compatibility_date:
-														argv[
-															"deployment-configs-preview-compatibility-date"
-														],
-													compatibility_flags:
-														argv[
-															"deployment-configs-preview-compatibility-flags"
-														],
-													d1_databases: parseJsonMap(
-														argv["deployment-configs-preview-d1-databases"],
-														"deployment-configs-preview-d1-databases"
-													),
-													durable_object_namespaces: parseJsonMap(
-														argv[
-															"deployment-configs-preview-durable-object-namespaces"
-														],
-														"deployment-configs-preview-durable-object-namespaces"
-													),
-													env_vars: parseJsonMap(
-														argv["deployment-configs-preview-env-vars"],
-														"deployment-configs-preview-env-vars"
-													),
-													fail_open:
-														argv["deployment-configs-preview-fail-open"],
-													hyperdrive_bindings: parseJsonMap(
-														argv[
-															"deployment-configs-preview-hyperdrive-bindings"
-														],
-														"deployment-configs-preview-hyperdrive-bindings"
-													),
-													kv_namespaces: parseJsonMap(
-														argv["deployment-configs-preview-kv-namespaces"],
-														"deployment-configs-preview-kv-namespaces"
-													),
-													limits: {
-														cpu_ms:
-															argv["deployment-configs-preview-limits-cpu-ms"],
-													},
-													mtls_certificates: parseJsonMap(
-														argv[
-															"deployment-configs-preview-mtls-certificates"
-														],
-														"deployment-configs-preview-mtls-certificates"
-													),
-													placement: {
-														mode: argv[
-															"deployment-configs-preview-placement-mode"
-														],
-													},
-													queue_producers: parseJsonMap(
-														argv["deployment-configs-preview-queue-producers"],
-														"deployment-configs-preview-queue-producers"
-													),
-													r2_buckets: parseJsonMap(
-														argv["deployment-configs-preview-r2-buckets"],
-														"deployment-configs-preview-r2-buckets"
-													),
-													services: parseJsonMap(
-														argv["deployment-configs-preview-services"],
-														"deployment-configs-preview-services"
-													),
-													usage_model:
-														argv["deployment-configs-preview-usage-model"],
-													vectorize_bindings: parseJsonMap(
-														argv[
-															"deployment-configs-preview-vectorize-bindings"
-														],
-														"deployment-configs-preview-vectorize-bindings"
-													),
-													wrangler_config_hash:
-														argv[
-															"deployment-configs-preview-wrangler-config-hash"
-														],
-												},
-												production: {
-													ai_bindings: parseJsonMap(
-														argv["deployment-configs-production-ai-bindings"],
-														"deployment-configs-production-ai-bindings"
-													),
-													always_use_latest_compatibility_date:
-														argv[
-															"deployment-configs-production-always-use-latest-compatibility-date"
-														],
-													analytics_engine_datasets: parseJsonMap(
-														argv[
-															"deployment-configs-production-analytics-engine-datasets"
-														],
-														"deployment-configs-production-analytics-engine-datasets"
-													),
-													browsers: parseJsonMap(
-														argv["deployment-configs-production-browsers"],
-														"deployment-configs-production-browsers"
-													),
-													build_image_major_version:
-														argv[
-															"deployment-configs-production-build-image-major-version"
-														],
-													compatibility_date:
-														argv[
-															"deployment-configs-production-compatibility-date"
-														],
-													compatibility_flags:
-														argv[
-															"deployment-configs-production-compatibility-flags"
-														],
-													d1_databases: parseJsonMap(
-														argv["deployment-configs-production-d1-databases"],
-														"deployment-configs-production-d1-databases"
-													),
-													durable_object_namespaces: parseJsonMap(
-														argv[
-															"deployment-configs-production-durable-object-namespaces"
-														],
-														"deployment-configs-production-durable-object-namespaces"
-													),
-													env_vars: parseJsonMap(
-														argv["deployment-configs-production-env-vars"],
-														"deployment-configs-production-env-vars"
-													),
-													fail_open:
-														argv["deployment-configs-production-fail-open"],
-													hyperdrive_bindings: parseJsonMap(
-														argv[
-															"deployment-configs-production-hyperdrive-bindings"
-														],
-														"deployment-configs-production-hyperdrive-bindings"
-													),
-													kv_namespaces: parseJsonMap(
-														argv["deployment-configs-production-kv-namespaces"],
-														"deployment-configs-production-kv-namespaces"
-													),
-													limits: {
-														cpu_ms:
-															argv[
-																"deployment-configs-production-limits-cpu-ms"
-															],
-													},
-													mtls_certificates: parseJsonMap(
-														argv[
-															"deployment-configs-production-mtls-certificates"
-														],
-														"deployment-configs-production-mtls-certificates"
-													),
-													placement: {
-														mode: argv[
-															"deployment-configs-production-placement-mode"
-														],
-													},
-													queue_producers: parseJsonMap(
-														argv[
-															"deployment-configs-production-queue-producers"
-														],
-														"deployment-configs-production-queue-producers"
-													),
-													r2_buckets: parseJsonMap(
-														argv["deployment-configs-production-r2-buckets"],
-														"deployment-configs-production-r2-buckets"
-													),
-													services: parseJsonMap(
-														argv["deployment-configs-production-services"],
-														"deployment-configs-production-services"
-													),
-													usage_model:
-														argv["deployment-configs-production-usage-model"],
-													vectorize_bindings: parseJsonMap(
-														argv[
-															"deployment-configs-production-vectorize-bindings"
-														],
-														"deployment-configs-production-vectorize-bindings"
-													),
-													wrangler_config_hash:
-														argv[
-															"deployment-configs-production-wrangler-config-hash"
-														],
-												},
-											},
-											name: argv["name"],
-											production_branch: argv["production-branch"],
-											source: {
-												config: {
-													deployments_enabled:
-														argv["source-config-deployments-enabled"],
-													owner: argv["source-config-owner"],
-													owner_id: argv["source-config-owner-id"],
-													path_excludes: argv["source-config-path-excludes"],
-													path_includes: argv["source-config-path-includes"],
-													pr_comments_enabled:
-														argv["source-config-pr-comments-enabled"],
-													preview_branch_excludes:
-														argv["source-config-preview-branch-excludes"],
-													preview_branch_includes:
-														argv["source-config-preview-branch-includes"],
-													preview_deployment_setting:
-														argv["source-config-preview-deployment-setting"],
-													production_branch:
-														argv["source-config-production-branch"],
-													production_deployments_enabled:
-														argv[
-															"source-config-production-deployments-enabled"
-														],
-													repo_id: argv["source-config-repo-id"],
-													repo_name: argv["source-config-repo-name"],
-												},
-												type: argv["source-type"],
-											},
-										},
-										[
-											["deployment_configs", "preview", "ai_bindings"],
-											[
-												"deployment_configs",
-												"preview",
-												"analytics_engine_datasets",
-											],
-											["deployment_configs", "preview", "browsers"],
-											["deployment_configs", "preview", "d1_databases"],
-											[
-												"deployment_configs",
-												"preview",
-												"durable_object_namespaces",
-											],
-											["deployment_configs", "preview", "env_vars"],
-											["deployment_configs", "preview", "hyperdrive_bindings"],
-											["deployment_configs", "preview", "kv_namespaces"],
-											["deployment_configs", "preview", "mtls_certificates"],
-											["deployment_configs", "preview", "queue_producers"],
-											["deployment_configs", "preview", "r2_buckets"],
-											["deployment_configs", "preview", "services"],
-											["deployment_configs", "preview", "vectorize_bindings"],
-											["deployment_configs", "production", "ai_bindings"],
-											[
-												"deployment_configs",
-												"production",
-												"analytics_engine_datasets",
-											],
-											["deployment_configs", "production", "browsers"],
-											["deployment_configs", "production", "d1_databases"],
-											[
-												"deployment_configs",
-												"production",
-												"durable_object_namespaces",
-											],
-											["deployment_configs", "production", "env_vars"],
-											[
-												"deployment_configs",
-												"production",
-												"hyperdrive_bindings",
-											],
-											["deployment_configs", "production", "kv_namespaces"],
-											["deployment_configs", "production", "mtls_certificates"],
-											["deployment_configs", "production", "queue_producers"],
-											["deployment_configs", "production", "r2_buckets"],
-											["deployment_configs", "production", "services"],
-											[
-												"deployment_configs",
-												"production",
-												"vectorize_bindings",
-											],
-										]
-									),
-						sensitiveBodyPaths: [["build_config", "web_analytics_token"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf pages create",
+								path: "/accounts/{account_id}/pages/projects",
+								pathParams: {},
+								sensitiveBodyPaths: [["build_config", "web_analytics_token"]],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -998,6 +693,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["deployment_configs", "production", "vectorize_bindings"],
 					]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf pages create",
+							path: "/accounts/{account_id}/pages/projects",
+							pathParams: {},
+							sensitiveBodyPaths: [["build_config", "web_analytics_token"]],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

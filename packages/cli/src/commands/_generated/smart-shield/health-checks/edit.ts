@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -183,70 +182,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf smart-shield health-checks edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/smart_shield/healthchecks/${argv["healthcheck-id"] == null ? "<healthcheck-id>" : encodeURIComponent(String(argv["healthcheck-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"healthcheck-id": String(argv["healthcheck-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											address: argv["address"],
-											check_regions: argv["check-regions"],
-											consecutive_fails: argv["consecutive-fails"],
-											consecutive_successes: argv["consecutive-successes"],
-											description: argv["description"],
-											http_config: {
-												allow_insecure: argv["http-config-allow-insecure"],
-												expected_body: argv["http-config-expected-body"],
-												expected_codes: argv["http-config-expected-codes"],
-												follow_redirects: argv["http-config-follow-redirects"],
-												header: parseJsonMap(
-													argv["http-config-header"],
-													"http-config-header"
-												),
-												method: argv["http-config-method"],
-												path: argv["http-config-path"],
-												port: argv["http-config-port"],
-											},
-											interval: argv["interval"],
-											name: argv["name"],
-											retries: argv["retries"],
-											suspended: argv["suspended"],
-											tcp_config: {
-												method: argv["tcp-config-method"],
-												port: argv["tcp-config-port"],
-											},
-											timeout: argv["timeout"],
-											type: argv["type"],
-										},
-										[["http_config", "header"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								zone_id: zoneId,
+								healthcheck_id: argv["healthcheck-id"],
+							},
+							{
+								command: "cf smart-shield health-checks edit",
+								path: "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
+								pathParams: {
+									zone_id: "zone-id",
+									healthcheck_id: "healthcheck-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -293,6 +258,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["http_config", "header"]]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							zone_id: zoneId,
+							healthcheck_id: argv["healthcheck-id"],
+						},
+						{
+							command: "cf smart-shield health-checks edit",
+							path: "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
+							pathParams: {
+								zone_id: "zone-id",
+								healthcheck_id: "healthcheck-id",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

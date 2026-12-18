@@ -8,10 +8,9 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -59,26 +58,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pay-per-use usage-reports submit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pay-per-use/usage-reports`,
-						pathParams: {},
-						bodyKind: "octet-stream",
-						body: argv.file !== undefined ? { file: argv.file } : argv.body,
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/pay-per-use/usage-reports`,
+							{
+								body: fileContent,
+								headers: { "Content-Type": "application/jsonl" },
+							},
+							{
+								command: "cf pay-per-use usage-reports submit",
+								path: "/accounts/{account_id}/pay-per-use/usage-reports",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -96,6 +100,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/pay-per-use/usage-reports`,
+							{
+								body: bodyData,
+								headers: { "Content-Type": "application/jsonl" },
+							},
+							{
+								command: "cf pay-per-use usage-reports submit",
+								path: "/accounts/{account_id}/pay-per-use/usage-reports",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

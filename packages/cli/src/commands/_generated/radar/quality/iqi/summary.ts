@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -104,21 +103,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					metric: argv["metric"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
-					await formatDryRun({
+					await client.preview(operation, queryParams, {
 						command: "cf radar quality iqi summary",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/quality/iqi/summary`,
+						path: "/radar/quality/iqi/summary",
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						query: true,
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

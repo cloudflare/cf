@@ -6,18 +6,13 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/browser-run.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
 	parseJsonMap,
 	parseObjectArray,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -292,81 +287,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					cacheTTL: argv["cache-ttl"],
 					browser: argv["browser"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf browser-run quick-action content",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/content`,
-						pathParams: {},
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											actionTimeout: argv["action-timeout"],
-											addScriptTag: parseObjectArray(
-												argv["add-script-tag"],
-												"add-script-tag"
-											),
-											addStyleTag: parseObjectArray(
-												argv["add-style-tag"],
-												"add-style-tag"
-											),
-											allowRequestPattern: argv["allow-request-pattern"],
-											allowResourceTypes: argv["allow-resource-types"],
-											authenticate: {
-												password: argv["authenticate-password"],
-												username: argv["authenticate-username"],
-											},
-											bestAttempt: argv["best-attempt"],
-											cookies: parseObjectArray(argv["cookies"], "cookies"),
-											emulateMediaType: argv["emulate-media-type"],
-											gotoOptions: {
-												referer: argv["goto-options-referer"],
-												referrerPolicy: argv["goto-options-referrer-policy"],
-												timeout: argv["goto-options-timeout"],
-											},
-											html: argv["html"],
-											rejectRequestPattern: argv["reject-request-pattern"],
-											rejectResourceTypes: argv["reject-resource-types"],
-											setExtraHTTPHeaders: parseJsonMap(
-												argv["set-extra-httpheaders"],
-												"set-extra-httpheaders"
-											),
-											setJavaScriptEnabled: argv["set-java-script-enabled"],
-											url: argv["url"],
-											userAgent: argv["user-agent"],
-											viewport: {
-												deviceScaleFactor: argv["viewport-device-scale-factor"],
-												hasTouch: argv["viewport-has-touch"],
-												height: argv["viewport-height"],
-												isLandscape: argv["viewport-is-landscape"],
-												isMobile: argv["viewport-is-mobile"],
-												width: argv["viewport-width"],
-											},
-											waitForSelector: {
-												hidden: argv["wait-for-selector-hidden"],
-												selector: argv["wait-for-selector-selector"],
-												timeout: argv["wait-for-selector-timeout"],
-												visible: argv["wait-for-selector-visible"],
-											},
-											waitForTimeout: argv["wait-for-timeout"],
-										},
-										[["setExtraHTTPHeaders"]]
-									),
-						sensitiveBodyPaths: [["authenticate", "password"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
@@ -376,6 +302,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId, ...queryParams },
+							{
+								command: "cf browser-run quick-action content",
+								path: "/accounts/{account_id}/browser-rendering/content",
+								pathParams: {},
+								query: true,
+								sensitiveBodyPaths: [["authenticate", "password"]],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -446,6 +386,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId, ...queryParams },
+						{
+							command: "cf browser-run quick-action content",
+							path: "/accounts/{account_id}/browser-rendering/content",
+							pathParams: {},
+							query: true,
+							sensitiveBodyPaths: [["authenticate", "password"]],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

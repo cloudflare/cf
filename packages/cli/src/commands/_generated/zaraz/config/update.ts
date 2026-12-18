@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -355,139 +354,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf zaraz config update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/zaraz/config`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [
-										{ path: ["triggers"], flag: "triggers" },
-										{ path: ["variables"], flag: "variables" },
-									])
-								: compactBody(
-										{
-											analytics: {
-												defaultPurpose: argv["analytics-default-purpose"],
-												enabled: argv["analytics-enabled"],
-												sessionExpTime: argv["analytics-session-exp-time"],
-											},
-											consent: {
-												buttonTextTranslations: {
-													accept_all: parseJsonMap(
-														argv["consent-button-text-translations-accept-all"],
-														"consent-button-text-translations-accept-all"
-													),
-													confirm_my_choices: parseJsonMap(
-														argv[
-															"consent-button-text-translations-confirm-my-choices"
-														],
-														"consent-button-text-translations-confirm-my-choices"
-													),
-													reject_all: parseJsonMap(
-														argv["consent-button-text-translations-reject-all"],
-														"consent-button-text-translations-reject-all"
-													),
-												},
-												companyEmail: argv["consent-company-email"],
-												companyName: argv["consent-company-name"],
-												companyStreetAddress:
-													argv["consent-company-street-address"],
-												consentModalIntroHTML:
-													argv["consent-consent-modal-intro-html"],
-												consentModalIntroHTMLWithTranslations: parseJsonMap(
-													argv[
-														"consent-consent-modal-intro-htmlwith-translations"
-													],
-													"consent-consent-modal-intro-htmlwith-translations"
-												),
-												cookieName: argv["consent-cookie-name"],
-												customCSS: argv["consent-custom-css"],
-												customIntroDisclaimerDismissed:
-													argv["consent-custom-intro-disclaimer-dismissed"],
-												defaultLanguage: argv["consent-default-language"],
-												enabled: argv["consent-enabled"],
-												hideModal: argv["consent-hide-modal"],
-												purposes: parseJsonMap(
-													argv["consent-purposes"],
-													"consent-purposes"
-												),
-												purposesWithTranslations: parseJsonMap(
-													argv["consent-purposes-with-translations"],
-													"consent-purposes-with-translations"
-												),
-												tcfCompliant: argv["consent-tcf-compliant"],
-											},
-											dataLayer: argv["data-layer"],
-											debugKey: argv["debug-key"],
-											historyChange: argv["history-change"],
-											settings: {
-												autoInjectScript: argv["settings-auto-inject-script"],
-												botScoreThreshold: argv["settings-bot-score-threshold"],
-												contextEnricher: {
-													escapedWorkerName:
-														argv[
-															"settings-context-enricher-escaped-worker-name"
-														],
-													workerTag:
-														argv["settings-context-enricher-worker-tag"],
-												},
-												cookieDomain: argv["settings-cookie-domain"],
-												ecommerce: argv["settings-ecommerce"],
-												eventsApiPath: argv["settings-events-api-path"],
-												hideExternalReferer:
-													argv["settings-hide-external-referer"],
-												hideIPAddress: argv["settings-hide-ipaddress"],
-												hideQueryParams: argv["settings-hide-query-params"],
-												hideUserAgent: argv["settings-hide-user-agent"],
-												initPath: argv["settings-init-path"],
-												injectIframes: argv["settings-inject-iframes"],
-												mcRootPath: argv["settings-mc-root-path"],
-												scriptPath: argv["settings-script-path"],
-												trackPath: argv["settings-track-path"],
-											},
-											triggers: parseJsonMap(
-												argv["triggers"],
-												"triggers",
-												true
-											),
-											variables: parseJsonMap(
-												argv["variables"],
-												"variables",
-												true
-											),
-											zarazVersion: argv["zaraz-version"],
-											tools: parseJsonMap(argv["tools"], "tools"),
-										},
-										[
-											["consent", "buttonTextTranslations", "accept_all"],
-											[
-												"consent",
-												"buttonTextTranslations",
-												"confirm_my_choices",
-											],
-											["consent", "buttonTextTranslations", "reject_all"],
-											["consent", "consentModalIntroHTMLWithTranslations"],
-											["consent", "purposes"],
-											["consent", "purposesWithTranslations"],
-											["triggers"],
-											["variables"],
-											["tools"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? parseBody(argv.body, [
@@ -498,11 +364,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId },
+							{
+								command: "cf zaraz config update",
+								path: "/zones/{zone_id}/settings/zaraz/config",
+								pathParams: { zone_id: "zone-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -600,6 +479,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["tools"],
 					]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId },
+						{
+							command: "cf zaraz config update",
+							path: "/zones/{zone_id}/settings/zaraz/config",
+							pathParams: { zone_id: "zone-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

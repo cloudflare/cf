@@ -5,8 +5,11 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/organizations.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, requestApi } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
+import {
+	createCommandClient,
+	previewApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -167,23 +170,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["accept"] !== undefined)
 					headers["Accept"] = String(argv["accept"]);
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf organizations accounts list",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/accounts`,
-						pathParams: {
-							"organization-id": String(argv["organization-id"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"GET",
+						`/organizations/${encodeURIComponent(String(argv["organization-id"]))}/accounts`,
+						{
+							query: queryParams,
+							headers: Object.keys(headers).length > 0 ? headers : undefined,
+						},
+						{
+							command: "cf organizations accounts list",
+							path: "/organizations/{organization_id}/accounts",
+							pathParams: { organization_id: "organization-id" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

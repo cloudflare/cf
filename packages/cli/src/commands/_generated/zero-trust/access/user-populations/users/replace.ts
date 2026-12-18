@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -17,7 +17,6 @@ import {
 	parseObjectArray,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -135,50 +134,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust access user-populations users replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/user_populations/${argv["user-population-id"] == null ? "<user-population-id>" : encodeURIComponent(String(argv["user-population-id"]))}/users/${argv["user-id"] == null ? "<user-id>" : encodeURIComponent(String(argv["user-id"]))}`,
-						pathParams: {
-							"user-population-id": String(argv["user-population-id"] ?? ""),
-							"user-id": String(argv["user-id"] ?? ""),
-						},
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? parseBody(argv.body)
-									: compactBody({
-											active: argv["active"],
-											displayName: argv["display-name"],
-											emails: parseObjectArray(argv["emails"], "emails"),
-											externalId: argv["external-id"],
-											meta: {
-												created: argv["meta-created"],
-												lastModified: argv["meta-last-modified"],
-												location: argv["meta-location"],
-												resourceType: argv["meta-resource-type"],
-												version: argv["meta-version"],
-											},
-											name: {
-												familyName: argv["name-family-name"],
-												formatted: argv["name-formatted"],
-												givenName: argv["name-given-name"],
-												honorificPrefix: argv["name-honorific-prefix"],
-												honorificSuffix: argv["name-honorific-suffix"],
-												middleName: argv["name-middle-name"],
-											},
-											schemas: argv["schemas"],
-											userName: argv["user-name"],
-										}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -186,11 +141,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							? parseBody(argv.body)
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/access/user_populations/${encodeURIComponent(String(argv["user-population-id"]))}/users/${encodeURIComponent(String(argv["user-id"]))}`,
+							{
+								body: fileContent,
+								headers: { "Content-Type": "application/scim+json" },
+							},
+							{
+								command: "cf zero-trust access user-populations users replace",
+								path: "/accounts/{account_id}/access/user_populations/{user_population_id}/users/{user_id}",
+								pathParams: {
+									user_population_id: "user-population-id",
+									user_id: "user-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -208,6 +185,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/access/user_populations/${encodeURIComponent(String(argv["user-population-id"]))}/users/${encodeURIComponent(String(argv["user-id"]))}`,
+							{ body: bodyData },
+							{
+								command: "cf zero-trust access user-populations users replace",
+								path: "/accounts/{account_id}/access/user_populations/{user_population_id}/users/{user_id}",
+								pathParams: {
+									user_population_id: "user-population-id",
+									user_id: "user-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -292,6 +286,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["schemas"], argv["schemas"]);
 				if (argv["user-name"] !== undefined)
 					setNestedValue(bodyData, ["userName"], argv["user-name"]);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/accounts/${accountId}/access/user_populations/${encodeURIComponent(String(argv["user-population-id"]))}/users/${encodeURIComponent(String(argv["user-id"]))}`,
+						{ body: bodyData },
+						{
+							command: "cf zero-trust access user-populations users replace",
+							path: "/accounts/{account_id}/access/user_populations/{user_population_id}/users/{user_id}",
+							pathParams: {
+								user_population_id: "user-population-id",
+								user_id: "user-id",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

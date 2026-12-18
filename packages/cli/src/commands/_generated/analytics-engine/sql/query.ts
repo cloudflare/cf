@@ -8,10 +8,9 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -59,26 +58,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf analytics-engine sql query",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics_engine/sql`,
-						pathParams: {},
-						bodyKind: "octet-stream",
-						body: argv.file !== undefined ? { file: argv.file } : argv.body,
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/analytics_engine/sql`,
+							{ body: fileContent, headers: { "Content-Type": "text/plain" } },
+							{
+								command: "cf analytics-engine sql query",
+								path: "/accounts/{account_id}/analytics_engine/sql",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,
@@ -93,6 +94,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/analytics_engine/sql`,
+							{ body: bodyData, headers: { "Content-Type": "text/plain" } },
+							{
+								command: "cf analytics-engine sql query",
+								path: "/accounts/{account_id}/analytics_engine/sql",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,

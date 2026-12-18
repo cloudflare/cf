@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pipelines.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -194,65 +189,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pipelines legacy-update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines/${argv["pipeline-name"] == null ? "<pipeline-name>" : encodeURIComponent(String(argv["pipeline-name"]))}`,
-						pathParams: {
-							"pipeline-name": String(argv["pipeline-name"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										destination: {
-											batch: {
-												max_bytes: argv["destination-batch-max-bytes"],
-												max_duration_s:
-													argv["destination-batch-max-duration-s"],
-												max_rows: argv["destination-batch-max-rows"],
-											},
-											compression: {
-												type: argv["destination-compression-type"],
-											},
-											credentials: {
-												access_key_id:
-													argv["destination-credentials-access-key-id"],
-												endpoint: argv["destination-credentials-endpoint"],
-												secret_access_key:
-													argv["destination-credentials-secret-access-key"],
-											},
-											format: argv["destination-format"],
-											path: {
-												bucket: argv["destination-path-bucket"],
-												filename: argv["destination-path-filename"],
-												filepath: argv["destination-path-filepath"],
-												prefix: argv["destination-path-prefix"],
-											},
-											type: argv["destination-type"],
-										},
-										name: argv["name"],
-										source: parseObjectArray(argv["source"], "source"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								account_id: accountId,
+								pipeline_name: argv["pipeline-name"],
+							},
+							{
+								command: "cf pipelines legacy-update",
+								path: "/accounts/{account_id}/pipelines/{pipeline_name}",
+								pathParams: { pipeline_name: "pipeline-name" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -294,6 +256,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					source: parseObjectArray(argv["source"], "source"),
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							account_id: accountId,
+							pipeline_name: argv["pipeline-name"],
+						},
+						{
+							command: "cf pipelines legacy-update",
+							path: "/accounts/{account_id}/pipelines/{pipeline_name}",
+							pathParams: { pipeline_name: "pipeline-name" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

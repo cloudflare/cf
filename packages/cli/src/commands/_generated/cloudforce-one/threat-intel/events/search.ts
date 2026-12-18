@@ -6,18 +6,13 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
 	parseNestedArray,
 	parseObjectArray,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -105,40 +100,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					format: argv["format"],
 					cache: argv["cache"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one threat-intel events search",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events`,
-						pathParams: {},
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										cursor: argv["cursor"],
-										datasetId: argv["dataset-id"],
-										order: argv["order"],
-										orderBy: argv["order-by"],
-										page: argv["page"],
-										pageSize: argv["page-size"],
-										search: parseObjectArray(argv["search"], "search"),
-										searchBranches: parseNestedArray(
-											argv["search-branches"],
-											"search-branches"
-										),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
@@ -148,6 +115,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId, ...queryParams },
+							{
+								command: "cf cloudforce-one threat-intel events search",
+								path: "/accounts/{account_id}/cloudforce-one/events",
+								pathParams: {},
+								query: true,
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -178,6 +158,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId, ...queryParams },
+						{
+							command: "cf cloudforce-one threat-intel events search",
+							path: "/accounts/{account_id}/cloudforce-one/events",
+							pathParams: {},
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						body: bodyData,

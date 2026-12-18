@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,7 +18,6 @@ import {
 	parseObjectArray,
 	setNestedValue,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -506,215 +505,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-search update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/namespaces/${argv["namespace"] == null ? "<namespace>" : encodeURIComponent(String(argv["namespace"]))}/instances/${argv["instance-id"] == null ? "<instance-id>" : encodeURIComponent(String(argv["instance-id"]))}`,
-						pathParams: {
-							namespace: String(argv["namespace"] ?? ""),
-							"instance-id": String(argv["instance-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											ai_gateway_id: argv["ai-gateway-id"],
-											ai_search_model: argv["ai-search-model"],
-											cache: argv["cache"],
-											cache_threshold: argv["cache-threshold"],
-											cache_ttl: argv["cache-ttl"],
-											chunk: argv["chunk"],
-											chunk_overlap: argv["chunk-overlap"],
-											chunk_size: argv["chunk-size"],
-											custom_metadata: parseObjectArray(
-												argv["custom-metadata"],
-												"custom-metadata"
-											),
-											embedding_model: argv["embedding-model"],
-											fusion_method: argv["fusion-method"],
-											index_method: {
-												keyword: argv["index-method-keyword"],
-												vector: argv["index-method-vector"],
-											},
-											indexing_options: {
-												file_summary: argv["indexing-options-file-summary"],
-												keyword_tokenizer:
-													argv["indexing-options-keyword-tokenizer"],
-												use_ocr: argv["indexing-options-use-ocr"],
-											},
-											max_num_results: argv["max-num-results"],
-											metadata: {
-												created_from_aisearch_wizard:
-													argv["metadata-created-from-aisearch-wizard"],
-												created_from_emdash_plugin: {
-													type: argv[
-														"metadata-created-from-emdash-plugin-type"
-													],
-													version:
-														argv["metadata-created-from-emdash-plugin-version"],
-												},
-												worker_domain: argv["metadata-worker-domain"],
-											},
-											paused: argv["paused"],
-											public_endpoint_params: {
-												authorized_hosts:
-													argv["public-endpoint-params-authorized-hosts"],
-												chat_completions_endpoint: {
-													disabled:
-														argv[
-															"public-endpoint-params-chat-completions-endpoint-disabled"
-														],
-												},
-												custom_domains:
-													argv["public-endpoint-params-custom-domains"],
-												default_domain_enabled:
-													argv["public-endpoint-params-default-domain-enabled"],
-												enabled: argv["public-endpoint-params-enabled"],
-												mcp: {
-													description:
-														argv["public-endpoint-params-mcp-description"],
-													disabled: argv["public-endpoint-params-mcp-disabled"],
-												},
-												rate_limit: {
-													period_ms:
-														argv["public-endpoint-params-rate-limit-period-ms"],
-													requests:
-														argv["public-endpoint-params-rate-limit-requests"],
-													technique:
-														argv["public-endpoint-params-rate-limit-technique"],
-												},
-												search_endpoint: {
-													disabled:
-														argv[
-															"public-endpoint-params-search-endpoint-disabled"
-														],
-												},
-											},
-											reranking: argv["reranking"],
-											reranking_model: argv["reranking-model"],
-											retrieval_options: {
-												boost_by: parseObjectArray(
-													argv["retrieval-options-boost-by"],
-													"retrieval-options-boost-by"
-												),
-												keyword_match_mode:
-													argv["retrieval-options-keyword-match-mode"],
-											},
-											rewrite_model: argv["rewrite-model"],
-											rewrite_query: argv["rewrite-query"],
-											score_threshold: argv["score-threshold"],
-											search_for_agents: {
-												hostname: argv["search-for-agents-hostname"],
-												zone_id: argv["search-for-agents-zone-id"],
-												zone_name: argv["search-for-agents-zone-name"],
-											},
-											source: argv["source"],
-											source_params: {
-												d1: {
-													query: argv["source-params-d1-query"],
-													template: argv["source-params-d1-template"],
-												},
-												exclude_items: argv["source-params-exclude-items"],
-												include_items: argv["source-params-include-items"],
-												prefix: argv["source-params-prefix"],
-												r2_jurisdiction: argv["source-params-r2-jurisdiction"],
-												web_crawler: {
-													discover_options: {
-														depth:
-															argv[
-																"source-params-web-crawler-discover-options-depth"
-															],
-														include_external_links:
-															argv[
-																"source-params-web-crawler-discover-options-include-external-links"
-															],
-														include_subdomains:
-															argv[
-																"source-params-web-crawler-discover-options-include-subdomains"
-															],
-														limit:
-															argv[
-																"source-params-web-crawler-discover-options-limit"
-															],
-														max_age:
-															argv[
-																"source-params-web-crawler-discover-options-max-age"
-															],
-														source:
-															argv[
-																"source-params-web-crawler-discover-options-source"
-															],
-													},
-													parse_options: {
-														browser_rendering_wait_until:
-															argv[
-																"source-params-web-crawler-parse-options-browser-rendering-wait-until"
-															],
-														content_selector: parseObjectArray(
-															argv[
-																"source-params-web-crawler-parse-options-content-selector"
-															],
-															"source-params-web-crawler-parse-options-content-selector"
-														),
-														include_headers: parseJsonMap(
-															argv[
-																"source-params-web-crawler-parse-options-include-headers"
-															],
-															"source-params-web-crawler-parse-options-include-headers"
-														),
-														include_images:
-															argv[
-																"source-params-web-crawler-parse-options-include-images"
-															],
-														specific_sitemaps:
-															argv[
-																"source-params-web-crawler-parse-options-specific-sitemaps"
-															],
-														use_browser_rendering:
-															argv[
-																"source-params-web-crawler-parse-options-use-browser-rendering"
-															],
-													},
-													parse_type:
-														argv["source-params-web-crawler-parse-type"],
-												},
-											},
-											summarization: argv["summarization"],
-											summarization_model: argv["summarization-model"],
-											sync_interval: argv["sync-interval"],
-											system_prompt_ai_search: argv["system-prompt-ai-search"],
-											system_prompt_index_summarization:
-												argv["system-prompt-index-summarization"],
-											system_prompt_rewrite_query:
-												argv["system-prompt-rewrite-query"],
-											token_id: argv["token-id"],
-										},
-										[
-											[
-												"source_params",
-												"web_crawler",
-												"parse_options",
-												"include_headers",
-											],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/ai-search/namespaces/${encodeURIComponent(String(argv["namespace"]))}/instances/${encodeURIComponent(String(argv["instance-id"]))}`,
+							{ body: bodyData },
+							{
+								command: "cf ai-search update",
+								path: "/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}",
+								pathParams: { namespace: "namespace", id: "instance-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -1184,6 +998,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv["token-id"] !== undefined)
 					setNestedValue(bodyData, ["token_id"], argv["token-id"]);
+				if (argv.dryRun) {
+					await previewApiRequest(
+						client,
+						"PUT",
+						`/accounts/${accountId}/ai-search/namespaces/${encodeURIComponent(String(argv["namespace"]))}/instances/${encodeURIComponent(String(argv["instance-id"]))}`,
+						{ body: bodyData },
+						{
+							command: "cf ai-search update",
+							path: "/accounts/{account_id}/ai-search/namespaces/{namespace}/instances/{id}",
+							pathParams: { namespace: "namespace", id: "instance-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

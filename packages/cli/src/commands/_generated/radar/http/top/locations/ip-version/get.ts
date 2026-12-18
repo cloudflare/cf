@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -210,21 +209,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					browserFamily: argv["browser-family"],
 					format: argv["format"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf radar http top locations ip-version get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/locations/ip_version/${argv["ip-version"] == null ? "<ip-version>" : encodeURIComponent(String(argv["ip-version"]))}`,
-						pathParams: { "ip-version": String(argv["ip-version"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ ip_version: argv["ip-version"], ...queryParams },
+						{
+							command: "cf radar http top locations ip-version get",
+							path: "/radar/http/top/locations/ip_version/{ip_version}",
+							pathParams: { ip_version: "ip-version" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						ip_version: argv["ip-version"],

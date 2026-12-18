@@ -13,7 +13,6 @@ import {
 	parseJsonMap,
 	parseObjectArray,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -166,72 +165,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf custom-hostnames create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/custom_hostnames`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											custom_metadata: parseJsonMap(
-												argv["custom-metadata"],
-												"custom-metadata"
-											),
-											custom_origin_server: argv["custom-origin-server"],
-											custom_origin_sni: argv["custom-origin-sni"],
-											hostname: argv["hostname"],
-											ssl: {
-												bundle_method: argv["ssl-bundle-method"],
-												certificate_authority:
-													argv["ssl-certificate-authority"],
-												cloudflare_branding: argv["ssl-cloudflare-branding"],
-												custom_cert_bundle: parseObjectArray(
-													argv["ssl-custom-cert-bundle"],
-													"ssl-custom-cert-bundle"
-												),
-												custom_certificate: argv["ssl-custom-certificate"],
-												custom_csr_id: argv["ssl-custom-csr-id"],
-												custom_key: argv["ssl-custom-key"],
-												method: argv["ssl-method"],
-												settings: {
-													ciphers: argv["ssl-settings-ciphers"],
-													early_hints: argv["ssl-settings-early-hints"],
-													http2: argv["ssl-settings-http2"],
-													min_tls_version: argv["ssl-settings-min-tls-version"],
-													tls_1_3: argv["ssl-settings-tls-1-3"],
-												},
-												type: argv["ssl-type"],
-												wildcard: argv["ssl-wildcard"],
-											},
-										},
-										[["custom_metadata"]]
-									),
-						sensitiveBodyPaths: [["ssl", "custom_key"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, zone_id: zoneId },
+							{
+								command: "cf custom-hostnames create",
+								path: "/zones/{zone_id}/custom_hostnames",
+								pathParams: { zone_id: "zone-id" },
+								sensitiveBodyPaths: [["ssl", "custom_key"]],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -275,6 +232,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["custom_metadata"]]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId },
+						{
+							command: "cf custom-hostnames create",
+							path: "/zones/{zone_id}/custom_hostnames",
+							pathParams: { zone_id: "zone-id" },
+							sensitiveBodyPaths: [["ssl", "custom_key"]],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

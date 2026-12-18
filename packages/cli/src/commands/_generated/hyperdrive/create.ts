@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/hyperdrive.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -418,67 +413,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf hyperdrive create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/hyperdrive/configs`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										mtls: {
-											ca_certificate_id: argv["mtls-ca-certificate-id"],
-											mtls_certificate_id: argv["mtls-certificate-id"],
-											sslmode: argv["mtls-sslmode"],
-										},
-										name: argv["name"],
-										origin_connection_limit: argv["origin-connection-limit"],
-										integration: {
-											custom_database_name:
-												argv["integration-custom-database-name"],
-											database_branch_name:
-												argv["integration-database-branch-name"],
-											database_name: argv["integration-database-name"],
-											organization_name: argv["integration-organization-name"],
-											provider: argv["integration-provider"],
-											scheme: argv["integration-scheme"],
-										},
-										origin: {
-											database: argv["origin-database"],
-											password: argv["origin-password"],
-											scheme: argv["origin-scheme"],
-											user: argv["origin-user"],
-											host: argv["origin-host"],
-											port: argv["origin-port"],
-											access_client_id: argv["origin-access-client-id"],
-											access_client_secret: argv["origin-access-client-secret"],
-											service_id: argv["origin-service-id"],
-										},
-									}),
-						sensitiveBodyPaths: [
-							["origin", "password"],
-							["origin", "access_client_secret"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf hyperdrive create",
+								path: "/accounts/{account_id}/hyperdrive/configs",
+								pathParams: {},
+								sensitiveBodyPaths: [
+									["origin", "password"],
+									["origin", "access_client_secret"],
+								],
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -516,6 +476,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						service_id: argv["origin-service-id"],
 					},
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf hyperdrive create",
+							path: "/accounts/{account_id}/hyperdrive/configs",
+							pathParams: {},
+							sensitiveBodyPaths: [
+								["origin", "password"],
+								["origin", "access_client_secret"],
+							],
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

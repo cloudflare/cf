@@ -6,13 +6,8 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/dns-firewall.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -136,50 +131,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf dns-firewall create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dns_firewall`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										attack_mitigation: {
-											enabled: argv["attack-mitigation-enabled"],
-											only_when_upstream_unhealthy:
-												argv["attack-mitigation-only-when-upstream-unhealthy"],
-										},
-										deprecate_any_requests: argv["deprecate-any-requests"],
-										ecs_fallback: argv["ecs-fallback"],
-										maximum_cache_ttl: argv["maximum-cache-ttl"],
-										minimum_cache_ttl: argv["minimum-cache-ttl"],
-										name: argv["name"],
-										negative_cache_ttl: argv["negative-cache-ttl"],
-										ratelimit: argv["ratelimit"],
-										retries: argv["retries"],
-										upstream_ips: argv["upstream-ips"],
-										dns_firewall_ip_count: argv["dns-firewall-ip-count"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf dns-firewall create",
+								path: "/accounts/{account_id}/dns_firewall",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -206,6 +179,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					upstream_ips: argv["upstream-ips"],
 					dns_firewall_ip_count: argv["dns-firewall-ip-count"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf dns-firewall create",
+							path: "/accounts/{account_id}/dns_firewall",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

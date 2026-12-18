@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
@@ -80,42 +79,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf user tokens create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/user/tokens`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										condition: {
-											request_ip: {
-												in: argv["condition-request-ip-in"],
-												not_in: argv["condition-request-ip-not-in"],
-											},
-										},
-										expires_on: argv["expires-on"],
-										name: argv["name"],
-										not_before: argv["not-before"],
-										policies: parseObjectArray(argv["policies"], "policies"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData },
+							{
+								command: "cf user tokens create",
+								path: "/user/tokens",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -137,6 +118,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					not_before: argv["not-before"],
 					policies: parseObjectArray(argv["policies"], "policies"),
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData },
+						{
+							command: "cf user tokens create",
+							path: "/user/tokens",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

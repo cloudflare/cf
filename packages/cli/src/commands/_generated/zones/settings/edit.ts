@@ -8,7 +8,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -265,60 +264,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf zones settings edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/${argv["setting-id"] == null ? "<setting-id>" : encodeURIComponent(String(argv["setting-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"setting-id": String(argv["setting-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										enabled: argv["enabled"],
-										value: {
-											enabled: argv["value-enabled"],
-											pool_id: argv["value-pool-id"],
-											cache_by_device_type: argv["value-cache-by-device-type"],
-											cf: argv["value-cf"],
-											hostnames: argv["value-hostnames"],
-											wordpress: argv["value-wordpress"],
-											wp_plugin: argv["value-wp-plugin"],
-											strict_transport_security: {
-												enabled:
-													argv["value-strict-transport-security-enabled"],
-												include_subdomains:
-													argv[
-														"value-strict-transport-security-include-subdomains"
-													],
-												max_age:
-													argv["value-strict-transport-security-max-age"],
-												nosniff:
-													argv["value-strict-transport-security-nosniff"],
-												preload:
-													argv["value-strict-transport-security-preload"],
-											},
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								zone_id: zoneId,
+								setting_id: argv["setting-id"],
+							},
+							{
+								command: "cf zones settings edit",
+								path: "/zones/{zone_id}/settings/{setting_id}",
+								pathParams: { zone_id: "zone-id", setting_id: "setting-id" },
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -351,6 +323,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, zone_id: zoneId, setting_id: argv["setting-id"] },
+						{
+							command: "cf zones settings edit",
+							path: "/zones/{zone_id}/settings/{setting_id}",
+							pathParams: { zone_id: "zone-id", setting_id: "setting-id" },
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

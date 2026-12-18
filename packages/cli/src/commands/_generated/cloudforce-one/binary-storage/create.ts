@@ -8,11 +8,10 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	previewApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag } from "#lib/input-validation.js";
+import { readFileForFlagAsPart } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,35 +58,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one binary-storage create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/binary`,
-						pathParams: {},
-						bodyKind: "multipart",
-						body: { body: argv["body"], file: argv["file"] },
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined || argv.body !== undefined) {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
-						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"file",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("file", readFileForFlagAsPart(argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("file", argv.body);
+					}
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/cloudforce-one/binary`,
+							{ body: formData },
+							{
+								command: "cf cloudforce-one binary-storage create",
+								path: "/accounts/{account_id}/cloudforce-one/binary",
+								pathParams: {},
+							}
+						);
+						return;
 					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
@@ -103,6 +99,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await previewApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/cloudforce-one/binary`,
+							{
+								body: bodyData,
+								headers: { "Content-Type": "multipart/form-data" },
+							},
+							{
+								command: "cf cloudforce-one binary-storage create",
+								path: "/accounts/{account_id}/cloudforce-one/binary",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

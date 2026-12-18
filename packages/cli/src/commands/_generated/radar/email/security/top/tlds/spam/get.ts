@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -147,21 +146,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					tldCategory: argv["tld-category"],
 					format: argv["format"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf radar email security top tlds spam get",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/email/security/top/tlds/spam/${argv["spam"] == null ? "<spam>" : encodeURIComponent(String(argv["spam"]))}`,
-						pathParams: { spam: String(argv["spam"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ spam: argv["spam"], ...queryParams },
+						{
+							command: "cf radar email security top tlds spam get",
+							path: "/radar/email/security/top/tlds/spam/{spam}",
+							pathParams: { spam: "spam" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { spam: argv["spam"], ...queryParams })
 				);

@@ -6,17 +6,12 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/ai-search.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	mergeBodyPositionals,
 	parseBody,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -137,68 +132,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-search namespace create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/namespaces`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? mergeBodyPositionals(parseBody(argv.body), [
-										{
-											name: "namespace",
-											field: "name",
-											value: argv["namespace"],
-										},
-									])
-								: compactBody({
-										description: argv["description"],
-										public_endpoint_params: {
-											authorized_hosts:
-												argv["public-endpoint-params-authorized-hosts"],
-											chat_completions_endpoint: {
-												disabled:
-													argv[
-														"public-endpoint-params-chat-completions-endpoint-disabled"
-													],
-											},
-											custom_domains:
-												argv["public-endpoint-params-custom-domains"],
-											default_domain_enabled:
-												argv["public-endpoint-params-default-domain-enabled"],
-											enabled: argv["public-endpoint-params-enabled"],
-											instances_allowed:
-												argv["public-endpoint-params-instances-allowed"],
-											mcp: {
-												description:
-													argv["public-endpoint-params-mcp-description"],
-												disabled: argv["public-endpoint-params-mcp-disabled"],
-											},
-											rate_limit: {
-												period_ms:
-													argv["public-endpoint-params-rate-limit-period-ms"],
-												requests:
-													argv["public-endpoint-params-rate-limit-requests"],
-												technique:
-													argv["public-endpoint-params-rate-limit-technique"],
-											},
-											search_endpoint: {
-												disabled:
-													argv[
-														"public-endpoint-params-search-endpoint-disabled"
-													],
-											},
-										},
-										name: argv["namespace"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? mergeBodyPositionals(parseBody(argv.body), [
@@ -206,11 +139,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							])
 						: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{ body: bodyData, account_id: accountId },
+							{
+								command: "cf ai-search namespace create",
+								path: "/accounts/{account_id}/ai-search/namespaces",
+								pathParams: {},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -249,6 +196,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					name: argv["namespace"],
 				});
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{ body: bodyData, account_id: accountId },
+						{
+							command: "cf ai-search namespace create",
+							path: "/accounts/{account_id}/ai-search/namespaces",
+							pathParams: {},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

@@ -14,7 +14,6 @@ import {
 	parseObjectArray,
 	requireBooleanBodyLiterals,
 } from "#lib/body-parser.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -215,73 +214,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf smart-shield health-checks update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/smart_shield/healthchecks/${argv["healthcheck-id"] == null ? "<healthcheck-id>" : encodeURIComponent(String(argv["healthcheck-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"healthcheck-id": String(argv["healthcheck-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? requireBooleanBodyLiterals(parseBody(argv.body), {
-										success: true,
-									})
-								: compactBody(
-										{
-											errors: parseObjectArray(argv["errors"], "errors"),
-											messages: parseObjectArray(argv["messages"], "messages"),
-											result: {
-												address: argv["result-address"],
-												check_regions: argv["result-check-regions"],
-												consecutive_fails: argv["result-consecutive-fails"],
-												consecutive_successes:
-													argv["result-consecutive-successes"],
-												description: argv["result-description"],
-												http_config: {
-													allow_insecure:
-														argv["result-http-config-allow-insecure"],
-													expected_body:
-														argv["result-http-config-expected-body"],
-													expected_codes:
-														argv["result-http-config-expected-codes"],
-													follow_redirects:
-														argv["result-http-config-follow-redirects"],
-													header: parseJsonMap(
-														argv["result-http-config-header"],
-														"result-http-config-header"
-													),
-													method: argv["result-http-config-method"],
-													path: argv["result-http-config-path"],
-													port: argv["result-http-config-port"],
-												},
-												interval: argv["result-interval"],
-												name: argv["result-name"],
-												retries: argv["result-retries"],
-												suspended: argv["result-suspended"],
-												tcp_config: {
-													method: argv["result-tcp-config-method"],
-													port: argv["result-tcp-config-port"],
-												},
-												timeout: argv["result-timeout"],
-												type: argv["result-type"],
-											},
-											success: argv["success"],
-										},
-										[["result", "http_config", "header"]],
-										["result"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? requireBooleanBodyLiterals(parseBody(argv.body), {
@@ -291,11 +223,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await client.preview(
+							operation,
+							{
+								body: bodyData,
+								zone_id: zoneId,
+								healthcheck_id: argv["healthcheck-id"],
+							},
+							{
+								command: "cf smart-shield health-checks update",
+								path: "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
+								pathParams: {
+									zone_id: "zone-id",
+									healthcheck_id: "healthcheck-id",
+								},
+							}
+						);
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -348,6 +300,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[["result", "http_config", "header"]],
 					["result"]
 				);
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							body: bodyData,
+							zone_id: zoneId,
+							healthcheck_id: argv["healthcheck-id"],
+						},
+						{
+							command: "cf smart-shield health-checks update",
+							path: "/zones/{zone_id}/smart_shield/healthchecks/{healthcheck_id}",
+							pathParams: {
+								zone_id: "zone-id",
+								healthcheck_id: "healthcheck-id",
+							},
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

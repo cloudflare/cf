@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -73,21 +72,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					date: argv["date"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
-					await formatDryRun({
+					await client.preview(operation, queryParams, {
 						command: "cf radar robots-txt top domain-categories",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/robots_txt/top/domain_categories`,
+						path: "/radar/robots_txt/top/domain_categories",
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						query: true,
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

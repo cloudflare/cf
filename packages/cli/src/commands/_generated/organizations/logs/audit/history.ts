@@ -7,7 +7,6 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  */
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
-import { formatDryRun } from "#lib/dry-run.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -94,24 +93,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					limit: argv["limit"],
 					cursor: argv["cursor"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf organizations logs audit history",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/logs/audit/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}/history`,
-						pathParams: {
-							"organization-id": String(argv["organization-id"] ?? ""),
-							id: String(argv["id"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 
+				if (argv.dryRun) {
+					await client.preview(
+						operation,
+						{
+							organization_id: argv["organization-id"],
+							id: argv["id"],
+							...queryParams,
+						},
+						{
+							command: "cf organizations logs audit history",
+							path: "/organizations/{organization_id}/logs/audit/{id}/history",
+							pathParams: { organization_id: "organization-id", id: "id" },
+							query: true,
+						}
+					);
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						organization_id: argv["organization-id"],

@@ -15,13 +15,12 @@ import { writeWorkerFiles } from "./template.js";
 import type { Client } from "#api";
 import type {
 	DeployedDomain,
-	DeployedObservability,
 	DeployedPlacement,
 	DeployedRoute,
 	DeployedSubdomain,
 } from "./downloaded-config.js";
 import type { DeployedBinding, DeployedExport } from "./downloaded-exports.js";
-import type { ServiceMetadataRes } from "@cloudflare/workers-utils";
+import type { Observability } from "@cloudflare/workers-utils/config";
 import { path } from "#api";
 import listDeployments from "#operations/workers/deployments/list.js";
 import getWorker from "#operations/workers/get.js";
@@ -99,11 +98,9 @@ async function downloadReferencedDefaultEnvironments(
 	}
 	const defaults = new Map<string, string>();
 	for (const service of targets) {
-		const metadata = await requestApi<ServiceMetadataRes>(
-			client,
-			"GET",
-			path`/accounts/${account}/workers/services/${service}`
-		);
+		const metadata = await requestApi<{
+			default_environment?: { environment?: string };
+		}>(client, "GET", path`/accounts/${account}/workers/services/${service}`);
 		if (metadata.default_environment?.environment) {
 			defaults.set(service, metadata.default_environment.environment);
 		}
@@ -151,7 +148,7 @@ async function downloadWorker(worker: string) {
 	})) as {
 		name: string;
 		logpush?: boolean;
-		observability?: DeployedObservability;
+		observability?: Observability;
 		tail_consumers?: { name: string }[];
 	};
 	if (settings.name !== worker) {

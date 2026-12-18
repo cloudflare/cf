@@ -10,10 +10,8 @@ import type {
 	DownloadedBinding,
 	DownloadedExport,
 } from "./downloaded-exports.js";
-import type {
-	ServiceMetadataRes,
-	WorkerMetadataBinding,
-} from "@cloudflare/workers-utils";
+import type { WorkerMetadataBinding } from "@cloudflare/workers-utils";
+import type { Observability } from "@cloudflare/workers-utils/config";
 
 export type DeployedDomain = {
 	hostname: string;
@@ -35,12 +33,6 @@ export type DeployedPlacement = PlacementTarget & {
 	target?: PlacementTarget[];
 };
 
-export type DeployedObservability = NonNullable<
-	NonNullable<
-		ServiceMetadataRes["default_environment"]["script"]
-	>["observability"]
->;
-
 type DownloadedConfig = {
 	worker: string;
 	entrypoint: string;
@@ -48,7 +40,7 @@ type DownloadedConfig = {
 		compatibility_date?: string;
 		compatibility_flags?: string[];
 		limits?: { cpu_ms?: number; subrequests?: number };
-		observability?: DeployedObservability;
+		observability?: Observability;
 		tail_consumers?: { name: string }[];
 	};
 	bindings: DownloadedBinding[];

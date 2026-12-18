@@ -20,27 +20,9 @@ index 48d68d2553055fb3a616f6eb52c29f496c0eeaf7..0e0dff65d6077922203b02b5a1d6d522
  type StaticSiteDetectionOptions = {
    target: AutoConfigTarget;
 diff --git a/dist/index.js b/dist/index.js
-index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..421c0c9c4dd22a05566146ff46184586f278eb51 100644
+index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..331da44f50ecdfcd801973a9fcaedb1c0b982350 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -3,7 +3,7 @@ import { createRequire as __createRequire } from "node:module";
- import assert from "node:assert";
- import { existsSync, mkdirSync, promises, readFileSync, statSync, writeFileSync } from "node:fs";
- import { access, open, readFile, readdir, realpath, stat, unlink, writeFile } from "node:fs/promises";
--import path$1, { basename, dirname, extname, isAbsolute, join as join$1, posix, relative, resolve, sep as sep$1 } from "node:path";
-+import path$1, { basename, dirname, extname, isAbsolute, join as join$1, normalize as normalize$1, posix, relative, resolve, sep as sep$1 } from "node:path";
- import { blue, brandColor, dim } from "@cloudflare/cli-shared-helpers/colors";
- import { BunPackageManager, DEFAULT_COMPAT_DATE, FatalError, NpmPackageManager, NubPackageManager, PnpmPackageManager, UserError, YarnPackageManager, checkWorkerNameValidity, getInstalledPackageVersion, getInstalledPackageVersion as getInstalledPackageVersion$1, getInstalledPackageVersion as getInstalledPackageVersion$2, getWorkerName, isNodejsCompatDefaultOn, isPackageInstalled, parseJSONC, parsePackageJSON, parseTOML, readFileSync as readFileSync$1, toValidWorkerName } from "@cloudflare/workers-utils";
- import { experimental_readRawConfig, findWranglerConfig, isPagesConfig } from "@cloudflare/workers-utils/config";
-@@ -15,7 +15,7 @@ import { quoteShellArgs, runCommand } from "@cloudflare/cli-shared-helpers/comma
- import assert$1 from "node:assert/strict";
- import * as nativeFs from "fs";
- import { promises as promises$1, readdir as readdir$1, readdirSync, realpath as realpath$1, realpathSync, stat as stat$1, statSync as statSync$1 } from "fs";
--import { basename as basename$1, dirname as dirname$1, isAbsolute as isAbsolute$1, join as join$2, normalize as normalize$1, posix as posix$1, relative as relative$1, resolve as resolve$1, sep as sep$2 } from "path";
-+import { basename as basename$1, dirname as dirname$1, isAbsolute as isAbsolute$1, join as join$2, normalize as normalize$2, posix as posix$1, relative as relative$1, resolve as resolve$1, sep as sep$2 } from "path";
- import { fileURLToPath } from "url";
- import { createRequire as createRequire$1 } from "module";
- import process$1 from "node:process";
 @@ -26377,7 +26377,7 @@ var require_typescript = /* @__PURE__ */ __commonJSMin(((exports) => {
  	}
  	exports.parse = parse;
@@ -164,7 +146,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..421c0c9c4dd22a05566146ff46184586
 +	if (!index || typeof index.input !== "string") return false;
 +	const output = index.output || "index.html";
 +	if (typeof output !== "string" || basename(output) !== "index.html") return false;
-+	if (normalize$1(output) === "index.html") return true;
++	if (join$1(".", output) === "index.html") return true;
 +	const builderVersion = getInstalledPackageVersion$2(builder.split(":")[0], projectPath);
 +	return builderVersion !== void 0 && semiver_default(builderVersion, "19.0.3") >= 0;
 +}
@@ -298,15 +280,6 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..421c0c9c4dd22a05566146ff46184586
  }
  // src/frameworks/unknown.ts
  /** A framework that autoconfig doesn't list. cf can't tell what such a project deploys. */
-@@ -38481,7 +38542,7 @@ var UnknownFramework = class extends Framework {
- // ../../node_modules/.pnpm/fdir@6.5.0_picomatch@4.0.7/node_modules/fdir/dist/index.mjs
- var __require = /* @__PURE__ */ createRequire$1(import.meta.url);
- function cleanPath(path) {
--	let normalized = normalize$1(path);
-+	let normalized = normalize$2(path);
- 	if (normalized.length > 1 && normalized[normalized.length - 1] === sep$2) normalized = normalized.substring(0, normalized.length - 1);
- 	return normalized;
- }
 @@ -41704,7 +41765,7 @@ var Angular = class extends BaseFramework {
  	async detect() {
  		await super.detect();

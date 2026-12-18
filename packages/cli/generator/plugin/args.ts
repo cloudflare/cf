@@ -969,7 +969,6 @@ function bodyParams(
 			effectiveDefault = bp.default;
 		}
 		const nestedUnderOptional = bp.optionalParentPath !== null;
-		const dflt = nestedUnderOptional ? undefined : effectiveDefault;
 		const bodyType = bodyArgType(effectiveType, bp.itemType);
 		const type: ArgType =
 			bodyType === "objectArray" ||
@@ -979,6 +978,15 @@ function bodyParams(
 				: enumValues !== undefined
 					? "enum"
 					: bodyType;
+		// yargs validates defaults against `choices`, so a schema default outside
+		// them (such as the "" that body.ts drops from enum values, meaning "omit
+		// the field") would reject every call. Leave such a field out instead.
+		const outsideChoices =
+			!hasDefaultOverride &&
+			type === "enum" &&
+			!enumValues?.some((c) => c === effectiveDefault);
+		const dflt =
+			nestedUnderOptional || outsideChoices ? undefined : effectiveDefault;
 		const base =
 			o.string("description") ?? bp.description ?? `The ${joined} field`;
 		let description = base;

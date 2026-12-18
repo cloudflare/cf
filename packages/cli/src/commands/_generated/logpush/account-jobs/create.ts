@@ -106,7 +106,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"The kind parameter (optional) is used to differentiate between Logpush and Edge Log Delivery jobs (when supported by the dataset).",
 			choices: ["edge"],
-			default: "",
 		})
 		.option("logpull-options", {
 			type: "string",

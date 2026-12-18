@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 magic-transit ipsec-tunnels create\n\nCreates a new IPsec tunnel associated with an account. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes."
 		)
 		.option("x-magic-new-hc-target", {
-			type: "string",
+			type: "boolean",
 			description:
 				"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
 		})
@@ -177,6 +177,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "magic-transit ipsec-tunnels create",
 				classification: {
 					safeFlags: [
+						"x-magic-new-hc-target",
 						"automatic-return-routing",
 						"health-check-enabled",
 						"health-check-rate",

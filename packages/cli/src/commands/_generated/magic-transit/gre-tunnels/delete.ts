@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("x-magic-new-hc-target", {
-			type: "string",
+			type: "boolean",
 			description:
 				"If true, the health check target in the response body will be presented using the new object format. Defaults to false.",
 		})
@@ -57,7 +57,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "magic-transit gre-tunnels delete",
 				classification: {
-					safeFlags: ["dry-run", "force"],
+					safeFlags: ["x-magic-new-hc-target", "dry-run", "force"],
 					shortFlagAliases: { f: { canonical: "force", type: "boolean" } },
 				} satisfies ArgClassification<Args>,
 			},

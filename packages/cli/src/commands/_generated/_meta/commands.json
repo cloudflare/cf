@@ -75861,7 +75861,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -75905,7 +75905,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -75935,7 +75935,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -75973,7 +75973,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -76487,7 +76487,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -76523,7 +76523,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -76687,7 +76687,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -76733,7 +76733,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -76763,7 +76763,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -76801,7 +76801,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -76924,7 +76924,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -76960,7 +76960,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -77129,7 +77129,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -77175,7 +77175,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -77205,7 +77205,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},
@@ -77317,7 +77317,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false."
 				},
@@ -79272,7 +79272,7 @@
 			"options": [
 				{
 					"name": "x-magic-new-hc-target",
-					"type": "string",
+					"type": "boolean",
 					"required": false,
 					"description": "If true, the health check target in the response body will be presented using the new object format. Defaults to false."
 				},

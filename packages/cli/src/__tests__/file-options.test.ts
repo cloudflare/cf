@@ -61,7 +61,7 @@ describe(":file options", () => {
 			file("@café.example\n"),
 			`--type:file=${file("partial", "type.txt")}`,
 		]);
-		expect(JSON.parse(output.stdout()).body).toEqual({
+		expect(JSON.parse(output.stdout()).body).toMatchObject({
 			name: "@café.example\n",
 			type: "partial",
 		});

@@ -84,9 +84,7 @@ function hasLiveContent(group: Group): boolean {
 
 /** Reports whether `items` have a method the CLI calls, at any depth. */
 function hasLiveItems(items: readonly Item[]): boolean {
-	return items.some((item) =>
-		item.kind === "group" ? hasLiveContent(item) : !item.deprecated
-	);
+	return items.some((item) => item.kind === "method" || hasLiveContent(item));
 }
 
 export function summary(method: Method): string {
@@ -519,6 +517,12 @@ class Walk {
 			group !== undefined && group !== ""
 				? `${resource} ${group.replaceAll("/", " ")} ${method.name}`
 				: `${resource} ${method.name}`;
+		if (method.deprecated) {
+			importSet.from("#lib/ui/log.js", ["log"]);
+			handlerLines.unshift(
+				`      log.warn(${quote(`cf ${telemetryPath} is deprecated.`)});`
+			);
+		}
 		const safeFlags = telemetrySafeFlags(
 			ctx.derived.args,
 			ctx.isDelete,
@@ -629,13 +633,10 @@ export default command;
 		const leaves: string[] = [];
 		const subgroups: string[] = [];
 		const leafNames = group.items
-			.filter((i): i is Method => i.kind === "method" && !i.deprecated)
+			.filter((i): i is Method => i.kind === "method")
 			.map((m) => m.name);
 		for (const item of group.items) {
 			if (item.kind === "method") {
-				if (item.deprecated) {
-					continue;
-				}
 				this.leaf(
 					item,
 					resource,
@@ -881,13 +882,10 @@ function walkCommand(w: Walk, command: Command, index: boolean): void {
 	const direct: string[] = [];
 	const groups: string[] = [];
 	const directNames = command.items
-		.filter((i): i is Method => i.kind === "method" && !i.deprecated)
+		.filter((i): i is Method => i.kind === "method")
 		.map((m) => m.name);
 	for (const item of command.items) {
 		if (item.kind === "method") {
-			if (item.deprecated) {
-				continue;
-			}
 			w.leaf(
 				item,
 				command.name,

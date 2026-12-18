@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,123 +22,123 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 request-tracers traces create\n\nTraces a simulated HTTP request through Cloudflare's edge to analyze how rules, settings, and configurations would process the request. Useful for debugging firewall rules, page rules, and other request transformations without sending actual traffic. Supports custom headers, cookies, body content, and geolocation context."
-		)
-		.option("body-base64", {
-			type: "string",
-			description: "Base64 encoded request body",
-		})
-		.option("body-json", {
-			type: "string",
-			description:
-				'Arbitrary json as request body. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("body-plain-text", {
-			type: "string",
-			description: "Request body as plain text",
-		})
-		.option("context-bot-score", {
-			type: "number",
-			description: "Bot score used for evaluating tracing request processing",
-		})
+		),
+		{
+			"body-base64": {
+				type: "string",
+				description: "Base64 encoded request body",
+			},
+			"body-json": {
+				type: "string",
+				description:
+					'Arbitrary json as request body. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"body-plain-text": {
+				type: "string",
+				description: "Request body as plain text",
+			},
+			"context-bot-score": {
+				type: "number",
+				description: "Bot score used for evaluating tracing request processing",
+			},
+			"context-geoloc-city": {
+				type: "string",
+				description: "The context.geoloc.city field",
+			},
+			"context-geoloc-continent": {
+				type: "string",
+				description: "The context.geoloc.continent field",
+			},
+			"context-geoloc-is-eu-country": {
+				type: "boolean",
+				description: "The context.geoloc.is_eu_country field",
+			},
+			"context-geoloc-iso-code": {
+				type: "string",
+				description: "The context.geoloc.iso_code field",
+			},
+			"context-geoloc-latitude": {
+				type: "number",
+				description: "The context.geoloc.latitude field",
+			},
+			"context-geoloc-longitude": {
+				type: "number",
+				description: "The context.geoloc.longitude field",
+			},
+			"context-geoloc-postal-code": {
+				type: "string",
+				description: "The context.geoloc.postal_code field",
+			},
+			"context-geoloc-region-code": {
+				type: "string",
+				description: "The context.geoloc.region_code field",
+			},
+			"context-geoloc-subdivision-2-iso-code": {
+				type: "string",
+				description: "The context.geoloc.subdivision_2_iso_code field",
+			},
+			"context-geoloc-timezone": {
+				type: "string",
+				description: "The context.geoloc.timezone field",
+			},
+			"context-skip-challenge": {
+				type: "boolean",
+				description:
+					"Whether to skip any challenges for tracing request (e.g.: captcha)",
+			},
+			"context-threat-score": {
+				type: "number",
+				description:
+					"Threat score used for evaluating tracing request processing",
+			},
+			cookies: {
+				type: "string",
+				description:
+					'Cookies added to tracing request. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			headers: {
+				type: "string",
+				description:
+					'Headers added to tracing request. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			method: { type: "string", description: "HTTP Method of tracing request" },
+			protocol: {
+				type: "string",
+				description: "HTTP Protocol of tracing request",
+			},
+			"skip-response": {
+				type: "boolean",
+				description:
+					"Skip sending the request to the Origin server after all rules evaluation",
+			},
+			url: {
+				type: "string",
+				description: "URL to which perform tracing request",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("context-bot-score", finiteNumber("--context-bot-score"))
-		.option("context-geoloc-city", {
-			type: "string",
-			description: "The context.geoloc.city field",
-		})
-		.option("context-geoloc-continent", {
-			type: "string",
-			description: "The context.geoloc.continent field",
-		})
-		.option("context-geoloc-is-eu-country", {
-			type: "boolean",
-			description: "The context.geoloc.is_eu_country field",
-		})
-		.option("context-geoloc-iso-code", {
-			type: "string",
-			description: "The context.geoloc.iso_code field",
-		})
-		.option("context-geoloc-latitude", {
-			type: "number",
-			description: "The context.geoloc.latitude field",
-		})
 		.coerce(
 			"context-geoloc-latitude",
 			finiteNumber("--context-geoloc-latitude")
 		)
-		.option("context-geoloc-longitude", {
-			type: "number",
-			description: "The context.geoloc.longitude field",
-		})
 		.coerce(
 			"context-geoloc-longitude",
 			finiteNumber("--context-geoloc-longitude")
 		)
-		.option("context-geoloc-postal-code", {
-			type: "string",
-			description: "The context.geoloc.postal_code field",
-		})
-		.option("context-geoloc-region-code", {
-			type: "string",
-			description: "The context.geoloc.region_code field",
-		})
-		.option("context-geoloc-subdivision-2-iso-code", {
-			type: "string",
-			description: "The context.geoloc.subdivision_2_iso_code field",
-		})
-		.option("context-geoloc-timezone", {
-			type: "string",
-			description: "The context.geoloc.timezone field",
-		})
-		.option("context-skip-challenge", {
-			type: "boolean",
-			description:
-				"Whether to skip any challenges for tracing request (e.g.: captcha)",
-		})
-		.option("context-threat-score", {
-			type: "number",
-			description:
-				"Threat score used for evaluating tracing request processing",
-		})
-		.coerce("context-threat-score", finiteNumber("--context-threat-score"))
-		.option("cookies", {
-			type: "string",
-			description:
-				'Cookies added to tracing request. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("headers", {
-			type: "string",
-			description:
-				'Headers added to tracing request. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("method", {
-			type: "string",
-			description: "HTTP Method of tracing request",
-		})
-		.option("protocol", {
-			type: "string",
-			description: "HTTP Protocol of tracing request",
-		})
-		.option("skip-response", {
-			type: "boolean",
-			description:
-				"Skip sending the request to the Origin server after all rules evaluation",
-		})
-		.option("url", {
-			type: "string",
-			description: "URL to which perform tracing request",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("context-threat-score", finiteNumber("--context-threat-score"));
 }
 
 type Args = InferArgs<typeof builder>;

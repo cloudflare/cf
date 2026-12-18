@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -25,113 +26,117 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites lans edit <lan-id>\n\nPatch a specific Site LAN."
-		)
-		.positional("lan-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("bond-id", { type: "number", description: "The bond_id field" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites lans edit <lan-id>\n\nPatch a specific Site LAN."
+			)
+			.positional("lan-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"site-id": {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			},
+			"bond-id": { type: "number", description: "The bond_id field" },
+			"ha-link": {
+				type: "boolean",
+				description:
+					"mark true to use this LAN for HA probing. only works for site with HA turned on. only one LAN can be set as the ha_link.",
+			},
+			"is-breakout": {
+				type: "boolean",
+				description:
+					"mark true to use this LAN for source-based breakout traffic",
+			},
+			"is-prioritized": {
+				type: "boolean",
+				description:
+					"mark true to use this LAN for source-based prioritized traffic",
+			},
+			name: { type: "string", description: "The name field" },
+			"nat-static-prefix": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			physport: { type: "number", description: "The physport field" },
+			"remote-subnets": {
+				type: "string",
+				description:
+					'The remote_subnets field. Provide as a JSON array of objects. Shape: [{"local_alias_prefix": string, "remote_prefix": string}].',
+			},
+			"routed-subnets": {
+				type: "string",
+				description:
+					'The routed_subnets field. Provide as a JSON array of objects. Shape: [{"next_hop": string, "prefix": string, "nat"?: {...}}]. ? marks optional keys.',
+			},
+			"static-addressing-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"static-addressing-dhcp-relay-server-addresses": {
+				type: "string",
+				array: true,
+				description: "List of DHCP server IPs.",
+			},
+			"static-addressing-dhcp-server-dhcp-options": {
+				type: "string",
+				description:
+					'Optional list of custom DHCP options to include in DHCP responses. Only valid when DHCP server is enabled. Provide as a JSON array of objects. Shape: [{"code": number, "type": "text" | "hex" | "ip" | ...more, "value": string}].',
+			},
+			"static-addressing-dhcp-server-dhcp-pool-end": {
+				type: "string",
+				description: "A valid IPv4 address.",
+			},
+			"static-addressing-dhcp-server-dhcp-pool-start": {
+				type: "string",
+				description: "A valid IPv4 address.",
+			},
+			"static-addressing-dhcp-server-dns-server": {
+				type: "string",
+				description: "A valid IPv4 address.",
+				deprecated: true,
+			},
+			"static-addressing-dhcp-server-dns-servers": {
+				type: "string",
+				array: true,
+				description: "The static_addressing.dhcp_server.dns_servers field",
+			},
+			"static-addressing-dhcp-server-reservations": {
+				type: "string",
+				description:
+					'Mapping of MAC addresses to IP addresses. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"static-addressing-secondary-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"static-addressing-virtual-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"vlan-tag": {
+				type: "number",
+				description: "VLAN ID. Use zero for untagged.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("bond-id", finiteNumber("--bond-id"))
-		.option("ha-link", {
-			type: "boolean",
-			description:
-				"mark true to use this LAN for HA probing. only works for site with HA turned on. only one LAN can be set as the ha_link.",
-		})
-		.option("is-breakout", {
-			type: "boolean",
-			description:
-				"mark true to use this LAN for source-based breakout traffic",
-		})
-		.option("is-prioritized", {
-			type: "boolean",
-			description:
-				"mark true to use this LAN for source-based prioritized traffic",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("nat-static-prefix", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("physport", { type: "number", description: "The physport field" })
 		.coerce("physport", finiteNumber("--physport"))
-		.option("remote-subnets", {
-			type: "string",
-			description:
-				'The remote_subnets field. Provide as a JSON array of objects. Shape: [{"local_alias_prefix": string, "remote_prefix": string}].',
-		})
-		.option("routed-subnets", {
-			type: "string",
-			description:
-				'The routed_subnets field. Provide as a JSON array of objects. Shape: [{"next_hop": string, "prefix": string, "nat"?: {...}}]. ? marks optional keys.',
-		})
-		.option("static-addressing-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("static-addressing-dhcp-relay-server-addresses", {
-			type: "string",
-			array: true,
-			description: "List of DHCP server IPs.",
-		})
-		.option("static-addressing-dhcp-server-dhcp-options", {
-			type: "string",
-			description:
-				'Optional list of custom DHCP options to include in DHCP responses. Only valid when DHCP server is enabled. Provide as a JSON array of objects. Shape: [{"code": number, "type": "text" | "hex" | "ip" | ...more, "value": string}].',
-		})
-		.option("static-addressing-dhcp-server-dhcp-pool-end", {
-			type: "string",
-			description: "A valid IPv4 address.",
-		})
-		.option("static-addressing-dhcp-server-dhcp-pool-start", {
-			type: "string",
-			description: "A valid IPv4 address.",
-		})
-		.option("static-addressing-dhcp-server-dns-server", {
-			type: "string",
-			description: "A valid IPv4 address.",
-			deprecated: true,
-		})
-		.option("static-addressing-dhcp-server-dns-servers", {
-			type: "string",
-			array: true,
-			description: "The static_addressing.dhcp_server.dns_servers field",
-		})
-		.option("static-addressing-dhcp-server-reservations", {
-			type: "string",
-			description:
-				'Mapping of MAC addresses to IP addresses. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("static-addressing-secondary-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("static-addressing-virtual-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("vlan-tag", {
-			type: "number",
-			description: "VLAN ID. Use zero for untagged.",
-		})
 		.coerce("vlan-tag", finiteNumber("--vlan-tag"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"static-addressing-address",

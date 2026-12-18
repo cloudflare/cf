@@ -13,57 +13,61 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust gateway logging update\n\nUpdate logging settings for the current Zero Trust account."
-		)
-		.option("redact-pii", {
-			type: "boolean",
-			description:
-				"Indicate whether to redact personally identifiable information from activity logging (PII fields include source IP, user email, user ID, device ID, URL, referrer, and user agent).",
-		})
-		.option("settings-by-rule-type-dns-log-all", {
-			type: "boolean",
-			description: "Specify whether to log all requests to this service.",
-		})
-		.option("settings-by-rule-type-dns-log-blocks", {
-			type: "boolean",
-			description:
-				"Specify whether to log only blocking requests to this service.",
-		})
-		.option("settings-by-rule-type-http-log-all", {
-			type: "boolean",
-			description: "Specify whether to log all requests to this service.",
-		})
-		.option("settings-by-rule-type-http-log-blocks", {
-			type: "boolean",
-			description:
-				"Specify whether to log only blocking requests to this service.",
-		})
-		.option("settings-by-rule-type-l4-log-all", {
-			type: "boolean",
-			description: "Specify whether to log all requests to this service.",
-		})
-		.option("settings-by-rule-type-l4-log-blocks", {
-			type: "boolean",
-			description:
-				"Specify whether to log only blocking requests to this service.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"redact-pii": {
+				type: "boolean",
+				description:
+					"Indicate whether to redact personally identifiable information from activity logging (PII fields include source IP, user email, user ID, device ID, URL, referrer, and user agent).",
+			},
+			"settings-by-rule-type-dns-log-all": {
+				type: "boolean",
+				description: "Specify whether to log all requests to this service.",
+			},
+			"settings-by-rule-type-dns-log-blocks": {
+				type: "boolean",
+				description:
+					"Specify whether to log only blocking requests to this service.",
+			},
+			"settings-by-rule-type-http-log-all": {
+				type: "boolean",
+				description: "Specify whether to log all requests to this service.",
+			},
+			"settings-by-rule-type-http-log-blocks": {
+				type: "boolean",
+				description:
+					"Specify whether to log only blocking requests to this service.",
+			},
+			"settings-by-rule-type-l4-log-all": {
+				type: "boolean",
+				description: "Specify whether to log all requests to this service.",
+			},
+			"settings-by-rule-type-l4-log-blocks": {
+				type: "boolean",
+				description:
+					"Specify whether to log only blocking requests to this service.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

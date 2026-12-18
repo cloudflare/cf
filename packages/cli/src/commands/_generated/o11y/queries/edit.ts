@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,83 +22,84 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 o11y queries edit <queryId>\n\nUpdate saved query.")
-		.positional("query-id", {
-			type: "string",
-			description: "QueryId",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("name", { type: "string", description: "Query name" })
-		.option("parameters-calculations", {
-			type: "string",
-			description:
-				'Create Calculations to compute as part of the query. Provide as a JSON array of objects. Shape: [({"operator": "count" | "COUNT", "alias"?: string, "key"?: string, "keyType"?: "string" | "number" | "boolean"} | ...more)]. ? marks optional keys.',
-		})
-		.option("parameters-datasets", {
-			type: "string",
-			array: true,
-			description:
-				"Set the Datasets to query. Leave it empty to query all the datasets.",
-		})
-		.option("parameters-filter-combination", {
-			type: "string",
-			description:
-				"Set a Flag to describe how to combine the filters on the query.",
-			choices: ["and", "or", "AND", "OR"],
-		})
-		.option("parameters-filters", {
-			type: "string",
-			description:
-				'Configure the Filters to apply to the query. Supports nested groups via kind: \'group\'. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
-		})
-		.option("parameters-group-bys", {
-			type: "string",
-			description:
-				'Define how to group the results of the query. Provide as a JSON array of objects. Shape: [{"type": "string" | "number" | "boolean", "value": string}].',
-		})
-		.option("parameters-havings", {
-			type: "string",
-			description:
-				'Configure the Having clauses that filter on calculations in the query result. Provide as a JSON array of objects. Shape: [{"key": string, "operation": "eq" | "neq" | "gt" | ...more, "value": number}].',
-		})
-		.option("parameters-limit", {
-			type: "number",
-			description:
-				"Set a limit on the number of results / records returned by the query",
-		})
+	return commandOptions(
+		yargs
+			.usage("$0 o11y queries edit <queryId>\n\nUpdate saved query.")
+			.positional("query-id", {
+				type: "string",
+				description: "QueryId",
+				demandOption: true,
+			}),
+		{
+			description: { type: "string", description: "The description field" },
+			name: { type: "string", description: "Query name" },
+			"parameters-calculations": {
+				type: "string",
+				description:
+					'Create Calculations to compute as part of the query. Provide as a JSON array of objects. Shape: [({"operator": "count" | "COUNT", "alias"?: string, "key"?: string, "keyType"?: "string" | "number" | "boolean"} | ...more)]. ? marks optional keys.',
+			},
+			"parameters-datasets": {
+				type: "string",
+				array: true,
+				description:
+					"Set the Datasets to query. Leave it empty to query all the datasets.",
+			},
+			"parameters-filter-combination": {
+				type: "string",
+				description:
+					"Set a Flag to describe how to combine the filters on the query.",
+				choices: ["and", "or", "AND", "OR"],
+			},
+			"parameters-filters": {
+				type: "string",
+				description:
+					'Configure the Filters to apply to the query. Supports nested groups via kind: \'group\'. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+			},
+			"parameters-group-bys": {
+				type: "string",
+				description:
+					'Define how to group the results of the query. Provide as a JSON array of objects. Shape: [{"type": "string" | "number" | "boolean", "value": string}].',
+			},
+			"parameters-havings": {
+				type: "string",
+				description:
+					'Configure the Having clauses that filter on calculations in the query result. Provide as a JSON array of objects. Shape: [{"key": string, "operation": "eq" | "neq" | "gt" | ...more, "value": number}].',
+			},
+			"parameters-limit": {
+				type: "number",
+				description:
+					"Set a limit on the number of results / records returned by the query",
+			},
+			"parameters-needle-is-regex": {
+				type: "boolean",
+				description: "The parameters.needle.isRegex field",
+			},
+			"parameters-needle-match-case": {
+				type: "boolean",
+				description: "The parameters.needle.matchCase field",
+			},
+			"parameters-order-by-order": {
+				type: "string",
+				description: "Set the order of the results",
+				choices: ["asc", "desc"],
+			},
+			"parameters-order-by-value": {
+				type: "string",
+				description: "Configure which Calculation to order the results by.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Specify the new contents of the query.",
+			},
+		}
+	)
 		.coerce("parameters-limit", finiteNumber("--parameters-limit"))
-		.option("parameters-needle-is-regex", {
-			type: "boolean",
-			description: "The parameters.needle.isRegex field",
-		})
-		.option("parameters-needle-match-case", {
-			type: "boolean",
-			description: "The parameters.needle.matchCase field",
-		})
-		.option("parameters-order-by-order", {
-			type: "string",
-			description: "Set the order of the results",
-			choices: ["asc", "desc"],
-		})
-		.option("parameters-order-by-value", {
-			type: "string",
-			description: "Configure which Calculation to order the results by.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Specify the new contents of the query.",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"parameters-order-by-order",

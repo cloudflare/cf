@@ -13,19 +13,23 @@ import {
 } from "./install.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.positional("target", {
+	return commandOptions(
+		yargs.positional("target", {
 			type: "string",
 			default: "latest",
 			description: "Release tag or exact version to install",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			default: false,
-			description: "Show the package manager command without running it",
-		});
+		}),
+		{
+			"dry-run": {
+				type: "boolean",
+				default: false,
+				description: "Show the package manager command without running it",
+			},
+		}
+	);
 }
 
 const selfUpdateCommand: CommandModule<

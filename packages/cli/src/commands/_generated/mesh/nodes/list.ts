@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,51 +20,53 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 mesh nodes list\n\nLists and filters Mesh nodes in an account.")
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the tunnel.",
-		})
-		.option("is-deleted", {
-			type: "boolean",
-			description:
-				"If `true`, only include deleted tunnels. If `false`, exclude deleted tunnels. If empty, all tunnels will be included.",
-		})
-		.option("existed-at", {
-			type: "string",
-			description:
-				"If provided, include only resources that were created (and not deleted) before this time. URL encoded.",
-		})
-		.option("uuid", { type: "string", description: "UUID of the tunnel." })
-		.option("was-active-at", { type: "string", description: "Was active at" })
-		.option("was-inactive-at", {
-			type: "string",
-			description: "Was inactive at",
-		})
-		.option("include-prefix", { type: "string", description: "Include prefix" })
-		.option("exclude-prefix", { type: "string", description: "Exclude prefix" })
-		.option("status", {
-			type: "string",
-			description:
-				"The status of the tunnel. Valid values are `inactive` (tunnel has never been run), `degraded` (tunnel is active and able to serve traffic but in an unhealthy state), `healthy` (tunnel is active and able to serve traffic), or `down` (tunnel can not serve traffic as it has no connections to the Cloudflare Edge).",
-			choices: ["inactive", "degraded", "healthy", "down"],
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of results to display.",
-		})
+	return commandOptions(
+		yargs.usage(
+			"$0 mesh nodes list\n\nLists and filters Mesh nodes in an account."
+		),
+		{
+			name: {
+				type: "string",
+				description: "A user-friendly name for the tunnel.",
+			},
+			"is-deleted": {
+				type: "boolean",
+				description:
+					"If `true`, only include deleted tunnels. If `false`, exclude deleted tunnels. If empty, all tunnels will be included.",
+			},
+			"existed-at": {
+				type: "string",
+				description:
+					"If provided, include only resources that were created (and not deleted) before this time. URL encoded.",
+			},
+			uuid: { type: "string", description: "UUID of the tunnel." },
+			"was-active-at": { type: "string", description: "Was active at" },
+			"was-inactive-at": { type: "string", description: "Was inactive at" },
+			"include-prefix": { type: "string", description: "Include prefix" },
+			"exclude-prefix": { type: "string", description: "Exclude prefix" },
+			status: {
+				type: "string",
+				description:
+					"The status of the tunnel. Valid values are `inactive` (tunnel has never been run), `degraded` (tunnel is active and able to serve traffic but in an unhealthy state), `healthy` (tunnel is active and able to serve traffic), or `down` (tunnel can not serve traffic as it has no connections to the Cloudflare Edge).",
+				choices: ["inactive", "degraded", "healthy", "down"],
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results to display.",
+			},
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
-		.coerce("page", finiteNumber("--page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;

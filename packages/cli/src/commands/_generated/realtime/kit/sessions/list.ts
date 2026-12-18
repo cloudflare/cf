@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,66 +20,67 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 realtime kit sessions list\n\nReturns details of all sessions of an App."
-		)
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("page-no", {
-			type: "number",
-			description:
-				"The page number from which you want your page search results to be displayed.",
-		})
+		),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"page-no": {
+				type: "number",
+				description:
+					"The page number from which you want your page search results to be displayed.",
+			},
+			"per-page": { type: "number", description: "Number of results per page" },
+			"sort-by": {
+				type: "string",
+				description: "Sort by",
+				choices: ["minutesConsumed", "createdAt"],
+			},
+			"sort-order": {
+				type: "string",
+				description: "Sort order",
+				choices: ["ASC", "DESC"],
+			},
+			"start-time": {
+				type: "string",
+				description:
+					"The start time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
+			},
+			"end-time": {
+				type: "string",
+				description:
+					"The end time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
+			},
+			participants: { type: "string", description: "Participants" },
+			status: {
+				type: "string",
+				description: "Status",
+				choices: ["LIVE", "ENDED"],
+			},
+			search: {
+				type: "string",
+				description:
+					"Search string that matches sessions based on meeting title, meeting ID, and session ID",
+			},
+			"associated-id": {
+				type: "string",
+				description:
+					"ID of the meeting that sessions should be associated with",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page-no", finiteNumber("--page-no"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort-by", {
-			type: "string",
-			description: "Sort by",
-			choices: ["minutesConsumed", "createdAt"],
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "Sort order",
-			choices: ["ASC", "DESC"],
-		})
-		.option("start-time", {
-			type: "string",
-			description:
-				"The start time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
-		})
-		.option("end-time", {
-			type: "string",
-			description:
-				"The end time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
-		})
-		.option("participants", { type: "string", description: "Participants" })
-		.option("status", {
-			type: "string",
-			description: "Status",
-			choices: ["LIVE", "ENDED"],
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"Search string that matches sessions based on meeting title, meeting ID, and session ID",
-		})
-		.option("associated-id", {
-			type: "string",
-			description: "ID of the meeting that sessions should be associated with",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

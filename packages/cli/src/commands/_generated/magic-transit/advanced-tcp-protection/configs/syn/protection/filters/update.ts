@@ -13,40 +13,45 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit advanced-tcp-protection configs syn protection filters update <filter-id>\n\nUpdate a SYN Protection filter specified by the given UUID."
-		)
-		.positional("filter-id", {
-			type: "string",
-			description: "The UUID of the filter to update.",
-			demandOption: true,
-		})
-		.option("expression", {
-			type: "string",
-			description: "The new filter expression. Optional.",
-		})
-		.option("filter-mode", {
-			type: "string",
-			description:
-				"The new mode for the filter. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The updates to apply to the filter.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit advanced-tcp-protection configs syn protection filters update <filter-id>\n\nUpdate a SYN Protection filter specified by the given UUID."
+			)
+			.positional("filter-id", {
+				type: "string",
+				description: "The UUID of the filter to update.",
+				demandOption: true,
+			}),
+		{
+			expression: {
+				type: "string",
+				description: "The new filter expression. Optional.",
+			},
+			"filter-mode": {
+				type: "string",
+				description:
+					"The new mode for the filter. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The updates to apply to the filter.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

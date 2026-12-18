@@ -8,54 +8,57 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp routes ases\n\nRetrieves all ASes in the current global routing tables with routing statistics."
-		)
-		.option("location", {
-			type: "string",
-			description:
-				"Filters results by location. Specify an alpha-2 location code.",
-		})
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("sort-by", {
-			type: "string",
-			description: "Sorts results by the specified field.",
-			choices: [
-				"cone",
-				"pfxs",
-				"ipv4",
-				"ipv6",
-				"rpki_valid",
-				"rpki_invalid",
-				"rpki_unknown",
-			],
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "Sort order.",
-			choices: ["ASC", "DESC"],
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			location: {
+				type: "string",
+				description:
+					"Filters results by location. Specify an alpha-2 location code.",
+			},
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+			},
+			"sort-by": {
+				type: "string",
+				description: "Sorts results by the specified field.",
+				choices: [
+					"cone",
+					"pfxs",
+					"ipv4",
+					"ipv6",
+					"rpki_valid",
+					"rpki_invalid",
+					"rpki_unknown",
+				],
+			},
+			"sort-order": {
+				type: "string",
+				description: "Sort order.",
+				choices: ["ASC", "DESC"],
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

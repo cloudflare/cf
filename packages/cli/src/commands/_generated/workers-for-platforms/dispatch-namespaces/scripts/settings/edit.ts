@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,38 +21,43 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workers-for-platforms dispatch-namespaces scripts settings edit <script-name>\n\nPatch metadata for a script uploaded to a Workers for Platforms dispatch namespace, such as bindings."
-		)
-		.positional("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("settings", {
-			type: "string",
-			description:
-				"Script and version settings for Workers for Platforms namespace scripts. Same as script-and-version-settings-item but without annotations, which are not supported for namespace scripts. ",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workers-for-platforms dispatch-namespaces scripts settings edit <script-name>\n\nPatch metadata for a script uploaded to a Workers for Platforms dispatch namespace, such as bindings."
+			)
+			.positional("script-name", {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			}),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			settings: {
+				type: "string",
+				description:
+					"Script and version settings for Workers for Platforms namespace scripts. Same as script-and-version-settings-item but without annotations, which are not supported for namespace scripts. ",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

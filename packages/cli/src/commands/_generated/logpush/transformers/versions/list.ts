@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,25 +20,27 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 logpush transformers versions list\n\nReturns version metadata for a transformer, newest first. Each version corresponds to a SQL query update."
-		)
-		.option("transformer-id", {
-			type: "string",
-			description: "The transformer ID.",
-			demandOption: true,
-		})
-		.option("limit", {
-			type: "number",
-			description: "Maximum number of versions to return.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"transformer-id": {
+				type: "string",
+				description: "The transformer ID.",
+				demandOption: true,
+			},
+			limit: {
+				type: "number",
+				description: "Maximum number of versions to return.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

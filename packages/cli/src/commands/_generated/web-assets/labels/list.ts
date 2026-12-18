@@ -8,61 +8,65 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 web-assets labels list\n\nReturns all managed and user-defined labels available for web and API operations in the zone."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of results per page.",
+			},
+			order: {
+				type: "string",
+				description: "Field to order by",
+				choices: [
+					"name",
+					"description",
+					"created_at",
+					"last_updated",
+					"mapped_resources.operations",
+				],
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			source: {
+				type: "string",
+				description: "Filter for labels with source",
+				choices: ["user", "managed"],
+			},
+			filter: {
+				type: "string",
+				description:
+					"Filter for labels where the name or description matches using substring match",
+			},
+			"with-mapped-resource-counts": {
+				type: "boolean",
+				description: "Include `mapped_resources` for each label",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Field to order by",
-			choices: [
-				"name",
-				"description",
-				"created_at",
-				"last_updated",
-				"mapped_resources.operations",
-			],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("source", {
-			type: "string",
-			description: "Filter for labels with source",
-			choices: ["user", "managed"],
-		})
-		.option("filter", {
-			type: "string",
-			description:
-				"Filter for labels where the name or description matches using substring match",
-		})
-		.option("with-mapped-resource-counts", {
-			type: "boolean",
-			description: "Include `mapped_resources` for each label",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

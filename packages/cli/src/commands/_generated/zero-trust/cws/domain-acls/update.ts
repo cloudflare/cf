@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,35 +24,39 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws domain-acls update <domain-acl-id>\n\nReplaces the domain access control list's name, default action, and entries."
-		)
-		.positional("domain-acl-id", {
-			type: "string",
-			description: "ID of the domain ACL to update",
-			demandOption: true,
-		})
-		.option("default-action", {
-			type: "string",
-			description: "Default action when no entry matches",
-			choices: ["ALLOW", "BLOCK"],
-		})
-		.option("entries", {
-			type: "string",
-			description:
-				'Replacement set of domain entries. Each domain must appear at most once. Provide as a JSON array of objects or null. Shape: [{"action": "ALLOW" | "BLOCK", "domain": string}].',
-		})
-		.option("name", { type: "string", description: "Name of the domain ACL" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws domain-acls update <domain-acl-id>\n\nReplaces the domain access control list's name, default action, and entries."
+			)
+			.positional("domain-acl-id", {
+				type: "string",
+				description: "ID of the domain ACL to update",
+				demandOption: true,
+			}),
+		{
+			"default-action": {
+				type: "string",
+				description: "Default action when no entry matches",
+				choices: ["ALLOW", "BLOCK"],
+			},
+			entries: {
+				type: "string",
+				description:
+					'Replacement set of domain entries. Each domain must appear at most once. Provide as a JSON array of objects or null. Shape: [{"action": "ALLOW" | "BLOCK", "domain": string}].',
+			},
+			name: { type: "string", description: "Name of the domain ACL" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

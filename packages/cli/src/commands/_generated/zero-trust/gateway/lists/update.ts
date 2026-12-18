@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +21,38 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust gateway lists update <list-id>\n\nUpdates a configured Zero Trust list. Skips updating list items if not included in the payload. A non empty list items will overwrite the existing list."
-		)
-		.positional("list-id", {
-			type: "string",
-			description: "Identify the API resource with a UUID.",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "Provide the list description.",
-		})
-		.option("items", {
-			type: "string",
-			description:
-				'Add items to the list. Provide as a JSON array of objects. Shape: [{"description"?: string, "value"?: string}]. ? marks optional keys.',
-		})
-		.option("name", { type: "string", description: "Specify the list name." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust gateway lists update <list-id>\n\nUpdates a configured Zero Trust list. Skips updating list items if not included in the payload. A non empty list items will overwrite the existing list."
+			)
+			.positional("list-id", {
+				type: "string",
+				description: "Identify the API resource with a UUID.",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "Provide the list description.",
+			},
+			items: {
+				type: "string",
+				description:
+					'Add items to the list. Provide as a JSON array of objects. Shape: [{"description"?: string, "value"?: string}]. ? marks optional keys.',
+			},
+			name: { type: "string", description: "Specify the list name." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

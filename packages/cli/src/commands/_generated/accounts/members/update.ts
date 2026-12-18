@@ -13,40 +13,45 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 accounts members update <member-id>\n\nModify an account member."
-		)
-		.positional("member-id", {
-			type: "string",
-			description: "Membership identifier tag.",
-			demandOption: true,
-		})
-		.option("roles", {
-			type: "string",
-			description:
-				'Roles assigned to this member. Provide as a JSON array of objects. Shape: [{"id": string}].',
-		})
-		.option("policies", {
-			type: "string",
-			description:
-				'Array of policies associated with this member. Provide as a JSON array of objects. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 accounts members update <member-id>\n\nModify an account member."
+			)
+			.positional("member-id", {
+				type: "string",
+				description: "Membership identifier tag.",
+				demandOption: true,
+			}),
+		{
+			roles: {
+				type: "string",
+				description:
+					'Roles assigned to this member. Provide as a JSON array of objects. Shape: [{"id": string}].',
+			},
+			policies: {
+				type: "string",
+				description:
+					'Array of policies associated with this member. Provide as a JSON array of objects. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("roles", ["policies"])
 		.conflicts("policies", ["roles"]);
 }

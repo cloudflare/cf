@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,34 +22,36 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 pay-per-use buyer configuration replace\n\nCreates or updates the pay-per-use operator configuration for an account. The request replaces the whole configuration and only name is required: enabled is false and default_price_usd_microcents is unset when they are omitted or null, for an existing operator too. Re-enabling a disabled operator billed through Stripe requires completed Stripe onboarding, while an operator billed manually does not; an already-enabled operator is not affected by later Stripe status changes. A Cloudflare-verified operator's name cannot be changed, but its default price can."
-		)
-		.option("default-price-usd-microcents", {
-			type: "number",
-			description:
-				"Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared.",
-		})
-		.coerce(
-			"default-price-usd-microcents",
-			finiteNumber("--default-price-usd-microcents")
-		)
-		.option("enabled", {
-			type: "boolean",
-			description: "Optional: when omitted or null the operator is disabled.",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Pay-per-use operator configuration",
-		});
+		),
+		{
+			"default-price-usd-microcents": {
+				type: "number",
+				description:
+					"Default price of one use in microcents. 1 USD = 100,000,000 microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999. Optional: when omitted or null the operator has no default price, and one it had is cleared.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Optional: when omitted or null the operator is disabled.",
+			},
+			name: { type: "string", description: "The name field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Pay-per-use operator configuration",
+			},
+		}
+	).coerce(
+		"default-price-usd-microcents",
+		finiteNumber("--default-price-usd-microcents")
+	);
 }
 
 type Args = InferArgs<typeof builder>;

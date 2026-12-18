@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,50 +25,50 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel indicators relationships create <indicator-id>\n\nCreates a relationship from an indicator to an event or tag (`targetType`). Relationships between two indicators are not supported."
-		)
-		.positional("indicator-id", {
-			type: "string",
-			description: "Indicator UUID.",
-			demandOption: true,
-		})
-		.option("dataset-id", {
-			type: "string",
-			description: "Dataset UUID.",
-			demandOption: true,
-		})
-		.option("confidence", {
-			type: "number",
-			description: "Confidence score 0–100.",
-		})
-		.coerce("confidence", finiteNumber("--confidence"))
-		.option("metadata", {
-			type: "string",
-			description:
-				'Arbitrary JSON metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("target-id", {
-			type: "string",
-			description: "UUID of the target entity.",
-		})
-		.option("target-type", {
-			type: "string",
-			description:
-				'Target type. "indicator" is not allowed (indicator↔indicator relationships are not supported).',
-			choices: ["event", "tag"],
-		})
-		.option("type", { type: "string", description: "Relationship type." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel indicators relationships create <indicator-id>\n\nCreates a relationship from an indicator to an event or tag (`targetType`). Relationships between two indicators are not supported."
+			)
+			.positional("indicator-id", {
+				type: "string",
+				description: "Indicator UUID.",
+				demandOption: true,
+			}),
+		{
+			"dataset-id": {
+				type: "string",
+				description: "Dataset UUID.",
+				demandOption: true,
+			},
+			confidence: { type: "number", description: "Confidence score 0–100." },
+			metadata: {
+				type: "string",
+				description:
+					'Arbitrary JSON metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"target-id": {
+				type: "string",
+				description: "UUID of the target entity.",
+			},
+			"target-type": {
+				type: "string",
+				description:
+					'Target type. "indicator" is not allowed (indicator↔indicator relationships are not supported).',
+				choices: ["event", "tag"],
+			},
+			type: { type: "string", description: "Relationship type." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("confidence", finiteNumber("--confidence"));
 }
 
 type Args = InferArgs<typeof builder>;

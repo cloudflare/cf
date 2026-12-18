@@ -12,6 +12,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,52 +22,55 @@ import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 browser-run script execute <session-id>\n\nRuns the provided code in an existing browser session. The session stays open; close it with `DELETE /devtools/browser/:sessionId` or `browser.close()`, otherwise it ends at the idle timeout."
-		)
-		.positional("session-id", {
-			type: "string",
-			description: "Browser session ID",
-			demandOption: true,
-		})
-		.option("code", {
-			type: "string",
-			description:
-				"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
-		})
-		.option("library", {
-			type: "string",
-			description:
-				"Library the script runs with. Defaults to raw CDP when omitted.",
-			choices: ["playwright", "puppeteer"],
-		})
-		.option("target-id", {
-			type: "string",
-			description:
-				"Page target the script attaches to. Defaults to the session's first page.",
-		})
-		.option("timeout", {
-			type: "number",
-			description: "Maximum script run time in milliseconds.",
-			default: 60000,
-		})
-		.coerce("timeout", finiteNumber("--timeout"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("text", {
-			type: "boolean",
-			description:
-				"Decode the response body as UTF-8 text instead of writing raw bytes",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 browser-run script execute <session-id>\n\nRuns the provided code in an existing browser session. The session stays open; close it with `DELETE /devtools/browser/:sessionId` or `browser.close()`, otherwise it ends at the idle timeout."
+			)
+			.positional("session-id", {
+				type: "string",
+				description: "Browser session ID",
+				demandOption: true,
+			}),
+		{
+			code: {
+				type: "string",
+				description:
+					"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
+			},
+			library: {
+				type: "string",
+				description:
+					"Library the script runs with. Defaults to raw CDP when omitted.",
+				choices: ["playwright", "puppeteer"],
+			},
+			"target-id": {
+				type: "string",
+				description:
+					"Page target the script attaches to. Defaults to the session's first page.",
+			},
+			timeout: {
+				type: "number",
+				description: "Maximum script run time in milliseconds.",
+				default: 60000,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			text: {
+				type: "boolean",
+				description:
+					"Decode the response body as UTF-8 text instead of writing raw bytes",
+				default: false,
+			},
+		}
+	).coerce("timeout", finiteNumber("--timeout"));
 }
 
 type Args = InferArgs<typeof builder>;

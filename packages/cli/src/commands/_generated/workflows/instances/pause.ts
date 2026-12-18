@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,50 +22,51 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workflows instances pause <instance-id>\n\nChanges the execution status of a workflow instance (e.g., pause, resume, terminate)."
-		)
-		.positional("instance-id", {
-			type: "string",
-			description:
-				"Instance identifier. User-created instances match \`^[a-zA-Z0-9_][a-zA-Z0-9-_]*$\` (max 100 characters); cron-triggered instances can use a longer, system-generated id derived from the cron expression.",
-			demandOption: true,
-		})
-		.option("workflow-name", {
-			type: "string",
-			description: "Workflow name",
-			demandOption: true,
-		})
-		.option("status", {
-			type: "string",
-			description: "The status field",
-			choices: ["pause", "resume", "terminate", "restart"],
-		})
-		.option("rollback", {
-			type: "boolean",
-			description: "Run rollback before terminating.",
-		})
-		.option("from-count", {
-			type: "number",
-			description: "The from.count field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workflows instances pause <instance-id>\n\nChanges the execution status of a workflow instance (e.g., pause, resume, terminate)."
+			)
+			.positional("instance-id", {
+				type: "string",
+				description:
+					"Instance identifier. User-created instances match \`^[a-zA-Z0-9_][a-zA-Z0-9-_]*$\` (max 100 characters); cron-triggered instances can use a longer, system-generated id derived from the cron expression.",
+				demandOption: true,
+			}),
+		{
+			"workflow-name": {
+				type: "string",
+				description: "Workflow name",
+				demandOption: true,
+			},
+			status: {
+				type: "string",
+				description: "The status field",
+				choices: ["pause", "resume", "terminate", "restart"],
+			},
+			rollback: {
+				type: "boolean",
+				description: "Run rollback before terminating.",
+			},
+			"from-count": { type: "number", description: "The from.count field" },
+			"from-name": { type: "string", description: "The from.name field" },
+			"from-type": {
+				type: "string",
+				description: "The from.type field",
+				choices: ["do", "sleep", "waitForEvent"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("from-count", finiteNumber("--from-count"))
-		.option("from-name", { type: "string", description: "The from.name field" })
-		.option("from-type", {
-			type: "string",
-			description: "The from.type field",
-			choices: ["do", "sleep", "waitForEvent"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("rollback", ["from-count", "from-name", "from-type"])
 		.conflicts("from-count", ["rollback"])
 		.implies("from-count", ["from-name"])

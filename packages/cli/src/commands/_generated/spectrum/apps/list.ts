@@ -8,42 +8,46 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 spectrum apps list\n\nRetrieves a list of currently existing Spectrum applications inside a zone."
-		)
-		.option("page", {
-			type: "number",
-			description:
-				"Page number of paginated results. This parameter is required in order to use other pagination parameters. If included in the query, `result_info` will be present in the response.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description:
+					"Page number of paginated results. This parameter is required in order to use other pagination parameters. If included in the query, `result_info` will be present in the response.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Sets the maximum number of results per page.",
+			},
+			direction: {
+				type: "string",
+				description: "Sets the direction by which results are ordered.",
+				choices: ["asc", "desc"],
+			},
+			order: {
+				type: "string",
+				description: "Application field by which results are ordered.",
+				choices: ["protocol", "app_id", "created_on", "modified_on", "dns"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Sets the maximum number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("direction", {
-			type: "string",
-			description: "Sets the direction by which results are ordered.",
-			choices: ["asc", "desc"],
-		})
-		.option("order", {
-			type: "string",
-			description: "Application field by which results are ordered.",
-			choices: ["protocol", "app_id", "created_on", "modified_on", "dns"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

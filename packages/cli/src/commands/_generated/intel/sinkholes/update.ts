@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,43 +21,44 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 intel sinkholes update <sinkhole-id>\n\nReplaces the name or R2 configuration of the specified sinkhole. This is a full replacement. All fields, including r2_secret, must be re-supplied. Omitting r2_secret overwrites the stored value with an empty string."
-		)
-		.positional("sinkhole-id", {
-			type: "string",
-			description: "The unique identifier for the sinkhole.",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "The name of the sinkhole.",
-		})
-		.option("r2-bucket", {
-			type: "string",
-			description:
-				"The name of the R2 bucket to store results. Required if you want to store large request bodies in R2.",
-		})
-		.option("r2-id", {
-			type: "string",
-			description:
-				"The id of the R2 instance. Required if you want to store large request bodies in R2.",
-		})
-		.option("r2-secret", {
-			type: "string",
-			description:
-				"The secret key for the R2 API token. Required if you want to store large request bodies in R2.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 intel sinkholes update <sinkhole-id>\n\nReplaces the name or R2 configuration of the specified sinkhole. This is a full replacement. All fields, including r2_secret, must be re-supplied. Omitting r2_secret overwrites the stored value with an empty string."
+			)
+			.positional("sinkhole-id", {
+				type: "string",
+				description: "The unique identifier for the sinkhole.",
+				demandOption: true,
+			}),
+		{
+			name: { type: "string", description: "The name of the sinkhole." },
+			"r2-bucket": {
+				type: "string",
+				description:
+					"The name of the R2 bucket to store results. Required if you want to store large request bodies in R2.",
+			},
+			"r2-id": {
+				type: "string",
+				description:
+					"The id of the R2 instance. Required if you want to store large request bodies in R2.",
+			},
+			"r2-secret": {
+				type: "string",
+				description:
+					"The secret key for the R2 API token. Required if you want to store large request bodies in R2.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

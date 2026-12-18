@@ -138,7 +138,7 @@ function expectDefault(
 ) {
 	const metadata = generated.command.options.find((o) => o.name === flag);
 	const match = generated.code.match(
-		new RegExp(`\\.option\\('${flag}', (\\{[^\\n]*\\})\\)`)
+		new RegExp(`^"${flag}":(\\{[^\\n]*\\}),$`, "m")
 	);
 	expect(metadata, `metadata for --${flag}`).toBeDefined();
 	expect(match, `builder for --${flag}`).not.toBeNull();

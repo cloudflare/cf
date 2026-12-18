@@ -13,46 +13,46 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 addressing address-maps create\n\nCreate a new address map under the account."
-		)
-		.option("description", {
-			type: "string",
-			description:
-				"An optional description field which may be used to describe the types of IPs or zones on the map.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether the Address Map is enabled or not. Cloudflare's DNS will not respond with IP addresses on an Address Map until the map is enabled.",
-			default: false,
-		})
-		.option("ips", {
-			type: "string",
-			array: true,
-			description: "The ips field",
-		})
-		.option("memberships", {
-			type: "string",
-			description:
-				'Zones and Accounts which will be assigned IPs on this Address Map. A zone membership will take priority over an account membership. Provide as a JSON array of objects. Shape: [{"identifier"?: string, "kind"?: "zone" | "account"}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			description: {
+				type: "string",
+				description:
+					"An optional description field which may be used to describe the types of IPs or zones on the map.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether the Address Map is enabled or not. Cloudflare's DNS will not respond with IP addresses on an Address Map until the map is enabled.",
+				default: false,
+			},
+			ips: { type: "string", array: true, description: "The ips field" },
+			memberships: {
+				type: "string",
+				description:
+					'Zones and Accounts which will be assigned IPs on this Address Map. A zone membership will take priority over an account membership. Provide as a JSON array of objects. Shape: [{"identifier"?: string, "kind"?: "zone" | "account"}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

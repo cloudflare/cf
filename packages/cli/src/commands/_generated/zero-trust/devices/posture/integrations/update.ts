@@ -13,92 +13,97 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust devices posture integrations update <integration-id>\n\nUpdates a configured device posture integration."
-		)
-		.positional("integration-id", {
-			type: "string",
-			description: "API UUID.",
-			demandOption: true,
-		})
-		.option("integration-config-api-url", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- The Workspace One API URL provided in the Workspace One Admin Dashboard.\n- The Crowdstrike API URL.\n- The Uptycs API URL.\n- The Tanium API URL.\n- The SentinelOne S2S API URL.\n- The Custom Device Posture Integration  API URL.",
-		})
-		.option("integration-config-auth-url", {
-			type: "string",
-			description:
-				"The Workspace One Authorization URL depending on your region.",
-		})
-		.option("integration-config-client-id", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- The Workspace One client ID provided in the Workspace One Admin Dashboard.\n- The Crowdstrike client ID.\n- The Intune client ID.\n- The Kolide client ID.",
-		})
-		.option("integration-config-client-secret", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- The Workspace One client secret provided in the Workspace One Admin Dashboard.\n- The Crowdstrike client secret.\n- The Uptycs client secret.\n- The Intune client secret.\n- The Kolide client secret.\n- The Tanium client secret.\n- The SentinelOne S2S client secret.",
-		})
-		.option("integration-config-customer-id", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- The Crowdstrike customer ID.\n- The Uptycs customer ID.\n- The Intune customer ID.",
-		})
-		.option("integration-config-client-key", {
-			type: "string",
-			description: "The Uptycs client secret.",
-		})
-		.option("integration-config-access-client-id", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- If present, this id will be passed in the `CF-Access-Client-ID` header when hitting the `api_url`.\n- This id will be passed in the `CF-Access-Client-ID` header when hitting the `api_url`.",
-		})
-		.option("integration-config-access-client-secret", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- If present, this secret will be passed in the `CF-Access-Client-Secret` header when hitting the `api_url`.\n- This secret will be passed in the `CF-Access-Client-Secret` header when hitting the `api_url`.",
-		})
-		.option("interval", {
-			type: "string",
-			description:
-				"The interval between each posture check with the third-party API. Use `m` for minutes (e.g. `5m`) and `h` for hours (e.g. `12h`).",
-		})
-		.option("name", {
-			type: "string",
-			description: "The name of the device posture integration.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The type of device posture integration.",
-			choices: [
-				"workspace_one",
-				"crowdstrike_s2s",
-				"uptycs",
-				"intune",
-				"kolide",
-				"tanium_s2s",
-				"sentinelone_s2s",
-				"custom_s2s",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust devices posture integrations update <integration-id>\n\nUpdates a configured device posture integration."
+			)
+			.positional("integration-id", {
+				type: "string",
+				description: "API UUID.",
+				demandOption: true,
+			}),
+		{
+			"integration-config-api-url": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- The Workspace One API URL provided in the Workspace One Admin Dashboard.\n- The Crowdstrike API URL.\n- The Uptycs API URL.\n- The Tanium API URL.\n- The SentinelOne S2S API URL.\n- The Custom Device Posture Integration  API URL.",
+			},
+			"integration-config-auth-url": {
+				type: "string",
+				description:
+					"The Workspace One Authorization URL depending on your region.",
+			},
+			"integration-config-client-id": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- The Workspace One client ID provided in the Workspace One Admin Dashboard.\n- The Crowdstrike client ID.\n- The Intune client ID.\n- The Kolide client ID.",
+			},
+			"integration-config-client-secret": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- The Workspace One client secret provided in the Workspace One Admin Dashboard.\n- The Crowdstrike client secret.\n- The Uptycs client secret.\n- The Intune client secret.\n- The Kolide client secret.\n- The Tanium client secret.\n- The SentinelOne S2S client secret.",
+			},
+			"integration-config-customer-id": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- The Crowdstrike customer ID.\n- The Uptycs customer ID.\n- The Intune customer ID.",
+			},
+			"integration-config-client-key": {
+				type: "string",
+				description: "The Uptycs client secret.",
+			},
+			"integration-config-access-client-id": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- If present, this id will be passed in the `CF-Access-Client-ID` header when hitting the `api_url`.\n- This id will be passed in the `CF-Access-Client-ID` header when hitting the `api_url`.",
+			},
+			"integration-config-access-client-secret": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- If present, this secret will be passed in the `CF-Access-Client-Secret` header when hitting the `api_url`.\n- This secret will be passed in the `CF-Access-Client-Secret` header when hitting the `api_url`.",
+			},
+			interval: {
+				type: "string",
+				description:
+					"The interval between each posture check with the third-party API. Use `m` for minutes (e.g. `5m`) and `h` for hours (e.g. `12h`).",
+			},
+			name: {
+				type: "string",
+				description: "The name of the device posture integration.",
+			},
+			type: {
+				type: "string",
+				description: "The type of device posture integration.",
+				choices: [
+					"workspace_one",
+					"crowdstrike_s2s",
+					"uptycs",
+					"intune",
+					"kolide",
+					"tanium_s2s",
+					"sentinelone_s2s",
+					"custom_s2s",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("integration-config-auth-url", [
 			"integration-config-customer-id",
 			"integration-config-client-key",

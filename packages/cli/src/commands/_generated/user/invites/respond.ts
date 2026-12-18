@@ -9,34 +9,41 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 user invites respond <invite-id>\n\nResponds to an invitation.")
-		.positional("invite-id", {
-			type: "string",
-			description: "Invite identifier tag.",
-			demandOption: true,
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Status of your response to the invitation (rejected or accepted).",
-			choices: ["accepted", "rejected"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 user invites respond <invite-id>\n\nResponds to an invitation."
+			)
+			.positional("invite-id", {
+				type: "string",
+				description: "Invite identifier tag.",
+				demandOption: true,
+			}),
+		{
+			status: {
+				type: "string",
+				description:
+					"Status of your response to the invitation (rejected or accepted).",
+				choices: ["accepted", "rejected"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

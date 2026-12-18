@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,58 +20,61 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb integrations list\n\nReturns a paginated list of integrations for the account."
-		)
-		.option("application", {
-			type: "string",
-			description:
-				"Filter by application/vendor (e.g., GOOGLE_WORKSPACE, MICROSOFT_INTERNAL).",
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("dlp-enabled", {
-			type: "boolean",
-			description: "Filter by DLP enabled status (true/false).",
-		})
-		.option("order", {
-			type: "string",
-			description: "Field to order results by.",
-			choices: ["application", "created", "name", "status"],
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number within the paginated result set.",
-		})
+		),
+		{
+			application: {
+				type: "string",
+				description:
+					"Filter by application/vendor (e.g., GOOGLE_WORKSPACE, MICROSOFT_INTERNAL).",
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			"dlp-enabled": {
+				type: "boolean",
+				description: "Filter by DLP enabled status (true/false).",
+			},
+			order: {
+				type: "string",
+				description: "Field to order results by.",
+				choices: ["application", "created", "name", "status"],
+			},
+			page: {
+				type: "number",
+				description: "Page number within the paginated result set.",
+			},
+			"page-size": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			search: {
+				type: "string",
+				description: "Search integrations by name or application.",
+			},
+			status: {
+				type: "string",
+				description: "Filter by integration status.",
+				choices: ["Healthy", "Initializing", "Offline", "Unhealthy"],
+			},
+			"use-cases": {
+				type: "string",
+				description:
+					"Filter by enabled use cases (e.g., casb, ces). Matches integrations enrolled in any of the specified values. Can be specified multiple times.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("page-size", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("search", {
-			type: "string",
-			description: "Search integrations by name or application.",
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter by integration status.",
-			choices: ["Healthy", "Initializing", "Offline", "Unhealthy"],
-		})
-		.option("use-cases", {
-			type: "string",
-			description:
-				"Filter by enabled use cases (e.g., casb, ces). Matches integrations enrolled in any of the specified values. Can be specified multiple times.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;

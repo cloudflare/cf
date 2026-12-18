@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,43 +20,46 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 mesh nodes hostnames list\n\nLists and filters the hostnames assigned to a Mesh node tunnel."
-		)
-		.option("tunnel-id", {
-			type: "string",
-			description: "UUID of the tunnel.",
-			demandOption: true,
-		})
-		.option("hostname", {
-			type: "string",
-			description:
-				"If set, only list tunnel hostnames that contain this value. The filter is case-insensitive.",
-		})
-		.option("canonical", {
-			type: "boolean",
-			description:
-				"If set, only list tunnel hostnames with the specified canonical status.",
-		})
-		.option("is-deleted", {
-			type: "boolean",
-			description:
-				"If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames.",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of results to display, up to 1000. The server caps larger values at 1000.",
-		})
+		),
+		{
+			"tunnel-id": {
+				type: "string",
+				description: "UUID of the tunnel.",
+				demandOption: true,
+			},
+			hostname: {
+				type: "string",
+				description:
+					"If set, only list tunnel hostnames that contain this value. The filter is case-insensitive.",
+			},
+			canonical: {
+				type: "boolean",
+				description:
+					"If set, only list tunnel hostnames with the specified canonical status.",
+			},
+			"is-deleted": {
+				type: "boolean",
+				description:
+					"If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Number of results to display, up to 1000. The server caps larger values at 1000.",
+			},
+			page: { type: "number", description: "Page number to return." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", { type: "number", description: "Page number to return." })
-		.coerce("page", finiteNumber("--page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;

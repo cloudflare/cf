@@ -3,6 +3,7 @@ import { Script } from "node:vm";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import * as bodyParser from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -16,6 +17,7 @@ function setup(code: string) {
 			.replace("export default command;", "command;")
 	);
 	const command = new Script(source).runInNewContext({
+		commandOptions,
 		...bodyParser,
 		operation: {},
 		createCommandClient,

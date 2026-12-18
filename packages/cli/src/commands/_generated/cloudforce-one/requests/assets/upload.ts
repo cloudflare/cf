@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,49 +21,55 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one requests assets upload <request-id>\n\nUpload a file asset to R2 storage and associate it with a request. Customer can only upload to their own account."
-		)
-		.positional("request-id", {
-			type: "string",
-			description: "RFI UUID",
-			demandOption: true,
-		})
-		.option("project-type", {
-			type: "string",
-			description:
-				"RFI project type. Valid values: threat-intelligence, incident-response, ir-emergency-response, table-top, pentest, irp, threat-hunting, cybersecurity-assessment, react-general, legal-response, soc-alerts, demo",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional description of the asset",
-		})
-		.option("metadata", {
-			type: "string",
-			description:
-				'Optional JSON string of key-value pairs (e.g., \'{"key1":"value1"}\')',
-		})
-		.option("source", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `source` form field. The file to upload (can also use 'file')",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one requests assets upload <request-id>\n\nUpload a file asset to R2 storage and associate it with a request. Customer can only upload to their own account."
+			)
+			.positional("request-id", {
+				type: "string",
+				description: "RFI UUID",
+				demandOption: true,
+			}),
+		{
+			"project-type": {
+				type: "string",
+				description:
+					"RFI project type. Valid values: threat-intelligence, incident-response, ir-emergency-response, table-top, pentest, irp, threat-hunting, cybersecurity-assessment, react-general, legal-response, soc-alerts, demo",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			description: {
+				type: "string",
+				description: "Optional description of the asset",
+			},
+			metadata: {
+				type: "string",
+				description:
+					'Optional JSON string of key-value pairs (e.g., \'{"key1":"value1"}\')',
+			},
+			source: {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `source` form field. The file to upload (can also use 'file')",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

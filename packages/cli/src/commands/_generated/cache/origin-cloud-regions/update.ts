@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -18,36 +19,40 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cache origin-cloud-regions update <origin-ip>\n\nCreates a new IP-to-cloud-region mapping or replaces the existing mapping for the specified IP. PUT is idempotent — calling it repeatedly with the same body produces the same result. The IP path parameter is normalized to canonical form (RFC 5952 for IPv6) before storage. The vendor and region are validated against the list from `GET /zones/{zone_id}/origin/cloud_regions/supported_regions`. Returns 400 if the `origin_ip` in the body does not match the URL path parameter. Returns 403 (code 1164) when the zone has reached the limit of 3,500 IP mappings."
-		)
-		.positional("origin-ip", {
-			type: "string",
-			description: "Origin IP address to create or replace.",
-			demandOption: true,
-		})
-		.option("region", {
-			type: "string",
-			description:
-				"Cloud vendor region identifier. Must be a valid region for the specified vendor as returned by the supported_regions endpoint.",
-		})
-		.option("vendor", {
-			type: "string",
-			description:
-				"Cloud vendor hosting the origin. Must be one of the supported vendors.",
-			choices: ["aws", "azure", "gcp", "oci"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating or replacing an origin cloud region mapping.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cache origin-cloud-regions update <origin-ip>\n\nCreates a new IP-to-cloud-region mapping or replaces the existing mapping for the specified IP. PUT is idempotent — calling it repeatedly with the same body produces the same result. The IP path parameter is normalized to canonical form (RFC 5952 for IPv6) before storage. The vendor and region are validated against the list from `GET /zones/{zone_id}/origin/cloud_regions/supported_regions`. Returns 400 if the `origin_ip` in the body does not match the URL path parameter. Returns 403 (code 1164) when the zone has reached the limit of 3,500 IP mappings."
+			)
+			.positional("origin-ip", {
+				type: "string",
+				description: "Origin IP address to create or replace.",
+				demandOption: true,
+			}),
+		{
+			region: {
+				type: "string",
+				description:
+					"Cloud vendor region identifier. Must be a valid region for the specified vendor as returned by the supported_regions endpoint.",
+			},
+			vendor: {
+				type: "string",
+				description:
+					"Cloud vendor hosting the origin. Must be one of the supported vendors.",
+				choices: ["aws", "azure", "gcp", "oci"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating or replacing an origin cloud region mapping.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

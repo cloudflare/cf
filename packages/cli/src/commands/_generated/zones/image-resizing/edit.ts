@@ -9,31 +9,35 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zones image-resizing edit\n\nSets the Image Transformations setting for a zone. Accepted values are `off`, `on`, `open`, and `latest`."
-		)
-		.option("value", {
-			type: "string",
-			description:
-				'Controls Image Resizing behavior:\n- "off": Feature disabled.\n- "on": Resizing is enabled for same-zone images only.\n- "open": Resizing is enabled for images from any origin.\n- "latest": Resizing is enabled for same-zone images using the latest version.\n',
-			choices: ["off", "on", "open", "latest"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			value: {
+				type: "string",
+				description:
+					'Controls Image Resizing behavior:\n- "off": Feature disabled.\n- "on": Resizing is enabled for same-zone images only.\n- "open": Resizing is enabled for images from any origin.\n- "latest": Resizing is enabled for same-zone images using the latest version.\n',
+				choices: ["off", "on", "open", "latest"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

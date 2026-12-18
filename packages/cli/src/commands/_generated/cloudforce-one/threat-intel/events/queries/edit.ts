@@ -13,66 +13,68 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel events queries edit <query-id>\n\nUpdates the given fields of a saved event query."
-		)
-		.positional("query-id", {
-			type: "string",
-			description: "Event query ID",
-			demandOption: true,
-		})
-		.option("alert-enabled", {
-			type: "boolean",
-			description:
-				"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy.",
-		})
-		.option("alert-rollup-enabled", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			deprecated: true,
-		})
-		.option("display-json", {
-			type: "string",
-			description:
-				'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes). Omit to leave unchanged; null clears it.',
-		})
-		.option("name", {
-			type: "string",
-			description: "Unique name for the saved query",
-		})
-		.option("query-json", {
-			type: "string",
-			description: "JSON string containing the query parameters",
-		})
-		.option("rule-enabled", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			deprecated: true,
-		})
-		.option("rule-scope", {
-			type: "string",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			deprecated: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel events queries edit <query-id>\n\nUpdates the given fields of a saved event query."
+			)
+			.positional("query-id", {
+				type: "string",
+				description: "Event query ID",
+				demandOption: true,
+			}),
+		{
+			"alert-enabled": {
+				type: "boolean",
+				description:
+					"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy.",
+			},
+			"alert-rollup-enabled": {
+				type: "boolean",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+			},
+			"display-json": {
+				type: "string",
+				description:
+					'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes). Omit to leave unchanged; null clears it.',
+			},
+			name: { type: "string", description: "Unique name for the saved query" },
+			"query-json": {
+				type: "string",
+				description: "JSON string containing the query parameters",
+			},
+			"rule-enabled": {
+				type: "boolean",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+			},
+			"rule-scope": {
+				type: "string",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

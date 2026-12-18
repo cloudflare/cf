@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,35 +20,38 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dex devices get <device-id>\n\nGet the latest status of a device given device_id from the device_state table."
-		)
-		.positional("device-id", {
-			type: "string",
-			description: "Device-specific ID, given as UUID.",
-			demandOption: true,
-		})
-		.option("since-minutes", {
-			type: "number",
-			description: "Number of minutes before current time.",
-			demandOption: true,
-		})
-		.coerce("since-minutes", finiteNumber("--since-minutes"))
-		.option("time-now", {
-			type: "string",
-			description: "Current time in ISO format.",
-			deprecated: true,
-		})
-		.option("colo", {
-			type: "string",
-			description: "List of data centers to filter results.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dex devices get <device-id>\n\nGet the latest status of a device given device_id from the device_state table."
+			)
+			.positional("device-id", {
+				type: "string",
+				description: "Device-specific ID, given as UUID.",
+				demandOption: true,
+			}),
+		{
+			"since-minutes": {
+				type: "number",
+				description: "Number of minutes before current time.",
+				demandOption: true,
+			},
+			"time-now": {
+				type: "string",
+				description: "Current time in ISO format.",
+				deprecated: true,
+			},
+			colo: {
+				type: "string",
+				description: "List of data centers to filter results.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("since-minutes", finiteNumber("--since-minutes"));
 }
 
 type Args = InferArgs<typeof builder>;

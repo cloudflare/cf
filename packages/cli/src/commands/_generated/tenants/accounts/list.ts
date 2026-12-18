@@ -8,102 +8,106 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 tenants accounts list\n\nLists all Cloudflare accounts across this tenant's hierarchy using the legacy Account response shape. Use `GET /organizations/{organization_id}/accounts` to list accounts immediately attached to a specific Organization (or, with `include_descendants=true`, attached anywhere in its subtree) using the modern Account response shape. `include_descendants` does not apply to this endpoint. Use `page_token` and `page_size` for cursor pagination."
-		)
-		.option("tenant-id", {
-			type: "string",
-			description: "The ID of the tenant whose accounts to list.",
-			demandOption: true,
-		})
-		.option("account-pubname", {
-			type: "string",
-			description:
-				"(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string.",
-			deprecated: true,
-		})
-		.option("account-pubname-starts-with", {
-			type: "string",
-			description:
-				"(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string.",
-			deprecated: true,
-		})
-		.option("account-pubname-ends-with", {
-			type: "string",
-			description:
-				"(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string.",
-			deprecated: true,
-		})
-		.option("account-pubname-contains", {
-			type: "string",
-			description:
-				"(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string.",
-			deprecated: true,
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"(case-sensitive) Filter the list of accounts to where the name is equal to a\nparticular string. At most one of `name`, `name.startsWith`, `name.endsWith`,\nor `name.contains` may be supplied per request.",
-		})
-		.option("name-starts-with", {
-			type: "string",
-			description:
-				"(case-insensitive) Filter the list of accounts to where the name starts with a\nparticular string.",
-		})
-		.option("name-ends-with", {
-			type: "string",
-			description:
-				"(case-insensitive) Filter the list of accounts to where the name ends with a particular\nstring.",
-		})
-		.option("name-contains", {
-			type: "string",
-			description:
-				"(case-insensitive) Filter the list of accounts to where the name contains a particular\nstring.",
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter accounts by lifecycle status. Defaults to `active`.",
-			choices: ["active", "deleted"],
-		})
-		.option("order-by", {
-			type: "string",
-			description:
-				"Field to order results by. Currently supported values: `account_name`.",
-			choices: ["account_name"],
-		})
-		.option("direction", {
-			type: "string",
-			description:
-				"Sort direction for the order_by field. Valid values: `asc`, `desc`.\nDefaults to `asc` when order_by is specified.",
-			choices: ["asc", "desc"],
-		})
-		.option("include-total", {
-			type: "boolean",
-			description:
-				"Whether to calculate and return the exact `result_info.total_size` for cursor\npagination. Defaults to true. When false, `total_size` is omitted.",
-		})
-		.option("page-token", {
-			type: "string",
-			description:
-				"An opaque token returned from the last list response that when\nprovided will retrieve the next page.\n\nParameters used to filter the retrieved list must remain in subsequent\nrequests with a page token.",
-		})
-		.option("page-size", {
-			type: "number",
-			description: "The amount of items to return. Defaults to 10.",
-		})
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"tenant-id": {
+				type: "string",
+				description: "The ID of the tenant whose accounts to list.",
+				demandOption: true,
+			},
+			"account-pubname": {
+				type: "string",
+				description:
+					"(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string.",
+				deprecated: true,
+			},
+			"account-pubname-starts-with": {
+				type: "string",
+				description:
+					"(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string.",
+				deprecated: true,
+			},
+			"account-pubname-ends-with": {
+				type: "string",
+				description:
+					"(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string.",
+				deprecated: true,
+			},
+			"account-pubname-contains": {
+				type: "string",
+				description:
+					"(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string.",
+				deprecated: true,
+			},
+			name: {
+				type: "string",
+				description:
+					"(case-sensitive) Filter the list of accounts to where the name is equal to a\nparticular string. At most one of `name`, `name.startsWith`, `name.endsWith`,\nor `name.contains` may be supplied per request.",
+			},
+			"name-starts-with": {
+				type: "string",
+				description:
+					"(case-insensitive) Filter the list of accounts to where the name starts with a\nparticular string.",
+			},
+			"name-ends-with": {
+				type: "string",
+				description:
+					"(case-insensitive) Filter the list of accounts to where the name ends with a particular\nstring.",
+			},
+			"name-contains": {
+				type: "string",
+				description:
+					"(case-insensitive) Filter the list of accounts to where the name contains a particular\nstring.",
+			},
+			status: {
+				type: "string",
+				description:
+					"Filter accounts by lifecycle status. Defaults to `active`.",
+				choices: ["active", "deleted"],
+			},
+			"order-by": {
+				type: "string",
+				description:
+					"Field to order results by. Currently supported values: `account_name`.",
+				choices: ["account_name"],
+			},
+			direction: {
+				type: "string",
+				description:
+					"Sort direction for the order_by field. Valid values: `asc`, `desc`.\nDefaults to `asc` when order_by is specified.",
+				choices: ["asc", "desc"],
+			},
+			"include-total": {
+				type: "boolean",
+				description:
+					"Whether to calculate and return the exact `result_info.total_size` for cursor\npagination. Defaults to true. When false, `total_size` is omitted.",
+			},
+			"page-token": {
+				type: "string",
+				description:
+					"An opaque token returned from the last list response that when\nprovided will retrieve the next page.\n\nParameters used to filter the retrieved list must remain in subsequent\nrequests with a page token.",
+			},
+			"page-size": {
+				type: "number",
+				description: "The amount of items to return. Defaults to 10.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;

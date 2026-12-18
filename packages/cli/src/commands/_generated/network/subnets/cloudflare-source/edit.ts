@@ -13,43 +13,48 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 network subnets cloudflare-source edit <address-family>\n\nUpdates the Cloudflare Source subnet of the given address family"
-		)
-		.positional("address-family", {
-			type: "string",
-			description: "IP address family, either \`v4\` (IPv4) or \`v6\` (IPv6)",
-			demandOption: true,
-		})
-		.option("comment", {
-			type: "string",
-			description: "An optional description of the subnet.",
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the subnet.",
-		})
-		.option("network", {
-			type: "string",
-			description:
-				"The private IPv4 or IPv6 range defining the subnet, in CIDR notation.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 network subnets cloudflare-source edit <address-family>\n\nUpdates the Cloudflare Source subnet of the given address family"
+			)
+			.positional("address-family", {
+				type: "string",
+				description: "IP address family, either \`v4\` (IPv4) or \`v6\` (IPv6)",
+				demandOption: true,
+			}),
+		{
+			comment: {
+				type: "string",
+				description: "An optional description of the subnet.",
+			},
+			name: {
+				type: "string",
+				description: "A user-friendly name for the subnet.",
+			},
+			network: {
+				type: "string",
+				description:
+					"The private IPv4 or IPv6 range defining the subnet, in CIDR notation.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

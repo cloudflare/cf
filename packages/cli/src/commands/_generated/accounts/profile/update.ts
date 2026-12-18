@@ -13,46 +13,50 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts profile update\n\nPartially updates the business profile (name, email, phone, address, and external metadata) associated with this account's parent organization customer record, creating the profile if it does not exist. Changes apply to every account and organization sharing that profile. Omitted, empty, or null fields are left unchanged. Each profile field is limited to 1,000 UTF-8 bytes. Only available to members of an organization that contains the account."
-		)
-		.option("business-address", {
-			type: "string",
-			description: "The business_address field",
-		})
-		.option("business-email", {
-			type: "string",
-			description: "The business_email field",
-		})
-		.option("business-name", {
-			type: "string",
-			description: "The business_name field",
-		})
-		.option("business-phone", {
-			type: "string",
-			description: "The business_phone field",
-		})
-		.option("external-metadata", {
-			type: "string",
-			description: "The external_metadata field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Partial business profile update. Omitted, empty, or null fields remain unchanged. At least one of business name, address, phone, or email must be non-empty.",
-		});
+		),
+		{
+			"business-address": {
+				type: "string",
+				description: "The business_address field",
+			},
+			"business-email": {
+				type: "string",
+				description: "The business_email field",
+			},
+			"business-name": {
+				type: "string",
+				description: "The business_name field",
+			},
+			"business-phone": {
+				type: "string",
+				description: "The business_phone field",
+			},
+			"external-metadata": {
+				type: "string",
+				description: "The external_metadata field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Partial business profile update. Omitted, empty, or null fields remain unchanged. At least one of business name, address, phone, or email must be non-empty.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

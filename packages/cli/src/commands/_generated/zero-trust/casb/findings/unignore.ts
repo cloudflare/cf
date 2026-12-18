@@ -13,31 +13,35 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb findings unignore\n\nAbility to un-ignore a Finding if it's previously been ignored. Does nothing if the Finding is not ignored."
-		)
-		.option("checks", {
-			type: "string",
-			array: true,
-			description: "A list of finding IDs to pass along.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for bulk actions on findings.",
-		});
+		),
+		{
+			checks: {
+				type: "string",
+				array: true,
+				description: "A list of finding IDs to pass along.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for bulk actions on findings.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

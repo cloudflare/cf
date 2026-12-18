@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,30 +20,33 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 rum site-info list\n\nLists all Web Analytics sites of an account."
-		)
-		.option("per-page", {
-			type: "number",
-			description: "Number of items to return per page of results.",
-		})
+		),
+		{
+			"per-page": {
+				type: "number",
+				description: "Number of items to return per page of results.",
+			},
+			page: {
+				type: "number",
+				description: "Current page within the paginated list of results.",
+			},
+			"order-by": {
+				type: "string",
+				description: "The property used to sort the list of results.",
+				choices: ["host", "created"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", {
-			type: "number",
-			description: "Current page within the paginated list of results.",
-		})
-		.coerce("page", finiteNumber("--page"))
-		.option("order-by", {
-			type: "string",
-			description: "The property used to sort the list of results.",
-			choices: ["host", "created"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;

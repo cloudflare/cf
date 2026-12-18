@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,51 +20,54 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel tags indicators list\n\nLists the indicators that carry a tag, with pagination. By default, every intelligence dataset you can read is searched; use `datasetIds` to limit the search to specific datasets or a scope value. Analytics datasets don't store tag associations, so the `analytics` scope returns no results."
-		)
-		.option("tag-uuid", {
-			type: "string",
-			description: "Tag UUID.",
-			demandOption: true,
-		})
-		.option("dataset-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Dataset UUIDs to scope to (repeat the param for multiple), or one standalone scope value: 'all'/'*' or 'operational' for readable intelligence datasets (isAnalytics=false), or 'analytics' for readable analytics datasets (isAnalytics=true). Analytics datasets do not expose tag associations, so 'analytics' returns an empty result. Omit for 'all'.",
-		})
-		.option("page", {
-			type: "number",
-			description:
-				"Page number (default 1). page × pageSize may not exceed 10000.",
-		})
+		),
+		{
+			"tag-uuid": {
+				type: "string",
+				description: "Tag UUID.",
+				demandOption: true,
+			},
+			"dataset-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Dataset UUIDs to scope to (repeat the param for multiple), or one standalone scope value: 'all'/'*' or 'operational' for readable intelligence datasets (isAnalytics=false), or 'analytics' for readable analytics datasets (isAnalytics=true). Analytics datasets do not expose tag associations, so 'analytics' returns an empty result. Omit for 'all'.",
+			},
+			page: {
+				type: "number",
+				description:
+					"Page number (default 1). page × pageSize may not exceed 10000.",
+			},
+			"page-size": {
+				type: "number",
+				description:
+					"Results per page (default 100, maximum 1000; larger values are clamped).",
+			},
+			"indicator-type": { type: "string", description: "IndicatorType" },
+			"related-event": {
+				type: "string",
+				array: true,
+				description:
+					"Filter indicators by related event UUID(s). Multiple UUIDs can be provided by repeating the parameter.",
+			},
+			search: {
+				type: "string",
+				array: true,
+				description:
+					"Structured search as a JSON array of {field, op, value} objects. Searchable fields: value, indicatorType. Multiple conditions are AND'd together. Max 10 conditions per request.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("page-size", {
-			type: "number",
-			description:
-				"Results per page (default 100, maximum 1000; larger values are clamped).",
-		})
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("indicator-type", { type: "string", description: "IndicatorType" })
-		.option("related-event", {
-			type: "string",
-			array: true,
-			description:
-				"Filter indicators by related event UUID(s). Multiple UUIDs can be provided by repeating the parameter.",
-		})
-		.option("search", {
-			type: "string",
-			array: true,
-			description:
-				"Structured search as a JSON array of {field, op, value} objects. Searchable fields: value, indicatorType. Multiple conditions are AND'd together. Max 10 conditions per request.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;

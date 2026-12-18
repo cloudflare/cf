@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,52 +20,49 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security content-policies list\n\nReturns a paginated list of content policies. These policies match against the subject or body of emails using a pattern. Supports filtering by name or enabled status, and searching across name and pattern fields."
-		)
-		.option("page", {
-			type: "number",
-			description: "Current page within paginated list of results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Current page within paginated list of results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "The number of results per page. Maximum value is 1000.",
+			},
+			search: {
+				type: "string",
+				description: "Search term for filtering records. Behavior may change.",
+			},
+			order: {
+				type: "string",
+				description: "Field to sort by.",
+				choices: ["name", "created_at"],
+			},
+			direction: {
+				type: "string",
+				description: "The sorting direction.",
+				choices: ["asc", "desc"],
+			},
+			enabled: { type: "boolean", description: "Filter by enabled status." },
+			name: { type: "string", description: "Filter by exact policy name." },
+			expired: {
+				type: "boolean",
+				description:
+					"Filter to return only expired policies (`true`) or only policies that still apply (`false`). Omit to return both.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "The number of results per page. Maximum value is 1000.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", {
-			type: "string",
-			description: "Search term for filtering records. Behavior may change.",
-		})
-		.option("order", {
-			type: "string",
-			description: "Field to sort by.",
-			choices: ["name", "created_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "The sorting direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Filter by enabled status.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Filter by exact policy name.",
-		})
-		.option("expired", {
-			type: "boolean",
-			description:
-				"Filter to return only expired policies (`true`) or only policies that still apply (`false`). Omit to return both.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

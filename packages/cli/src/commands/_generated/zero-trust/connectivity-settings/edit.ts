@@ -13,33 +13,37 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust connectivity-settings edit\n\nUpdates the Zero Trust Connectivity Settings for the given account."
-		)
-		.option("icmp-proxy-enabled", {
-			type: "boolean",
-			description: "A flag to enable the ICMP proxy for the account network.",
-		})
-		.option("offramp-warp-enabled", {
-			type: "boolean",
-			description: "A flag to enable WARP to WARP traffic.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"icmp-proxy-enabled": {
+				type: "boolean",
+				description: "A flag to enable the ICMP proxy for the account network.",
+			},
+			"offramp-warp-enabled": {
+				type: "boolean",
+				description: "A flag to enable WARP to WARP traffic.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

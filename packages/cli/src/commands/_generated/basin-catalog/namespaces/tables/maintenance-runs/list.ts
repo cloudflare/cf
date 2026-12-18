@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,33 +20,35 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 basin-catalog namespaces tables maintenance-runs list\n\nRetrieves recent table maintenance runs for the current table."
-		)
-		.option("bucket-name", {
-			type: "string",
-			description: "Specifies the R2 bucket name.",
-			demandOption: true,
-		})
-		.option("namespace", {
-			type: "string",
-			description: "Namespace",
-			demandOption: true,
-		})
-		.option("table-name", {
-			type: "string",
-			description: "Table name",
-			demandOption: true,
-		})
-		.option("page-size", { type: "number", description: "Page size" })
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("page-token", { type: "string", description: "Page token" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"bucket-name": {
+				type: "string",
+				description: "Specifies the R2 bucket name.",
+				demandOption: true,
+			},
+			namespace: {
+				type: "string",
+				description: "Namespace",
+				demandOption: true,
+			},
+			"table-name": {
+				type: "string",
+				description: "Table name",
+				demandOption: true,
+			},
+			"page-size": { type: "number", description: "Page size" },
+			"page-token": { type: "string", description: "Page token" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,46 +21,50 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 images create\n\nUpload an image to CF Images. Images up to 10 Megabytes can be uploaded using a single HTTP POST (multipart/form-data) request by sending an image file or passing a URL accessible to the API."
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("creator", {
-			type: "string",
-			description: "Can set the creator field with an internal user ID.",
-		})
-		.option("id", {
-			type: "string",
-			description: "An optional custom unique identifier for your image.",
-		})
-		.option("metadata", {
-			type: "string",
-			description:
-				"User modifiable key-value store. Can use used for keeping references to another system of record for managing images.",
-		})
-		.option("require-signed-urls", {
-			type: "boolean",
-			description:
-				"Indicates whether the image requires a signature token for the access.",
-		})
-		.option("url", {
-			type: "string",
-			description:
-				"A URL to fetch an image from origin. Only needed when type is uploading from a URL.",
-		});
+		),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			creator: {
+				type: "string",
+				description: "Can set the creator field with an internal user ID.",
+			},
+			id: {
+				type: "string",
+				description: "An optional custom unique identifier for your image.",
+			},
+			metadata: {
+				type: "string",
+				description:
+					"User modifiable key-value store. Can use used for keeping references to another system of record for managing images.",
+			},
+			"require-signed-urls": {
+				type: "boolean",
+				description:
+					"Indicates whether the image requires a signature token for the access.",
+			},
+			url: {
+				type: "string",
+				description:
+					"A URL to fetch an image from origin. Only needed when type is uploading from a URL.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

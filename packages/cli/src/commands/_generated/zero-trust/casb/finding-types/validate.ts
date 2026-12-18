@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,77 +24,80 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb finding-types validate\n\nCheck a candidate custom finding type without creating it, so problems can be corrected before publishing. The request body is the same shape as `CreateFindingType`, and the candidate is checked against the same rules, so a valid result means the definition itself is sound. It is not a reservation: a create can still be rejected for a reason that does not belong to the definition, such as the account already holding the maximum number of custom finding types. A candidate that fails validation is still a **200** with `result.valid: false` and one entry in `result.errors` per problem — that is the answer this endpoint exists to give. `4xx` is reserved for a request that could not be processed at all, such as a body that will not parse."
-		)
-		.option("applies-to-all-integrations", {
-			type: "boolean",
-			description:
-				"When true, this finding type applies to every current and future integration of the vendor.",
-		})
-		.option("asset-class", {
-			type: "string",
-			description:
-				"Asset class this finding type applies to (PascalCase, e.g. GoogleWorkspaceFile)",
-		})
-		.option("asset-vendor", {
-			type: "string",
-			description: "Vendors whose assets a finding type can evaluate.",
-			choices: [
-				"ANTHROPIC",
-				"AWS",
-				"BITBUCKET",
-				"BOX",
-				"CONFLUENCE",
-				"DROPBOX",
-				"GITHUB",
-				"GOOGLE_CLOUD_PLATFORM",
-				"GOOGLE_WORKSPACE",
-				"JIRA",
-				"MICROSOFT",
-				"OPENAI",
-				"SALESFORCE",
-				"SERVICENOW",
-				"SLACK",
-				"ZOOM",
-			],
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"Human-readable description of the finding type. Cannot be empty. Maximum 4096 characters.",
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"Rego expression body for the policy. `package cloudflare.casb.custom` and `import rego.v1` are added automatically. Do not include package or import declarations. This field cannot be changed after creation. Maximum 4096 characters.",
-		})
-		.option("integration-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Required and non-empty when applies_to_all_integrations is false; omit when it is true.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Human-readable name for the finding type. Maximum 256 characters.",
-		})
-		.option("severity", {
-			type: "string",
-			description: "The severity level of a finding.",
-			choices: ["Critical", "High", "Medium", "Low"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"applies-to-all-integrations": {
+				type: "boolean",
+				description:
+					"When true, this finding type applies to every current and future integration of the vendor.",
+			},
+			"asset-class": {
+				type: "string",
+				description:
+					"Asset class this finding type applies to (PascalCase, e.g. GoogleWorkspaceFile)",
+			},
+			"asset-vendor": {
+				type: "string",
+				description: "Vendors whose assets a finding type can evaluate.",
+				choices: [
+					"ANTHROPIC",
+					"AWS",
+					"BITBUCKET",
+					"BOX",
+					"CONFLUENCE",
+					"DROPBOX",
+					"GITHUB",
+					"GOOGLE_CLOUD_PLATFORM",
+					"GOOGLE_WORKSPACE",
+					"JIRA",
+					"MICROSOFT",
+					"OPENAI",
+					"SALESFORCE",
+					"SERVICENOW",
+					"SLACK",
+					"ZOOM",
+				],
+			},
+			description: {
+				type: "string",
+				description:
+					"Human-readable description of the finding type. Cannot be empty. Maximum 4096 characters.",
+			},
+			expression: {
+				type: "string",
+				description:
+					"Rego expression body for the policy. `package cloudflare.casb.custom` and `import rego.v1` are added automatically. Do not include package or import declarations. This field cannot be changed after creation. Maximum 4096 characters.",
+			},
+			"integration-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Required and non-empty when applies_to_all_integrations is false; omit when it is true.",
+			},
+			name: {
+				type: "string",
+				description:
+					"Human-readable name for the finding type. Maximum 256 characters.",
+			},
+			severity: {
+				type: "string",
+				description: "The severity level of a finding.",
+				choices: ["Critical", "High", "Medium", "Low"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

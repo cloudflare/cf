@@ -19,6 +19,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,145 +27,148 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ai-search multi-chat-completions\n\nPerforms a chat completion request against multiple AI Search instances in parallel, merging retrieved content as context for generating a response."
-		)
-		.option("namespace", {
-			type: "string",
-			description: "Namespace to use for this operation.",
-			default: "default",
-		})
-		.option("ai-search-options-cache-cache-threshold", {
-			type: "string",
-			description: "The ai_search_options.cache.cache_threshold field",
-			choices: [
-				"super_strict_match",
-				"close_enough",
-				"flexible_friend",
-				"anything_goes",
-			],
-		})
-		.option("ai-search-options-cache-enabled", {
-			type: "boolean",
-			description: "The ai_search_options.cache.enabled field",
-		})
-		.option("ai-search-options-custom-metadata", {
-			type: "string",
-			description:
-				"Metadata added to AI Gateway logs for requests this operation triggers. Accepts up to 2 string, number, or boolean entries. Reserved keys: 'ai-search', 'task', 'origin', and any key beginning with 'cf.'. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean)}.",
-		})
-		.option("ai-search-options-instance-ids", {
-			type: "string",
-			array: true,
-			description: "The ai_search_options.instance_ids field",
-		})
-		.option("ai-search-options-query-rewrite-enabled", {
-			type: "boolean",
-			description: "The ai_search_options.query_rewrite.enabled field",
-		})
-		.option("ai-search-options-query-rewrite-model", {
-			type: "string",
-			description:
-				"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
-		})
-		.option("ai-search-options-query-rewrite-rewrite-prompt", {
-			type: "string",
-			description: "The ai_search_options.query_rewrite.rewrite_prompt field",
-		})
-		.option("ai-search-options-reranking-enabled", {
-			type: "boolean",
-			description: "The ai_search_options.reranking.enabled field",
-		})
-		.option("ai-search-options-reranking-match-threshold", {
-			type: "number",
-			description:
-				"Minimum reranker relevance score a chunk must reach to be returned. When omitted, falls back to the instance-level score_threshold, then to 0.4.",
-		})
+		),
+		{
+			namespace: {
+				type: "string",
+				description: "Namespace to use for this operation.",
+				default: "default",
+			},
+			"ai-search-options-cache-cache-threshold": {
+				type: "string",
+				description: "The ai_search_options.cache.cache_threshold field",
+				choices: [
+					"super_strict_match",
+					"close_enough",
+					"flexible_friend",
+					"anything_goes",
+				],
+			},
+			"ai-search-options-cache-enabled": {
+				type: "boolean",
+				description: "The ai_search_options.cache.enabled field",
+			},
+			"ai-search-options-custom-metadata": {
+				type: "string",
+				description:
+					"Metadata added to AI Gateway logs for requests this operation triggers. Accepts up to 2 string, number, or boolean entries. Reserved keys: 'ai-search', 'task', 'origin', and any key beginning with 'cf.'. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean)}.",
+			},
+			"ai-search-options-instance-ids": {
+				type: "string",
+				array: true,
+				description: "The ai_search_options.instance_ids field",
+			},
+			"ai-search-options-query-rewrite-enabled": {
+				type: "boolean",
+				description: "The ai_search_options.query_rewrite.enabled field",
+			},
+			"ai-search-options-query-rewrite-model": {
+				type: "string",
+				description:
+					"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
+			},
+			"ai-search-options-query-rewrite-rewrite-prompt": {
+				type: "string",
+				description: "The ai_search_options.query_rewrite.rewrite_prompt field",
+			},
+			"ai-search-options-reranking-enabled": {
+				type: "boolean",
+				description: "The ai_search_options.reranking.enabled field",
+			},
+			"ai-search-options-reranking-match-threshold": {
+				type: "number",
+				description:
+					"Minimum reranker relevance score a chunk must reach to be returned. When omitted, falls back to the instance-level score_threshold, then to 0.4.",
+			},
+			"ai-search-options-reranking-model": {
+				type: "string",
+				description: "The ai_search_options.reranking.model field",
+			},
+			"ai-search-options-retrieval-boost-by": {
+				type: "string",
+				description:
+					'Metadata fields to boost search results by. Overrides the instance-level boost_by config. Direction defaults to \'asc\' for numeric/datetime fields, \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
+			},
+			"ai-search-options-retrieval-context-expansion": {
+				type: "number",
+				description: "The ai_search_options.retrieval.context_expansion field",
+			},
+			"ai-search-options-retrieval-filters": {
+				type: "string",
+				description:
+					'The ai_search_options.retrieval.filters field. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"ai-search-options-retrieval-fusion-method": {
+				type: "string",
+				description: "The ai_search_options.retrieval.fusion_method field",
+				choices: ["max", "rrf"],
+			},
+			"ai-search-options-retrieval-keyword-match-mode": {
+				type: "string",
+				description:
+					"Controls which documents become candidates for BM25 scoring. 'and' restricts candidates to documents containing all query terms; 'or' includes any document containing at least one term and ranks results according to BM25 relevance. When omitted, falls back to the instance-level retrieval_options.keyword_match_mode, then to 'and'.",
+				choices: ["and", "or"],
+			},
+			"ai-search-options-retrieval-match-threshold": {
+				type: "number",
+				description:
+					"Minimum score a chunk must reach to be returned. When omitted, each instance's chunks are filtered by that instance's score_threshold, capped at the lower of the first instance's score_threshold and 0.4.",
+			},
+			"ai-search-options-retrieval-max-num-results": {
+				type: "number",
+				description:
+					"Maximum number of merged results to return. When omitted, defaults to the first instance's max_num_results, then 10.",
+			},
+			"ai-search-options-retrieval-retrieval-type": {
+				type: "string",
+				description: "The ai_search_options.retrieval.retrieval_type field",
+				choices: ["vector", "keyword", "hybrid"],
+			},
+			"ai-search-options-retrieval-return-on-failure": {
+				type: "boolean",
+				description: "The ai_search_options.retrieval.return_on_failure field",
+			},
+			messages: {
+				type: "string",
+				description:
+					'The messages field. Provide as a JSON array of objects. Shape: [{"content": (string | [{...}] | null), "role": "system" | "developer" | "user" | ...more, "<key>": unknown}].',
+			},
+			model: {
+				type: "string",
+				description:
+					"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
+			},
+			stream: { type: "boolean", description: "The stream field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"ai-search-options-reranking-match-threshold",
 			finiteNumber("--ai-search-options-reranking-match-threshold")
 		)
-		.option("ai-search-options-reranking-model", {
-			type: "string",
-			description: "The ai_search_options.reranking.model field",
-		})
-		.option("ai-search-options-retrieval-boost-by", {
-			type: "string",
-			description:
-				'Metadata fields to boost search results by. Overrides the instance-level boost_by config. Direction defaults to \'asc\' for numeric/datetime fields, \'exists\' for text/boolean fields. Fields must match \'timestamp\' or a defined custom_metadata field. Provide as a JSON array of objects. Shape: [{"field": string, "direction"?: "asc" | "desc" | "exists" | ...more}]. ? marks optional keys.',
-		})
-		.option("ai-search-options-retrieval-context-expansion", {
-			type: "number",
-			description: "The ai_search_options.retrieval.context_expansion field",
-		})
 		.coerce(
 			"ai-search-options-retrieval-context-expansion",
 			finiteNumber("--ai-search-options-retrieval-context-expansion")
 		)
-		.option("ai-search-options-retrieval-filters", {
-			type: "string",
-			description:
-				'The ai_search_options.retrieval.filters field. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("ai-search-options-retrieval-fusion-method", {
-			type: "string",
-			description: "The ai_search_options.retrieval.fusion_method field",
-			choices: ["max", "rrf"],
-		})
-		.option("ai-search-options-retrieval-keyword-match-mode", {
-			type: "string",
-			description:
-				"Controls which documents become candidates for BM25 scoring. 'and' restricts candidates to documents containing all query terms; 'or' includes any document containing at least one term and ranks results according to BM25 relevance. When omitted, falls back to the instance-level retrieval_options.keyword_match_mode, then to 'and'.",
-			choices: ["and", "or"],
-		})
-		.option("ai-search-options-retrieval-match-threshold", {
-			type: "number",
-			description:
-				"Minimum score a chunk must reach to be returned. When omitted, each instance's chunks are filtered by that instance's score_threshold, capped at the lower of the first instance's score_threshold and 0.4.",
-		})
 		.coerce(
 			"ai-search-options-retrieval-match-threshold",
 			finiteNumber("--ai-search-options-retrieval-match-threshold")
 		)
-		.option("ai-search-options-retrieval-max-num-results", {
-			type: "number",
-			description:
-				"Maximum number of merged results to return. When omitted, defaults to the first instance's max_num_results, then 10.",
-		})
 		.coerce(
 			"ai-search-options-retrieval-max-num-results",
 			finiteNumber("--ai-search-options-retrieval-max-num-results")
-		)
-		.option("ai-search-options-retrieval-retrieval-type", {
-			type: "string",
-			description: "The ai_search_options.retrieval.retrieval_type field",
-			choices: ["vector", "keyword", "hybrid"],
-		})
-		.option("ai-search-options-retrieval-return-on-failure", {
-			type: "boolean",
-			description: "The ai_search_options.retrieval.return_on_failure field",
-		})
-		.option("messages", {
-			type: "string",
-			description:
-				'The messages field. Provide as a JSON array of objects. Shape: [{"content": (string | [{...}] | null), "role": "system" | "developer" | "user" | ...more, "<key>": unknown}].',
-		})
-		.option("model", {
-			type: "string",
-			description:
-				"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
-		})
-		.option("stream", { type: "boolean", description: "The stream field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

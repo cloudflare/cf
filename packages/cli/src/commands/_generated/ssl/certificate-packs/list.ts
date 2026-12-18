@@ -8,43 +8,47 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ssl certificate-packs list\n\nFor a given zone, list all active certificate packs."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of certificate packs per page.",
+			},
+			status: {
+				type: "string",
+				description:
+					"Include Certificate Packs of all statuses, not just active ones.",
+				choices: ["all"],
+			},
+			deploy: {
+				type: "string",
+				description:
+					"Specify the deployment environment for the certificate packs.",
+				choices: ["staging", "production"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of certificate packs per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("status", {
-			type: "string",
-			description:
-				"Include Certificate Packs of all statuses, not just active ones.",
-			choices: ["all"],
-		})
-		.option("deploy", {
-			type: "string",
-			description:
-				"Specify the deployment environment for the certificate packs.",
-			choices: ["staging", "production"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

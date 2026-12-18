@@ -8,46 +8,50 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 firewall ua-rules list\n\nFetches User Agent Blocking rules in a zone. You can filter the results using several optional parameters."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			description: {
+				type: "string",
+				description:
+					"A string to search for in the description of existing rules.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
+			},
+			"user-agent": {
+				type: "string",
+				description:
+					"A string to search for in the user agent values of existing rules.",
+			},
+			paused: {
+				type: "boolean",
+				description: "When true, indicates that the rule is currently paused.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("description", {
-			type: "string",
-			description:
-				"A string to search for in the description of existing rules.",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"The maximum number of results per page. You can only set the value to `1` or to a multiple of 5 such as `5`, `10`, `15`, or `20`.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("user-agent", {
-			type: "string",
-			description:
-				"A string to search for in the user agent values of existing rules.",
-		})
-		.option("paused", {
-			type: "boolean",
-			description: "When true, indicates that the rule is currently paused.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

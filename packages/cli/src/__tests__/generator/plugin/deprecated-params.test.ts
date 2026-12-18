@@ -3,6 +3,7 @@ import { Script } from "node:vm";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { preserveParameterSchemaDeprecations } from "../../../../generator/openapi.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -259,7 +260,9 @@ function load(name: string): CommandModule {
 	const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
-	return new Script(source).runInNewContext() as CommandModule;
+	return new Script(source).runInNewContext({
+		commandOptions,
+	}) as CommandModule;
 }
 
 describe("deprecated parameters", () => {

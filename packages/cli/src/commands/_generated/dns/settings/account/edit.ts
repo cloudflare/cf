@@ -14,6 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,116 +22,119 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 dns settings account edit\n\nUpdate DNS settings for an account or zone\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("enforce-dns-only", {
-			type: "boolean",
-			description:
-				"When enabled, forces all proxied DNS records in the account to behave as DNS-only at the edge, regardless of each record's individual proxy setting. Note that this account-level override does not modify the records themselves; it only affects how they are served at the edge. See more on [Enforce DNS-only](https://developers.cloudflare.com/dns/proxy-status/enforce-dns-only).",
-		})
-		.option("zone-defaults-flatten-all-cnames", {
-			type: "boolean",
-			description:
-				"Whether to flatten all CNAME records in the zone. Note that, due to DNS limitations, a CNAME record at the zone apex will always be flattened.",
-		})
-		.option("zone-defaults-internal-dns-reference-zone-id", {
-			type: "string",
-			description: "The ID of the zone to fallback to.",
-		})
-		.option("zone-defaults-multi-provider", {
-			type: "boolean",
-			description:
-				"Whether to enable multi-provider DNS, which causes Cloudflare to activate the zone even when non-Cloudflare NS records exist, and to respect NS records at the zone apex during outbound zone transfers.",
-		})
-		.option("zone-defaults-ns-ttl", {
-			type: "number",
-			description:
-				"The time to live (TTL) of the zone's nameserver (NS) records.",
-		})
+		),
+		{
+			"enforce-dns-only": {
+				type: "boolean",
+				description:
+					"When enabled, forces all proxied DNS records in the account to behave as DNS-only at the edge, regardless of each record's individual proxy setting. Note that this account-level override does not modify the records themselves; it only affects how they are served at the edge. See more on [Enforce DNS-only](https://developers.cloudflare.com/dns/proxy-status/enforce-dns-only).",
+			},
+			"zone-defaults-flatten-all-cnames": {
+				type: "boolean",
+				description:
+					"Whether to flatten all CNAME records in the zone. Note that, due to DNS limitations, a CNAME record at the zone apex will always be flattened.",
+			},
+			"zone-defaults-internal-dns-reference-zone-id": {
+				type: "string",
+				description: "The ID of the zone to fallback to.",
+			},
+			"zone-defaults-multi-provider": {
+				type: "boolean",
+				description:
+					"Whether to enable multi-provider DNS, which causes Cloudflare to activate the zone even when non-Cloudflare NS records exist, and to respect NS records at the zone apex during outbound zone transfers.",
+			},
+			"zone-defaults-ns-ttl": {
+				type: "number",
+				description:
+					"The time to live (TTL) of the zone's nameserver (NS) records.",
+			},
+			"zone-defaults-secondary-overrides": {
+				type: "boolean",
+				description:
+					"Allows a Secondary DNS zone to use (proxied) override records and CNAME flattening at the zone apex.",
+			},
+			"zone-defaults-soa-expire": {
+				type: "number",
+				description:
+					"Time in seconds of being unable to query the primary server after which secondary servers should stop serving the zone.",
+			},
+			"zone-defaults-soa-min-ttl": {
+				type: "number",
+				description:
+					"The time to live (TTL) for negative caching of records within the zone.",
+			},
+			"zone-defaults-soa-mname": {
+				type: "string",
+				description:
+					"The primary nameserver, which may be used for outbound zone transfers. If null, a Cloudflare-assigned value will be used.",
+			},
+			"zone-defaults-soa-refresh": {
+				type: "number",
+				description:
+					"Time in seconds after which secondary servers should re-check the SOA record to see if the zone has been updated.",
+			},
+			"zone-defaults-soa-retry": {
+				type: "number",
+				description:
+					"Time in seconds after which secondary servers should retry queries after the primary server was unresponsive.",
+			},
+			"zone-defaults-soa-rname": {
+				type: "string",
+				description:
+					"The email address of the zone administrator, with the first label representing the local part of the email address.",
+			},
+			"zone-defaults-soa-ttl": {
+				type: "number",
+				description: "The time to live (TTL) of the SOA record itself.",
+			},
+			"zone-defaults-zone-mode": {
+				type: "string",
+				description: "Whether the zone mode is a regular or CDN/DNS only zone.",
+				choices: ["standard", "cdn_only", "dns_only"],
+			},
+			"zone-defaults-nameservers-type": {
+				type: "string",
+				description: "Nameserver type",
+				choices: [
+					"cloudflare.standard",
+					"cloudflare.advanced",
+					"cloudflare.standard.random",
+					"custom.account",
+					"custom.tenant",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("zone-defaults-ns-ttl", finiteNumber("--zone-defaults-ns-ttl"))
-		.option("zone-defaults-secondary-overrides", {
-			type: "boolean",
-			description:
-				"Allows a Secondary DNS zone to use (proxied) override records and CNAME flattening at the zone apex.",
-		})
-		.option("zone-defaults-soa-expire", {
-			type: "number",
-			description:
-				"Time in seconds of being unable to query the primary server after which secondary servers should stop serving the zone.",
-		})
 		.coerce(
 			"zone-defaults-soa-expire",
 			finiteNumber("--zone-defaults-soa-expire")
 		)
-		.option("zone-defaults-soa-min-ttl", {
-			type: "number",
-			description:
-				"The time to live (TTL) for negative caching of records within the zone.",
-		})
 		.coerce(
 			"zone-defaults-soa-min-ttl",
 			finiteNumber("--zone-defaults-soa-min-ttl")
 		)
-		.option("zone-defaults-soa-mname", {
-			type: "string",
-			description:
-				"The primary nameserver, which may be used for outbound zone transfers. If null, a Cloudflare-assigned value will be used.",
-		})
-		.option("zone-defaults-soa-refresh", {
-			type: "number",
-			description:
-				"Time in seconds after which secondary servers should re-check the SOA record to see if the zone has been updated.",
-		})
 		.coerce(
 			"zone-defaults-soa-refresh",
 			finiteNumber("--zone-defaults-soa-refresh")
 		)
-		.option("zone-defaults-soa-retry", {
-			type: "number",
-			description:
-				"Time in seconds after which secondary servers should retry queries after the primary server was unresponsive.",
-		})
 		.coerce(
 			"zone-defaults-soa-retry",
 			finiteNumber("--zone-defaults-soa-retry")
 		)
-		.option("zone-defaults-soa-rname", {
-			type: "string",
-			description:
-				"The email address of the zone administrator, with the first label representing the local part of the email address.",
-		})
-		.option("zone-defaults-soa-ttl", {
-			type: "number",
-			description: "The time to live (TTL) of the SOA record itself.",
-		})
-		.coerce("zone-defaults-soa-ttl", finiteNumber("--zone-defaults-soa-ttl"))
-		.option("zone-defaults-zone-mode", {
-			type: "string",
-			description: "Whether the zone mode is a regular or CDN/DNS only zone.",
-			choices: ["standard", "cdn_only", "dns_only"],
-		})
-		.option("zone-defaults-nameservers-type", {
-			type: "string",
-			description: "Nameserver type",
-			choices: [
-				"cloudflare.standard",
-				"cloudflare.advanced",
-				"cloudflare.standard.random",
-				"custom.account",
-				"custom.tenant",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("zone-defaults-soa-ttl", finiteNumber("--zone-defaults-soa-ttl"));
 }
 
 type Args = InferArgs<typeof builder>;

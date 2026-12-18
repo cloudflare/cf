@@ -449,8 +449,9 @@ Autoconfig owns the dev/build command choice, including Vite versus Vite+.
 For a single client-rendered Angular CLI application, autoconfig selects
 `ng serve` and `ng build` and reads the browser output directory from
 `angular.json` (default `dist/<project>/browser`). Setup enables single-page
-application routing without editing the Angular workspace. Server-rendered
-builds and multi-project workspaces do not use this static setup.
+application routing without editing the Angular workspace. This requires a
+root `index.html`. Autoconfig skips this setup for localized or server-rendered
+builds, multi-project workspaces, and projects with an existing Worker.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum

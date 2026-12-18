@@ -791,6 +791,38 @@ describe("cf dev", () => {
 			});
 		});
 
+		it("does not set up a localized Angular build as a root SPA", async () => {
+			await seed({
+				"package.json": JSON.stringify({
+					name: "store-worker",
+					dependencies: { "@angular/core": "^22.0.0" },
+					devDependencies: { "@angular/cli": "^22.0.0", cf: "^1.0.0" },
+				}),
+				"package-lock.json": "{}",
+				"angular.json": JSON.stringify({
+					projects: {
+						store: {
+							projectType: "application",
+							architect: {
+								build: {
+									builder: "@angular/build:application",
+									options: {
+										browser: "src/main.ts",
+										outputPath: { base: "site", browser: "client" },
+										localize: true,
+									},
+								},
+							},
+						},
+					},
+				}),
+				"src/index.html": "<app-root />",
+			});
+
+			await expect(runCf(["dev"])).rejects.toThrow("a root index.html");
+			expect(existsSync("cloudflare.config.ts")).toBe(false);
+		});
+
 		it("rejects mode when the detected framework does not support it", async () => {
 			await seed({
 				"cloudflare.config.ts": "export default {};",

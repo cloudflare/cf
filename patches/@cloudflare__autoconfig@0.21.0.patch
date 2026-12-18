@@ -20,10 +20,19 @@ index 48d68d2553055fb3a616f6eb52c29f496c0eeaf7..0e0dff65d6077922203b02b5a1d6d522
  type StaticSiteDetectionOptions = {
    target: AutoConfigTarget;
 diff --git a/dist/index.js b/dist/index.js
-index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd41d587f90 100644
+index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..cd083c9069367d130112777394ae997daf3c156e 100644
 --- a/dist/index.js
 +++ b/dist/index.js
-@@ -28025,11 +28025,102 @@ function dedent(templ) {
+@@ -26377,7 +26377,7 @@ var require_typescript = /* @__PURE__ */ __commonJSMin(((exports) => {
+ 	}
+ 	exports.parse = parse;
+ }));
+-// ../shared-ast-primitives/dist/index.mjs
++// ../../../../../../Users/pbacondarwin/dev/cloudflare/workers-sdk/packages/shared-ast-primitives/dist/index.mjs
+ var import_main = /* @__PURE__ */ __toESM(require_main(), 1);
+ var import_babel = /* @__PURE__ */ __toESM(require_babel(), 1);
+ var import_babel_ts = /* @__PURE__ */ __toESM(require_babel_ts(), 1);
+@@ -28025,11 +28025,103 @@ function dedent(templ) {
  	});
  	return string;
  }
@@ -80,8 +89,9 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  	static {
  		__name(this, "Angular");
  	}
++	static cfBuildInfoEnvironment = { NETLIFY_ANGULAR_PLUGIN_SKIP: "true" };
 +	findStaticSite(projectPath, options) {
-+		if (options?.target !== "cf" || options.wranglerMain) return;
++		if (options?.target !== "cf" || options.wranglerMain || existsSync(resolve(projectPath, "wrangler.config.ts"))) return;
 +		let workspace;
 +		try {
 +			workspace = parseJSONC(readFileSync(resolve(projectPath, "angular.json"), "utf8"));
@@ -91,7 +101,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
 +		const projects = Object.entries(workspace?.projects ?? {});
 +		if (projects.length !== 1) return;
 +		const [[name, project]] = projects;
-+		const build = project?.architect?.build;
++		const build = (project?.targets ?? project?.architect)?.build;
 +		if (project?.projectType !== "application" || build?.builder !== "@angular/build:application" && build?.builder !== "@angular-devkit/build-angular:application") return;
 +		let settings = build.options;
 +		if (build.defaultConfiguration) {
@@ -105,7 +115,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
 +				};
 +			}
 +		}
-+		if (typeof settings?.browser !== "string" || !settings.browser || settings.ssr || settings.server || settings.outputMode === "server" || settings.prerender || settings.appShell) return;
++		if (!settings || settings.browser !== void 0 && (typeof settings.browser !== "string" || !settings.browser) || settings.ssr || settings.server || settings.outputMode === "server" || settings.prerender || settings.appShell || settings.localize === true || Array.isArray(settings.localize) && settings.localize.length > 0 || !hasRootIndex(settings.index)) return;
 +		const outputPath = settings.outputPath ?? `dist/${name}`;
 +		const { base, browser = "browser" } = typeof outputPath === "string" ? { base: outputPath } : outputPath;
 +		if (typeof base !== "string" || typeof browser !== "string") return;
@@ -126,7 +136,28 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  	async configure({ workerName, outputDir, dryRun, packageManager, isWorkspaceRoot }) {
  		const angularJson = parseJSONC(await readFile(resolve("angular.json"), "utf8"));
  		if (hasSsr(angularJson, workerName)) {
-@@ -35594,7 +35685,7 @@ var require_public_api = /* @__PURE__ */ __commonJSMin(((exports) => {
+@@ -28057,6 +28149,12 @@ var Angular$1 = class extends Framework {
+ 		}
+ 	}
+ };
++function hasRootIndex(index) {
++	if (index === void 0) return true;
++	if (!index || typeof index !== "string" && typeof index.input !== "string") return false;
++	const output = typeof index === "string" ? index : index.output || "index.html";
++	return typeof output === "string" && basename(output) === "index.html";
++}
+ /**
+ * Checks whether the given Angular project has SSR configured.
+ * SSR is considered enabled when `architect.build.options.ssr` exists and is truthy.
+@@ -28068,6 +28166,7 @@ async function updateAngularJson(projectName, angularJson, frameworkVersion) {
+ 	const s = spinner();
+ 	s.start(`Updating angular.json config`);
+ 	const architectSection = angularJson.projects[projectName].architect;
++	assert(architectSection);
+ 	architectSection.build.options.outputPath = "dist";
+ 	architectSection.build.options.outputMode = "server";
+ 	assert(architectSection.build.options.ssr);
+@@ -35594,7 +35693,7 @@ var require_public_api = /* @__PURE__ */ __commonJSMin(((exports) => {
  	exports.parseDocument = parseDocument;
  	exports.stringify = stringify;
  }));
@@ -135,7 +166,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
  	var composer = require_composer();
  	var Document = require_Document();
-@@ -35641,44 +35732,6 @@ var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
+@@ -35641,44 +35740,6 @@ var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
  	exports.visit = visit.visit;
  	exports.visitAsync = visit.visitAsync;
  })))();
@@ -180,7 +211,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  /** The config file names that Hugo reads */
  const CONFIG_NAMES = ["hugo", "config"];
  const CONFIG_EXTENSIONS = [
-@@ -35755,7 +35808,7 @@ function readSetting(path, name) {
+@@ -35755,7 +35816,7 @@ function readSetting(path, name) {
  // src/frameworks/next-static-export.ts
  /** Configures deployment of a Next.js export, including its generated 404 page. */
  function configureNextStaticExport({ outputDir, packageManager, buildCommand }) {
@@ -189,7 +220,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  	const directoryArg = outputDir.includes(" ") ? `"${outputDir}"` : outputDir;
  	const { npx } = packageManager;
  	const scriptBuild = buildCommand ?? "next build";
-@@ -35822,17 +35875,7 @@ function parseExportDirectory(source) {
+@@ -35822,17 +35883,7 @@ function parseExportDirectory(source) {
  	const distDir = settings.get("distDir");
  	if (settings.get("basePath")) return;
  	const directory = distDir === void 0 || distDir === ".next" ? "out" : distDir;
@@ -208,7 +239,20 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  }
  // src/frameworks/next.ts
  const VINEXT_MINIMUM_NEXT_VERSION = "16.0.0";
-@@ -38199,7 +38242,7 @@ function getAllKnownFrameworks(target) {
+@@ -38167,6 +38218,12 @@ function isPluginsProp(prop) {
+ 	return (t.Property.check(prop) || t.ObjectProperty.check(prop)) && t.Identifier.check(prop.key) && prop.key.name === "plugins";
+ }
+ // src/frameworks/all-frameworks.ts
++function getBuildInfoEnvironment(target) {
++	return target === "cf" ? {
++		...process.env,
++		...Angular$1.cfBuildInfoEnvironment
++	} : process.env;
++}
+ /**
+ * Information about all the known frameworks for a configuration target, including frameworks that we know
+ * about but we don't support.
+@@ -38199,7 +38256,7 @@ function getAllKnownFrameworks(target) {
  				minimumVersion: "19.0.0",
  				maximumKnownMajorVersion: "22"
  			},
@@ -217,7 +261,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  			supported: true
  		},
  		{
-@@ -38465,11 +38508,11 @@ function isFrameworkSupported(frameworkId, target = "cf") {
+@@ -38465,11 +38522,11 @@ function isFrameworkSupported(frameworkId, target = "cf") {
  * @param target - The requested autoconfig target.
  * @throws {AutoConfigFrameworkConfigurationError} If a Wrangler-only framework is targeted by `cf`.
  */
@@ -228,32 +272,29 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
 -	if (frameworkInfo?.supported !== true || frameworkInfo.supportsCf) return;
 -	throw new AutoConfigFrameworkConfigurationError(`cf does not support ${framework.name} projects yet. You can still use Wrangler to develop and deploy this project.`, { telemetryMessage: "autoconfig framework unsupported for cf" });
 +	if (frameworkInfo?.supported !== true || frameworkInfo.supportsCf === true || frameworkInfo.supportsCf === "static" && staticSite !== void 0) return;
-+	throw new AutoConfigFrameworkConfigurationError(`${frameworkInfo.supportsCf === "static" ? `cf can only set up ${framework.name} projects that build a single client-rendered application.` : `cf does not support ${framework.name} projects yet.`} You can still use Wrangler to develop and deploy this project.`, { telemetryMessage: "autoconfig framework unsupported for cf" });
++	throw new AutoConfigFrameworkConfigurationError(`${frameworkInfo.supportsCf === "static" ? `cf can only set up ${framework.name} projects that build a single client-rendered application with a root index.html and no existing Worker.` : `cf does not support ${framework.name} projects yet.`} You can still use Wrangler to develop and deploy this project.`, { telemetryMessage: "autoconfig framework unsupported for cf" });
  }
  // src/frameworks/unknown.ts
  /** A framework that autoconfig doesn't list. cf can't tell what such a project deploys. */
-@@ -49748,6 +49791,11 @@ Object.defineProperties(createChalk.prototype, styles);
- const chalk = createChalk();
- createChalk({ level: stderrColor ? stderrColor.level : 0 });
- // src/details/framework-detection.ts
-+var CfProjectFS = class extends NodeFS {
-+	async gracefullyReadFile(path) {
-+		return path === "angular.json" ? null : super.gracefullyReadFile(path);
-+	}
-+};
- /**
- * Detects the framework used by the project at the given path.
- *
-@@ -49773,7 +49821,7 @@ createChalk({ level: stderrColor ? stderrColor.level : 0 });
- *   and no clear winner can be determined.
- */
+@@ -41704,7 +41761,7 @@ var Angular = class extends BaseFramework {
+ 	async detect() {
+ 		await super.detect();
+ 		if (this.detected) {
+-			if (this.version && (0, import_semver.gte)(this.version, "17.0.0-rc") && !process.env.NETLIFY_ANGULAR_PLUGIN_SKIP) {
++			if (this.version && (0, import_semver.gte)(this.version, "17.0.0-rc") && !(this.project.getEnv("NETLIFY_ANGULAR_PLUGIN_SKIP") ?? process.env.NETLIFY_ANGULAR_PLUGIN_SKIP)) {
+ 				this.plugins.push("@netlify/angular-runtime");
+ 				const angularJson = await this.project.fs.gracefullyReadFile("angular.json");
+ 				if (angularJson) {
+@@ -49775,7 +49832,7 @@ createChalk({ level: stderrColor ? stderrColor.level : 0 });
  async function detectFramework(projectPath, context, { wranglerConfig, target = "cf" } = {}) {
--	const fs = new NodeFS();
-+	const fs = target === "cf" ? new CfProjectFS() : new NodeFS();
+ 	const fs = new NodeFS();
  	fs.logger = context.logger;
- 	const project = new Project(fs, projectPath, projectPath).setEnvironment(process.env).setNodeVersion(process.version);
+-	const project = new Project(fs, projectPath, projectPath).setEnvironment(process.env).setNodeVersion(process.version);
++	const project = new Project(fs, projectPath, projectPath).setEnvironment(getBuildInfoEnvironment(target)).setNodeVersion(process.version);
  	const workspaceProject = target === "cf" ? await detectEnclosingWorkspace(projectPath, context) : void 0;
-@@ -50246,7 +50294,7 @@ async function getDetailsForAutoConfig({ projectPath = process.cwd(), wranglerCo
+ 	if (workspaceProject) project.packageManager = workspaceProject.packageManager;
+ 	let buildSettings = await project.getBuildSettings();
+@@ -50246,7 +50303,7 @@ async function getDetailsForAutoConfig({ projectPath = process.cwd(), wranglerCo
  		commandError: viteCommands?.error,
  		...nextBuild === "unsupported" || nextBuild === "static-capable" ? { cfBuildError: OPENNEXT_BUILD_ERROR } : {},
  		devCommand: useStaticAssets ? void 0 : nextExport ? "next dev" : useNativeLoaderScripts ? `${packageManagerName} run dev${packageManagerName === "npm" ? " --" : ""}` : getProjectCommand(detectedFramework.devCommand ?? fallbackCommands?.devCommand, packageManager, packageJson, target),
@@ -262,7 +303,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  		env: framework.env,
  		workerName: getWorkerName(packageJson?.name, projectPath, { wranglerConfigName: wranglerConfig?.name }),
  		wranglerConfig
-@@ -50319,7 +50367,7 @@ function canInspectViteProject({ target, useStaticAssets, configured, detectedFr
+@@ -50319,7 +50376,7 @@ function canInspectViteProject({ target, useStaticAssets, configured, detectedFr
  	if (target !== "cf" || useStaticAssets || detectedFramework.framework.id === "cloudflare-pages") return false;
  	if (configured) return true;
  	const frameworkInfo = getAllFrameworksInfos(target).find(({ id }) => id === detectedFramework.framework.id);
@@ -271,7 +312,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  }
  /**
  * Requires runnable project commands at an execution boundary. Read-only callers
-@@ -50438,7 +50486,8 @@ async function confirmAutoConfigDetails(autoConfigDetails, context, target = "cf
+@@ -50438,7 +50495,8 @@ async function confirmAutoConfigDetails(autoConfigDetails, context, target = "cf
  	updatedAutoConfigDetails.staticSite = frameworkId === "next" ? void 0 : updatedAutoConfigDetails.framework.findStaticSite(updatedAutoConfigDetails.projectPath, {
  		target,
  		packageJson: updatedAutoConfigDetails.packageJson,
@@ -281,7 +322,7 @@ index 83d9c5682f4e451a8b74be9088b357e7fcf7bfd5..7194f208302b9e726f5c109f90bd1cd4
  	});
  	updatedAutoConfigDetails.outputDir = await dialogs.prompt("What directory contains your applications' output/asset files?", {
  		defaultValue: autoConfigDetails.outputDir ?? "",
-@@ -50677,7 +50726,7 @@ async function runAutoConfig(autoConfigDetails, autoConfigOptions) {
+@@ -50677,7 +50735,7 @@ async function runAutoConfig(autoConfigDetails, autoConfigOptions) {
  	}
  	autoConfigDetails = updatedAutoConfigDetails;
  	assertNonConfigured(autoConfigDetails);

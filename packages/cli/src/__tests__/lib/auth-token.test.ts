@@ -116,6 +116,20 @@ describe("getAuthToken", () => {
 		await expect(getAuthToken()).rejects.toThrow("cf auth login");
 	});
 
+	it("tells a named profile to re-authenticate with 'cf auth create' after a failed OAuth refresh (#1090)", async () => {
+		getActiveProfile.mockReturnValue("work");
+		getOAuthToken.mockResolvedValue(undefined);
+		isOAuthLoggedIn.mockReturnValue(true);
+		const error = await getAuthToken().then(
+			() => undefined,
+			(e: unknown) => e as Error
+		);
+		expect(error).toBeInstanceOf(Error);
+		// `cf auth login` rejects --profile and only re-authenticates "default".
+		expect(error?.message).not.toContain("cf auth login");
+		expect(error?.message).toContain("cf auth create work");
+	});
+
 	it("preserves OAuth cancellation", async () => {
 		const error = new CliExit(130, { cancelled: true });
 		getOAuthToken.mockRejectedValue(error);

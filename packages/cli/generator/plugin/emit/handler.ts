@@ -33,6 +33,7 @@ import {
 	escapeSingle,
 	escapeTemplate,
 	formatOutputCall,
+	pathParamExpression,
 	substitutePath,
 	wrapAwait,
 } from "./index.js";
@@ -256,7 +257,7 @@ export function dryRun(ctx: Ctx): string[] {
 		op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath]);
 	const param = (name: string) => {
 		const q = quote(name);
-		return `\${argv[${q}] == null ? '<${name}>' : encodeURIComponent(String(argv[${q}]))}`;
+		return `\${argv[${q}] == null ? '<${name}>' : ${pathParamExpression(d.args, name)}}`;
 	};
 	const template = substitutePath(op.path, {
 		needsWorkerName: ctx.needsWorkerName,

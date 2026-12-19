@@ -25,7 +25,14 @@ import {
 	requiredEmptyObjectFields,
 	requiredNames,
 } from "./body.js";
-import { GenerateError, nameWords, obj, type Obj, type Value } from "./js.js";
+import {
+	GenerateError,
+	get,
+	nameWords,
+	obj,
+	type Obj,
+	type Value,
+} from "./js.js";
 import type { JsonShape } from "./json-shape.js";
 import type {
 	Body,
@@ -48,6 +55,11 @@ export interface ParameterInfo {
 	sdkName?: string;
 	required: boolean;
 	deprecated?: boolean;
+	/**
+	 * Whether a path parameter's slashes stay literal, each segment encoded
+	 * on its own: the schema's `allowReserved`, carried in `x-forge-params`.
+	 */
+	allowReserved?: boolean;
 	/**
 	 * What the old resolver's `extractType` said of the parameter's schema:
 	 * `string`, `number`, `boolean`, `array`, `object` or `unknown`.
@@ -236,11 +248,16 @@ export function resolve(method: Method): OperationInfo {
 	const pathParams: ParameterInfo[] = [];
 	const queryParams: ParameterInfo[] = [];
 	const p = params(method);
+	const overrides = method.extension("x-forge-params");
 	if (p) {
 		for (const field of p.fields) {
 			const location = method.location(field);
 			if (location?.in === "path") {
-				pathParams.push(parameter(field, true));
+				const info = parameter(field, true);
+				if (get(get(overrides, field.wireName), "allowReserved") === true) {
+					info.allowReserved = true;
+				}
+				pathParams.push(info);
 			} else if (location?.in === "query") {
 				queryParams.push(parameter(field, false));
 			}

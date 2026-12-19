@@ -167,6 +167,21 @@ export interface PathTemplate {
 	param: (name: string) => string;
 }
 
+/**
+ * The expression encoding `argv[name]` for a request path: an
+ * `allowReserved` path argument segment by segment, so its slashes stay
+ * literal, and any other value as one segment.
+ */
+export function pathParamExpression(
+	args: readonly Arg[],
+	name: string
+): string {
+	const arg = args.find((a) => isPath(a) && kebab(a.name) === name);
+	return arg?.allowReserved === true
+		? `String(argv[${quote(name)}]).split("/").map((segment) => encodeURIComponent(segment)).join("/")`
+		: `encodeURIComponent(String(argv[${quote(name)}]))`;
+}
+
 /** `substitutePathTemplate`. */
 export function substitutePath(path: string, ctx: PathTemplate): string {
 	return replaceParams(path, (name) => {
@@ -312,7 +327,7 @@ export function context(
 	const hasParams = queryArgs(derived).length > 0;
 	const hasHeaders = headerArgs(derived).length > 0;
 	const param = (name: string) =>
-		`\${encodeURIComponent(String(argv[${quote(name)}]))}`;
+		`\${${pathParamExpression(derived.args, name)}}`;
 	const resolvedRequestPath = substitutePath(path, {
 		needsWorkerName,
 		args: derived.args,

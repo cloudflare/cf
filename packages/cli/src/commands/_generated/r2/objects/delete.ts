@@ -79,7 +79,14 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/objects/${argv["object-key"] == null ? "<object-key>" : encodeURIComponent(String(argv["object-key"]))}`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/objects/${
+							argv["object-key"] == null
+								? "<object-key>"
+								: String(argv["object-key"])
+										.split("/")
+										.map((segment) => encodeURIComponent(segment))
+										.join("/")
+						}`,
 						pathParams: {
 							"bucket-name": String(argv["bucket-name"] ?? ""),
 							"object-key": String(argv["object-key"] ?? ""),
@@ -105,7 +112,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					requestApi<unknown>(
 						client,
 						"DELETE",
-						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/objects/${encodeURIComponent(String(argv["object-key"]))}`,
+						`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/objects/${String(
+							argv["object-key"]
+						)
+							.split("/")
+							.map((segment) => encodeURIComponent(segment))
+							.join("/")}`,
 						{ headers: Object.keys(headers).length > 0 ? headers : undefined }
 					)
 				);

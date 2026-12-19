@@ -68,6 +68,8 @@ export interface Arg {
 	nullable?: boolean;
 	required: boolean;
 	deprecated?: boolean;
+	/** A path argument whose slashes stay literal; see `ParameterInfo`. */
+	allowReserved?: boolean;
 	positional: boolean;
 	origin: Origin;
 	/** The nearest optional body object containing this field. */
@@ -793,6 +795,9 @@ function pathParams(
 			parameter?.deprecated
 		);
 		a.default = defaultValue;
+		if (parameter?.allowReserved === true) {
+			a.allowReserved = true;
+		}
 		out.push(a);
 	}
 }

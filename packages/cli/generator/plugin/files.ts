@@ -23,7 +23,12 @@ import { requiresConfirmation } from "./confirmation.js";
 import { bodyOptionDescription, builderLines } from "./emit/builder.js";
 import { ACCOUNT_OR_ZONE_HELP, handler, imports } from "./emit/handler.js";
 import { context, escapeSingle } from "./emit/index.js";
-import { operationLiteral, operationPath, usesPathTag } from "./emit/sdk.js";
+import {
+	operationLiteral,
+	operationPath,
+	usesPathSegments,
+	usesPathTag,
+} from "./emit/sdk.js";
 import {
 	type DryRun,
 	type HandWritten,
@@ -972,16 +977,22 @@ export function commandFiles(
  * The module of each of `ops`, at its path in the group tree, as
  * `_operations/d1/database/query.ts` for `d1.database.query`, whose
  * default export is its `Operation`, which its command, and hand-written
- * ones, send with `Client.send`. It imports only the runtime's `path` tag,
- * when its path has parameters, so any module can import it.
+ * ones, send with `Client.send`. It imports only the runtime's `path` tag
+ * (and `pathSegments`, when a parameter's slashes stay literal), when its
+ * path has parameters, so any module can import it.
  */
 function operationFiles(ops: Operations): Out[] {
-	return [...ops].map(([id, op]) => ({
-		path: `${operationPath(id)}.ts`,
-		content: `/** @generated from ${id} */
-${usesPathTag(op.path) ? 'import { path } from "#api";\n\n' : ""}export default ${operationLiteral(op)} as const;
+	return [...ops].map(([id, op]) => {
+		const imports = usesPathTag(op.path)
+			? `import { path${usesPathSegments(op) ? ", pathSegments" : ""} } from "#api";\n\n`
+			: "";
+		return {
+			path: `${operationPath(id)}.ts`,
+			content: `/** @generated from ${id} */
+${imports}export default ${operationLiteral(op)} as const;
 `,
-	}));
+		};
+	});
 }
 
 /** The synthetic Access root, which only has hand-written commands. */

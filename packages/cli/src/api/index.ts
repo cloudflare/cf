@@ -13,6 +13,6 @@ export {
 	type RawResponse,
 } from "./error.js";
 export { type BinaryResponse, queryString } from "./fetch.js";
-export { path } from "./path.js";
+export { path, PathSegments, pathSegments } from "./path.js";
 export { getResultInfo, withResultInfo } from "./result-info.js";
 export { parseRetryAfter } from "./retry-after.js";

@@ -11,6 +11,7 @@ import {
 	type ClientOptions,
 	type Operation,
 	path,
+	pathSegments,
 	getResultInfo,
 } from "../../api/index.js";
 
@@ -83,6 +84,14 @@ describe("path", () => {
 			"/a/x%2Fy%20z/b/7/c/null/d/undefined"
 		);
 		assert.equal(path`/a`, "/a");
+	});
+
+	test("keeps the slashes of a pathSegments value literal", () => {
+		assert.equal(
+			path`/objects/${pathSegments("photos/my key?.jpg")}`,
+			"/objects/photos/my%20key%3F.jpg"
+		);
+		assert.equal(path`/objects/${pathSegments(null)}`, "/objects/null");
 	});
 });
 

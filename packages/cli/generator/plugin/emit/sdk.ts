@@ -192,19 +192,35 @@ export function usesPathTag(template: string): boolean {
 }
 
 /**
- * The function that returns a request's path for `template`, as code: each
- * `{name}` takes the request's field `name`, which the runtime's `path` tag
- * encodes as a path segment.
+ * Reports whether the module of `op`'s operation imports the runtime's
+ * `pathSegments`, for a path parameter whose slashes stay literal.
  */
-function pathFunction(template: string): Value {
+export function usesPathSegments(op: OperationInfo): boolean {
+	return op.pathParams.some((p) => p.allowReserved === true);
+}
+
+/**
+ * The function that returns a request's path for `op`, as code: each
+ * `{name}` takes the request's field `name`, which the runtime's `path` tag
+ * encodes as a path segment, or segment by segment through `pathSegments`
+ * when the parameter allows reserved characters.
+ */
+function pathFunction(op: OperationInfo): Value {
+	const template = op.path;
 	if (!usesPathTag(template)) {
 		return code(`() => ${quote(template)}`);
 	}
+	const reserved = new Set(
+		op.pathParams.filter((p) => p.allowReserved === true).map((p) => p.name)
+	);
 	const body = escapeTemplate(template)
 		// A placeholder's name has none of the characters escaped above.
-		.replace(/\{([^}]+)\}/g, (_, name: string) =>
-			isIdentifier(name) ? `\${request.${name}}` : `\${request[${quote(name)}]}`
-		);
+		.replace(/\{([^}]+)\}/g, (_, name: string) => {
+			const value = isIdentifier(name)
+				? `request.${name}`
+				: `request[${quote(name)}]`;
+			return reserved.has(name) ? `\${pathSegments(${value})}` : `\${${value}}`;
+		});
 	return code(`(request: Record<string, unknown>) => path\`${body}\``);
 }
 
@@ -215,7 +231,7 @@ export function operationLiteral(op: OperationInfo): string {
 	const headers = op.headerParams.map((p) => p.name);
 	const map = obj();
 	map["method"] = op.method.toUpperCase();
-	map["path"] = pathFunction(op.path);
+	map["path"] = pathFunction(op);
 	// A form body is made of the request's other fields, so it has to know
 	// which ones the path takes.
 	const pathParams = [...new Set(templateParams(op.path))];

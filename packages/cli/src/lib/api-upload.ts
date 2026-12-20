@@ -24,6 +24,9 @@ export const UPLOAD_IDLE_TIMEOUT_MS = 300_000;
  */
 const UPLOAD_SLICE_BYTES = 64 * 1024;
 
+const GLOBAL_DISPATCHER = Symbol.for("undici.globalDispatcher.2");
+const LEGACY_GLOBAL_DISPATCHER = Symbol.for("undici.globalDispatcher.1");
+
 /**
  * Wrap Node's global `fetch` so an upload fails only once it stops making
  * progress, not once it has run for 300 s.
@@ -34,52 +37,53 @@ const UPLOAD_SLICE_BYTES = 64 * 1024;
  * however steadily it flows. This turns that timeout off and applies the same
  * deadline to inactivity instead: it restarts whenever undici takes more of
  * the body, and once the body is all sent, it bounds the wait for the
- * response. The request still goes through the global dispatcher, keeping
- * its connections and settings.
+ * response.
+ *
+ * Each request still goes through the global dispatcher `fetch` would have
+ * used, such as a proxy agent, in the protocol `fetch` speaks to it.
  */
 export function withUploadIdleTimeout(
 	fetchImpl: typeof globalThis.fetch
 ): typeof globalThis.fetch {
-	return async (input, init) => {
-		// Loaded on first upload to keep undici off the startup path.
-		const { Dispatcher1Wrapper, errors, getGlobalDispatcher } =
-			await import("undici");
-		const dispatcher = {
-			dispatch: (
-				options: Dispatcher.DispatchOptions,
-				handler: Dispatcher.DispatchHandler
-			) => {
-				const global = getGlobalDispatcher();
-				// fetch streams every request body as an async iterable. Anything
-				// else keeps undici's own headers timeout.
-				if (!isAsyncIterable(options.body)) {
-					return global.dispatch(options, handler);
-				}
-				const deadline = new IdleDeadline(
-					() => new errors.HeadersTimeoutError()
-				);
-				return global.dispatch(
-					{
-						...options,
-						// undici accepts any async iterable body; its types list fewer.
-						body: deadline.track(
-							options.body
-						) as unknown as Dispatcher.DispatchOptions["body"],
-						headersTimeout: 0,
-					},
-					deadline.wrap(handler)
-				);
-			},
-		} as Dispatcher;
-		// Node's built-in fetch may use the legacy dispatcher protocol; the
-		// wrapper accepts handlers of either protocol, as undici's own global
-		// dispatcher does.
-		const requestInit = {
-			...init,
-			dispatcher: new Dispatcher1Wrapper(dispatcher),
-		} as RequestInit;
-		return fetchImpl(input, requestInit);
+	const dispatcher = {
+		dispatch(options: Dispatcher.DispatchOptions, handler: object): boolean {
+			const global = globalDispatcherFor(handler);
+			// fetch streams every request body as an async iterable. Anything
+			// else keeps undici's own headers timeout.
+			if (!isAsyncIterable(options.body)) {
+				return global.dispatch(options, handler as Dispatcher.DispatchHandler);
+			}
+			const deadline = new IdleDeadline();
+			return global.dispatch(
+				{
+					...options,
+					// undici accepts any async iterable body; its types list fewer.
+					body: deadline.track(
+						options.body
+					) as unknown as Dispatcher.DispatchOptions["body"],
+					headersTimeout: 0,
+				},
+				deadline.watch(handler) as Dispatcher.DispatchHandler
+			);
+		},
 	};
+	return (input, init) =>
+		fetchImpl(input, { ...init, dispatcher } as RequestInit);
+}
+
+/**
+ * The global dispatcher Node's `fetch` uses: undici 8 and later keep it under
+ * a new symbol and pass handlers with `onRequestStart`; earlier versions keep
+ * it under the legacy symbol and pass legacy handlers.
+ */
+function globalDispatcherFor(handler: object): Dispatcher {
+	const key =
+		"onRequestStart" in handler ? GLOBAL_DISPATCHER : LEGACY_GLOBAL_DISPATCHER;
+	const global = (globalThis as Record<symbol, Dispatcher | undefined>)[key];
+	if (!global) {
+		throw new Error("fetch has no global dispatcher to send the upload with");
+	}
+	return global;
 }
 
 function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
@@ -88,19 +92,27 @@ function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
 	);
 }
 
+/** The error undici gives when its own `headersTimeout` passes. */
+function headersTimeoutError(): Error {
+	return Object.assign(new Error("Headers Timeout Error"), {
+		name: "HeadersTimeoutError",
+		code: "UND_ERR_HEADERS_TIMEOUT",
+	});
+}
+
 /**
  * Aborts a request that goes {@link UPLOAD_IDLE_TIMEOUT_MS} without undici
  * taking more of its body, or, once the body is all sent, without the final
  * response starting.
  */
 class IdleDeadline {
-	readonly #timeoutError: () => Error;
-	#controller: Dispatcher.DispatchController | undefined;
+	#abort: ((reason: Error) => void) | undefined;
 	#timer: NodeJS.Timeout | undefined;
 	#stopped = false;
 
-	constructor(timeoutError: () => Error) {
-		this.#timeoutError = timeoutError;
+	#start(abort: (reason: Error) => void): void {
+		this.#abort = abort;
+		this.#restart();
 	}
 
 	#restart(): void {
@@ -109,7 +121,7 @@ class IdleDeadline {
 		}
 		clearTimeout(this.#timer);
 		this.#timer = setTimeout(
-			() => this.#controller?.abort(this.#timeoutError()),
+			() => this.#abort?.(headersTimeoutError()),
 			UPLOAD_IDLE_TIMEOUT_MS
 		);
 	}
@@ -147,47 +159,82 @@ class IdleDeadline {
 		this.#restart();
 	}
 
-	/** Forward every event to `handler`, ending the deadline with the wait. */
-	wrap(handler: Dispatcher.DispatchHandler): Dispatcher.DispatchHandler {
-		return {
-			onRequestStart: (controller, context) => {
-				this.#controller = controller;
-				this.#restart();
-				handler.onRequestStart?.(controller, context);
-			},
-			onRequestUpgrade: (controller, statusCode, headers, socket) => {
-				this.#stop();
-				handler.onRequestUpgrade?.(controller, statusCode, headers, socket);
-			},
-			onBodySent: (chunk) => {
-				handler.onBodySent?.(chunk);
-			},
-			onRequestSent: () => {
-				handler.onRequestSent?.();
-			},
-			onResponseStart: (controller, statusCode, headers, statusMessage) => {
-				// Interim 1xx responses don't end the wait for the final one.
-				if (statusCode >= 200) {
-					this.#stop();
-				}
-				handler.onResponseStart?.(
-					controller,
-					statusCode,
-					headers,
-					statusMessage
-				);
-			},
-			onResponseData: (controller, chunk) => {
-				handler.onResponseData?.(controller, chunk);
-			},
-			onResponseEnd: (controller, trailers) => {
-				this.#stop();
-				handler.onResponseEnd?.(controller, trailers);
-			},
-			onResponseError: (controller, error) => {
-				this.#stop();
-				handler.onResponseError?.(controller, error);
-			},
+	/**
+	 * Wrap `handler`, of either undici handler protocol, to start the deadline
+	 * with the request and end it with the wait for the response. Its methods
+	 * stay the same, so undici still sees which protocol it speaks.
+	 */
+	watch(handler: object): object {
+		const interceptors: Record<
+			string,
+			(
+				method: (...args: unknown[]) => unknown
+			) => (...args: unknown[]) => unknown
+		> = {
+			// Current protocol: (controller, ...).
+			onRequestStart:
+				(method) =>
+				(controller, ...rest) => {
+					this.#start((reason) =>
+						(controller as Dispatcher.DispatchController).abort(reason)
+					);
+					return method(controller, ...rest);
+				},
+			onResponseStart:
+				(method) =>
+				(controller, statusCode, ...rest) => {
+					this.#stopOnFinalStatus(statusCode);
+					return method(controller, statusCode, ...rest);
+				},
+			// Legacy protocol.
+			onConnect:
+				(method) =>
+				(abort, ...rest) => {
+					this.#start(abort as (reason: Error) => void);
+					return method(abort, ...rest);
+				},
+			onHeaders:
+				(method) =>
+				(statusCode, ...rest) => {
+					this.#stopOnFinalStatus(statusCode);
+					return method(statusCode, ...rest);
+				},
 		};
+		for (const name of [
+			"onRequestUpgrade",
+			"onResponseEnd",
+			"onResponseError",
+			"onUpgrade",
+			"onComplete",
+			"onError",
+		]) {
+			interceptors[name] =
+				(method) =>
+				(...args) => {
+					this.#stop();
+					return method(...args);
+				};
+		}
+		return new Proxy(handler, {
+			get(target, property) {
+				const value: unknown = (target as Record<PropertyKey, unknown>)[
+					property
+				];
+				if (typeof value !== "function") {
+					return value;
+				}
+				const method = (value as (...args: unknown[]) => unknown).bind(target);
+				const intercept =
+					typeof property === "string" ? interceptors[property] : undefined;
+				return intercept ? intercept(method) : method;
+			},
+		});
+	}
+
+	#stopOnFinalStatus(statusCode: unknown): void {
+		// Interim 1xx responses don't end the wait for the final one.
+		if (typeof statusCode === "number" && statusCode >= 200) {
+			this.#stop();
+		}
 	}
 }

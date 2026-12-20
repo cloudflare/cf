@@ -46,6 +46,15 @@ export function withUploadIdleTimeout(
 	fetchImpl: typeof globalThis.fetch
 ): typeof globalThis.fetch {
 	const dispatcher = {
+		// fetch passes a mock dispatcher, such as undici's MockAgent, the
+		// original body so it can match on it.
+		get isMockActive(): boolean {
+			const slots = globalThis as Record<symbol, { isMockActive?: unknown }>;
+			return Boolean(
+				slots[GLOBAL_DISPATCHER]?.isMockActive ||
+				slots[LEGACY_GLOBAL_DISPATCHER]?.isMockActive
+			);
+		},
 		dispatch(options: Dispatcher.DispatchOptions, handler: object): boolean {
 			const global = globalDispatcherFor(handler);
 			// fetch streams every request body as an async iterable. Anything

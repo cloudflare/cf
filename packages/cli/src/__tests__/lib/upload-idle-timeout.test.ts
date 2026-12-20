@@ -215,6 +215,16 @@ describe("upload dispatcher", () => {
 		}
 	);
 
+	it("reports whether the global dispatcher is a mock", async () => {
+		slots[LEGACY_SLOT] = { dispatch: () => true, isMockActive: true };
+		slots[CURRENT_SLOT] = { dispatch: () => true };
+		const dispatcher = await uploadDispatcher();
+		expect(dispatcher).toHaveProperty("isMockActive", true);
+
+		slots[LEGACY_SLOT] = { dispatch: () => true };
+		expect(dispatcher).toHaveProperty("isMockActive", false);
+	});
+
 	it("aborts a current-protocol upload that stops making progress", async () => {
 		const current = { dispatch: vi.fn<Dispatch>(() => true) };
 		slots[CURRENT_SLOT] = current;

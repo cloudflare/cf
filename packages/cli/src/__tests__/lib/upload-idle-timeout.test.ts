@@ -97,6 +97,49 @@ describe("upload idle timeout", () => {
 		);
 	}
 
+	it("still sends multipart uploads whole", async () => {
+		let received: { contentType?: string; body: string } | undefined;
+		server = createServer((request, response) => {
+			const chunks: Buffer[] = [];
+			request.on("data", (chunk: Buffer) => chunks.push(chunk));
+			request.on("end", () => {
+				received = {
+					contentType: request.headers["content-type"],
+					body: Buffer.concat(chunks).toString("latin1"),
+				};
+				response.writeHead(200, { "content-type": "application/json" });
+				response.end(JSON.stringify({ success: true, result: { ok: true } }));
+			});
+		});
+		await new Promise<void>((resolve) => {
+			server?.listen(0, "127.0.0.1", () => resolve());
+		});
+		const address = server.address();
+		if (address === null || typeof address === "string") {
+			throw new Error("Expected a TCP address");
+		}
+		const client = createCloudflareClientWithToken({
+			apiToken: "dummy-token",
+			baseURL: `http://127.0.0.1:${address.port}/client/v4`,
+		});
+		const form = new FormData();
+		form.set("metadata", JSON.stringify({ main_module: "index.js" }));
+		// Larger than one slice, so it is handed to undici in several.
+		const script = "x".repeat(200 * 1024);
+		form.set(
+			"index.js",
+			new Blob([script], { type: "application/javascript+module" }),
+			"index.js"
+		);
+
+		await expect(
+			requestApi(client, "PUT", "/workers/scripts/w", { body: form })
+		).resolves.toEqual({ ok: true });
+		expect(received?.contentType).toMatch(/^multipart\/form-data; boundary=/);
+		expect(received?.body).toContain('{"main_module":"index.js"}');
+		expect(received?.body).toContain(script);
+	});
+
 	it("fails an upload whose server never responds once the body is sent", async () => {
 		let bodyReceived!: () => void;
 		const received = new Promise<void>((resolve) => {

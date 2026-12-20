@@ -1441,7 +1441,7 @@ describe("the forge model", () => {
 		expect(queryType(anyOf)).toBe("string");
 	});
 
-	it("warns only when running a deprecated alias that explicitly targets the CLI", () => {
+	it("keeps opted-in deprecated aliases runnable but excludes them from search", () => {
 		const files = generateFiles(
 			doc({
 				"/things": {
@@ -1485,7 +1485,27 @@ describe("the forge model", () => {
 		);
 		expect(files.get("things/list.ts")).not.toContain("log.warn");
 		expect(files.has("other/list.ts")).toBe(false);
-		expect(files.get("_meta/commands.json")).toContain("cf old things list");
+		const { commands } = JSON.parse(
+			files.get("_meta/commands.json") ?? "{}"
+		) as CommandsFile;
+		expect(commands).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					command: "cf old things list",
+					hideCommand: false,
+					search: { exclude: true },
+				}),
+				expect.objectContaining({
+					command: "cf stuff list",
+					search: { exclude: true },
+				}),
+			])
+		);
+		const preferred = commands.find(
+			(entry) => entry["command"] === "cf things list"
+		);
+		expect(preferred).toBeDefined();
+		expect(preferred).not.toHaveProperty("search");
 	});
 
 	it("leaves out a command with nothing to call", () => {

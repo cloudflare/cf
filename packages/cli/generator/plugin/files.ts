@@ -399,6 +399,9 @@ class Walk {
 			["apiPath", op.path],
 			["operationId", method.operationId],
 			["hideCommand", hide],
+			...(method.deprecated
+				? [["search", obj([["exclude", true]])] as const]
+				: []),
 		]);
 	}
 

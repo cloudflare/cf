@@ -1441,6 +1441,73 @@ describe("the forge model", () => {
 		expect(queryType(anyOf)).toBe("string");
 	});
 
+	it("keeps opted-in deprecated aliases runnable but excludes them from search", () => {
+		const files = generateFiles(
+			doc({
+				"/things": {
+					get: {
+						operationId: "things-list",
+						summary: "List things",
+						responses: ok(),
+						"x-forge-aliases": [
+							{
+								"x-fern-sdk-group-name": "things",
+								"x-fern-sdk-method-name": "list",
+							},
+							{
+								"x-fern-sdk-group-name": ["old", "things"],
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": ["python", "cf-cli"],
+							},
+							{
+								"x-fern-sdk-group-name": "stuff",
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": "cf-cli",
+							},
+							{
+								"x-fern-sdk-group-name": "other",
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": ["python", "cli"],
+							},
+						],
+					},
+				},
+			})
+		);
+		expect(files.get("old/things/list.ts")).toContain(
+			'log.warn("cf old things list is deprecated.")'
+		);
+		expect(files.get("stuff/list.ts")).toContain(
+			'log.warn("cf stuff list is deprecated.")'
+		);
+		expect(files.get("things/list.ts")).not.toContain("log.warn");
+		expect(files.has("other/list.ts")).toBe(false);
+		const { commands } = JSON.parse(
+			files.get("_meta/commands.json") ?? "{}"
+		) as CommandsFile;
+		expect(commands).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					command: "cf old things list",
+					hideCommand: false,
+					search: { exclude: true },
+				}),
+				expect.objectContaining({
+					command: "cf stuff list",
+					search: { exclude: true },
+				}),
+			])
+		);
+		const preferred = commands.find(
+			(entry) => entry["command"] === "cf things list"
+		);
+		expect(preferred).toBeDefined();
+		expect(preferred).not.toHaveProperty("search");
+	});
+
 	it("leaves out a command with nothing to call", () => {
 		const d = doc({
 			"/accounts/{account_id}/things": {

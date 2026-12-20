@@ -2,7 +2,7 @@ import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
 import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
 import { logApiWarnings } from "./api-messages.js";
-import { isUploadBody } from "./api-upload.js";
+import { isUploadBody, withUploadIdleTimeout } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
 import { getComplianceRegion, resolveAccountIdSilent } from "./context.js";
 import { isTemporaryAccountRequested } from "./oauth/index.js";
@@ -284,11 +284,19 @@ export function createCloudflareClientWithToken(
 	if (options.timeout === undefined) {
 		// Passthrough requests inherit the client's timeout. Use a separate
 		// client for uploads so typed API calls retain their standard deadline.
+		// Undici's own headers timeout would still cap a slow upload, so it
+		// fails only once it stops making progress.
+		const uploadFetch =
+			options.fetch ?? withUploadIdleTimeout(globalThis.fetch);
 		uploadClients.set(
 			client,
 			new Client({
 				...clientOptions,
 				timeoutInSeconds: undefined,
+				fetch:
+					options.customApiHeaders === false
+						? uploadFetch
+						: createApiFetch(uploadFetch),
 			})
 		);
 	}

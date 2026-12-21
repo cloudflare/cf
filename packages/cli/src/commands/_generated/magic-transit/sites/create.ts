@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,38 +21,38 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 magic-transit sites create\n\nCreates a new Site")
-		.option("connector-id", {
-			type: "string",
-			description: "Magic Connector identifier tag.",
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("ha-mode", {
-			type: "boolean",
-			description:
-				"Site high availability mode. If set to true, the site can have two connectors and runs in high availability mode.",
-		})
-		.option("location-lat", { type: "string", description: "Latitude" })
-		.option("location-lon", { type: "string", description: "Longitude" })
-		.option("name", { type: "string", description: "The name of the site." })
-		.option("secondary-connector-id", {
-			type: "string",
-			description:
-				"Magic Connector identifier tag. Used when high availability mode is on.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs.usage("$0 magic-transit sites create\n\nCreates a new Site"),
+		{
+			"connector-id": {
+				type: "string",
+				description: "Magic Connector identifier tag.",
+			},
+			description: { type: "string", description: "The description field" },
+			"ha-mode": {
+				type: "boolean",
+				description:
+					"Site high availability mode. If set to true, the site can have two connectors and runs in high availability mode.",
+			},
+			"location-lat": { type: "string", description: "Latitude" },
+			"location-lon": { type: "string", description: "Longitude" },
+			name: { type: "string", description: "The name of the site." },
+			"secondary-connector-id": {
+				type: "string",
+				description:
+					"Magic Connector identifier tag. Used when high availability mode is on.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

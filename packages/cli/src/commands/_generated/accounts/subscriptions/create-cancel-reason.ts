@@ -13,39 +13,44 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 accounts subscriptions create-cancel-reason <subscription-identifier>\n\nRecords a cancellation reason for an account subscription."
-		)
-		.positional("subscription-identifier", {
-			type: "string",
-			description: "Subscription identifier tag.",
-			demandOption: true,
-		})
-		.option("other", {
-			type: "string",
-			description: "Additional cancellation details.",
-		})
-		.option("reason-code", {
-			type: "string",
-			array: true,
-			description: "The cancellation reason codes.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 accounts subscriptions create-cancel-reason <subscription-identifier>\n\nRecords a cancellation reason for an account subscription."
+			)
+			.positional("subscription-identifier", {
+				type: "string",
+				description: "Subscription identifier tag.",
+				demandOption: true,
+			}),
+		{
+			other: {
+				type: "string",
+				description: "Additional cancellation details.",
+			},
+			"reason-code": {
+				type: "string",
+				array: true,
+				description: "The cancellation reason codes.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -7,18 +7,23 @@ import {
 } from "../../../deploy/static-assets.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return sharedUploadBuilder(yargs)
-		.positional("directory", staticAssetsDirectoryOption)
-		.hide("local")
-		.hide("persist-to")
-		.epilogue("Local simulation (--local) is not supported by this command.")
-		.option("preview-alias", {
-			type: "string",
-			description: "Preview alias for this Worker Version",
-			requiresArg: true,
-		});
+	return commandOptions(
+		sharedUploadBuilder(yargs)
+			.positional("directory", staticAssetsDirectoryOption)
+			.hide("local")
+			.hide("persist-to")
+			.epilogue("Local simulation (--local) is not supported by this command."),
+		{
+			"preview-alias": {
+				type: "string",
+				description: "Preview alias for this Worker Version",
+				requiresArg: true,
+			},
+		}
+	);
 }
 
 type VersionsCreateArgs = InferArgs<typeof builder>;

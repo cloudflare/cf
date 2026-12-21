@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust gateway profiles update <profile-id>\n\nReplace a profile's name, description, and expression. Supply both name and expression; omitting description clears it. Names must remain unique within the account, ignoring case. Expression changes apply to all rules referencing the profile. The API rejects changes that make any referencing rule invalid, and rejects changes to the derived section while rules reference the profile."
-		)
-		.positional("profile-id", {
-			type: "string",
-			description: "Identify the resource with a UUID.",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"A description of the profile. Defaults to an empty string when omitted on create or update.",
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand().",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust gateway profiles update <profile-id>\n\nReplace a profile's name, description, and expression. Supply both name and expression; omitting description clears it. Names must remain unique within the account, ignoring case. Expression changes apply to all rules referencing the profile. The API rejects changes that make any referencing rule invalid, and rejects changes to the derived section while rules reference the profile."
+			)
+			.positional("profile-id", {
+				type: "string",
+				description: "Identify the resource with a UUID.",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description:
+					"A description of the profile. Defaults to an empty string when omitted on create or update.",
+			},
+			expression: {
+				type: "string",
+				description:
+					"A wirefilter expression of 1 to 4096 UTF-8 bytes. Multibyte characters\nconsume more than one byte; the API enforces this byte limit.\nAll selectors must belong to a single section (traffic, identity, or\ndevice posture), and the expression must be compatible with at least\none Gateway filter.\nProfiles cannot reference other profiles using expand().",
+			},
+			name: {
+				type: "string",
+				description:
+					"Profile name, unique within the account ignoring case. Must be between\n1 and 200 UTF-8 bytes. Multibyte characters consume more than one byte;\nthe API enforces this byte limit.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

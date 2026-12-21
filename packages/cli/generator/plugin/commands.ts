@@ -7,6 +7,7 @@
  * its own, such as `kv.namespaces.list`.
  */
 
+import { explicitlyTargetsCli } from "../cli-audience.js";
 import {
 	GenerateError,
 	isObject,
@@ -120,9 +121,13 @@ function items(
 	path: string | undefined,
 	errors: string[]
 ): Item[] {
-	const out: Item[] = group.methods.map((m) =>
-		method(m, command, path, errors)
-	);
+	const out: Item[] = group.methods
+		.filter(
+			(entry) =>
+				entry.availability !== "deprecated" ||
+				explicitlyTargetsCli(entry.extension("x-fern-audiences"))
+		)
+		.map((entry) => method(entry, command, path, errors));
 	const groups = group.children.map((child): Group => {
 		const name = child.name.kebab();
 		const childPath = path === undefined ? name : `${path}.${name}`;

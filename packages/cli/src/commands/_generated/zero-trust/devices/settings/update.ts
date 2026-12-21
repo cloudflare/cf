@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,62 +21,64 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices settings update\n\nUpdates the device settings for a Zero Trust account."
-		)
-		.option("disable-for-time", {
-			type: "number",
-			description:
-				"Sets the time limit, in seconds, that a user can use an override code to bypass WARP.",
-		})
-		.coerce("disable-for-time", finiteNumber("--disable-for-time"))
-		.option("external-emergency-signal-enabled", {
-			type: "boolean",
-			description:
-				"Controls whether the external emergency disconnect feature is enabled.",
-		})
-		.option("external-emergency-signal-fingerprint", {
-			type: "string",
-			description:
-				"The SHA256 fingerprint (64 hexadecimal characters) of the HTTPS server certificate for the external_emergency_signal_url. If provided, the WARP client will use this value to verify the server's identity. The device will ignore any response if the server's certificate fingerprint does not exactly match this value.",
-		})
-		.option("external-emergency-signal-interval", {
-			type: "string",
-			description:
-				'The interval at which the WARP client fetches the emergency disconnect signal, formatted as a duration string (e.g., "5m", "2m30s", "1h"). Minimum 30 seconds.',
-		})
-		.option("external-emergency-signal-url", {
-			type: "string",
-			description:
-				"The HTTPS URL from which to fetch the emergency disconnect signal. Must use HTTPS and have an IPv4 or IPv6 address as the host.",
-		})
-		.option("gateway-proxy-enabled", {
-			type: "boolean",
-			description: "Enable gateway proxy filtering on TCP.",
-		})
-		.option("gateway-udp-proxy-enabled", {
-			type: "boolean",
-			description: "Enable gateway proxy filtering on UDP.",
-		})
-		.option("root-certificate-installation-enabled", {
-			type: "boolean",
-			description:
-				"Enable installation of cloudflare managed root certificate.",
-		})
-		.option("use-zt-virtual-ip", {
-			type: "boolean",
-			description: "Enable using CGNAT virtual IPv4.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"disable-for-time": {
+				type: "number",
+				description:
+					"Sets the time limit, in seconds, that a user can use an override code to bypass WARP.",
+			},
+			"external-emergency-signal-enabled": {
+				type: "boolean",
+				description:
+					"Controls whether the external emergency disconnect feature is enabled.",
+			},
+			"external-emergency-signal-fingerprint": {
+				type: "string",
+				description:
+					"The SHA256 fingerprint (64 hexadecimal characters) of the HTTPS server certificate for the external_emergency_signal_url. If provided, the WARP client will use this value to verify the server's identity. The device will ignore any response if the server's certificate fingerprint does not exactly match this value.",
+			},
+			"external-emergency-signal-interval": {
+				type: "string",
+				description:
+					'The interval at which the WARP client fetches the emergency disconnect signal, formatted as a duration string (e.g., "5m", "2m30s", "1h"). Minimum 30 seconds.',
+			},
+			"external-emergency-signal-url": {
+				type: "string",
+				description:
+					"The HTTPS URL from which to fetch the emergency disconnect signal. Must use HTTPS and have an IPv4 or IPv6 address as the host.",
+			},
+			"gateway-proxy-enabled": {
+				type: "boolean",
+				description: "Enable gateway proxy filtering on TCP.",
+			},
+			"gateway-udp-proxy-enabled": {
+				type: "boolean",
+				description: "Enable gateway proxy filtering on UDP.",
+			},
+			"root-certificate-installation-enabled": {
+				type: "boolean",
+				description:
+					"Enable installation of cloudflare managed root certificate.",
+			},
+			"use-zt-virtual-ip": {
+				type: "boolean",
+				description: "Enable using CGNAT virtual IPv4.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("disable-for-time", finiteNumber("--disable-for-time"));
 }
 
 type Args = InferArgs<typeof builder>;

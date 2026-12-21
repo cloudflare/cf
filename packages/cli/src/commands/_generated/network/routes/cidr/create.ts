@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,33 +21,36 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network routes cidr create\n\nRoutes a private network through a Cloudflare Tunnel."
-		)
-		.option("comment", {
-			type: "string",
-			description: "Optional remark describing the route.",
-			default: "",
-		})
-		.option("network", {
-			type: "string",
-			description:
-				"The private IPv4 or IPv6 range connected by the route, in CIDR notation.",
-		})
-		.option("virtual-network-id", {
-			type: "string",
-			description: "UUID of the virtual network.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			comment: {
+				type: "string",
+				description: "Optional remark describing the route.",
+				default: "",
+			},
+			network: {
+				type: "string",
+				description:
+					"The private IPv4 or IPv6 range connected by the route, in CIDR notation.",
+			},
+			"virtual-network-id": {
+				type: "string",
+				description: "UUID of the virtual network.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

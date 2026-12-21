@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,49 +21,51 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 security-insights audit-logs list\n\nLists audit log entries for all Security Center insights in the account or zone, showing changes to insight status and classification.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque cursor for pagination. Use the cursor value from result_info of the previous response.",
-		})
-		.option("field-changed", {
-			type: "string",
-			description: "Filter by the field that was changed.",
-			choices: ["status", "user_classification"],
-		})
-		.option("changed-by", {
-			type: "string",
-			description: "Filter by the actor that made the change.",
-		})
-		.option("since", {
-			type: "string",
-			description:
-				"Filter entries changed at or after this timestamp (RFC 3339).",
-		})
-		.option("before", {
-			type: "string",
-			description: "Filter entries changed before this timestamp (RFC 3339).",
-		})
-		.option("order", {
-			type: "string",
-			description:
-				"Sort order for results. Use 'asc' for oldest first or 'desc' for newest first.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque cursor for pagination. Use the cursor value from result_info of the previous response.",
+			},
+			"field-changed": {
+				type: "string",
+				description: "Filter by the field that was changed.",
+				choices: ["status", "user_classification"],
+			},
+			"changed-by": {
+				type: "string",
+				description: "Filter by the actor that made the change.",
+			},
+			since: {
+				type: "string",
+				description:
+					"Filter entries changed at or after this timestamp (RFC 3339).",
+			},
+			before: {
+				type: "string",
+				description: "Filter entries changed before this timestamp (RFC 3339).",
+			},
+			order: {
+				type: "string",
+				description:
+					"Sort order for results. Use 'asc' for oldest first or 'desc' for newest first.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -8,50 +8,56 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 organizations shares list\n\nLists all organization shares.")
-		.option("organization-id", {
-			type: "string",
-			description: "Organization identifier.",
-			demandOption: true,
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter shares by status.",
-			choices: ["active", "deleting", "deleted"],
-		})
-		.option("order", {
-			type: "string",
-			description: "Order shares by values in the given field.",
-			choices: ["name", "created"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to sort objects.",
-			choices: ["asc", "desc"],
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number. Defaults to `1` when omitted.",
-		})
+	return commandOptions(
+		yargs.usage(
+			"$0 organizations shares list\n\nLists all organization shares."
+		),
+		{
+			"organization-id": {
+				type: "string",
+				description: "Organization identifier.",
+				demandOption: true,
+			},
+			status: {
+				type: "string",
+				description: "Filter shares by status.",
+				choices: ["active", "deleting", "deleted"],
+			},
+			order: {
+				type: "string",
+				description: "Order shares by values in the given field.",
+				choices: ["name", "created"],
+			},
+			direction: {
+				type: "string",
+				description: "Direction to sort objects.",
+				choices: ["asc", "desc"],
+			},
+			page: {
+				type: "number",
+				description: "Page number. Defaults to `1` when omitted.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Number of objects to return per page. Defaults to `20` when omitted.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of objects to return per page. Defaults to `20` when omitted.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

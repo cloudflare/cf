@@ -18,120 +18,125 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 builds workers edit <worker>\n\nUpdate the build configuration for a Worker script. Supports partial updates to git repository settings, production build settings, and Preview settings."
-		)
-		.positional("worker", {
-			type: "string",
-			description: "Script tag of the Worker.",
-			demandOption: true,
-		})
-		.option("patch-existing-previews", {
-			type: "string",
-			description:
-				"Apply a previews_base_config patch to every existing Preview of the Worker as well as to the base config.",
-			choices: ["true", "false"],
-		})
-		.option("git-repository-branch", {
-			type: "string",
-			description: "New git branch to watch for builds",
-		})
-		.option("previews-base-config-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-		})
-		.option("previews-base-config-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("previews-base-config-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("previews-base-config-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("previews-base-config-environment-variables", {
-			type: "string",
-			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("previews-base-config-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("previews-base-config-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("previews-base-config-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-		})
-		.option("previews-enabled", {
-			type: "boolean",
-			description:
-				"Enable or disable Previews for this Worker. Enabling requires previews_base_config to already exist or to be sent in the same request.",
-		})
-		.option("production-settings-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-		})
-		.option("production-settings-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("production-settings-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("production-settings-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("production-settings-environment-variables", {
-			type: "string",
-			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("production-settings-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("production-settings-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("production-settings-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating a Worker build configuration. At least one field must be provided.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 builds workers edit <worker>\n\nUpdate the build configuration for a Worker script. Supports partial updates to git repository settings, production build settings, and Preview settings."
+			)
+			.positional("worker", {
+				type: "string",
+				description: "Script tag of the Worker.",
+				demandOption: true,
+			}),
+		{
+			"patch-existing-previews": {
+				type: "string",
+				description:
+					"Apply a previews_base_config patch to every existing Preview of the Worker as well as to the base config.",
+				choices: ["true", "false"],
+			},
+			"git-repository-branch": {
+				type: "string",
+				description: "New git branch to watch for builds",
+			},
+			"previews-base-config-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+			},
+			"previews-base-config-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"previews-base-config-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"previews-base-config-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"previews-base-config-environment-variables": {
+				type: "string",
+				description:
+					'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"previews-base-config-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"previews-base-config-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+			},
+			"previews-base-config-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+			},
+			"previews-enabled": {
+				type: "boolean",
+				description:
+					"Enable or disable Previews for this Worker. Enabling requires previews_base_config to already exist or to be sent in the same request.",
+			},
+			"production-settings-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+			},
+			"production-settings-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"production-settings-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"production-settings-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"production-settings-environment-variables": {
+				type: "string",
+				description:
+					'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"production-settings-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"production-settings-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+			},
+			"production-settings-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating a Worker build configuration. At least one field must be provided.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

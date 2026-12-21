@@ -1,4 +1,5 @@
 import { CliExit } from "./cli-exit.js";
+import { commandOptions } from "./file-options.js";
 import type { HandWrittenDryRunStrategy } from "../commands/hand-written.js";
 import type { Argv, CommandModule } from "yargs";
 
@@ -19,12 +20,14 @@ export function withHandWrittenDryRun<T, U>(
 	return {
 		...command,
 		builder: (yargs) => {
-			const withDryRun = yargs.option("dry-run", {
-				type: "boolean",
-				default: false,
-				global: true,
-				description:
-					"Parse arguments and show the command without executing it",
+			const withDryRun = commandOptions(yargs, {
+				"dry-run": {
+					type: "boolean",
+					default: false,
+					global: true,
+					description:
+						"Parse arguments and show the command without executing it",
+				},
 			});
 			if (strategy === "preview") {
 				withDryRun.middleware((argv) => {
@@ -49,10 +52,10 @@ export function withHandWrittenDryRun<T, U>(
 
 			const builder = command.builder;
 			if (typeof builder === "function") {
-				return builder(withDryRun) as Argv<U>;
+				return builder(yargs) as Argv<U>;
 			}
 			if (builder !== undefined) {
-				return withDryRun.options(builder) as unknown as Argv<U>;
+				return commandOptions(withDryRun, builder) as unknown as Argv<U>;
 			}
 			return withDryRun as Argv<U>;
 		},

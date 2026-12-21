@@ -8,47 +8,51 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar geolocations list\n\nRetrieves a list of geolocations. Geolocation names can be localized by sending an `Accept-Language` HTTP header with a BCP 47 language tag (e.g., `Accept-Language: pt-PT`). The full quality-value chain is supported (e.g., `pt-PT,pt;q=0.9,en;q=0.8`)."
-		)
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
+		),
+		{
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+			},
+			offset: {
+				type: "number",
+				description:
+					"Skips the specified number of objects before fetching the results.",
+			},
+			"geo-id": {
+				type: "string",
+				description:
+					"Filters results by geolocation. Specify a comma-separated list of GeoNames IDs.",
+			},
+			location: {
+				type: "string",
+				description:
+					"Filters results by location. Specify a comma-separated list of alpha-2 location codes.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "number",
-			description:
-				"Skips the specified number of objects before fetching the results.",
-		})
-		.coerce("offset", finiteNumber("--offset"))
-		.option("geo-id", {
-			type: "string",
-			description:
-				"Filters results by geolocation. Specify a comma-separated list of GeoNames IDs.",
-		})
-		.option("location", {
-			type: "string",
-			description:
-				"Filters results by location. Specify a comma-separated list of alpha-2 location codes.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

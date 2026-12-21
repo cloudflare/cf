@@ -9,61 +9,66 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 firewall ua-rules update <ua-rule-id>\n\nUpdates an existing User Agent Blocking rule."
-		)
-		.positional("ua-rule-id", {
-			type: "string",
-			description: "The unique identifier of the User Agent Blocking rule.",
-			demandOption: true,
-		})
-		.option("configuration-target", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- `ip`: The configuration target. You must set the target to `ip` when specifying an IP address in the rule.\n- `ip6`: The configuration target. You must set the target to `ip6` when specifying an IPv6 address in the rule.\n- `ip_range`: The configuration target. You must set the target to `ip_range` when specifying an IP address range in the rule.\n- `asn`: The configuration target. You must set the target to `asn` when specifying an Autonomous System Number (ASN) in the rule.\n- `country`: The configuration target. You must set the target to `country` when specifying a country code in the rule.",
-			choices: ["ip", "ip6", "ip_range", "asn", "country"],
-		})
-		.option("configuration-value", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- The IP address to match. This address will be compared to the IP address of incoming requests.\n- The IPv6 address to match.\n- The IP address range to match. You can only use prefix lengths `/16` and `/24` for IPv4 ranges, and prefix lengths `/32`, `/48`, and `/64` for IPv6 ranges.\n- The AS number to match.\n- The two-letter ISO-3166-1 alpha-2 code to match. For more information, refer to [IP Access rules: Parameters](https://developers.cloudflare.com/waf/tools/ip-access-rules/parameters/#country).",
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"An informative summary of the rule. This value is sanitized and any tags will be removed.",
-		})
-		.option("access-rule-mode", {
-			type: "string",
-			description: "The action to apply to a matched request.",
-			choices: [
-				"block",
-				"challenge",
-				"whitelist",
-				"js_challenge",
-				"managed_challenge",
-			],
-		})
-		.option("paused", {
-			type: "boolean",
-			description: "When true, indicates that the rule is currently paused.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 firewall ua-rules update <ua-rule-id>\n\nUpdates an existing User Agent Blocking rule."
+			)
+			.positional("ua-rule-id", {
+				type: "string",
+				description: "The unique identifier of the User Agent Blocking rule.",
+				demandOption: true,
+			}),
+		{
+			"configuration-target": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- `ip`: The configuration target. You must set the target to `ip` when specifying an IP address in the rule.\n- `ip6`: The configuration target. You must set the target to `ip6` when specifying an IPv6 address in the rule.\n- `ip_range`: The configuration target. You must set the target to `ip_range` when specifying an IP address range in the rule.\n- `asn`: The configuration target. You must set the target to `asn` when specifying an Autonomous System Number (ASN) in the rule.\n- `country`: The configuration target. You must set the target to `country` when specifying a country code in the rule.",
+				choices: ["ip", "ip6", "ip_range", "asn", "country"],
+			},
+			"configuration-value": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- The IP address to match. This address will be compared to the IP address of incoming requests.\n- The IPv6 address to match.\n- The IP address range to match. You can only use prefix lengths `/16` and `/24` for IPv4 ranges, and prefix lengths `/32`, `/48`, and `/64` for IPv6 ranges.\n- The AS number to match.\n- The two-letter ISO-3166-1 alpha-2 code to match. For more information, refer to [IP Access rules: Parameters](https://developers.cloudflare.com/waf/tools/ip-access-rules/parameters/#country).",
+			},
+			description: {
+				type: "string",
+				description:
+					"An informative summary of the rule. This value is sanitized and any tags will be removed.",
+			},
+			"access-rule-mode": {
+				type: "string",
+				description: "The action to apply to a matched request.",
+				choices: [
+					"block",
+					"challenge",
+					"whitelist",
+					"js_challenge",
+					"managed_challenge",
+				],
+			},
+			paused: {
+				type: "boolean",
+				description: "When true, indicates that the rule is currently paused.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

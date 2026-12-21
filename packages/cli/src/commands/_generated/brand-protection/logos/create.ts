@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,40 +22,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 brand-protection logos create\n\nUploads a logo and creates a saved logo query that finds visually similar images on scanned websites. The tag must be unique among the account's logo queries. By default, the new query also searches previously scanned images (see `search_lookback`). Creation fails when the account has reached its Brand Protection query limit, which counts domain and logo queries together."
-		)
-		.option("image-data", {
-			type: "string",
-			description:
-				"Base64 encoded image data. Can include data URI prefix (e.g., 'data:image/png;base64,...') or just the base64 string. Supported formats: PNG, JPEG, GIF, WebP, BMP, and SVG. ICO is also accepted when the data includes a `data:image/x-icon;base64,` prefix.",
-		})
-		.option("search-lookback", {
-			type: "boolean",
-			description:
-				"If true, also search previously scanned images for matches above the similarity threshold. Defaults to `true`.",
-			default: true,
-		})
-		.option("similarity-threshold", {
-			type: "number",
-			description: "Minimum similarity score (0-1) required for visual matches",
-		})
-		.coerce("similarity-threshold", finiteNumber("--similarity-threshold"))
-		.option("tag", {
-			type: "string",
-			description:
-				"Name of the logo query. Must be unique among the account's logo queries.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"image-data": {
+				type: "string",
+				description:
+					"Base64 encoded image data. Can include data URI prefix (e.g., 'data:image/png;base64,...') or just the base64 string. Supported formats: PNG, JPEG, GIF, WebP, BMP, and SVG. ICO is also accepted when the data includes a `data:image/x-icon;base64,` prefix.",
+			},
+			"search-lookback": {
+				type: "boolean",
+				description:
+					"If true, also search previously scanned images for matches above the similarity threshold. Defaults to `true`.",
+				default: true,
+			},
+			"similarity-threshold": {
+				type: "number",
+				description:
+					"Minimum similarity score (0-1) required for visual matches",
+			},
+			tag: {
+				type: "string",
+				description:
+					"Name of the logo query. Must be unique among the account's logo queries.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("similarity-threshold", finiteNumber("--similarity-threshold"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,37 +24,41 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 diagnostics endpoint-healthchecks update <id>\n\nUpdate an Endpoint Health Check."
-		)
-		.positional("id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("check-type", {
-			type: "string",
-			description: "type of check to perform",
-			choices: ["icmp"],
-		})
-		.option("endpoint", {
-			type: "string",
-			description: "the IP address of the host to perform checks against",
-		})
-		.option("name", {
-			type: "string",
-			description: "Optional name associated with this check",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 diagnostics endpoint-healthchecks update <id>\n\nUpdate an Endpoint Health Check."
+			)
+			.positional("id", {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			}),
+		{
+			"check-type": {
+				type: "string",
+				description: "type of check to perform",
+				choices: ["icmp"],
+			},
+			endpoint: {
+				type: "string",
+				description: "the IP address of the host to perform checks against",
+			},
+			name: {
+				type: "string",
+				description: "Optional name associated with this check",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

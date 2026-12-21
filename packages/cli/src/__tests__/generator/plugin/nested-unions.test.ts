@@ -8,6 +8,8 @@ import {
 	setNestedValue,
 } from "../../../lib/body-parser.js";
 import { validateBodyUnions } from "../../../lib/body-unions.js";
+import { commandOptions } from "../../../lib/file-options.js";
+import { finiteNumber } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 
 type Json = Record<string, unknown>;
@@ -86,10 +88,13 @@ function command(code: string) {
 			.replace("export default command;", "command;")
 	);
 	const module = new Script(source).runInNewContext({
+		commandOptions,
 		compactBody,
 		parseBody,
 		setNestedValue,
 		validateBodyUnions,
+		finiteNumber,
+		resolveAccountIdSilent: async () => undefined,
 		formatDryRun: preview,
 		operation: {},
 		createCommandClient: async () => ({ send }),
@@ -122,6 +127,241 @@ function command(code: string) {
 				.parseAsync(),
 	};
 }
+
+describe("root object anyOf flags", () => {
+	let code: string;
+	beforeAll(() => {
+		const shared = {
+			alias: { type: "string" },
+			default_config: { type: "boolean" },
+			rate_limit_period: { type: "number", default: 60 },
+		};
+		const required = ["alias", "default_config", "provider_slug"];
+		code =
+			generate({
+				anyOf: [
+					{
+						type: "object",
+						additionalProperties: false,
+						required: [...required, "aws_role"],
+						properties: {
+							...shared,
+							provider_slug: { type: "string", enum: ["aws-bedrock"] },
+							aws_role: {
+								type: "object",
+								additionalProperties: false,
+								required: ["role_arn", "sts_region"],
+								properties: {
+									role_arn: { type: "string" },
+									sts_region: {
+										type: "string",
+										"x-fern-property-name": "region",
+									},
+								},
+							},
+						},
+					},
+					{
+						type: "object",
+						additionalProperties: false,
+						required,
+						properties: {
+							...shared,
+							provider_slug: { type: "string" },
+							secret: { type: "string", "x-forge-sensitive": true },
+						},
+					},
+				],
+			}).get("things/create.ts") ?? "";
+	});
+
+	const common = ["create", "--alias", "example", "--default-config=false"];
+	const role = [
+		...common,
+		"--provider-slug",
+		"aws-bedrock",
+		"--aws-role-role-arn",
+		"example-arn",
+	];
+
+	it("groups every alternative and names the owning flag for nested JSON errors", () => {
+		expect(() =>
+			validateBodyUnions({ "cookie/list": [{}], "cookie/list-extra": {} }, [
+				{
+					path: [],
+					alternatives: [
+						{
+							type: "object",
+							properties: {
+								"cookie/list": {
+									type: "array",
+									items: { type: "object", required: ["name"] },
+								},
+								"cookie/list-extra": { type: "object", required: ["name"] },
+							},
+						},
+						{ type: "object", required: ["headers"] },
+					],
+					flags: [
+						{ path: ["cookie/list"], name: "--cookies" },
+						{ path: ["headers"], name: "--headers" },
+					],
+				},
+			])
+		).toThrowErrorMatchingInlineSnapshot(`
+			[Error: Invalid request body: flags must match at least one allowed shape.
+
+			Fix all errors in one alternative:
+
+			Alternative 1:
+			- --cookies (\`/0/name\`) is required
+			- \`/cookie~1list-extra/name\` is required
+
+			Alternative 2:
+			- --headers is required
+
+			Pass --body with a complete request body if it cannot be supplied as flags.]
+		`);
+	});
+
+	it.each([10, 12])(
+		"reports up to ten alternatives when there are %i",
+		(alternativeCount) => {
+			const requiredByAlternative = [
+				["username", "password", "host"],
+				["token", "endpoint"],
+				...Array.from({ length: alternativeCount - 2 }, (_, index) => [
+					`field-${index + 1}`,
+				]),
+			];
+			const expectedGroups =
+				alternativeCount === 10
+					? requiredByAlternative
+					: requiredByAlternative.slice(2);
+			const expectedDetails = [
+				"Fix all errors in one alternative:",
+				...expectedGroups.map((fields, index) =>
+					[
+						`Alternative ${index + 1}:`,
+						...fields.map((field) => `- --${field} is required`),
+					].join("\n")
+				),
+				...(alternativeCount > 10
+					? ["Showing the 10 alternatives with the fewest errors (2 omitted)."]
+					: []),
+				"Pass --body with a complete request body if it cannot be supplied as flags.",
+			].join("\n\n");
+			expect(() =>
+				validateBodyUnions({}, [
+					{
+						path: [],
+						alternatives: requiredByAlternative.map((required) => ({
+							required,
+						})),
+						flags: requiredByAlternative.flat().map((field) => ({
+							path: [field],
+							name: `--${field}`,
+						})),
+					},
+				])
+			).toThrow(expectedDetails);
+		}
+	);
+
+	it("sends stored-key flags, preserving explicit false without injecting defaults", async () => {
+		const fixture = command(code);
+		await fixture.run([
+			...common,
+			"--provider-slug",
+			"openai",
+			"--secret",
+			"example-secret",
+		]);
+		expect(fixture.send.mock.calls[0]?.[1].body).toEqual({
+			alias: "example",
+			default_config: false,
+			provider_slug: "openai",
+			secret: "example-secret",
+		});
+	});
+
+	it("assembles the same IAM role in dry-run and on the wire", async () => {
+		const fixture = command(code);
+		const flags = [...role, "--aws-role-region", "us-east-1"];
+		await fixture.run(flags);
+		await fixture.run([...flags, "--dry-run"]);
+		expect(fixture.preview.mock.calls[0]?.[0].body).toEqual({
+			alias: "example",
+			default_config: false,
+			provider_slug: "aws-bedrock",
+			aws_role: { role_arn: "example-arn", sts_region: "us-east-1" },
+		});
+		expect(fixture.preview.mock.calls[0]?.[0].body).toEqual(
+			fixture.send.mock.calls[0]?.[1].body
+		);
+	});
+
+	it.each([false, true])(
+		"names missing and incompatible flags in separate alternatives (%j)",
+		async (dryRun) => {
+			const fixture = command(code);
+			await expect(
+				fixture.run(dryRun ? [...role, "--dry-run"] : role)
+			).rejects.toThrow(
+				"Alternative 1:\n- --aws-role-region is required\n\n" +
+					"Alternative 2:\n- --aws-role-role-arn is not allowed"
+			);
+			expect(fixture.send).not.toHaveBeenCalled();
+			expect(fixture.preview).not.toHaveBeenCalled();
+		}
+	);
+
+	it("rejects missing body fields, but retains the explicit JSON escape hatch", async () => {
+		const fixture = command(code);
+		await expect(fixture.run(["create"])).rejects.toThrow(
+			"--alias is required"
+		);
+		await fixture.run(["create", "--body", '{"unprojected_field":true}']);
+		expect(fixture.send.mock.calls[0]?.[1].body).toEqual({
+			unprojected_field: true,
+		});
+	});
+
+	it("rejects fields from incompatible closed alternatives", async () => {
+		const fixture = command(code);
+		await expect(
+			fixture.run([
+				...role,
+				"--aws-role-region",
+				"us-east-1",
+				"--secret",
+				"example-secret",
+			])
+		).rejects.toThrow(
+			"Alternative 1:\n- --secret is not allowed\n\n" +
+				"Alternative 2:\n- --aws-role-role-arn, --aws-role-region are not allowed"
+		);
+		expect(fixture.send).not.toHaveBeenCalled();
+	});
+
+	it("accepts overlapping branches and a combination allowed by open objects", async () => {
+		const open =
+			generate({
+				anyOf: ["left", "right"].map((key) => ({
+					type: "object",
+					additionalProperties: true,
+					required: [key],
+					properties: { [key]: { type: "string" } },
+				})),
+			}).get("things/create.ts") ?? "";
+		const fixture = command(open);
+		await fixture.run(["create", "--left", "a", "--right", "b"]);
+		expect(fixture.send.mock.calls[0]?.[1].body).toEqual({
+			left: "a",
+			right: "b",
+		});
+	});
+});
 
 describe("read-only request properties", () => {
 	it.each([false, true])(
@@ -259,7 +499,7 @@ describe("read-only request properties", () => {
 		});
 		const code = files.get("things/create.ts") ?? "";
 		expect(code).not.toContain("server_top");
-		expect(code).not.toContain(".option('settings-scope-server-id'");
+		expect(code).not.toContain('"settings-scope-server-id":{');
 		const start = code.indexOf("const bodyUnions:");
 		const definition = code.slice(start, code.indexOf(";\n", start) + 1);
 		const constraints = new Script(
@@ -307,7 +547,7 @@ describe("read-only request properties", () => {
 		});
 		const code = files.get("things/create.ts") ?? "";
 		expect(code).not.toContain("validateBodyUnions");
-		expect(code).not.toContain(".option('settings-scope-kind'");
+		expect(code).not.toContain('"settings-scope-kind":{');
 		const c = command(code);
 		await c.run([
 			"create",

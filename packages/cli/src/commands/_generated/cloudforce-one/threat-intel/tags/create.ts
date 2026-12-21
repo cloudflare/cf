@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,92 +27,91 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel tags create\n\nCreates a tag in the account and returns the complete tag."
-		)
-		.option("alias-group-names", {
-			type: "string",
-			array: true,
-			description: "The aliasGroupNames field",
-		})
-		.option("alias-group-names-internal", {
-			type: "string",
-			array: true,
-			description: "The aliasGroupNamesInternal field",
-		})
-		.option("aliases", {
-			type: "string",
-			description:
-				'Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
-		})
-		.option("category-uuid", {
-			type: "string",
-			description:
-				"Tag type (category) UUID. Optional — when present, `properties` is validated against this category's schema. When absent, the tag is typeless and properties are accepted free-form.",
-		})
-		.option("confidence", {
-			type: "number",
-			description: "Overall tag confidence (1-10). Optional.",
-		})
-		.coerce("confidence", finiteNumber("--confidence"))
-		.option("date-of-discovery", {
-			type: "string",
-			description: "Date of discovery (ISO YYYY-MM-DD). Optional.",
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("external-reference-links", {
-			type: "string",
-			array: true,
-			description: "The externalReferenceLinks field",
-		})
-		.option("external-references", {
-			type: "string",
-			description:
-				'Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects. Shape: [{"url": string, "description"?: (string | null)}]. ? marks optional keys.',
-		})
-		.option("internal-aliases", {
-			type: "string",
-			description:
-				'Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
-		})
-		.option("internal-description", {
-			type: "string",
-			description: "The internalDescription field",
-		})
-		.option("last-seen", { type: "string", description: "The lastSeen field" })
-		.option("properties", {
-			type: "string",
-			description:
-				'Structured metadata blob. Optional. When `categoryUuid` is given, validated against this category\'s schema on write. When typeless, accepted free-form. Use `{}` for a tag with no custom data. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("tlp", {
-			type: "string",
-			description:
-				"Tag-level TLP handling marking. Optional. Allowed values: red, amber, amber-strict, green, clear, purple, amber+strict.",
-			choices: [
-				"red",
-				"amber",
-				"amber-strict",
-				"green",
-				"clear",
-				"purple",
-				"amber+strict",
-			],
-		})
-		.option("value", { type: "string", description: "The value field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"alias-group-names": {
+				type: "string",
+				array: true,
+				description: "The aliasGroupNames field",
+			},
+			"alias-group-names-internal": {
+				type: "string",
+				array: true,
+				description: "The aliasGroupNamesInternal field",
+			},
+			aliases: {
+				type: "string",
+				description:
+					'Structured aliases ({ value, confidence 1-10, tlp }). Public: returned to all accounts with per-entry TLP filtering (entries with tlp: purple are removed for non-CFONE accounts). Provide as a JSON array of objects. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
+			},
+			"category-uuid": {
+				type: "string",
+				description:
+					"Tag type (category) UUID. Optional — when present, `properties` is validated against this category's schema. When absent, the tag is typeless and properties are accepted free-form.",
+			},
+			confidence: {
+				type: "number",
+				description: "Overall tag confidence (1-10). Optional.",
+			},
+			"date-of-discovery": {
+				type: "string",
+				description: "Date of discovery (ISO YYYY-MM-DD). Optional.",
+			},
+			description: { type: "string", description: "The description field" },
+			"external-reference-links": {
+				type: "string",
+				array: true,
+				description: "The externalReferenceLinks field",
+			},
+			"external-references": {
+				type: "string",
+				description:
+					'Structured external references ({ url, description }). Public: returned to all accounts. Provide as a JSON array of objects. Shape: [{"url": string, "description"?: (string | null)}]. ? marks optional keys.',
+			},
+			"internal-aliases": {
+				type: "string",
+				description:
+					'Owner-private structured aliases ({ value, confidence 1-10, tlp }). Returned to the owning account and omitted from shared-catalog non-owner responses. Provide as a JSON array of objects. Shape: [{"value": string, "confidence"?: (number | null), "tlp"?: ("red" | "amber" | "amber-strict" | ...more | null)}]. ? marks optional keys.',
+			},
+			"internal-description": {
+				type: "string",
+				description: "The internalDescription field",
+			},
+			"last-seen": { type: "string", description: "The lastSeen field" },
+			properties: {
+				type: "string",
+				description:
+					'Structured metadata blob. Optional. When `categoryUuid` is given, validated against this category\'s schema on write. When typeless, accepted free-form. Use `{}` for a tag with no custom data. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			tlp: {
+				type: "string",
+				description:
+					"Tag-level TLP handling marking. Optional. Allowed values: red, amber, amber-strict, green, clear, purple, amber+strict.",
+				choices: [
+					"red",
+					"amber",
+					"amber-strict",
+					"green",
+					"clear",
+					"purple",
+					"amber+strict",
+				],
+			},
+			value: { type: "string", description: "The value field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("confidence", finiteNumber("--confidence"));
 }
 
 type Args = InferArgs<typeof builder>;

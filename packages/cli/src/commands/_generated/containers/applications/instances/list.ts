@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,43 +20,45 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 containers applications instances list\n\nLists container instances belonging to an application."
-		)
-		.option("application-id", {
-			type: "string",
-			description:
-				"An Application ID represents an identifier of an application.",
-			demandOption: true,
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"Maximum number of instances to return per page. Defaults to 100.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page-token", {
-			type: "string",
-			description:
-				"Opaque token from a previous response to retrieve the next page.",
-		})
-		.option("state", {
-			type: "string",
-			description:
-				"Filters instances by lifecycle state. `active` includes provisioning, running, and stopping instances; `not-active` includes stopped and failed instances. When omitted, all instances are returned.",
-			choices: ["active", "not-active"],
-		})
-		.option("name-prefix", {
-			type: "string",
-			description:
-				"Filter instances by a case-sensitive name prefix, falling back to the actor ID when no name is known. Keep the same prefix when using a page token.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"application-id": {
+				type: "string",
+				description:
+					"An Application ID represents an identifier of an application.",
+				demandOption: true,
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Maximum number of instances to return per page. Defaults to 100.",
+			},
+			"page-token": {
+				type: "string",
+				description:
+					"Opaque token from a previous response to retrieve the next page.",
+			},
+			state: {
+				type: "string",
+				description:
+					"Filters instances by lifecycle state. `active` includes provisioning, running, and stopping instances; `not-active` includes stopped and failed instances. When omitted, all instances are returned.",
+				choices: ["active", "not-active"],
+			},
+			"name-prefix": {
+				type: "string",
+				description:
+					"Filter instances by a case-sensitive name prefix, falling back to the actor ID when no name is known. Keep the same prefix when using a page token.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

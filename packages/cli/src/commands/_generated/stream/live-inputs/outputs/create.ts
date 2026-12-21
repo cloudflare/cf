@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 stream live-inputs outputs create <live-input-identifier>\n\nCreates a new output that can be used to simulcast or restream live video to other RTMP or SRT destinations. Outputs are always linked to a specific live input — one live input can have many outputs."
-		)
-		.positional("live-input-identifier", {
-			type: "string",
-			description: "A unique identifier for a live input.",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"When enabled, live video streamed to the associated live input will be sent to the output URL. When disabled, live video will not be sent to the output URL, even when streaming to the associated live input. Use this to control precisely when you start and stop simulcasting to specific destinations like YouTube and Twitch.",
-			default: true,
-		})
-		.option("stream-key", {
-			type: "string",
-			description:
-				"The streamKey used to authenticate against an output's target.",
-		})
-		.option("url", {
-			type: "string",
-			description: "The URL an output uses to restream.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 stream live-inputs outputs create <live-input-identifier>\n\nCreates a new output that can be used to simulcast or restream live video to other RTMP or SRT destinations. Outputs are always linked to a specific live input — one live input can have many outputs."
+			)
+			.positional("live-input-identifier", {
+				type: "string",
+				description: "A unique identifier for a live input.",
+				demandOption: true,
+			}),
+		{
+			enabled: {
+				type: "boolean",
+				description:
+					"When enabled, live video streamed to the associated live input will be sent to the output URL. When disabled, live video will not be sent to the output URL, even when streaming to the associated live input. Use this to control precisely when you start and stop simulcasting to specific destinations like YouTube and Twitch.",
+				default: true,
+			},
+			"stream-key": {
+				type: "string",
+				description:
+					"The streamKey used to authenticate against an output's target.",
+			},
+			url: {
+				type: "string",
+				description: "The URL an output uses to restream.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

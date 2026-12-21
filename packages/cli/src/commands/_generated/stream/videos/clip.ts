@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,82 +22,85 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 stream videos clip\n\nClips a video based on the specified start and end times provided in seconds."
-		)
-		.option("allowed-origins", {
-			type: "string",
-			array: true,
-			description:
-				"Lists the origins allowed to display the video. Enter allowed origin domains in an array and use `*` for wildcard subdomains. Empty arrays allow the video to be viewed on any origin.",
-		})
-		.option("clipped-from-video-uid", {
-			type: "string",
-			description: "The unique video identifier (UID).",
-		})
-		.option("creator", {
-			type: "string",
-			description: "A user-defined identifier for the media creator.",
-		})
-		.option("end-time-seconds", {
-			type: "number",
-			description: "Specifies the end time for the video clip in seconds.",
-		})
+		),
+		{
+			"allowed-origins": {
+				type: "string",
+				array: true,
+				description:
+					"Lists the origins allowed to display the video. Enter allowed origin domains in an array and use `*` for wildcard subdomains. Empty arrays allow the video to be viewed on any origin.",
+			},
+			"clipped-from-video-uid": {
+				type: "string",
+				description: "The unique video identifier (UID).",
+			},
+			creator: {
+				type: "string",
+				description: "A user-defined identifier for the media creator.",
+			},
+			"end-time-seconds": {
+				type: "number",
+				description: "Specifies the end time for the video clip in seconds.",
+			},
+			input: {
+				type: "string",
+				description: "A video's URL. Preferred over 'url'.",
+			},
+			meta: {
+				type: "string",
+				description:
+					'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			name: { type: "string", description: "A name for the video." },
+			"require-signed-urls": {
+				type: "boolean",
+				description:
+					"Indicates whether the video can be a accessed using the UID. When set to `true`, a signed token must be generated with a signing key to view the video.",
+				default: false,
+			},
+			"scheduled-deletion": {
+				type: "string",
+				description:
+					"Indicates the date and time at which the video will be deleted. Omit the field to indicate no change, or include with a `null` value to remove an existing scheduled deletion. If specified, must be at least 30 days from upload time.",
+			},
+			"start-time-seconds": {
+				type: "number",
+				description: "Specifies the start time for the video clip in seconds.",
+			},
+			"thumbnail-timestamp-pct": {
+				type: "number",
+				description:
+					"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
+				default: 0,
+			},
+			url: {
+				type: "string",
+				description: "A video's URL (legacy field, use 'input' instead).",
+			},
+			"watermark-uid": {
+				type: "string",
+				description: "The unique identifier for the watermark profile.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("end-time-seconds", finiteNumber("--end-time-seconds"))
-		.option("input", {
-			type: "string",
-			description: "A video's URL. Preferred over 'url'.",
-		})
-		.option("meta", {
-			type: "string",
-			description:
-				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("name", { type: "string", description: "A name for the video." })
-		.option("require-signed-urls", {
-			type: "boolean",
-			description:
-				"Indicates whether the video can be a accessed using the UID. When set to `true`, a signed token must be generated with a signing key to view the video.",
-			default: false,
-		})
-		.option("scheduled-deletion", {
-			type: "string",
-			description:
-				"Indicates the date and time at which the video will be deleted. Omit the field to indicate no change, or include with a `null` value to remove an existing scheduled deletion. If specified, must be at least 30 days from upload time.",
-		})
-		.option("start-time-seconds", {
-			type: "number",
-			description: "Specifies the start time for the video clip in seconds.",
-		})
 		.coerce("start-time-seconds", finiteNumber("--start-time-seconds"))
-		.option("thumbnail-timestamp-pct", {
-			type: "number",
-			description:
-				"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
-			default: 0,
-		})
 		.coerce(
 			"thumbnail-timestamp-pct",
 			finiteNumber("--thumbnail-timestamp-pct")
-		)
-		.option("url", {
-			type: "string",
-			description: "A video's URL (legacy field, use 'input' instead).",
-		})
-		.option("watermark-uid", {
-			type: "string",
-			description: "The unique identifier for the watermark profile.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

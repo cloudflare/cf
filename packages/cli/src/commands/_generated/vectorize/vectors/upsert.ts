@@ -5,6 +5,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/vectorize.ts
  */
 import type { Argv, CommandModule } from "yargs";
+import { queryString } from "#api";
 import {
 	createCommandClient,
 	getAccountId,
@@ -12,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,33 +21,38 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 vectorize vectors upsert <index-name>\n\nUpserts vectors into the specified index, creating them if they do not exist and returns a mutation id corresponding to the vectors enqueued for upsertion."
-		)
-		.positional("index-name", {
-			type: "string",
-			description: "Index name",
-			demandOption: true,
-		})
-		.option("unparsable-behavior", {
-			type: "string",
-			description: "Behavior for ndjson parse failures.",
-			choices: ["error", "discard"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 vectorize vectors upsert <index-name>\n\nUpserts vectors into the specified index, creating them if they do not exist and returns a mutation id corresponding to the vectors enqueued for upsertion."
+			)
+			.positional("index-name", {
+				type: "string",
+				description: "Index name",
+				demandOption: true,
+			}),
+		{
+			"unparsable-behavior": {
+				type: "string",
+				description: "Behavior for ndjson parse failures.",
+				choices: ["error", "discard"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -93,11 +100,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					const qs = queryString(Object.entries(queryParams));
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
 							"POST",
-							`/accounts/${accountId}/vectorize/v2/indexes/${encodeURIComponent(String(argv["index-name"]))}/upsert`,
+							`/accounts/${accountId}/vectorize/v2/indexes/${encodeURIComponent(String(argv["index-name"]))}/upsert${qs ? "?" + qs : ""}`,
 							{
 								body: fileContent,
 								headers: { "Content-Type": "application/x-ndjson" },
@@ -110,11 +118,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
-					const qs = new URLSearchParams(
-						Object.entries(queryParams)
-							.filter(([, v]) => v !== undefined)
-							.map(([k, v]) => [k, String(v)])
-					).toString();
+					const qs = queryString(Object.entries(queryParams));
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

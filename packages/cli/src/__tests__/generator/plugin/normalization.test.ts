@@ -80,7 +80,7 @@ describe("Forge metadata normalization", () => {
 		);
 		const code = files.get("things/create.ts") ?? "";
 		const builderNames = Array.from(
-			code.matchAll(/\.option\(['"]([^'"]+)['"],/g),
+			code.matchAll(/^"([^"]+)":\{"type":/gm),
 			(match) => match[1]
 		);
 

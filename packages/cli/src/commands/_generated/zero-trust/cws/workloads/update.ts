@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,42 +21,46 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws workloads update <workload-id>\n\nReplaces the workload's configuration. Omit tags or use {} to clear them."
-		)
-		.positional("workload-id", {
-			type: "string",
-			description: "ID of the workload to update",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional free-form description.",
-		})
-		.option("filter", {
-			type: "string",
-			description:
-				"Filter expression selecting the requests this workload matches. Maximum 4096 UTF-8 bytes.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Human-readable handle; unique per account.",
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws workloads update <workload-id>\n\nReplaces the workload's configuration. Omit tags or use {} to clear them."
+			)
+			.positional("workload-id", {
+				type: "string",
+				description: "ID of the workload to update",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "Optional free-form description.",
+			},
+			filter: {
+				type: "string",
+				description:
+					"Filter expression selecting the requests this workload matches. Maximum 4096 UTF-8 bytes.",
+			},
+			name: {
+				type: "string",
+				description: "Human-readable handle; unique per account.",
+			},
+			tags: {
+				type: "string",
+				description:
+					'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

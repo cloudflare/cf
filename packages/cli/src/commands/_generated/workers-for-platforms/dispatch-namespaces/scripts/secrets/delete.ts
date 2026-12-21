@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -19,41 +20,45 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			'$0 workers-for-platforms dispatch-namespaces scripts secrets delete <secret-name>\n\nRemove a secret from a Workers for Platforms script by creating a new version without that secret. When changing more than one secret at a time, prefer the "Patch multiple script secrets" API instead of changing many secrets individually.'
-		)
-		.positional("secret-name", {
-			type: "string",
-			description: "A JavaScript variable name for the secret binding.",
-			demandOption: true,
-		})
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("url-encoded", {
-			type: "boolean",
-			description:
-				"Flag that indicates whether the secret name is URL encoded.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				'$0 workers-for-platforms dispatch-namespaces scripts secrets delete <secret-name>\n\nRemove a secret from a Workers for Platforms script by creating a new version without that secret. When changing more than one secret at a time, prefer the "Patch multiple script secrets" API instead of changing many secrets individually.'
+			)
+			.positional("secret-name", {
+				type: "string",
+				description: "A JavaScript variable name for the secret binding.",
+				demandOption: true,
+			}),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			"script-name": {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			},
+			"url-encoded": {
+				type: "boolean",
+				description:
+					"Flag that indicates whether the secret name is URL encoded.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

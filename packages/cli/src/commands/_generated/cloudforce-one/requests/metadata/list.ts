@@ -12,35 +12,39 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one requests metadata list\n\nGet custom metadata fields available for the specified project type"
-		)
-		.option("project-type", {
-			type: "string",
-			description: "Project type",
-			demandOption: true,
-		})
-		.option("request-type", {
-			type: "string",
-			description:
-				"Filter fields to those applicable to this request type. Fields without request type restrictions are always included.",
-		})
-		.option("country", {
-			type: "string",
-			description: "Exclude fields restricted for this alpha-2 country code",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"project-type": {
+				type: "string",
+				description: "Project type",
+				demandOption: true,
+			},
+			"request-type": {
+				type: "string",
+				description:
+					"Filter fields to those applicable to this request type. Fields without request type restrictions are always included.",
+			},
+			country: {
+				type: "string",
+				description: "Exclude fields restricted for this alpha-2 country code",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

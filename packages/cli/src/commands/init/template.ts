@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { PackageManager } from "./workers.js";
 
 // Plugins import vite/vitest directly. Share Vite+'s core and bundled Vitest
@@ -18,6 +20,7 @@ export interface WorkerTemplateOptions {
 	compatibilityDate: string;
 	cfVersion: string;
 	packageManager: PackageManager;
+	downloaded?: boolean;
 }
 
 export function renderWorkerTemplate(
@@ -34,11 +37,22 @@ export function renderWorkerTemplate(
 			? { ".yarnrc.yml": "nodeLinker: node-modules\n" }
 			: {}),
 		"src/index.ts": renderEntrypoint(),
-		"test/index.test.ts": renderTest(),
+		...(options.downloaded ? {} : { "test/index.test.ts": renderTest() }),
 		"tsconfig.json": renderTsconfig(),
 		"vite.config.ts": renderViteConfig(),
 		"vitest.config.ts": renderVitestConfig(),
 	};
+}
+
+export async function writeWorkerFiles(
+	target: string,
+	files: Record<string, string>
+): Promise<void> {
+	for (const [path, contents] of Object.entries(files)) {
+		const filePath = join(target, path);
+		await mkdir(dirname(filePath), { recursive: true });
+		await writeFile(filePath, contents, { flag: "wx" });
+	}
 }
 
 function renderPnpmWorkspace(): string {
@@ -163,7 +177,7 @@ function renderPackageJson(options: WorkerTemplateOptions): string {
 			deploy: "cf deploy",
 			check: "cf workers types && vp check",
 			format: "vp fmt",
-			test: "vp test",
+			test: options.downloaded ? "vp test --passWithNoTests" : "vp test",
 			typecheck: "cf workers types && vp check --no-fmt --no-lint",
 		},
 		devDependencies: {

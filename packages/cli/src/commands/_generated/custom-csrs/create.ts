@@ -14,6 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -21,63 +22,57 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 custom-csrs create\n\nGenerate a new custom Certificate Signing Request (CSR) for an account or zone. Cloudflare generates and securely stores the private key associated with the CSR.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("common-name", {
-			type: "string",
-			description:
-				"The common name (domain) for the CSR. Must be at most 64 characters.",
-		})
-		.option("country", {
-			type: "string",
-			description: "Two-letter ISO 3166-1 alpha-2 country code.",
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional description for the CSR.",
-		})
-		.option("key-type", {
-			type: "string",
-			description:
-				"Key algorithm to use for the CSR. Defaults to rsa2048 if not specified.",
-			choices: ["rsa2048", "p256v1"],
-			default: "rsa2048",
-		})
-		.option("locality", {
-			type: "string",
-			description: "City or locality name.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Human-readable name for the CSR.",
-		})
-		.option("organization", {
-			type: "string",
-			description: "Organization name.",
-		})
-		.option("organizational-unit", {
-			type: "string",
-			description: "Organizational unit name.",
-		})
-		.option("sans", {
-			type: "string",
-			array: true,
-			description:
-				"Subject Alternative Names for the CSR. At least one SAN is required.",
-		})
-		.option("state", { type: "string", description: "State or province name." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating a custom CSR.",
-		});
+		),
+		{
+			"common-name": {
+				type: "string",
+				description:
+					"The common name (domain) for the CSR. Must be at most 64 characters.",
+			},
+			country: {
+				type: "string",
+				description: "Two-letter ISO 3166-1 alpha-2 country code.",
+			},
+			description: {
+				type: "string",
+				description: "Optional description for the CSR.",
+			},
+			"key-type": {
+				type: "string",
+				description:
+					"Key algorithm to use for the CSR. Defaults to rsa2048 if not specified.",
+				choices: ["rsa2048", "p256v1"],
+				default: "rsa2048",
+			},
+			locality: { type: "string", description: "City or locality name." },
+			name: { type: "string", description: "Human-readable name for the CSR." },
+			organization: { type: "string", description: "Organization name." },
+			"organizational-unit": {
+				type: "string",
+				description: "Organizational unit name.",
+			},
+			sans: {
+				type: "string",
+				array: true,
+				description:
+					"Subject Alternative Names for the CSR. At least one SAN is required.",
+			},
+			state: { type: "string", description: "State or province name." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating a custom CSR.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

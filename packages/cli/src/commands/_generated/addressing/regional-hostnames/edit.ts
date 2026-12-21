@@ -9,35 +9,40 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 addressing regional-hostnames edit <hostname>\n\nUpdate the configuration for a specific Regional Hostname. Only the region_key of a hostname is mutable."
-		)
-		.positional("hostname", {
-			type: "string",
-			description:
-				"DNS hostname to be regionalized, must be a subdomain of the zone. Wildcards are supported for one level, e.g \`*.example.com\`",
-			demandOption: true,
-		})
-		.option("region-key", {
-			type: "string",
-			description: "Identifying key for the region",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 addressing regional-hostnames edit <hostname>\n\nUpdate the configuration for a specific Regional Hostname. Only the region_key of a hostname is mutable."
+			)
+			.positional("hostname", {
+				type: "string",
+				description:
+					"DNS hostname to be regionalized, must be a subdomain of the zone. Wildcards are supported for one level, e.g \`*.example.com\`",
+				demandOption: true,
+			}),
+		{
+			"region-key": {
+				type: "string",
+				description: "Identifying key for the region",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

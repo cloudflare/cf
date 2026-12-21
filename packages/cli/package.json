@@ -1,6 +1,6 @@
 {
 	"name": "cf",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"description": "The Cloudflare CLI",
 	"keywords": [
 		"ai",
@@ -79,13 +79,13 @@
 		"@bytecodealliance/jco": "1.43.0",
 		"@clack/core": "1.6.0",
 		"@clack/prompts": "^1.9.0",
-		"@cloudflare/autoconfig": "0.19.1",
-		"@cloudflare/cli-shared-helpers": "0.4.5",
-		"@cloudflare/containers-shared": "0.29.2",
-		"@cloudflare/deploy-helpers": "0.35.1",
-		"@cloudflare/forge": "0.4.0",
-		"@cloudflare/workers-auth": "0.20.0",
-		"@cloudflare/workers-utils": "0.64.0",
+		"@cloudflare/autoconfig": "0.21.1",
+		"@cloudflare/cli-shared-helpers": "0.4.8",
+		"@cloudflare/containers-shared": "0.30.0",
+		"@cloudflare/deploy-helpers": "0.37.0",
+		"@cloudflare/forge": "0.5.0",
+		"@cloudflare/workers-auth": "0.20.3",
+		"@cloudflare/workers-utils": "0.67.0",
 		"@types/node": "26.6.12",
 		"@types/semver": "7.8.0",
 		"@types/shell-quote": "^1.7.5",
@@ -111,7 +111,7 @@
 		"yauzl": "3.4.0"
 	},
 	"config": {
-		"openApiVersion": "36ae16dc7425133a65d41b798858ccdee7e5426f"
+		"openApiVersion": "53f3f8467d4b2ee87fd90479a478735f4d287459"
 	},
 	"engines": {
 		"node": ">=22.19.0"

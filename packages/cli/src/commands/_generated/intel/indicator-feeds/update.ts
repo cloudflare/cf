@@ -13,47 +13,52 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 intel indicator-feeds update <feed-id>\n\nRevises details for a specific custom threat indicator feed."
-		)
-		.positional("feed-id", {
-			type: "string",
-			description: "Indicator feed ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The new description of the feed",
-		})
-		.option("is-attributable", {
-			type: "boolean",
-			description: "The new is_attributable value of the feed",
-		})
-		.option("is-downloadable", {
-			type: "boolean",
-			description: "The new is_downloadable value of the feed",
-		})
-		.option("is-public", {
-			type: "boolean",
-			description: "The new is_public value of the feed",
-		})
-		.option("name", { type: "string", description: "The new name of the feed" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 intel indicator-feeds update <feed-id>\n\nRevises details for a specific custom threat indicator feed."
+			)
+			.positional("feed-id", {
+				type: "string",
+				description: "Indicator feed ID",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "The new description of the feed",
+			},
+			"is-attributable": {
+				type: "boolean",
+				description: "The new is_attributable value of the feed",
+			},
+			"is-downloadable": {
+				type: "boolean",
+				description: "The new is_downloadable value of the feed",
+			},
+			"is-public": {
+				type: "boolean",
+				description: "The new is_public value of the feed",
+			},
+			name: { type: "string", description: "The new name of the feed" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

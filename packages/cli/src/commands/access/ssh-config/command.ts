@@ -4,6 +4,7 @@ import { withCloudflareDotEnv } from "../../../lib/dotenv.js";
 import { runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface AccessSshConfigArgs extends CommonYargsOptions {
 	hostname?: string;
@@ -14,15 +15,16 @@ const command: CommandModule<CommonYargsOptions, AccessSshConfigArgs> = {
 	command: "ssh-config",
 	describe: "Print an example SSH configuration for an Access application.",
 	builder: (yargs: Argv<CommonYargsOptions>): Argv<AccessSshConfigArgs> =>
-		yargs
-			.option("hostname", {
+		commandOptions(yargs, {
+			hostname: {
 				type: "string",
 				description: "Hostname of the Access application",
-			})
-			.option("short-lived-cert", {
+			},
+			"short-lived-cert": {
 				type: "boolean",
 				description: "Include short-lived certificate configuration",
-			}) as Argv<AccessSshConfigArgs>,
+			},
+		}) as Argv<AccessSshConfigArgs>,
 	handler: async (
 		argv: ArgumentsCamelCase<AccessSshConfigArgs>
 	): Promise<void> => {

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,87 +21,88 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites acls create <site-id>\n\nCreates a new Site ACL."
-		)
-		.positional("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "Description for the ACL.",
-		})
-		.option("forward-locally", {
-			type: "boolean",
-			description:
-				'The desired forwarding action for this ACL policy. If set to "false", the policy will forward traffic to Cloudflare. If set to "true", the policy will forward traffic locally on the Magic Connector. If not included in request, will default to false.',
-		})
-		.option("lan-1-lan-id", {
-			type: "string",
-			description:
-				"The identifier for the LAN you want to create an ACL policy with.",
-		})
-		.option("lan-1-lan-name", {
-			type: "string",
-			description: "The name of the LAN based on the provided lan_id.",
-		})
-		.option("lan-1-port-ranges", {
-			type: "string",
-			array: true,
-			description:
-				"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
-		})
-		.option("lan-1-ports", {
-			type: "string",
-			array: true,
-			description:
-				"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
-		})
-		.option("lan-2-lan-id", {
-			type: "string",
-			description:
-				"The identifier for the LAN you want to create an ACL policy with.",
-		})
-		.option("lan-2-lan-name", {
-			type: "string",
-			description: "The name of the LAN based on the provided lan_id.",
-		})
-		.option("lan-2-port-ranges", {
-			type: "string",
-			array: true,
-			description:
-				"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
-		})
-		.option("lan-2-ports", {
-			type: "string",
-			array: true,
-			description:
-				"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
-		})
-		.option("name", { type: "string", description: "The name of the ACL." })
-		.option("protocols", {
-			type: "string",
-			array: true,
-			description: "The protocols field",
-		})
-		.option("unidirectional", {
-			type: "boolean",
-			description:
-				'The desired traffic direction for this ACL policy. If set to "false", the policy will allow bidirectional traffic. If set to "true", the policy will only allow traffic in one direction. If not included in request, will default to false.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Bidirectional ACL policy for local network traffic within a site.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites acls create <site-id>\n\nCreates a new Site ACL."
+			)
+			.positional("site-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			description: { type: "string", description: "Description for the ACL." },
+			"forward-locally": {
+				type: "boolean",
+				description:
+					'The desired forwarding action for this ACL policy. If set to "false", the policy will forward traffic to Cloudflare. If set to "true", the policy will forward traffic locally on the Magic Connector. If not included in request, will default to false.',
+			},
+			"lan-1-lan-id": {
+				type: "string",
+				description:
+					"The identifier for the LAN you want to create an ACL policy with.",
+			},
+			"lan-1-lan-name": {
+				type: "string",
+				description: "The name of the LAN based on the provided lan_id.",
+			},
+			"lan-1-port-ranges": {
+				type: "string",
+				array: true,
+				description:
+					"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
+			},
+			"lan-1-ports": {
+				type: "string",
+				array: true,
+				description:
+					"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
+			},
+			"lan-2-lan-id": {
+				type: "string",
+				description:
+					"The identifier for the LAN you want to create an ACL policy with.",
+			},
+			"lan-2-lan-name": {
+				type: "string",
+				description: "The name of the LAN based on the provided lan_id.",
+			},
+			"lan-2-port-ranges": {
+				type: "string",
+				array: true,
+				description:
+					"Array of port ranges on the provided LAN that will be included in the ACL. If no ports or port rangess are provided, communication on any port on this LAN is allowed.",
+			},
+			"lan-2-ports": {
+				type: "string",
+				array: true,
+				description:
+					"Array of ports on the provided LAN that will be included in the ACL. If no ports or port ranges are provided, communication on any port on this LAN is allowed.",
+			},
+			name: { type: "string", description: "The name of the ACL." },
+			protocols: {
+				type: "string",
+				array: true,
+				description: "The protocols field",
+			},
+			unidirectional: {
+				type: "boolean",
+				description:
+					'The desired traffic direction for this ACL policy. If set to "false", the policy will allow bidirectional traffic. If set to "true", the policy will only allow traffic in one direction. If not included in request, will default to false.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Bidirectional ACL policy for local network traffic within a site.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

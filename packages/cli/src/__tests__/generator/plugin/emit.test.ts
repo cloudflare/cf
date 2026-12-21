@@ -17,6 +17,7 @@ import {
 	summary,
 	telemetrySafeFlags,
 } from "../../../../generator/plugin/files.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	arg,
 	bodyParam,
@@ -170,9 +171,9 @@ describe("an API force parameter on a delete", () => {
 			op()
 		);
 		const builder = builderLines(ctx).join("\n");
-		expect(builder).toContain('.option(\'force-delete\', {"type":"boolean"');
+		expect(builder).toContain('"force-delete":{"type":"boolean"');
 		expect(builder).toContain(
-			'.option("force", {"type":"boolean","alias":"f","description":"Skip confirmation (useful in scripts and CI)","default":false})'
+			'"force":{"type":"boolean","alias":"f","description":"Skip confirmation (useful in scripts and CI)","default":false}'
 		);
 		const code = handler(ctx).join("\n");
 		expect(code).toContain(`'force': argv["force-delete"]`);
@@ -383,8 +384,11 @@ describe("optional joined query enums", () => {
 			})
 		);
 		const parser = new Script(
-			stripTypeScriptTypes(`yargs${builderLines(ctx).join("\n")}`)
-		).runInNewContext({ yargs: yargs([]).exitProcess(false) }) as Argv;
+			stripTypeScriptTypes(builderLines(ctx).join("\n"))
+		).runInNewContext({
+			yargs: yargs([]).exitProcess(false),
+			commandOptions,
+		}) as Argv;
 		expect(parser.parseSync().selector).toBeUndefined();
 	});
 });
@@ -420,8 +424,8 @@ describe("optional body-object validation", () => {
 			})
 		);
 		const builder = new Script(
-			`(yargs) => yargs\n${builderLines(ctx).join("\n")}`
-		).runInNewContext() as (args: Argv) => Argv;
+			`(yargs) => ${builderLines(ctx).join("\n")}`
+		).runInNewContext({ commandOptions }) as (args: Argv) => Argv;
 		const parse = async (args: string[]) =>
 			yargs(args)
 				.exitProcess(false)
@@ -525,7 +529,9 @@ describe("object-array bodies", () => {
 		expect(find(ctx.derived.args, "tags").type).toBe("array");
 		const lines = builderLines(ctx);
 		const option = (name: string) => {
-			const line = lines.find((l) => l.startsWith(`.option('${name}'`));
+			const line = lines.find((candidate) =>
+				candidate.startsWith(`"${name}":`)
+			);
 			if (line === undefined) {
 				throw new Error(`no --${name} in ${lines.join("\n")}`);
 			}
@@ -596,8 +602,8 @@ describe("Fern names", () => {
 			);
 			expect(command).toBe(required ? "get <consumer>" : "get [consumer]");
 			const builder = new Script(
-				`(yargs) => yargs\n${builderLines(ctx).join("\n")}`
-			).runInNewContext() as (args: Argv) => Argv;
+				`(yargs) => ${builderLines(ctx).join("\n")}`
+			).runInNewContext({ commandOptions }) as (args: Argv) => Argv;
 			const parse = async (args: string[]) =>
 				yargs(args)
 					.exitProcess(false)
@@ -627,7 +633,7 @@ describe("Fern names", () => {
 			wire: wire({ hasRequest: true }),
 		});
 		expect(builder).toContain(".positional('consumer'");
-		expect(builder).toContain(".option('queue'");
+		expect(builder).toContain('"queue":{');
 		expect(builder).not.toContain("queue-id");
 		expect(builder).not.toContain("consumer-id");
 
@@ -700,8 +706,8 @@ describe("Fern names", () => {
 			method("create", "example-without-sdk-entry"),
 			op
 		);
-		expect(builder).toContain(".option('mtls-certificate-id'");
-		expect(builder).toContain(".option('token'");
+		expect(builder).toContain('"mtls-certificate-id":{');
+		expect(builder).toContain('"token":{');
 		expect(builder).toContain(".conflicts('mtls-certificate-id', ['token'])");
 		expect(builder).toContain(".conflicts('token', ['mtls-certificate-id'])");
 		expect(h).toContain(

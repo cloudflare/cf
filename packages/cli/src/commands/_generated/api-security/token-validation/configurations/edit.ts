@@ -9,34 +9,36 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 api-security token-validation configurations edit <config-id>\n\nUpdates only the supplied fields on a JWT validation configuration."
-		)
-		.positional("config-id", {
-			type: "string",
-			description: "Token Configuration ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("title", { type: "string", description: "The title field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 api-security token-validation configurations edit <config-id>\n\nUpdates only the supplied fields on a JWT validation configuration."
+			)
+			.positional("config-id", {
+				type: "string",
+				description: "Token Configuration ID",
+				demandOption: true,
+			}),
+		{
+			description: { type: "string", description: "The description field" },
+			title: { type: "string", description: "The title field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

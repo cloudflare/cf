@@ -8,75 +8,80 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 radar bots list\n\nRetrieves a list of bots.")
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
+	return commandOptions(
+		yargs.usage("$0 radar bots list\n\nRetrieves a list of bots."),
+		{
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+			},
+			offset: {
+				type: "number",
+				description:
+					"Skips the specified number of objects before fetching the results.",
+			},
+			"bot-category": {
+				type: "string",
+				description:
+					"Filters results by bot category. `ACCESSIBILITY`, `AGGREGATOR`, `AI_SEARCH`, `ARCHIVER`, `SOCIAL_MEDIA_MARKETING` and `WEBHOOKS` are deprecated legacy categories that match only that exact category.",
+				choices: [
+					"ACADEMIC_RESEARCH",
+					"ADVERTISING_AND_MARKETING",
+					"AI_ASSISTANT",
+					"AI_CRAWLER",
+					"COMMERCE",
+					"FEED_FETCHER",
+					"MONITORING_AND_ANALYTICS",
+					"OTHER",
+					"PAGE_PREVIEW",
+					"SEARCH_ENGINE_CRAWLER",
+					"SEARCH_ENGINE_OPTIMIZATION",
+					"SECURITY",
+					"ACCESSIBILITY",
+					"AGGREGATOR",
+					"AI_SEARCH",
+					"ARCHIVER",
+					"SOCIAL_MEDIA_MARKETING",
+					"WEBHOOKS",
+				],
+			},
+			"bot-operator": {
+				type: "string",
+				description: "Filters results by bot operator.",
+			},
+			kind: {
+				type: "string",
+				description:
+					"Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
+				deprecated: true,
+				choices: ["AGENT", "BOT"],
+			},
+			"bot-verification-status": {
+				type: "string",
+				description: "Filters results by bot verification status.",
+				choices: ["VERIFIED"],
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "number",
-			description:
-				"Skips the specified number of objects before fetching the results.",
-		})
-		.coerce("offset", finiteNumber("--offset"))
-		.option("bot-category", {
-			type: "string",
-			description:
-				"Filters results by bot category. `ACCESSIBILITY`, `AGGREGATOR`, `AI_SEARCH`, `ARCHIVER`, `SOCIAL_MEDIA_MARKETING` and `WEBHOOKS` are deprecated legacy categories that match only that exact category.",
-			choices: [
-				"ACADEMIC_RESEARCH",
-				"ADVERTISING_AND_MARKETING",
-				"AI_ASSISTANT",
-				"AI_CRAWLER",
-				"COMMERCE",
-				"FEED_FETCHER",
-				"MONITORING_AND_ANALYTICS",
-				"OTHER",
-				"PAGE_PREVIEW",
-				"SEARCH_ENGINE_CRAWLER",
-				"SEARCH_ENGINE_OPTIMIZATION",
-				"SECURITY",
-				"ACCESSIBILITY",
-				"AGGREGATOR",
-				"AI_SEARCH",
-				"ARCHIVER",
-				"SOCIAL_MEDIA_MARKETING",
-				"WEBHOOKS",
-			],
-		})
-		.option("bot-operator", {
-			type: "string",
-			description: "Filters results by bot operator.",
-		})
-		.option("kind", {
-			type: "string",
-			description:
-				"Filters results by bot kind. Deprecated: the Verified Bot / Signed Agent distinction is being removed.",
-			choices: ["AGENT", "BOT"],
-		})
-		.option("bot-verification-status", {
-			type: "string",
-			description: "Filters results by bot verification status.",
-			choices: ["VERIFIED"],
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

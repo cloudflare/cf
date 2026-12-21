@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,40 +21,44 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit webhooks create <app-id>\n\nAdds a new webhook to an App."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Set whether or not the webhook should be active when created",
-			default: true,
-		})
-		.option("events", {
-			type: "string",
-			array: true,
-			description: "Events that this webhook will get triggered by",
-		})
-		.option("name", { type: "string", description: "Name of the webhook" })
-		.option("url", {
-			type: "string",
-			description: "URL this webhook will send events to",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit webhooks create <app-id>\n\nAdds a new webhook to an App."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			}),
+		{
+			enabled: {
+				type: "boolean",
+				description:
+					"Set whether or not the webhook should be active when created",
+				default: true,
+			},
+			events: {
+				type: "string",
+				array: true,
+				description: "Events that this webhook will get triggered by",
+			},
+			name: { type: "string", description: "Name of the webhook" },
+			url: {
+				type: "string",
+				description: "URL this webhook will send events to",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -9,93 +9,98 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zones settings edit <setting-id>\n\nUpdates a single zone setting by the identifier"
-		)
-		.positional("setting-id", {
-			type: "string",
-			description: "Setting name",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "ssl-recommender enrollment setting.",
-		})
-		.option("value-enabled", {
-			type: "boolean",
-			description:
-				"Variant descriptions:\n- Whether the feature is enabled or not.\n- Indicates whether or not Automatic Platform Optimization is enabled.",
-		})
-		.option("value-pool-id", {
-			type: "string",
-			description:
-				"Egress pool id which refers to a grouping of dedicated egress IPs through which Cloudflare will connect to origin.",
-		})
-		.option("value-cache-by-device-type", {
-			type: "boolean",
-			description:
-				"Indicates whether or not [cache by device type](https://developers.cloudflare.com/automatic-platform-optimization/reference/cache-device-type/) is enabled.",
-		})
-		.option("value-cf", {
-			type: "boolean",
-			description: "Indicates whether or not Cloudflare proxy is enabled.",
-		})
-		.option("value-hostnames", {
-			type: "string",
-			array: true,
-			description:
-				"An array of hostnames where Automatic Platform Optimization for WordPress is activated.",
-		})
-		.option("value-wordpress", {
-			type: "boolean",
-			description: "Indicates whether or not site is powered by WordPress.",
-		})
-		.option("value-wp-plugin", {
-			type: "boolean",
-			description:
-				"Indicates whether or not [Cloudflare for WordPress plugin](https://wordpress.org/plugins/cloudflare/) is installed.",
-		})
-		.option("value-strict-transport-security-enabled", {
-			type: "boolean",
-			description: "Whether or not strict transport security is enabled.",
-		})
-		.option("value-strict-transport-security-include-subdomains", {
-			type: "boolean",
-			description: "Include all subdomains for strict transport security.",
-		})
-		.option("value-strict-transport-security-max-age", {
-			type: "number",
-			description: "Max age in seconds of the strict transport security.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zones settings edit <setting-id>\n\nUpdates a single zone setting by the identifier"
+			)
+			.positional("setting-id", {
+				type: "string",
+				description: "Setting name",
+				demandOption: true,
+			}),
+		{
+			enabled: {
+				type: "boolean",
+				description: "ssl-recommender enrollment setting.",
+			},
+			"value-enabled": {
+				type: "boolean",
+				description:
+					"Variant descriptions:\n- Whether the feature is enabled or not.\n- Indicates whether or not Automatic Platform Optimization is enabled.",
+			},
+			"value-pool-id": {
+				type: "string",
+				description:
+					"Egress pool id which refers to a grouping of dedicated egress IPs through which Cloudflare will connect to origin.",
+			},
+			"value-cache-by-device-type": {
+				type: "boolean",
+				description:
+					"Indicates whether or not [cache by device type](https://developers.cloudflare.com/automatic-platform-optimization/reference/cache-device-type/) is enabled.",
+			},
+			"value-cf": {
+				type: "boolean",
+				description: "Indicates whether or not Cloudflare proxy is enabled.",
+			},
+			"value-hostnames": {
+				type: "string",
+				array: true,
+				description:
+					"An array of hostnames where Automatic Platform Optimization for WordPress is activated.",
+			},
+			"value-wordpress": {
+				type: "boolean",
+				description: "Indicates whether or not site is powered by WordPress.",
+			},
+			"value-wp-plugin": {
+				type: "boolean",
+				description:
+					"Indicates whether or not [Cloudflare for WordPress plugin](https://wordpress.org/plugins/cloudflare/) is installed.",
+			},
+			"value-strict-transport-security-enabled": {
+				type: "boolean",
+				description: "Whether or not strict transport security is enabled.",
+			},
+			"value-strict-transport-security-include-subdomains": {
+				type: "boolean",
+				description: "Include all subdomains for strict transport security.",
+			},
+			"value-strict-transport-security-max-age": {
+				type: "number",
+				description: "Max age in seconds of the strict transport security.",
+			},
+			"value-strict-transport-security-nosniff": {
+				type: "boolean",
+				description:
+					"Whether or not to include 'X-Content-Type-Options: nosniff' header.",
+			},
+			"value-strict-transport-security-preload": {
+				type: "boolean",
+				description: "Enable automatic preload of the HSTS configuration.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"value-strict-transport-security-max-age",
 			finiteNumber("--value-strict-transport-security-max-age")
 		)
-		.option("value-strict-transport-security-nosniff", {
-			type: "boolean",
-			description:
-				"Whether or not to include 'X-Content-Type-Options: nosniff' header.",
-		})
-		.option("value-strict-transport-security-preload", {
-			type: "boolean",
-			description: "Enable automatic preload of the HSTS configuration.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("value-enabled", [
 			"value-strict-transport-security-enabled",
 			"value-strict-transport-security-include-subdomains",

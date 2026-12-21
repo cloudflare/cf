@@ -1,9 +1,9 @@
-import operation from "../../../../_operations/zero-trust/access/infrastructure/ssh-ca/list.js";
+import operation from "../../_operations/ai-gateway/policy-drafts/get.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
- * list command
- * @generated from apis/overlays/zero-trust.ts
+ * get command
+ * @generated from apis/overlays/ai-gateway.ts
  */
 import type { Argv, CommandModule } from "yargs";
 import {
@@ -12,33 +12,48 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust access infrastructure ssh-ca list\n\nLists SSH Certificate Authorities (CA)."
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway policy-drafts get <id>\n\nRetrieves a draft on a gateway."
+			)
+			.positional("id", {
+				type: "string",
+				description: "The policy ID.",
+				demandOption: true,
+			}),
+		{
+			"gateway-id": {
+				type: "string",
+				description: "The gateway ID.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "list",
-	describe: "List SSH Certificate Authorities (CA)",
+	command: "get <id>",
+	describe: "Get a policy draft",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "zero-trust access infrastructure ssh-ca list",
+				command: "ai-gateway policy-drafts get",
 				classification: {
 					safeFlags: ["dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -48,12 +63,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
-						command: "cf zero-trust access infrastructure ssh-ca list",
+						command: "cf ai-gateway policy-drafts get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/gateway_ca`,
-						pathParams: {},
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/gateways/${argv["gateway-id"] == null ? "<gateway-id>" : encodeURIComponent(String(argv["gateway-id"]))}/policy_drafts/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
+						pathParams: {
+							"gateway-id": String(argv["gateway-id"] ?? ""),
+							id: String(argv["id"] ?? ""),
+						},
 						bodyKind: "none",
 					});
 					return;
@@ -63,7 +81,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				argv.accountId = accountId;
 
 				const result = await withProgress(`Loading`, async () =>
-					client.send(operation, { account_id: accountId })
+					client.send(operation, {
+						account_id: accountId,
+						gateway_id: argv["gateway-id"],
+						id: argv["id"],
+					})
 				);
 				formatOutput(result, { successLabel: `Loaded` });
 			}

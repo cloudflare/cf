@@ -13,39 +13,41 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 iam resource-groups update <resource-group-id>\n\nModify an existing resource group."
-		)
-		.positional("resource-group-id", {
-			type: "string",
-			description: "Resource Group identifier tag.",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "Name of the resource group",
-		})
-		.option("scope-objects", {
-			type: "string",
-			description:
-				'A list of scope objects for additional context. The number of Scope objects should not be zero. Provide as a JSON array of objects. Shape: [{"key": unknown}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 iam resource-groups update <resource-group-id>\n\nModify an existing resource group."
+			)
+			.positional("resource-group-id", {
+				type: "string",
+				description: "Resource Group identifier tag.",
+				demandOption: true,
+			}),
+		{
+			name: { type: "string", description: "Name of the resource group" },
+			"scope-objects": {
+				type: "string",
+				description:
+					'A list of scope objects for additional context. The number of Scope objects should not be zero. Provide as a JSON array of objects. Shape: [{"key": unknown}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

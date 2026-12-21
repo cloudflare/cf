@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,40 +21,44 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-search tokens update <token-id>\n\nReplace a stored AI Search credential and invalidate cached credentials for instances that use it."
-		)
-		.positional("token-id", {
-			type: "string",
-			description: "Stored credential record ID.",
-			demandOption: true,
-		})
-		.option("api-token-id", {
-			type: "string",
-			description: "Cloudflare API token ID.",
-		})
-		.option("api-token", {
-			type: "string",
-			description: "Cloudflare API token value.",
-		})
-		.option("legacy", {
-			type: "boolean",
-			description: "Whether the credential uses the legacy API key format.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Human-readable name for the credential.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-search tokens update <token-id>\n\nReplace a stored AI Search credential and invalidate cached credentials for instances that use it."
+			)
+			.positional("token-id", {
+				type: "string",
+				description: "Stored credential record ID.",
+				demandOption: true,
+			}),
+		{
+			"api-token-id": {
+				type: "string",
+				description: "Cloudflare API token ID.",
+			},
+			"api-token": {
+				type: "string",
+				description: "Cloudflare API token value.",
+			},
+			legacy: {
+				type: "boolean",
+				description: "Whether the credential uses the legacy API key format.",
+			},
+			name: {
+				type: "string",
+				description: "Human-readable name for the credential.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

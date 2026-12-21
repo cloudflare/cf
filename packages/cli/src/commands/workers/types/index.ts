@@ -6,6 +6,12 @@ export default lazyCommand(
 	() => import("./command.js"),
 	{
 		command: "workers types",
-		classification: { safeFlags: ["include-runtime"] },
+		classification: {
+			safeFlags: ["include-runtime"],
+			shortFlagAliases: {
+				c: { canonical: "config", type: "value" },
+				o: { canonical: "output", type: "value" },
+			},
+		},
 	}
 );

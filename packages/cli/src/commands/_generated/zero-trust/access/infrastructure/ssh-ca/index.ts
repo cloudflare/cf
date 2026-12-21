@@ -1,6 +1,6 @@
 import $create from "./create.js";
 import $delete from "./delete.js";
-import $list from "./list.js";
+import $get from "./get.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
  * ssh-ca command group
@@ -16,7 +16,7 @@ const command: CommandModule<CommonYargsOptions> = {
 		return yargs
 			.command($create)
 			.command($delete)
-			.command($list)
+			.command($get)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

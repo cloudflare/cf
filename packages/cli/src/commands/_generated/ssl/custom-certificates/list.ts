@@ -8,42 +8,43 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ssl custom-certificates list\n\nList, search, and filter all of your custom SSL certificates. The higher priority will break ties across overlapping 'legacy_custom' certificates, but 'legacy_custom' certificates will always supercede 'sni_custom' certificates."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": { type: "number", description: "Number of zones per page." },
+			match: {
+				type: "string",
+				description:
+					"Whether to match all search requirements or at least one (any).",
+				choices: ["any", "all"],
+			},
+			status: {
+				type: "string",
+				description: "Status of the zone's custom SSL.",
+				choices: ["active", "expired", "deleted", "pending", "initializing"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of zones per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("match", {
-			type: "string",
-			description:
-				"Whether to match all search requirements or at least one (any).",
-			choices: ["any", "all"],
-		})
-		.option("status", {
-			type: "string",
-			description: "Status of the zone's custom SSL.",
-			choices: ["active", "expired", "deleted", "pending", "initializing"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

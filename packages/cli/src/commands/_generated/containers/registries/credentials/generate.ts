@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,37 +21,40 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 containers registries credentials generate <domain>\n\nGenerates credentials for accessing a configured container image registry."
-		)
-		.positional("domain", {
-			type: "string",
-			description: "The domain to get credentials for.",
-			demandOption: true,
-		})
-		.option("expiration-minutes", {
-			type: "number",
-			description:
-				"The number of minutes Cloudflare managed registry credentials stay valid. Required for managed registries and must remain positive. Cloudflare ignores this value for external registries.",
-		})
-		.coerce("expiration-minutes", finiteNumber("--expiration-minutes"))
-		.option("permissions", {
-			type: "string",
-			array: true,
-			description:
-				"The permissions for Cloudflare managed registry credentials. Required for managed registries. Cloudflare ignores this value for external registries.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Specifies the configuration for the image registry credential to create. Cloudflare requires both fields for managed registries. For external registries, Cloudflare ignores both fields, and the registry provider determines the returned credentials' permissions and lifetime.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 containers registries credentials generate <domain>\n\nGenerates credentials for accessing a configured container image registry."
+			)
+			.positional("domain", {
+				type: "string",
+				description: "The domain to get credentials for.",
+				demandOption: true,
+			}),
+		{
+			"expiration-minutes": {
+				type: "number",
+				description:
+					"The number of minutes Cloudflare managed registry credentials stay valid. Required for managed registries and must remain positive. Cloudflare ignores this value for external registries.",
+			},
+			permissions: {
+				type: "string",
+				array: true,
+				description:
+					"The permissions for Cloudflare managed registry credentials. Required for managed registries. Cloudflare ignores this value for external registries.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Specifies the configuration for the image registry credential to create. Cloudflare requires both fields for managed registries. For external registries, Cloudflare ignores both fields, and the registry provider determines the returned credentials' permissions and lifetime.",
+			},
+		}
+	).coerce("expiration-minutes", finiteNumber("--expiration-minutes"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,35 +20,37 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 containers snapshots list\n\nLists the account's snapshots in a managed registry, by application and newest first within each. A new snapshot can take up to a minute to appear, and a deleted one to disappear."
-		)
-		.option("application-id", {
-			type: "string",
-			description: "Only list the snapshots of this application.",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of snapshots to return. Defaults to 100.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page-token", {
-			type: "string",
-			description:
-				"Opaque token from a previous response to retrieve the next page.",
-		})
-		.option("jurisdiction", {
-			type: "string",
-			description:
-				"The jurisdiction of the managed registry to list. Without it, the default managed registry is listed.",
-			choices: ["eu", "fedramp", "us"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"application-id": {
+				type: "string",
+				description: "Only list the snapshots of this application.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of snapshots to return. Defaults to 100.",
+			},
+			"page-token": {
+				type: "string",
+				description:
+					"Opaque token from a previous response to retrieve the next page.",
+			},
+			jurisdiction: {
+				type: "string",
+				description:
+					"The jurisdiction of the managed registry to list. Without it, the default managed registry is listed.",
+				choices: ["eu", "fedramp", "us"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

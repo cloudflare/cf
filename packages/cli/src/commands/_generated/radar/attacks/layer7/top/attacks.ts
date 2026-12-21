@@ -8,107 +8,111 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar attacks layer7 top attacks\n\nRetrieves the top attacks from origin to target location. Values are percentages of the total layer 7 attacks (with billing country). The attack magnitude can be defined by the number of mitigated requests or by the number of zones affected. You can optionally limit the number of attacks by origin/target location (useful if all the top attacks are from or to the same location)."
-		)
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
+		),
+		{
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+			},
+			name: {
+				type: "string",
+				array: true,
+				description: "Array of names used to label the series in the response.",
+			},
+			"date-range": {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters).",
+			},
+			"date-start": {
+				type: "string",
+				array: true,
+				description:
+					"Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			"date-end": {
+				type: "string",
+				array: true,
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			asn: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by Autonomous System. Specify one or more Autonomous System Numbers (ASNs) as a comma-separated list. Prefix with `-` to exclude ASNs from results. For example, `-174, 3356` excludes results from AS174, but includes results from AS3356.",
+			},
+			location: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by location. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude locations from results. For example, `-US,PT` excludes results from the US, but includes results from PT.",
+			},
+			continent: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by continent. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude continents from results. For example, `-EU,NA` excludes results from EU, but includes results from NA.",
+			},
+			"mitigation-product": {
+				type: "string",
+				array: true,
+				description: "Filters the results by layer 7 mitigation product.",
+				choices: [
+					"DDOS",
+					"WAF",
+					"BOT_MANAGEMENT",
+					"ACCESS_RULES",
+					"IP_REPUTATION",
+					"API_SHIELD",
+					"DATA_LOSS_PREVENTION",
+				],
+			},
+			"limit-direction": {
+				type: "string",
+				description:
+					"Specifies whether the `limitPerLocation` applies to the source or target location.",
+				choices: ["ORIGIN", "TARGET"],
+			},
+			"limit-per-location": {
+				type: "number",
+				description:
+					"Limits the number of attacks per origin/target (refer to `limitDirection` parameter) location.",
+			},
+			normalization: {
+				type: "string",
+				description:
+					"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
+				choices: ["PERCENTAGE", "MIN_MAX"],
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("name", {
-			type: "string",
-			array: true,
-			description: "Array of names used to label the series in the response.",
-		})
-		.option("date-range", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters).",
-		})
-		.option("date-start", {
-			type: "string",
-			array: true,
-			description:
-				"Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("date-end", {
-			type: "string",
-			array: true,
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("asn", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by Autonomous System. Specify one or more Autonomous System Numbers (ASNs) as a comma-separated list. Prefix with `-` to exclude ASNs from results. For example, `-174, 3356` excludes results from AS174, but includes results from AS3356.",
-		})
-		.option("location", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by location. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude locations from results. For example, `-US,PT` excludes results from the US, but includes results from PT.",
-		})
-		.option("continent", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by continent. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude continents from results. For example, `-EU,NA` excludes results from EU, but includes results from NA.",
-		})
-		.option("mitigation-product", {
-			type: "string",
-			array: true,
-			description: "Filters the results by layer 7 mitigation product.",
-			choices: [
-				"DDOS",
-				"WAF",
-				"BOT_MANAGEMENT",
-				"ACCESS_RULES",
-				"IP_REPUTATION",
-				"API_SHIELD",
-				"DATA_LOSS_PREVENTION",
-			],
-		})
 		.coerce("mitigation-product", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("limit-direction", {
-			type: "string",
-			description:
-				"Specifies whether the `limitPerLocation` applies to the source or target location.",
-			choices: ["ORIGIN", "TARGET"],
-		})
-		.option("limit-per-location", {
-			type: "number",
-			description:
-				"Limits the number of attacks per origin/target (refer to `limitDirection` parameter) location.",
-		})
-		.coerce("limit-per-location", finiteNumber("--limit-per-location"))
-		.option("normalization", {
-			type: "string",
-			description:
-				"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
-			choices: ["PERCENTAGE", "MIN_MAX"],
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("limit-per-location", finiteNumber("--limit-per-location"));
 }
 
 type Args = InferArgs<typeof builder>;

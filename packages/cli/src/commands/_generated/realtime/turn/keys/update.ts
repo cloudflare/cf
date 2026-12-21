@@ -13,34 +13,40 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime turn keys update <key-id>\n\nUpdates details for a single TURN key."
-		)
-		.positional("key-id", {
-			type: "string",
-			description: "A Cloudflare-generated unique identifier for a item.",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "A short description of a TURN key, not shown to end users.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime turn keys update <key-id>\n\nUpdates details for a single TURN key."
+			)
+			.positional("key-id", {
+				type: "string",
+				description: "A Cloudflare-generated unique identifier for a item.",
+				demandOption: true,
+			}),
+		{
+			name: {
+				type: "string",
+				description:
+					"A short description of a TURN key, not shown to end users.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

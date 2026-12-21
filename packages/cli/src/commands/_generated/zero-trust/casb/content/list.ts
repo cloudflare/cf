@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,80 +20,83 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 zero-trust casb content list\n\nList DLP content findings")
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("dlp-profile-id", {
-			type: "string",
-			description: "Filter by an DLP profile ID",
-		})
-		.option("integration-id", {
-			type: "string",
-			description: "Filter by an integration ID",
-		})
-		.option("max-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("min-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("order", {
-			type: "string",
-			description: "Which field to use when ordering content assets.",
-			choices: [
-				"asset_name",
-				"dlp_profile_count",
-				"integration_name",
-				"latest_affliction_date",
-			],
-		})
-		.option("page", {
-			type: "number",
-			description: "A page number within the paginated result set.",
-		})
+	return commandOptions(
+		yargs.usage("$0 zero-trust casb content list\n\nList DLP content findings"),
+		{
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			"dlp-profile-id": {
+				type: "string",
+				description: "Filter by an DLP profile ID",
+			},
+			"integration-id": {
+				type: "string",
+				description: "Filter by an integration ID",
+			},
+			"max-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			"min-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			order: {
+				type: "string",
+				description: "Which field to use when ordering content assets.",
+				choices: [
+					"asset_name",
+					"dlp_profile_count",
+					"integration_name",
+					"latest_affliction_date",
+				],
+			},
+			page: {
+				type: "number",
+				description: "A page number within the paginated result set.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results to return per page.",
+			},
+			search: { type: "string", description: "A search term." },
+			vendor: {
+				type: "string",
+				description: "Filter by vendor",
+				choices: [
+					"ANTHROPIC",
+					"AWS",
+					"BITBUCKET",
+					"BOX",
+					"CONFLUENCE",
+					"DROPBOX",
+					"GITHUB",
+					"GOOGLE_CLOUD_PLATFORM",
+					"GOOGLE_WORKSPACE",
+					"JIRA",
+					"MICROSOFT",
+					"MICROSOFT_INTERNAL",
+					"OPENAI",
+					"SALESFORCE",
+					"SERVICENOW",
+					"SLACK",
+					"ZOOM",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results to return per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", { type: "string", description: "A search term." })
-		.option("vendor", {
-			type: "string",
-			description: "Filter by vendor",
-			choices: [
-				"ANTHROPIC",
-				"AWS",
-				"BITBUCKET",
-				"BOX",
-				"CONFLUENCE",
-				"DROPBOX",
-				"GITHUB",
-				"GOOGLE_CLOUD_PLATFORM",
-				"GOOGLE_WORKSPACE",
-				"JIRA",
-				"MICROSOFT",
-				"MICROSOFT_INTERNAL",
-				"OPENAI",
-				"SALESFORCE",
-				"SERVICENOW",
-				"SLACK",
-				"ZOOM",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -9,43 +9,47 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 smart-shield update\n\nSet Smart Shield Settings.")
-		.option("cache-reserve-value", {
-			type: "string",
-			description: "Specifies the enablement value of Cache Reserve.",
-			choices: ["on", "off"],
-		})
-		.option("regional-tiered-cache-value", {
-			type: "string",
-			description: "Specifies the enablement value of Regional Tiered Cache.",
-			choices: ["on", "off"],
-		})
-		.option("smart-routing-value", {
-			type: "string",
-			description: "Specifies the enablement value of Smart Routing.",
-			choices: ["on", "off"],
-		})
-		.option("smart-tiered-cache-value", {
-			type: "string",
-			description: "Specifies the enablement value of Smart Tiered Cache.",
-			choices: ["on", "off"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The patch body for Smart Shield.",
-		});
+	return commandOptions(
+		yargs.usage("$0 smart-shield update\n\nSet Smart Shield Settings."),
+		{
+			"cache-reserve-value": {
+				type: "string",
+				description: "Specifies the enablement value of Cache Reserve.",
+				choices: ["on", "off"],
+			},
+			"regional-tiered-cache-value": {
+				type: "string",
+				description: "Specifies the enablement value of Regional Tiered Cache.",
+				choices: ["on", "off"],
+			},
+			"smart-routing-value": {
+				type: "string",
+				description: "Specifies the enablement value of Smart Routing.",
+				choices: ["on", "off"],
+			},
+			"smart-tiered-cache-value": {
+				type: "string",
+				description: "Specifies the enablement value of Smart Tiered Cache.",
+				choices: ["on", "off"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The patch body for Smart Shield.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

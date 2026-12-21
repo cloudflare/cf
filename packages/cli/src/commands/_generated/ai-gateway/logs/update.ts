@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,38 +21,42 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-gateway logs update <id>\n\nUpdates metadata for an AI Gateway log entry."
-		)
-		.positional("id", {
-			type: "string",
-			description: "ID",
-			demandOption: true,
-		})
-		.option("gateway-id", {
-			type: "string",
-			description: "Unique identifier of the AI Gateway within the account.",
-			demandOption: true,
-		})
-		.option("feedback", { type: "number", description: "The feedback field" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway logs update <id>\n\nUpdates metadata for an AI Gateway log entry."
+			)
+			.positional("id", {
+				type: "string",
+				description: "ID",
+				demandOption: true,
+			}),
+		{
+			"gateway-id": {
+				type: "string",
+				description: "Unique identifier of the AI Gateway within the account.",
+				demandOption: true,
+			},
+			feedback: { type: "number", description: "The feedback field" },
+			metadata: {
+				type: "string",
+				description:
+					'The metadata field. Provide as a JSON object. Shape: {"<key>": (string | number | boolean)}.',
+			},
+			score: { type: "number", description: "The score field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("feedback", finiteNumber("--feedback"))
-		.option("metadata", {
-			type: "string",
-			description:
-				'The metadata field. Provide as a JSON object. Shape: {"<key>": (string | number | boolean)}.',
-		})
-		.option("score", { type: "number", description: "The score field" })
-		.coerce("score", finiteNumber("--score"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("score", finiteNumber("--score"));
 }
 
 type Args = InferArgs<typeof builder>;

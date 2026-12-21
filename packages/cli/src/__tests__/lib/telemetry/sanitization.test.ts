@@ -41,6 +41,22 @@ describe("sanitizeArgs", () => {
 		expect(JSON.stringify(result)).not.toContain("secret.json");
 	});
 
+	it("normalizes file-backed aliases and redacts values even with a literal spelling", () => {
+		const result = sanitizeArgs(
+			{ dryRun: true, zone: "example.com" },
+			["--dryRun:file=boolean.txt", "--dry-run", "--z:file", "zone.txt"],
+			{ safeFlags: ["dry-run", "zone"] }
+		);
+		// The suffix triggers redaction, but fileBackedArgs records only successful
+		// loads. Calling sanitizeArgs directly skips the file loader.
+		expect(result).toEqual({
+			sanitizedArgs: { "dry-run": REDACTED, zone: REDACTED },
+			argsUsed: ["dry-run", "zone"],
+			argsCombination: "dry-run, zone",
+			fileBackedArgs: [],
+		});
+	});
+
 	it("only records text when the command classifies it as safe", () => {
 		const secretText = sanitizeArgs(
 			{ text: "secret" },
@@ -114,6 +130,7 @@ describe("sanitizeArgs", () => {
 			sanitizedArgs: {},
 			argsUsed: [],
 			argsCombination: "",
+			fileBackedArgs: [],
 		});
 	});
 });

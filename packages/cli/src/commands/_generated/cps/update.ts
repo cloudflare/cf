@@ -9,47 +9,51 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cps update\n\nSet one or more communication preferences for the authenticated user. Supply a map of preference keys to subscription states, and an optional language locale. This endpoint does not modify email verification settings. Callers authenticate with standard Cloudflare API tokens or keys."
-		)
-		.option("language-locale", {
-			type: "string",
-			description:
-				"The user's preferred language locale for communications. If omitted, the language locale does not change.",
-			choices: [
-				"en-US",
-				"es-ES",
-				"de-DE",
-				"fr-FR",
-				"it-IT",
-				"ja-JP",
-				"ko-KR",
-				"pt-BR",
-				"zh-CN",
-				"zh-TW",
-			],
-		})
-		.option("preferences", {
-			type: "string",
-			description:
-				'Preference keys mapped to subscription states to update. Only the preferences in this map change; others remain unchanged. Provide as a JSON object. Shape: {"<key>": {...}}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating communication preferences. An email field in the payload is ignored; email verification state is managed separately, so the field is excluded from this schema.",
-		});
+		),
+		{
+			"language-locale": {
+				type: "string",
+				description:
+					"The user's preferred language locale for communications. If omitted, the language locale does not change.",
+				choices: [
+					"en-US",
+					"es-ES",
+					"de-DE",
+					"fr-FR",
+					"it-IT",
+					"ja-JP",
+					"ko-KR",
+					"pt-BR",
+					"zh-CN",
+					"zh-TW",
+				],
+			},
+			preferences: {
+				type: "string",
+				description:
+					'Preference keys mapped to subscription states to update. Only the preferences in this map change; others remain unchanged. Provide as a JSON object. Shape: {"<key>": {...}}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating communication preferences. An email field in the payload is ignored; email verification state is managed separately, so the field is excluded from this schema.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -8,72 +8,77 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 web-assets operations list\n\nLists web and API operations tracked for the zone, including each operation's method, path, and feature configuration."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of results per page.",
+			},
+			order: {
+				type: "string",
+				description:
+					"Field to order by. When requesting a feature, the feature keys are available for ordering as well, e.g., `thresholds.suggested_threshold`.",
+				choices: ["method", "host", "endpoint", "thresholds.$key"],
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			host: {
+				type: "string",
+				array: true,
+				description: "Filter results to only include the specified hosts.",
+			},
+			method: {
+				type: "string",
+				array: true,
+				description:
+					"Filter results to only include the specified HTTP methods.",
+			},
+			endpoint: {
+				type: "string",
+				description:
+					"Filter results to only include endpoints containing this pattern.",
+			},
+			feature: {
+				type: "string",
+				array: true,
+				description:
+					"Add feature(s) to the results. The feature name that is given here corresponds to the resulting feature object. Have a look at the top-level object description for more details on the specific meaning.",
+				choices: [
+					"thresholds",
+					"parameter_schemas",
+					"schema_info",
+					"confidence_intervals",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of results per page.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description:
-				"Field to order by. When requesting a feature, the feature keys are available for ordering as well, e.g., `thresholds.suggested_threshold`.",
-			choices: ["method", "host", "endpoint", "thresholds.$key"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("host", {
-			type: "string",
-			array: true,
-			description: "Filter results to only include the specified hosts.",
-		})
-		.option("method", {
-			type: "string",
-			array: true,
-			description: "Filter results to only include the specified HTTP methods.",
-		})
-		.option("endpoint", {
-			type: "string",
-			description:
-				"Filter results to only include endpoints containing this pattern.",
-		})
-		.option("feature", {
-			type: "string",
-			array: true,
-			description:
-				"Add feature(s) to the results. The feature name that is given here corresponds to the resulting feature object. Have a look at the top-level object description for more details on the specific meaning.",
-			choices: [
-				"thresholds",
-				"parameter_schemas",
-				"schema_info",
-				"confidence_intervals",
-			],
-		})
 		.coerce("feature", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

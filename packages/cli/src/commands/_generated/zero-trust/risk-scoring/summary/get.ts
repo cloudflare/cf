@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +20,36 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust risk-scoring summary get\n\nGets the users in an account that have risk events, with the highest recorded risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number, starting at 1.",
-		})
+		),
+		{
+			page: { type: "number", description: "Page number, starting at 1." },
+			"per-page": {
+				type: "number",
+				description:
+					"Number of results per page. The server uses 100 for a larger value.",
+			},
+			"order-by": {
+				type: "string",
+				description: "Field to sort the users by.",
+				choices: ["last_event", "event_count", "max_risk_level"],
+			},
+			direction: {
+				type: "string",
+				description: "Sort direction.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of results per page. The server uses 100 for a larger value.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order-by", {
-			type: "string",
-			description: "Field to sort the users by.",
-			choices: ["last_event", "event_count", "max_risk_level"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Sort direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

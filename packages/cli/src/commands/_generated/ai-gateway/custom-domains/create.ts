@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,38 +21,42 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-gateway custom-domains create <gateway-id>\n\nProvisions a Cloudflare-for-SaaS custom hostname and returns the CNAME target to point DNS at."
-		)
-		.positional("gateway-id", {
-			type: "string",
-			description: "Unique identifier of the AI Gateway within the account.",
-			demandOption: true,
-		})
-		.option("domain", {
-			type: "string",
-			description: "Custom hostname that you own, such as `ai.example.com`.",
-		})
-		.option("min-tls", {
-			type: "string",
-			description: "The minTLS field",
-			choices: ["1.0", "1.1", "1.2", "1.3"],
-		})
-		.option("zone-id", {
-			type: "string",
-			description:
-				"ID of the Cloudflare zone that contains the custom hostname.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway custom-domains create <gateway-id>\n\nProvisions a Cloudflare-for-SaaS custom hostname and returns the CNAME target to point DNS at."
+			)
+			.positional("gateway-id", {
+				type: "string",
+				description: "Unique identifier of the AI Gateway within the account.",
+				demandOption: true,
+			}),
+		{
+			domain: {
+				type: "string",
+				description: "Custom hostname that you own, such as `ai.example.com`.",
+			},
+			"min-tls": {
+				type: "string",
+				description: "The minTLS field",
+				choices: ["1.0", "1.1", "1.2", "1.3"],
+			},
+			"zone-id": {
+				type: "string",
+				description:
+					"ID of the Cloudflare zone that contains the custom hostname.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,43 +20,47 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y agents traces events <traceId>\n\nReturns a page of a Trace's Agent spans (invoke_agent, chat, execute_tool) and their events, newest first. Trace and span IDs are the same as in the Worker's trace, and each span's parentSpanId links it into the Agent tree. Searches the full 7-day retention unless from or to narrow it. Continue with result_info.cursors.after; one page may not hold the whole tree."
-		)
-		.positional("trace-id", {
-			type: "string",
-			description:
-				"Trace ID: 32 hexadecimal characters, matched case-insensitively.",
-			demandOption: true,
-		})
-		.option("from", {
-			type: "number",
-			description:
-				"Optional. Narrows the search, which by default covers the full 7-day retention, so any retained Trace ID can be fetched without a window. Start as Unix epoch milliseconds; the effective value is in result_info.from.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y agents traces events <traceId>\n\nReturns a page of a Trace's Agent spans (invoke_agent, chat, execute_tool) and their events, newest first. Trace and span IDs are the same as in the Worker's trace, and each span's parentSpanId links it into the Agent tree. Searches the full 7-day retention unless from or to narrow it. Continue with result_info.cursors.after; one page may not hold the whole tree."
+			)
+			.positional("trace-id", {
+				type: "string",
+				description:
+					"Trace ID: 32 hexadecimal characters, matched case-insensitively.",
+				demandOption: true,
+			}),
+		{
+			from: {
+				type: "number",
+				description:
+					"Optional. Narrows the search, which by default covers the full 7-day retention, so any retained Trace ID can be fetched without a window. Start as Unix epoch milliseconds; the effective value is in result_info.from.",
+			},
+			to: {
+				type: "number",
+				description:
+					"Optional. Narrows the search; end as Unix epoch milliseconds. Defaults to now.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum items to return per page. Defaults to 100.",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque cursor from result_info.cursors.after in the previous response. Send it with the same filters; its window replaces from and to.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("from", finiteNumber("--from"))
-		.option("to", {
-			type: "number",
-			description:
-				"Optional. Narrows the search; end as Unix epoch milliseconds. Defaults to now.",
-		})
 		.coerce("to", finiteNumber("--to"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum items to return per page. Defaults to 100.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque cursor from result_info.cursors.after in the previous response. Send it with the same filters; its window replaces from and to.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

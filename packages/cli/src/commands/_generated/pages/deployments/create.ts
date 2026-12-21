@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,91 +21,101 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pages deployments create <project-name>\n\nCreate a Cloudflare Pages deployment from a Git branch or Direct Upload manifest. Git repositories must already be authorized in Cloudflare Pages."
-		)
-		.positional("project-name", {
-			type: "string",
-			description:
-				"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("branch", {
-			type: "string",
-			description:
-				"Git branch to deploy. Uses the branch's \`HEAD\`; defaults to the project's production branch.",
-		})
-		.option("commit-dirty", {
-			type: "string",
-			description:
-				"Whether the associated Git working tree has uncommitted changes. Provide \`true\` or \`false\`.",
-		})
-		.option("commit-hash", {
-			type: "string",
-			description: "Git commit SHA associated with the deployment.",
-		})
-		.option("commit-message", {
-			type: "string",
-			description: "Git commit message associated with the deployment.",
-		})
-		.option("manifest", {
-			type: "string",
-			description:
-				"JSON-encoded object mapping deployment file paths to their uploaded content hashes. Required for Direct Upload deployments. Maximum 20,000 entries. ",
-		})
-		.option("pages-build-output-dir", {
-			type: "string",
-			description: "The build output directory path.",
-		})
-		.option("wrangler-config-hash", {
-			type: "string",
-			description:
-				"Hash of the Wrangler configuration file used for this deployment.",
-		})
-		.option("redirects", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_redirects` form field. Redirects configuration file for the deployment.",
-		})
-		.option("routes-json", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_routes.json` form field. Routes configuration file defining routing rules.",
-		})
-		.option("worker-bundle", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_worker.bundle` form field. Worker bundle file in multipart/form-data format. Mutually exclusive with `_worker.js`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\nMaximum size: 25 MiB.\n",
-		})
-		.option("worker-js", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_worker.js` form field. Worker JavaScript file. Mutually exclusive with `_worker.bundle`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\n",
-		})
-		.option("functions-filepath-routing-config-json", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `functions-filepath-routing-config.json` form field. Functions routing configuration file.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pages deployments create <project-name>\n\nCreate a Cloudflare Pages deployment from a Git branch or Direct Upload manifest. Git repositories must already be authorized in Cloudflare Pages."
+			)
+			.positional("project-name", {
+				type: "string",
+				description:
+					"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
+				demandOption: true,
+			}),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			branch: {
+				type: "string",
+				description:
+					"Git branch to deploy. Uses the branch's `HEAD`; defaults to the project's production branch.",
+			},
+			"commit-dirty": {
+				type: "string",
+				description:
+					"Whether the associated Git working tree has uncommitted changes. Provide `true` or `false`.",
+			},
+			"commit-hash": {
+				type: "string",
+				description: "Git commit SHA associated with the deployment.",
+			},
+			"commit-message": {
+				type: "string",
+				description: "Git commit message associated with the deployment.",
+			},
+			manifest: {
+				type: "string",
+				description:
+					"JSON-encoded object mapping deployment file paths to their uploaded content hashes. Required for Direct Upload deployments. Maximum 20,000 entries. ",
+			},
+			"pages-build-output-dir": {
+				type: "string",
+				description: "The build output directory path.",
+			},
+			"wrangler-config-hash": {
+				type: "string",
+				description:
+					"Hash of the Wrangler configuration file used for this deployment.",
+			},
+			redirects: {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_redirects` form field. Redirects configuration file for the deployment.",
+				allowFile: false,
+			},
+			"routes-json": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_routes.json` form field. Routes configuration file defining routing rules.",
+				allowFile: false,
+			},
+			"worker-bundle": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_worker.bundle` form field. Worker bundle file in multipart/form-data format. Mutually exclusive with `_worker.js`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\nMaximum size: 25 MiB.\n",
+				allowFile: false,
+			},
+			"worker-js": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_worker.js` form field. Worker JavaScript file. Mutually exclusive with `_worker.bundle`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\n",
+				allowFile: false,
+			},
+			"functions-filepath-routing-config-json": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `functions-filepath-routing-config.json` form field. Functions routing configuration file.",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

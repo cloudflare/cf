@@ -9,58 +9,62 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 email-routing rules update <rule-identifier>\n\nUpdate actions and matches, or enable/disable specific routing rules. Forward actions require exactly one verified destination address."
-		)
-		.positional("rule-identifier", {
-			type: "string",
-			description: "Routing rule identifier.",
-			demandOption: true,
-		})
-		.option("actions", {
-			type: "string",
-			description:
-				'List actions patterns. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
-		})
-		.option("enabled", { type: "boolean", description: "Routing rule status." })
-		.option("matchers", {
-			type: "string",
-			description:
-				'Matching patterns to forward to your actions. Creating or updating a rule requires exactly one matcher. Provide as a JSON array of objects. Shape: [{"type": "all" | "literal", "field"?: "to", "value"?: string}]. ? marks optional keys.',
-		})
-		.option("name", { type: "string", description: "Routing rule name." })
-		.option("owner-worker-tag", {
-			type: "string",
-			description:
-				"Public tag (script_tag) of the Worker that owns this rule. Required when\n`source` is `wrangler`.\n",
-		})
-		.option("priority", {
-			type: "number",
-			description: "Priority of the routing rule.",
-		})
-		.coerce("priority", finiteNumber("--priority"))
-		.option("source", {
-			type: "string",
-			description:
-				"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
-			choices: ["api", "wrangler"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 email-routing rules update <rule-identifier>\n\nUpdate actions and matches, or enable/disable specific routing rules. Forward actions require exactly one verified destination address."
+			)
+			.positional("rule-identifier", {
+				type: "string",
+				description: "Routing rule identifier.",
+				demandOption: true,
+			}),
+		{
+			actions: {
+				type: "string",
+				description:
+					'List actions patterns. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
+			},
+			enabled: { type: "boolean", description: "Routing rule status." },
+			matchers: {
+				type: "string",
+				description:
+					'Matching patterns to forward to your actions. Creating or updating a rule requires exactly one matcher. Provide as a JSON array of objects. Shape: [{"type": "all" | "literal", "field"?: "to", "value"?: string}]. ? marks optional keys.',
+			},
+			name: { type: "string", description: "Routing rule name." },
+			"owner-worker-tag": {
+				type: "string",
+				description:
+					"Public tag (script_tag) of the Worker that owns this rule. Required when\n`source` is `wrangler`.\n",
+			},
+			priority: {
+				type: "number",
+				description: "Priority of the routing rule.",
+			},
+			source: {
+				type: "string",
+				description:
+					"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
+				choices: ["api", "wrangler"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("priority", finiteNumber("--priority"));
 }
 
 type Args = InferArgs<typeof builder>;

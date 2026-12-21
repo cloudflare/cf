@@ -73,11 +73,9 @@ function generate() {
 describe("command metadata multipart form options", () => {
 	it("lists the same flags as the runtime builder", () => {
 		const { meta, code } = generate();
-		const runtime = [
-			...code.matchAll(
-				/\.option\(['"]([^'"]+)['"], \{\s*(?:"type":"|type: ')(\w+)/g
-			),
-		].map(([, name, type]) => ({ name, type }));
+		const runtime = [...code.matchAll(/^"([^"]+)":\{"type":"(\w+)"/gm)].map(
+			([, name, type]) => ({ name, type })
+		);
 		expect(meta.options.map(({ name, type }) => ({ name, type }))).toEqual(
 			runtime
 		);

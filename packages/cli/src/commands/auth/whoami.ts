@@ -19,6 +19,7 @@ import { printWhoamiSummary } from "./whoami-output.js";
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
 import type { WhoamiProfile, WhoamiSnapshot } from "./whoami-output.js";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface WhoamiArgs extends CommonYargsOptions {
 	json?: boolean;
@@ -41,13 +42,13 @@ const whoamiCommand: CommandModule<object, WhoamiArgs> = {
 	describe: "Show current user and authentication status",
 
 	builder: (yargs: Argv): Argv<WhoamiArgs> =>
-		yargs
-			.option("json", {
+		commandOptions(yargs, {
+			json: {
 				type: "boolean",
 				description:
 					"Show full JSON (default for CI, non-interactive runs and agents; use --no-json for a summary)",
-			})
-			.middleware(() => suppressActiveProfileLine(), true) as Argv<WhoamiArgs>,
+			},
+		}).middleware(() => suppressActiveProfileLine(), true) as Argv<WhoamiArgs>,
 
 	handler: async (argv): Promise<void> => {
 		if (argv["temporary-account"] || argv["event-code"] !== undefined) {

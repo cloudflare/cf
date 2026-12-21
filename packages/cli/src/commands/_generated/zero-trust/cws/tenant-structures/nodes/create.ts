@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,44 +21,48 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws tenant-structures nodes create <structure-id>\n\nAdds a validated cloud-native node to the tenant hierarchy."
-		)
-		.positional("structure-id", {
-			type: "string",
-			description: "ID of the parent tenant structure",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Display name (e.g. an OU or account name), mutable. Optional; empty by default.",
-		})
-		.option("native-id", {
-			type: "string",
-			description:
-				"Cloud-native identifier of this node, unique within the structure; the parent-reference target. Shape depends on the structure's application. Immutable after create.",
-		})
-		.option("node-kind", {
-			type: "string",
-			description:
-				"Position in the tree. Legal values depend on the structure's application (aws: root/ou/account; cloudflare: org/account/zone). At most one root per structure. Immutable after create.",
-		})
-		.option("parent", {
-			type: "string",
-			description:
-				"Native ID of this node's parent. Required for non-root nodes and omitted for the root. The parent must be in the same structure and able to contain this node kind.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws tenant-structures nodes create <structure-id>\n\nAdds a validated cloud-native node to the tenant hierarchy."
+			)
+			.positional("structure-id", {
+				type: "string",
+				description: "ID of the parent tenant structure",
+				demandOption: true,
+			}),
+		{
+			name: {
+				type: "string",
+				description:
+					"Display name (e.g. an OU or account name), mutable. Optional; empty by default.",
+			},
+			"native-id": {
+				type: "string",
+				description:
+					"Cloud-native identifier of this node, unique within the structure; the parent-reference target. Shape depends on the structure's application. Immutable after create.",
+			},
+			"node-kind": {
+				type: "string",
+				description:
+					"Position in the tree. Legal values depend on the structure's application (aws: root/ou/account; cloudflare: org/account/zone). At most one root per structure. Immutable after create.",
+			},
+			parent: {
+				type: "string",
+				description:
+					"Native ID of this node's parent. Required for non-root nodes and omitted for the root. The parent must be in the same structure and able to contain this node kind.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

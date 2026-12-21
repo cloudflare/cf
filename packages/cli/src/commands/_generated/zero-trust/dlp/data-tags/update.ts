@@ -13,41 +13,43 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp data-tags update <tag-id>\n\nUpdates a data tag in a category."
-		)
-		.positional("tag-id", {
-			type: "string",
-			description: "Tag ID",
-			demandOption: true,
-		})
-		.option("category-id", {
-			type: "string",
-			description: "Category ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the data tag to update.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp data-tags update <tag-id>\n\nUpdates a data tag in a category."
+			)
+			.positional("tag-id", {
+				type: "string",
+				description: "Tag ID",
+				demandOption: true,
+			}),
+		{
+			"category-id": {
+				type: "string",
+				description: "Category ID",
+				demandOption: true,
+			},
+			description: { type: "string", description: "The description field" },
+			name: { type: "string", description: "The name field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the data tag to update.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

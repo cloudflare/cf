@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,287 +25,293 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices posture rules create\n\nCreates a new device posture rule."
-		)
-		.option("description", {
-			type: "string",
-			description: "The description of the device posture rule.",
-		})
-		.option("expiration", {
-			type: "string",
-			description:
-				"Sets the expiration time for a posture check result. If empty, the result remains valid until it is overwritten by new data from the WARP client.",
-		})
-		.option("input-exists", {
-			type: "boolean",
-			description: "Whether or not file exists.",
-		})
-		.option("input-operating-system", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- `windows`, `linux`, `mac`: Operating system.\n- `android`, `ios`, `chromeos`, `windows`, `mac`, `linux`: Operating System.",
-			choices: ["windows", "linux", "mac", "android", "ios", "chromeos"],
-		})
-		.option("input-path", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- File path.\n- Path for the application.",
-		})
-		.option("input-sha256", { type: "string", description: "SHA-256." })
-		.option("input-thumbprint", {
-			type: "string",
-			description: "Signing certificate thumbprint.",
-		})
-		.option("input-id", {
-			type: "string",
-			description: "Variant descriptions:\n- List ID.\n- UUID of Access List.",
-		})
-		.option("input-domain", { type: "string", description: "Domain." })
-		.option("input-operator", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- `<`, `<=`, `>`, `>=`, `==`: Operator.\n- `<`, `<=`, `>`, `>=`, `==`: Operator to evaluate risk_level or eid_last_seen.",
-			choices: ["<", "<=", ">", ">=", "=="],
-		})
-		.option("input-os-distro-name", {
-			type: "string",
-			description: "Operating System Distribution Name (linux only).",
-		})
-		.option("input-os-distro-revision", {
-			type: "string",
-			description: "Version of OS Distribution (linux only).",
-		})
-		.option("input-os-version-extra", {
-			type: "string",
-			description:
-				"Additional operating system version details. For Windows, the UBR (Update Build Revision). For Mac or iOS, the Product Version Extra. For Linux, the distribution name and version.",
-		})
-		.option("input-version", {
-			type: "string",
-			description: "Variant descriptions:\n- Version of OS.\n- Version.",
-		})
-		.option("input-enabled", { type: "boolean", description: "Enabled." })
-		.option("input-check-disks", {
-			type: "string",
-			array: true,
-			description: "List of volume names to be checked for encryption.",
-		})
-		.option("input-require-all", {
-			type: "boolean",
-			description: "Whether to check all disks for encryption.",
-		})
-		.option("input-certificate-id", {
-			type: "string",
-			description: "UUID of Cloudflare managed certificate.",
-		})
-		.option("input-cn", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- Common Name that is protected by the certificate.\n- Certificate Common Name. This may include one or more variables in the ${ } notation. Only ${serial_number} and ${hostname} are valid variables.",
-		})
-		.option("input-check-private-key", {
-			type: "boolean",
-			description:
-				"Confirm the certificate was not imported from another device. We recommend keeping this enabled unless the certificate was deployed without a private key.",
-		})
-		.option("input-extended-key-usage", {
-			type: "string",
-			array: true,
-			description:
-				"List of values indicating purposes for which the certificate public key can be used.",
-		})
-		.option("input-locations-paths", {
-			type: "string",
-			array: true,
-			description: "List of paths to check for client certificate on linux.",
-		})
-		.option("input-locations-trust-stores", {
-			type: "string",
-			array: true,
-			description: "List of trust stores to check for client certificate.",
-		})
-		.option("input-subject-alternative-names", {
-			type: "string",
-			array: true,
-			description: "List of certificate Subject Alternative Names.",
-		})
-		.option("input-update-window-days", {
-			type: "number",
-			description:
-				"Number of days that the antivirus should be updated within.",
-		})
+		),
+		{
+			description: {
+				type: "string",
+				description: "The description of the device posture rule.",
+			},
+			expiration: {
+				type: "string",
+				description:
+					"Sets the expiration time for a posture check result. If empty, the result remains valid until it is overwritten by new data from the WARP client.",
+			},
+			"input-exists": {
+				type: "boolean",
+				description: "Whether or not file exists.",
+			},
+			"input-operating-system": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- `windows`, `linux`, `mac`: Operating system.\n- `android`, `ios`, `chromeos`, `windows`, `mac`, `linux`: Operating System.",
+				choices: ["windows", "linux", "mac", "android", "ios", "chromeos"],
+			},
+			"input-path": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- File path.\n- Path for the application.",
+			},
+			"input-sha256": { type: "string", description: "SHA-256." },
+			"input-thumbprint": {
+				type: "string",
+				description: "Signing certificate thumbprint.",
+			},
+			"input-id": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- List ID.\n- UUID of Access List.",
+			},
+			"input-domain": { type: "string", description: "Domain." },
+			"input-operator": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- `<`, `<=`, `>`, `>=`, `==`: Operator.\n- `<`, `<=`, `>`, `>=`, `==`: Operator to evaluate risk_level or eid_last_seen.",
+				choices: ["<", "<=", ">", ">=", "=="],
+			},
+			"input-os-distro-name": {
+				type: "string",
+				description: "Operating System Distribution Name (linux only).",
+			},
+			"input-os-distro-revision": {
+				type: "string",
+				description: "Version of OS Distribution (linux only).",
+			},
+			"input-os-version-extra": {
+				type: "string",
+				description:
+					"Additional operating system version details. For Windows, the UBR (Update Build Revision). For Mac or iOS, the Product Version Extra. For Linux, the distribution name and version.",
+			},
+			"input-version": {
+				type: "string",
+				description: "Variant descriptions:\n- Version of OS.\n- Version.",
+			},
+			"input-enabled": { type: "boolean", description: "Enabled." },
+			"input-check-disks": {
+				type: "string",
+				array: true,
+				description: "List of volume names to be checked for encryption.",
+			},
+			"input-require-all": {
+				type: "boolean",
+				description: "Whether to check all disks for encryption.",
+			},
+			"input-certificate-id": {
+				type: "string",
+				description: "UUID of Cloudflare managed certificate.",
+			},
+			"input-cn": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- Common Name that is protected by the certificate.\n- Certificate Common Name. This may include one or more variables in the ${ } notation. Only ${serial_number} and ${hostname} are valid variables.",
+			},
+			"input-check-private-key": {
+				type: "boolean",
+				description:
+					"Confirm the certificate was not imported from another device. We recommend keeping this enabled unless the certificate was deployed without a private key.",
+			},
+			"input-extended-key-usage": {
+				type: "string",
+				array: true,
+				description:
+					"List of values indicating purposes for which the certificate public key can be used.",
+			},
+			"input-locations-paths": {
+				type: "string",
+				array: true,
+				description: "List of paths to check for client certificate on linux.",
+			},
+			"input-locations-trust-stores": {
+				type: "string",
+				array: true,
+				description: "List of trust stores to check for client certificate.",
+			},
+			"input-subject-alternative-names": {
+				type: "string",
+				array: true,
+				description: "List of certificate Subject Alternative Names.",
+			},
+			"input-system-extensions": {
+				type: "string",
+				description:
+					'System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{"bundle_id": string, "team_id": string}].',
+			},
+			"input-update-window-days": {
+				type: "number",
+				description:
+					"Number of days that the antivirus should be updated within. Windows only.",
+			},
+			"input-compliance-status": {
+				type: "string",
+				description: "Compliance Status.",
+				choices: [
+					"compliant",
+					"noncompliant",
+					"unknown",
+					"notapplicable",
+					"ingraceperiod",
+					"error",
+					"conflict",
+					"configmanager",
+				],
+			},
+			"input-connection-id": {
+				type: "string",
+				description: "Posture Integration ID.",
+			},
+			"input-last-seen": {
+				type: "string",
+				description:
+					"For more details on last seen, please refer to the Crowdstrike documentation.",
+			},
+			"input-os": { type: "string", description: "Os Version." },
+			"input-overall": { type: "string", description: "Overall." },
+			"input-sensor-config": { type: "string", description: "SensorConfig." },
+			"input-state": {
+				type: "string",
+				description:
+					"For more details on state, please refer to the Crowdstrike documentation.",
+				choices: ["online", "offline", "unknown"],
+			},
+			"input-version-operator": {
+				type: "string",
+				description: "Version Operator.",
+				choices: ["<", "<=", ">", ">=", "=="],
+			},
+			"input-auth-state": {
+				type: "string",
+				array: true,
+				description:
+					"The set of Kolide device authentication states that pass the posture check. Device must match one of the specified states.",
+			},
+			"input-count-operator": {
+				type: "string",
+				description: "Count Operator.",
+				choices: ["<", "<=", ">", ">=", "=="],
+			},
+			"input-issue-count": {
+				type: "string",
+				description: "The Number of Issues.",
+			},
+			"input-eid-last-seen": {
+				type: "string",
+				description:
+					"For more details on eid last seen, refer to the Tanium documentation.",
+			},
+			"input-risk-level": {
+				type: "string",
+				description:
+					"For more details on risk level, refer to the Tanium documentation.",
+				choices: ["low", "medium", "high", "critical"],
+			},
+			"input-score-operator": {
+				type: "string",
+				description: "Score Operator.",
+				choices: ["<", "<=", ">", ">=", "=="],
+			},
+			"input-total-score": {
+				type: "number",
+				description:
+					"For more details on total score, refer to the Tanium documentation.",
+			},
+			"input-active-threats": {
+				type: "number",
+				description: "The Number of active threats.",
+			},
+			"input-infected": {
+				type: "boolean",
+				description: "Whether device is infected.",
+			},
+			"input-is-active": {
+				type: "boolean",
+				description: "Whether device is active.",
+			},
+			"input-network-status": {
+				type: "string",
+				description: "Network status of device.",
+				choices: ["connected", "disconnected", "disconnecting", "connecting"],
+			},
+			"input-operational-state": {
+				type: "string",
+				description: "Agent operational state.",
+				choices: [
+					"na",
+					"partially_disabled",
+					"auto_fully_disabled",
+					"fully_disabled",
+					"auto_partially_disabled",
+					"disabled_error",
+					"db_corruption",
+				],
+			},
+			"input-score": {
+				type: "number",
+				description:
+					"A value between 0-100 assigned to devices set by the 3rd party posture provider.",
+			},
+			match: {
+				type: "string",
+				description:
+					'The conditions that the client must match to run the rule. Provide as a JSON array of objects. Shape: [{"platform"?: "windows" | "mac" | "linux" | ...more}]. ? marks optional keys.',
+			},
+			name: {
+				type: "string",
+				description: "The name of the device posture rule.",
+			},
+			schedule: {
+				type: "string",
+				description:
+					"Polling frequency for the WARP client posture check. Default: `5m` (poll every five minutes). Minimum: `1m`.",
+			},
+			type: {
+				type: "string",
+				description: "The type of device posture rule.",
+				choices: [
+					"file",
+					"application",
+					"tanium",
+					"gateway",
+					"warp",
+					"disk_encryption",
+					"serial_number",
+					"sentinelone",
+					"carbonblack",
+					"firewall",
+					"os_version",
+					"domain_joined",
+					"client_certificate",
+					"client_certificate_v2",
+					"antivirus",
+					"unique_client_id",
+					"kolide",
+					"tanium_s2s",
+					"crowdstrike_s2s",
+					"intune",
+					"workspace_one",
+					"sentinelone_s2s",
+					"custom_s2s",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"input-update-window-days",
 			finiteNumber("--input-update-window-days")
 		)
-		.option("input-compliance-status", {
-			type: "string",
-			description: "Compliance Status.",
-			choices: [
-				"compliant",
-				"noncompliant",
-				"unknown",
-				"notapplicable",
-				"ingraceperiod",
-				"error",
-				"conflict",
-				"configmanager",
-			],
-		})
-		.option("input-connection-id", {
-			type: "string",
-			description: "Posture Integration ID.",
-		})
-		.option("input-last-seen", {
-			type: "string",
-			description:
-				"For more details on last seen, please refer to the Crowdstrike documentation.",
-		})
-		.option("input-os", { type: "string", description: "Os Version." })
-		.option("input-overall", { type: "string", description: "Overall." })
-		.option("input-sensor-config", {
-			type: "string",
-			description: "SensorConfig.",
-		})
-		.option("input-state", {
-			type: "string",
-			description:
-				"For more details on state, please refer to the Crowdstrike documentation.",
-			choices: ["online", "offline", "unknown"],
-		})
-		.option("input-version-operator", {
-			type: "string",
-			description: "Version Operator.",
-			choices: ["<", "<=", ">", ">=", "=="],
-		})
-		.option("input-auth-state", {
-			type: "string",
-			array: true,
-			description:
-				"The set of Kolide device authentication states that pass the posture check. Device must match one of the specified states.",
-		})
-		.option("input-count-operator", {
-			type: "string",
-			description: "Count Operator.",
-			choices: ["<", "<=", ">", ">=", "=="],
-		})
-		.option("input-issue-count", {
-			type: "string",
-			description: "The Number of Issues.",
-		})
-		.option("input-eid-last-seen", {
-			type: "string",
-			description:
-				"For more details on eid last seen, refer to the Tanium documentation.",
-		})
-		.option("input-risk-level", {
-			type: "string",
-			description:
-				"For more details on risk level, refer to the Tanium documentation.",
-			choices: ["low", "medium", "high", "critical"],
-		})
-		.option("input-score-operator", {
-			type: "string",
-			description: "Score Operator.",
-			choices: ["<", "<=", ">", ">=", "=="],
-		})
-		.option("input-total-score", {
-			type: "number",
-			description:
-				"For more details on total score, refer to the Tanium documentation.",
-		})
 		.coerce("input-total-score", finiteNumber("--input-total-score"))
-		.option("input-active-threats", {
-			type: "number",
-			description: "The Number of active threats.",
-		})
 		.coerce("input-active-threats", finiteNumber("--input-active-threats"))
-		.option("input-infected", {
-			type: "boolean",
-			description: "Whether device is infected.",
-		})
-		.option("input-is-active", {
-			type: "boolean",
-			description: "Whether device is active.",
-		})
-		.option("input-network-status", {
-			type: "string",
-			description: "Network status of device.",
-			choices: ["connected", "disconnected", "disconnecting", "connecting"],
-		})
-		.option("input-operational-state", {
-			type: "string",
-			description: "Agent operational state.",
-			choices: [
-				"na",
-				"partially_disabled",
-				"auto_fully_disabled",
-				"fully_disabled",
-				"auto_partially_disabled",
-				"disabled_error",
-				"db_corruption",
-			],
-		})
-		.option("input-score", {
-			type: "number",
-			description:
-				"A value between 0-100 assigned to devices set by the 3rd party posture provider.",
-		})
 		.coerce("input-score", finiteNumber("--input-score"))
-		.option("match", {
-			type: "string",
-			description:
-				'The conditions that the client must match to run the rule. Provide as a JSON array of objects. Shape: [{"platform"?: "windows" | "mac" | "linux" | ...more}]. ? marks optional keys.',
-		})
-		.option("name", {
-			type: "string",
-			description: "The name of the device posture rule.",
-		})
-		.option("schedule", {
-			type: "string",
-			description:
-				"Polling frequency for the WARP client posture check. Default: `5m` (poll every five minutes). Minimum: `1m`.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The type of device posture rule.",
-			choices: [
-				"file",
-				"application",
-				"tanium",
-				"gateway",
-				"warp",
-				"disk_encryption",
-				"serial_number",
-				"sentinelone",
-				"carbonblack",
-				"firewall",
-				"os_version",
-				"domain_joined",
-				"client_certificate",
-				"client_certificate_v2",
-				"antivirus",
-				"unique_client_id",
-				"kolide",
-				"tanium_s2s",
-				"crowdstrike_s2s",
-				"intune",
-				"workspace_one",
-				"sentinelone_s2s",
-				"custom_s2s",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("input-exists", [
 			"input-id",
 			"input-domain",
@@ -323,6 +330,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -350,6 +358,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.conflicts("input-operating-system", [
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -391,6 +400,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -433,6 +443,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -475,6 +486,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -520,6 +532,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -564,6 +577,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -605,6 +619,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -628,6 +643,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -673,6 +689,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -718,6 +735,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -763,6 +781,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -800,6 +819,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -845,6 +865,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -889,6 +910,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -927,6 +949,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -965,6 +988,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -1004,6 +1028,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -1046,6 +1071,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -1089,6 +1115,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -1132,6 +1159,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -1175,6 +1203,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-enabled",
 			"input-check-disks",
 			"input-require-all",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-connection-id",
@@ -1202,6 +1231,51 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-operating-system",
 			"input-certificate-id",
 			"input-check-private-key",
+		])
+		.conflicts("input-system-extensions", [
+			"input-exists",
+			"input-operating-system",
+			"input-path",
+			"input-sha256",
+			"input-thumbprint",
+			"input-id",
+			"input-domain",
+			"input-operator",
+			"input-os-distro-name",
+			"input-os-distro-revision",
+			"input-os-version-extra",
+			"input-version",
+			"input-enabled",
+			"input-check-disks",
+			"input-require-all",
+			"input-certificate-id",
+			"input-cn",
+			"input-check-private-key",
+			"input-extended-key-usage",
+			"input-locations-paths",
+			"input-locations-trust-stores",
+			"input-subject-alternative-names",
+			"input-compliance-status",
+			"input-connection-id",
+			"input-last-seen",
+			"input-os",
+			"input-overall",
+			"input-sensor-config",
+			"input-state",
+			"input-version-operator",
+			"input-auth-state",
+			"input-count-operator",
+			"input-issue-count",
+			"input-eid-last-seen",
+			"input-risk-level",
+			"input-score-operator",
+			"input-total-score",
+			"input-active-threats",
+			"input-infected",
+			"input-is-active",
+			"input-network-status",
+			"input-operational-state",
+			"input-score",
 		])
 		.conflicts("input-update-window-days", [
 			"input-exists",
@@ -1271,6 +1345,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-last-seen",
 			"input-os",
@@ -1314,6 +1389,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 		])
 		.conflicts("input-last-seen", [
@@ -1337,6 +1413,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -1375,6 +1452,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -1413,6 +1491,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -1451,6 +1530,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -1489,6 +1569,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -1527,6 +1608,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-auth-state",
@@ -1567,6 +1649,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1610,6 +1693,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1653,6 +1737,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1695,6 +1780,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1736,6 +1822,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1777,6 +1864,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1818,6 +1906,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1859,6 +1948,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1899,6 +1989,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1939,6 +2030,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -1979,6 +2071,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -2019,6 +2112,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -2059,6 +2153,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"input-locations-paths",
 			"input-locations-trust-stores",
 			"input-subject-alternative-names",
+			"input-system-extensions",
 			"input-update-window-days",
 			"input-compliance-status",
 			"input-last-seen",
@@ -2202,6 +2297,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											},
 											subject_alternative_names:
 												argv["input-subject-alternative-names"],
+											system_extensions: parseObjectArray(
+												argv["input-system-extensions"],
+												"input-system-extensions"
+											),
 											update_window_days: argv["input-update-window-days"],
 											compliance_status: argv["input-compliance-status"],
 											connection_id: argv["input-connection-id"],
@@ -2278,6 +2377,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							trust_stores: argv["input-locations-trust-stores"],
 						},
 						subject_alternative_names: argv["input-subject-alternative-names"],
+						system_extensions: parseObjectArray(
+							argv["input-system-extensions"],
+							"input-system-extensions"
+						),
 						update_window_days: argv["input-update-window-days"],
 						compliance_status: argv["input-compliance-status"],
 						connection_id: argv["input-connection-id"],

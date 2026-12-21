@@ -13,105 +13,98 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 accounts billing payment-methods update <payment-method-id>\n\nUpdates a payment method for an account."
-		)
-		.positional("payment-method-id", {
-			type: "string",
-			description: "Payment method identifier.",
-			demandOption: true,
-		})
-		.option("address", {
-			type: "string",
-			description: "Billing address line 1.",
-		})
-		.option("address2", {
-			type: "string",
-			description: "Billing address line 2.",
-		})
-		.option("bank-account-type", {
-			type: "string",
-			description: "Bank account type.",
-		})
-		.option("bank-code", { type: "string", description: "Bank code." })
-		.option("bank-country", { type: "string", description: "Bank country." })
-		.option("bank-name", {
-			type: "string",
-			description: "Bank name for bank-based payment methods.",
-		})
-		.option("bank-routing-number", {
-			type: "string",
-			description: "Bank routing number.",
-		})
-		.option("cashapp-cash-tag", {
-			type: "string",
-			description: "Cash App cash tag.",
-		})
-		.option("city", { type: "string", description: "Billing city." })
-		.option("country", { type: "string", description: "Billing country." })
-		.option("default", {
-			type: "boolean",
-			description: "Whether this is the default payment method.",
-		})
-		.option("device-data", {
-			type: "string",
-			description: "Device data for fraud prevention.",
-		})
-		.option("first-name", {
-			type: "string",
-			description: "Billing first name.",
-		})
-		.option("last-name", { type: "string", description: "Billing last name." })
-		.option("nick-name", {
-			type: "string",
-			description: "A nickname for the payment method.",
-		})
-		.option("payment-account-email", {
-			type: "string",
-			description: "Email associated with the payment account.",
-		})
-		.option("payment-email", {
-			type: "string",
-			description: "Payment email address.",
-		})
-		.option("payment-gateway", {
-			type: "string",
-			description: "The payment gateway used.",
-		})
-		.option("payment-nonce", {
-			type: "string",
-			description: "Payment nonce for tokenized payments.",
-		})
-		.option("state", { type: "string", description: "Billing state." })
-		.option("type", {
-			type: "string",
-			description: "The payment method type.",
-			choices: [
-				"CREDIT_CARD",
-				"PAYPAL",
-				"CASHAPP",
-				"SEPA_DEBIT",
-				"LINK",
-				"ACH_DIRECT_DEBIT",
-			],
-		})
-		.option("zipcode", { type: "string", description: "Billing zip code." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 accounts billing payment-methods update <payment-method-id>\n\nUpdates a payment method for an account."
+			)
+			.positional("payment-method-id", {
+				type: "string",
+				description: "Payment method identifier.",
+				demandOption: true,
+			}),
+		{
+			address: { type: "string", description: "Billing address line 1." },
+			address2: { type: "string", description: "Billing address line 2." },
+			"bank-account-type": {
+				type: "string",
+				description: "Bank account type.",
+			},
+			"bank-code": { type: "string", description: "Bank code." },
+			"bank-country": { type: "string", description: "Bank country." },
+			"bank-name": {
+				type: "string",
+				description: "Bank name for bank-based payment methods.",
+			},
+			"bank-routing-number": {
+				type: "string",
+				description: "Bank routing number.",
+			},
+			"cashapp-cash-tag": { type: "string", description: "Cash App cash tag." },
+			city: { type: "string", description: "Billing city." },
+			country: { type: "string", description: "Billing country." },
+			default: {
+				type: "boolean",
+				description: "Whether this is the default payment method.",
+			},
+			"device-data": {
+				type: "string",
+				description: "Device data for fraud prevention.",
+			},
+			"first-name": { type: "string", description: "Billing first name." },
+			"last-name": { type: "string", description: "Billing last name." },
+			"nick-name": {
+				type: "string",
+				description: "A nickname for the payment method.",
+			},
+			"payment-account-email": {
+				type: "string",
+				description: "Email associated with the payment account.",
+			},
+			"payment-email": {
+				type: "string",
+				description: "Payment email address.",
+			},
+			"payment-gateway": {
+				type: "string",
+				description: "The payment gateway used.",
+			},
+			"payment-nonce": {
+				type: "string",
+				description: "Payment nonce for tokenized payments.",
+			},
+			state: { type: "string", description: "Billing state." },
+			type: {
+				type: "string",
+				description: "The payment method type.",
+				choices: [
+					"CREDIT_CARD",
+					"PAYPAL",
+					"CASHAPP",
+					"SEPA_DEBIT",
+					"LINK",
+					"ACH_DIRECT_DEBIT",
+				],
+			},
+			zipcode: { type: "string", description: "Billing zip code." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

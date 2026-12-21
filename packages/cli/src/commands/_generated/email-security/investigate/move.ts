@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,57 +21,62 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security investigate move\n\nMoves one or more messages to a specified mailbox folder (Inbox, JunkEmail, DeletedItems, RecoverableItemsDeletions, or RecoverableItemsPurges). Requires active integration. Operates on an explicit list of messages; to move all messages matching a search, create a bulk action job instead."
-		)
-		.option("destination", {
-			type: "string",
-			description: "The mailbox folder to move messages to.",
-			choices: [
-				"Inbox",
-				"JunkEmail",
-				"DeletedItems",
-				"RecoverableItemsDeletions",
-				"RecoverableItemsPurges",
-			],
-		})
-		.option("expected-disposition", {
-			type: "string",
-			description: "Nonfunctional field. End of life: December 1, 2026.",
-			choices: [
-				"MALICIOUS",
-				"MALICIOUS-BEC",
-				"SUSPICIOUS",
-				"SPOOF",
-				"SPAM",
-				"BULK",
-				"ENCRYPTED",
-				"EXTERNAL",
-				"UNKNOWN",
-				"NONE",
-			],
-		})
-		.option("ids", {
-			type: "string",
-			array: true,
-			description: "List of message IDs to move.",
-		})
-		.option("postfix-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Deprecated, use `ids` instead. End of life: November 1, 2026.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			destination: {
+				type: "string",
+				description: "The mailbox folder to move messages to.",
+				choices: [
+					"Inbox",
+					"JunkEmail",
+					"DeletedItems",
+					"RecoverableItemsDeletions",
+					"RecoverableItemsPurges",
+				],
+			},
+			"expected-disposition": {
+				type: "string",
+				description: "Nonfunctional field. End of life: December 1, 2026.",
+				deprecated: true,
+				choices: [
+					"MALICIOUS",
+					"MALICIOUS-BEC",
+					"SUSPICIOUS",
+					"SPOOF",
+					"SPAM",
+					"BULK",
+					"ENCRYPTED",
+					"EXTERNAL",
+					"UNKNOWN",
+					"NONE",
+				],
+			},
+			ids: {
+				type: "string",
+				array: true,
+				description: "List of message IDs to move.",
+			},
+			"postfix-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Deprecated, use `ids` instead. End of life: November 1, 2026.",
+				deprecated: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

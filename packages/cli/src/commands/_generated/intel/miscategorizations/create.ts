@@ -13,59 +13,63 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 intel miscategorizations create\n\nAllows you to submit requests to change a domain’s category. Requests that include category `169` (New Domains) or category `177` (Newly Seen) in any of `content_adds`, `content_removes`, `security_adds`, or `security_removes` will be rejected with a `400 Bad Request`. These categories are automatically managed and fall off 30 days after they are applied."
-		)
-		.option("content-adds", {
-			type: "string",
-			array: true,
-			description: "Content category IDs to add.",
-		})
-		.option("content-removes", {
-			type: "string",
-			array: true,
-			description: "Content category IDs to remove.",
-		})
-		.option("indicator-type", {
-			type: "string",
-			description: "The indicator_type field",
-			choices: ["domain", "ipv4", "ipv6", "url"],
-		})
-		.option("ip", {
-			type: "string",
-			description: "Provide only if indicator_type is `ipv4` or `ipv6`.",
-		})
-		.option("security-adds", {
-			type: "string",
-			array: true,
-			description: "Security category IDs to add.",
-		})
-		.option("security-removes", {
-			type: "string",
-			array: true,
-			description: "Security category IDs to remove.",
-		})
-		.option("url", {
-			type: "string",
-			description:
-				"Provide only if indicator_type is `domain` or `url`. Example if indicator_type is `domain`: `example.com`. Example if indicator_type is `url`: `https://example.com/news/`.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"content-adds": {
+				type: "string",
+				array: true,
+				description: "Content category IDs to add.",
+			},
+			"content-removes": {
+				type: "string",
+				array: true,
+				description: "Content category IDs to remove.",
+			},
+			"indicator-type": {
+				type: "string",
+				description: "The indicator_type field",
+				choices: ["domain", "ipv4", "ipv6", "url"],
+			},
+			ip: {
+				type: "string",
+				description: "Provide only if indicator_type is `ipv4` or `ipv6`.",
+			},
+			"security-adds": {
+				type: "string",
+				array: true,
+				description: "Security category IDs to add.",
+			},
+			"security-removes": {
+				type: "string",
+				array: true,
+				description: "Security category IDs to remove.",
+			},
+			url: {
+				type: "string",
+				description:
+					"Provide only if indicator_type is `domain` or `url`. Example if indicator_type is `domain`: `example.com`. Example if indicator_type is `url`: `https://example.com/news/`.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

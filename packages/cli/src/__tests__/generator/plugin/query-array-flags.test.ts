@@ -4,6 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { Client, type Operation } from "../../../api/client.js";
 import { path } from "../../../api/path.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandsMetadata } from "../../../lib/command-meta.js";
 
@@ -111,6 +112,7 @@ describe.each(
 				},
 			});
 			const command = new Script(source).runInNewContext({
+				commandOptions,
 				operation,
 				createCommandClient: async () => client,
 				formatOutput: () => {},

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,35 +22,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 workflows concurrency create\n\nCreates an account-scoped concurrency key. Limits count steps still in flight from a previously deleted key of the same name."
-		)
-		.option("grouped", {
-			type: "boolean",
-			description:
-				"Whether the limit applies to each group value separately. A step names a grouped key as `{ key, group }`. Set on creation and never changes.",
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("name", {
-			type: "string",
-			description:
-				"Unique (per account) name of the concurrency key. Referenced by workflow steps via step config.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			grouped: {
+				type: "boolean",
+				description:
+					"Whether the limit applies to each group value separately. A step names a grouped key as `{ key, group }`. Set on creation and never changes.",
+			},
+			limit: {
+				type: "number",
+				description:
+					"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
+			},
+			name: {
+				type: "string",
+				description:
+					"Unique (per account) name of the concurrency key. Referenced by workflow steps via step config.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

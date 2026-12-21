@@ -17,6 +17,7 @@ import {
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
 import type { ScopeCatalogue } from "./scope-catalogue.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 // `cf auth login` only re-authenticates the default profile.
 function reloginCommand(force: boolean): string {
@@ -51,22 +52,25 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 	describe: "Show the OAuth scopes granted to the current login, by product",
 
 	builder: (yargs: Argv): Argv<ScopesArgs> => {
-		return yargs
-			.positional("product", {
+		return commandOptions(
+			yargs.positional("product", {
 				type: "string",
 				description:
 					"Show the granted permissions in product areas matching this name, such as dns or developer",
-			})
-			.option("all", {
-				type: "boolean",
-				description: "Show every granted permission, grouped by product",
-				default: false,
-			})
-			.option("filter", {
-				type: "string",
-				description:
-					"Show the granted permissions whose scope contains this term",
-			}) as Argv<ScopesArgs>;
+			}),
+			{
+				all: {
+					type: "boolean",
+					description: "Show every granted permission, grouped by product",
+					default: false,
+				},
+				filter: {
+					type: "string",
+					description:
+						"Show the granted permissions whose scope contains this term",
+				},
+			}
+		) as Argv<ScopesArgs>;
 	},
 
 	handler: async (argv: ArgumentsCamelCase<ScopesArgs>): Promise<void> => {

@@ -13,62 +13,67 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 cloudforce-one rules update <id>\n\nUpdates an existing rule.")
-		.positional("id", {
-			type: "string",
-			description: "The unique identifier for the rule.",
-			demandOption: true,
-		})
-		.option("commit-message", {
-			type: "string",
-			description:
-				"Human-readable justification for this change. Required for internal-account submissions; optional for customer accounts and automated sync.",
-		})
-		.option("content", { type: "string", description: "The content field" })
-		.option("description", {
-			type: "string",
-			description:
-				"Human-readable description of the rule. Auto-extracted from YARA meta if present.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether this rule is active for dice consumers.",
-		})
-		.option("is-public", {
-			type: "boolean",
-			description: "Whether this rule is visible to other internal accounts.",
-		})
-		.option("meta", {
-			type: "string",
-			description:
-				"Adds YARA meta entries to the rule's meta block and stores them in rule_meta alongside content metadata. Use valid YARA identifiers for keys; exclude 'name', 'enabled', and 'description'. You may repeat keys. Provide as a JSON array of objects. Shape: [{\"key\": string, \"value\": (string | number | boolean)}].",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("namespaces", {
-			type: "string",
-			array: true,
-			description: "The namespaces field",
-		})
-		.option("path", {
-			type: "string",
-			description: "Path change goes through approval workflow.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage("$0 cloudforce-one rules update <id>\n\nUpdates an existing rule.")
+			.positional("id", {
+				type: "string",
+				description: "The unique identifier for the rule.",
+				demandOption: true,
+			}),
+		{
+			"commit-message": {
+				type: "string",
+				description:
+					"Human-readable justification for this change. Required for internal-account submissions; optional for customer accounts and automated sync.",
+			},
+			content: { type: "string", description: "The content field" },
+			description: {
+				type: "string",
+				description:
+					"Human-readable description of the rule. Auto-extracted from YARA meta if present.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Whether this rule is active for dice consumers.",
+			},
+			"is-public": {
+				type: "boolean",
+				description: "Whether this rule is visible to other internal accounts.",
+			},
+			meta: {
+				type: "string",
+				description:
+					"Adds YARA meta entries to the rule's meta block and stores them in rule_meta alongside content metadata. Use valid YARA identifiers for keys; exclude 'name', 'enabled', and 'description'. You may repeat keys. Provide as a JSON array of objects. Shape: [{\"key\": string, \"value\": (string | number | boolean)}].",
+			},
+			name: { type: "string", description: "The name field" },
+			namespaces: {
+				type: "string",
+				array: true,
+				description: "The namespaces field",
+			},
+			path: {
+				type: "string",
+				description: "Path change goes through approval workflow.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

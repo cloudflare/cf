@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,84 +24,84 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 iam oauth-clients create\n\nCreate a new OAuth client for an account."
-		)
-		.option("allowed-cors-origins", {
-			type: "string",
-			array: true,
-			description: "Array of allowed CORS origins.",
-		})
-		.option("client-name", {
-			type: "string",
-			description: "Human-readable name of the OAuth client.",
-		})
-		.option("client-uri", {
-			type: "string",
-			description: "URL of the home page of the client.",
-		})
-		.option("grant-types", {
-			type: "string",
-			array: true,
-			description:
-				"Array of OAuth grant types the client is allowed to use. `authorization_code` is required; `refresh_token` may be included optionally.",
-		})
-		.option("logo-uri", {
-			type: "string",
-			description: "URL of the client's logo.",
-		})
-		.option("optional-scopes", {
-			type: "string",
-			array: true,
-			description:
-				"Scopes that the authorizing user may decline during consent. Each value must also appear in `scopes`. The scopes `openid`, `offline`, and `offline_access` cannot be optional.",
-		})
-		.option("policy-uri", {
-			type: "string",
-			description: "URL that points to a privacy policy document.",
-		})
-		.option("post-logout-redirect-uris", {
-			type: "string",
-			array: true,
-			description: "Array of allowed post-logout redirect URIs.",
-		})
-		.option("redirect-uris", {
-			type: "string",
-			array: true,
-			description: "Array of allowed redirect URIs for the client.",
-		})
-		.option("response-types", {
-			type: "string",
-			array: true,
-			description:
-				"Array of OAuth response types the client is allowed to use.",
-		})
-		.option("scopes", {
-			type: "string",
-			array: true,
-			description:
-				"Array of OAuth scopes the client is allowed to request. Colon-delimited scopes are not accepted. Dot-delimited scopes are validated against available OAuth API scopes; simple identity scopes are allowed. Protocol scopes `offline_access` and `openid` are added or removed automatically based on `grant_types` and `response_types`.",
-		})
-		.option("token-endpoint-auth-method", {
-			type: "string",
-			description:
-				"The authentication method the client uses at the token endpoint.",
-			choices: ["none", "client_secret_basic", "client_secret_post"],
-		})
-		.option("tos-uri", {
-			type: "string",
-			description: "URL that points to a terms of service document.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"allowed-cors-origins": {
+				type: "string",
+				array: true,
+				description: "Array of allowed CORS origins.",
+			},
+			"client-name": {
+				type: "string",
+				description: "Human-readable name of the OAuth client.",
+			},
+			"client-uri": {
+				type: "string",
+				description: "URL of the home page of the client.",
+			},
+			"grant-types": {
+				type: "string",
+				array: true,
+				description:
+					"Array of OAuth grant types the client is allowed to use. `authorization_code` is required; `refresh_token` may be included optionally.",
+			},
+			"logo-uri": { type: "string", description: "URL of the client's logo." },
+			"optional-scopes": {
+				type: "string",
+				array: true,
+				description:
+					"Scopes that the authorizing user may decline during consent. Each value must also appear in `scopes`. The scopes `openid`, `offline`, and `offline_access` cannot be optional.",
+			},
+			"policy-uri": {
+				type: "string",
+				description: "URL that points to a privacy policy document.",
+			},
+			"post-logout-redirect-uris": {
+				type: "string",
+				array: true,
+				description: "Array of allowed post-logout redirect URIs.",
+			},
+			"redirect-uris": {
+				type: "string",
+				array: true,
+				description: "Array of allowed redirect URIs for the client.",
+			},
+			"response-types": {
+				type: "string",
+				array: true,
+				description:
+					"Array of OAuth response types the client is allowed to use.",
+			},
+			scopes: {
+				type: "string",
+				array: true,
+				description:
+					"Array of OAuth scopes the client is allowed to request. Colon-delimited scopes are not accepted. Dot-delimited scopes are validated against available OAuth API scopes; simple identity scopes are allowed. Protocol scopes `offline_access` and `openid` are added or removed automatically based on `grant_types` and `response_types`.",
+			},
+			"token-endpoint-auth-method": {
+				type: "string",
+				description:
+					"The authentication method the client uses at the token endpoint.",
+				choices: ["none", "client_secret_basic", "client_secret_post"],
+			},
+			"tos-uri": {
+				type: "string",
+				description: "URL that points to a terms of service document.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

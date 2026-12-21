@@ -9,55 +9,60 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 google-tag-gateway config update\n\nUpdates the Google Tag Gateway configuration for a zone."
-		)
-		.option("enabled", {
-			type: "boolean",
-			description: "Enables or disables Google Tag Gateway for this zone.",
-		})
-		.option("endpoint", {
-			type: "string",
-			description:
-				"Specifies the endpoint path for proxying Google Tag Manager requests. Use an absolute path starting with '/', with no nested paths and alphanumeric characters only (e.g. /metrics).",
-		})
-		.option("forward-client-ip-headers", {
-			type: "boolean",
-			description:
-				"Requests forwarding of client IP-related headers when enabled. Forwarding occurs only when the deployed Google Tag Gateway worker supports this setting; otherwise, the headers are stripped. When disabled, client IP-related headers are stripped. If omitted, the previously stored value is kept; new configurations default to true.",
-		})
-		.option("hide-original-ip", {
-			type: "boolean",
-			description:
-				"Deprecated. This value is stored but has no effect on traffic. Use `forwardClientIpHeaders` to request forwarding of client IP-related headers to Google. Optional in requests: if omitted, the previously stored value is kept. Responses always include it.",
-		})
-		.option("measurement-id", {
-			type: "string",
-			description:
-				"Specify the Google Tag Manager container or measurement ID (e.g. GTM-XXXXXXX or G-XXXXXXXXXX).",
-		})
-		.option("set-up-tag", {
-			type: "boolean",
-			description:
-				"Set up the associated Google Tag on the zone automatically when enabled.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Google Tag Gateway configuration for a zone.",
-		});
+		),
+		{
+			enabled: {
+				type: "boolean",
+				description: "Enables or disables Google Tag Gateway for this zone.",
+			},
+			endpoint: {
+				type: "string",
+				description:
+					"Specifies the endpoint path for proxying Google Tag Manager requests. Use an absolute path starting with '/', with no nested paths and alphanumeric characters only (e.g. /metrics).",
+			},
+			"forward-client-ip-headers": {
+				type: "boolean",
+				description:
+					"Requests forwarding of client IP-related headers when enabled. Forwarding occurs only when the deployed Google Tag Gateway worker supports this setting; otherwise, the headers are stripped. When disabled, client IP-related headers are stripped. If omitted, the previously stored value is kept; new configurations default to true.",
+			},
+			"hide-original-ip": {
+				type: "boolean",
+				description:
+					"Deprecated. This value is stored but has no effect on traffic. Use `forwardClientIpHeaders` to request forwarding of client IP-related headers to Google. Optional in requests: if omitted, the previously stored value is kept. Responses always include it.",
+				deprecated: true,
+			},
+			"measurement-id": {
+				type: "string",
+				description:
+					"Specify the Google Tag Manager container or measurement ID (e.g. GTM-XXXXXXX or G-XXXXXXXXXX).",
+			},
+			"set-up-tag": {
+				type: "boolean",
+				description:
+					"Set up the associated Google Tag on the zone automatically when enabled.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Google Tag Gateway configuration for a zone.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

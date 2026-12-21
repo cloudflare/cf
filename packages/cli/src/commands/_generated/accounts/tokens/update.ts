@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,53 +21,59 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 accounts tokens update <token-id>\n\nUpdate an existing token.")
-		.positional("token-id", {
-			type: "string",
-			description: "Token identifier tag.",
-			demandOption: true,
-		})
-		.option("condition-request-ip-in", {
-			type: "string",
-			array: true,
-			description: "List of IPv4/IPv6 CIDR addresses.",
-		})
-		.option("condition-request-ip-not-in", {
-			type: "string",
-			array: true,
-			description: "List of IPv4/IPv6 CIDR addresses.",
-		})
-		.option("expires-on", {
-			type: "string",
-			description:
-				"The expiration time on or after which the JWT MUST NOT be accepted for processing.",
-		})
-		.option("name", { type: "string", description: "Token name." })
-		.option("not-before", {
-			type: "string",
-			description:
-				"The time before which the token MUST NOT be accepted for processing.",
-		})
-		.option("policies", {
-			type: "string",
-			description:
-				'List of access policies assigned to the token. Provide as a JSON array of objects. Shape: [{"effect": "allow" | "deny", "permission_groups": [{...}], "resources": {...}}].',
-		})
-		.option("status", {
-			type: "string",
-			description: "Status of the token.",
-			choices: ["active", "disabled", "expired"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 accounts tokens update <token-id>\n\nUpdate an existing token."
+			)
+			.positional("token-id", {
+				type: "string",
+				description: "Token identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"condition-request-ip-in": {
+				type: "string",
+				array: true,
+				description: "List of IPv4/IPv6 CIDR addresses.",
+			},
+			"condition-request-ip-not-in": {
+				type: "string",
+				array: true,
+				description: "List of IPv4/IPv6 CIDR addresses.",
+			},
+			"expires-on": {
+				type: "string",
+				description:
+					"The expiration time on or after which the JWT MUST NOT be accepted for processing.",
+			},
+			name: { type: "string", description: "Token name." },
+			"not-before": {
+				type: "string",
+				description:
+					"The time before which the token MUST NOT be accepted for processing.",
+			},
+			policies: {
+				type: "string",
+				description:
+					'List of access policies assigned to the token. Provide as a JSON array of objects. Shape: [{"effect": "allow" | "deny", "permission_groups": [{...}], "resources": {...}}].',
+			},
+			status: {
+				type: "string",
+				description: "Status of the token.",
+				choices: ["active", "disabled", "expired"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,36 +12,41 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 flagship apps evaluate get <app-id>\n\nEvaluates a flag against the provided context. Pass context attributes as query parameters; values are coerced to numbers or booleans where unambiguous. For low-latency in-Worker evaluation, prefer the Flagship binding over this endpoint."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "Flagship app ID returned when the app was created.",
-			demandOption: true,
-		})
-		.option("flag-key", {
-			type: "string",
-			description: "The flag key to evaluate.",
-			demandOption: true,
-		})
-		.option("targeting-key", {
-			type: "string",
-			description:
-				"Context targeting key (per OpenFeature spec); used for percentage rollout bucketing.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 flagship apps evaluate get <app-id>\n\nEvaluates a flag against the provided context. Pass context attributes as query parameters; values are coerced to numbers or booleans where unambiguous. For low-latency in-Worker evaluation, prefer the Flagship binding over this endpoint."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "Flagship app ID returned when the app was created.",
+				demandOption: true,
+			}),
+		{
+			"flag-key": {
+				type: "string",
+				description: "The flag key to evaluate.",
+				demandOption: true,
+			},
+			"targeting-key": {
+				type: "string",
+				description:
+					"Context targeting key (per OpenFeature spec); used for percentage rollout bucketing.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

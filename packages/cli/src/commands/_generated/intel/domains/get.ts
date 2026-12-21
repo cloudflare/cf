@@ -12,31 +12,35 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 intel domains get\n\nGets security details and statistics about a domain."
-		)
-		.option("domain", { type: "string", description: "Domain" })
-		.option("skip-dns", {
-			type: "boolean",
-			description: "Skip DNS resolution lookups for faster response.",
-		})
-		.option("skip-ranking", {
-			type: "boolean",
-			description:
-				"Skip the domain ranking lookup for faster responses. Defaults to\n`false` (ranking is included). Set to `true` to opt out — primarily\nused by callers like Cloudflare Radar that need to avoid a\ncircular dependency when building the domain details page.\nNote: the bulk endpoint (`/intel/domain/bulk`) uses opposite\ndefaults — see `include_ranking` there.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			domain: { type: "string", description: "Domain" },
+			"skip-dns": {
+				type: "boolean",
+				description: "Skip DNS resolution lookups for faster response.",
+			},
+			"skip-ranking": {
+				type: "boolean",
+				description:
+					"Skip the domain ranking lookup for faster responses. Defaults to\n`false` (ranking is included). Set to `true` to opt out — primarily\nused by callers like Cloudflare Radar that need to avoid a\ncircular dependency when building the domain details page.\nNote: the bulk endpoint (`/intel/domain/bulk`) uses opposite\ndefaults — see `include_ranking` there.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

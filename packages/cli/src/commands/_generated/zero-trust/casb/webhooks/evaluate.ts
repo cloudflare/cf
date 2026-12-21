@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,46 +24,49 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			'$0 zero-trust casb webhooks evaluate\n\nSends a test webhook event to the specified destination URL to verify the webhook endpoint is reachable and properly configured. This allows customers to validate their webhook configuration before creating the actual webhook resource. The test payload includes: - event_type: "webhook.test" - timestamp: Current UTC timestamp - message: Test message indicating this is from Cloudflare CASB - data: Object with test: true'
-		)
-		.option("authentication-type", {
-			type: "string",
-			description:
-				"Type of authentication to use for the test webhook request.",
-			choices: [
-				"Basic Auth",
-				"None",
-				"Bearer Auth",
-				"Static Headers",
-				"HMAC-Signing",
-			],
-		})
-		.option("destination-url", {
-			type: "string",
-			description: "Target URL to send the test webhook event to.",
-		})
-		.option("headers", {
-			type: "string",
-			description:
-				'List of custom headers to include in the test webhook request. Provide as a JSON array of objects. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
-		})
-		.option("signing-secret", {
-			type: "string",
-			description:
-				'Secret key used for HMAC signing when authentication_type is "HMAC-Signing".',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for testing a webhook configuration before creating it.",
-		});
+		),
+		{
+			"authentication-type": {
+				type: "string",
+				description:
+					"Type of authentication to use for the test webhook request.",
+				choices: [
+					"Basic Auth",
+					"None",
+					"Bearer Auth",
+					"Static Headers",
+					"HMAC-Signing",
+				],
+			},
+			"destination-url": {
+				type: "string",
+				description: "Target URL to send the test webhook event to.",
+			},
+			headers: {
+				type: "string",
+				description:
+					'List of custom headers to include in the test webhook request. Provide as a JSON array of objects. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
+			},
+			"signing-secret": {
+				type: "string",
+				description:
+					'Secret key used for HMAC signing when authentication_type is "HMAC-Signing".',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for testing a webhook configuration before creating it.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

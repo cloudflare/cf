@@ -77,9 +77,9 @@ describe("path parameter overrides in generated commands", () => {
 		const namespaceLine = code
 			.split("\n")
 			.map((line) => line.trim())
-			.find((line) => line.startsWith(".option('namespace',"));
+			.find((line) => line.startsWith('"namespace":'));
 		expect(namespaceLine).toBeDefined();
-		const json = namespaceLine?.slice(".option('namespace', ".length, -1) ?? "";
+		const json = namespaceLine?.slice('"namespace":'.length, -1) ?? "";
 		expect(JSON.parse(json)).toEqual({
 			type: "string",
 			description: "Name",

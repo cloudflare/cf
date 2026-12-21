@@ -13,44 +13,49 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust devices deployment-groups update <group-id>\n\nUpdates a deployment group. Returns 409 if any newly added policy IDs already belong to another deployment group. This endpoint is in Beta."
-		)
-		.positional("group-id", {
-			type: "string",
-			description: "Group ID",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the deployment group.",
-		})
-		.option("policy-ids", {
-			type: "string",
-			array: true,
-			description: "Replaces the entire list of policy IDs.",
-		})
-		.option("version-config", {
-			type: "string",
-			description:
-				'Replaces the entire version_config array. Provide as a JSON array of objects. Shape: [{"target_environment": (string | null), "version": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust devices deployment-groups update <group-id>\n\nUpdates a deployment group. Returns 409 if any newly added policy IDs already belong to another deployment group. This endpoint is in Beta."
+			)
+			.positional("group-id", {
+				type: "string",
+				description: "Group ID",
+				demandOption: true,
+			}),
+		{
+			name: {
+				type: "string",
+				description: "A user-friendly name for the deployment group.",
+			},
+			"policy-ids": {
+				type: "string",
+				array: true,
+				description: "Replaces the entire list of policy IDs.",
+			},
+			"version-config": {
+				type: "string",
+				description:
+					'Replaces the entire version_config array. Provide as a JSON array of objects. Shape: [{"target_environment": (string | null), "version": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

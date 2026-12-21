@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -19,63 +20,66 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 waiting-rooms rules edit <rule-id>\n\nPatches a rule for a waiting room."
-		)
-		.positional("rule-id", {
-			type: "string",
-			description: "The ID of the rule.",
-			demandOption: true,
-		})
-		.option("waiting-room-id", {
-			type: "string",
-			description: "Waiting room ID",
-			demandOption: true,
-		})
-		.option("action", {
-			type: "string",
-			description: "The action to take when the expression matches.",
-			choices: ["bypass_waiting_room"],
-		})
-		.option("description", {
-			type: "string",
-			description: "The description of the rule.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "When set to true, the rule is enabled.",
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"Criteria defining when there is a match for the current rule.",
-		})
-		.option("position-index", {
-			type: "number",
-			description:
-				"Places the rule in the exact position specified by the integer number <POSITION_NUMBER>. Position numbers start with 1. Existing rules in the ruleset from the specified position number onward are shifted one position (no rule is overwritten).",
-		})
-		.coerce("position-index", finiteNumber("--position-index"))
-		.option("position-before", {
-			type: "string",
-			description:
-				'Places the rule before rule <RULE_ID>. Use this argument with an empty rule ID value ("") to set the rule as the first rule in the ruleset.',
-		})
-		.option("position-after", {
-			type: "string",
-			description:
-				'Places the rule after rule <RULE_ID>. Use this argument with an empty rule ID value ("") to set the rule as the last rule in the ruleset.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 waiting-rooms rules edit <rule-id>\n\nPatches a rule for a waiting room."
+			)
+			.positional("rule-id", {
+				type: "string",
+				description: "The ID of the rule.",
+				demandOption: true,
+			}),
+		{
+			"waiting-room-id": {
+				type: "string",
+				description: "Waiting room ID",
+				demandOption: true,
+			},
+			action: {
+				type: "string",
+				description: "The action to take when the expression matches.",
+				choices: ["bypass_waiting_room"],
+			},
+			description: {
+				type: "string",
+				description: "The description of the rule.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "When set to true, the rule is enabled.",
+			},
+			expression: {
+				type: "string",
+				description:
+					"Criteria defining when there is a match for the current rule.",
+			},
+			"position-index": {
+				type: "number",
+				description:
+					"Places the rule in the exact position specified by the integer number <POSITION_NUMBER>. Position numbers start with 1. Existing rules in the ruleset from the specified position number onward are shifted one position (no rule is overwritten).",
+			},
+			"position-before": {
+				type: "string",
+				description:
+					'Places the rule before rule <RULE_ID>. Use this argument with an empty rule ID value ("") to set the rule as the first rule in the ruleset.',
+			},
+			"position-after": {
+				type: "string",
+				description:
+					'Places the rule after rule <RULE_ID>. Use this argument with an empty rule ID value ("") to set the rule as the last rule in the ruleset.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("position-index", finiteNumber("--position-index"));
 }
 
 type Args = InferArgs<typeof builder>;

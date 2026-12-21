@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,31 +21,35 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pay-per-use deals accept <deal-id>\n\nAccepts a deal that awaits the requesting publisher. The account must hold the publisher entitlement and be the account attached to the deal's publisher. Acceptance atomically accepts the deal and every price agreement at the same effective date."
-		)
-		.positional("deal-id", {
-			type: "string",
-			description: "Stable pay-per-use deal identifier.",
-			demandOption: true,
-		})
-		.option("action", {
-			type: "string",
-			description:
-				"Publisher decision to accept the deal and all of its price agreements.",
-			choices: ["accept"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Pay-per-use deal action",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pay-per-use deals accept <deal-id>\n\nAccepts a deal that awaits the requesting publisher. The account must hold the publisher entitlement and be the account attached to the deal's publisher. Acceptance atomically accepts the deal and every price agreement at the same effective date."
+			)
+			.positional("deal-id", {
+				type: "string",
+				description: "Stable pay-per-use deal identifier.",
+				demandOption: true,
+			}),
+		{
+			action: {
+				type: "string",
+				description:
+					"Publisher decision to accept the deal and all of its price agreements.",
+				choices: ["accept"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Pay-per-use deal action",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

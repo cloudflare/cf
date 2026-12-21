@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,29 +21,32 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb remediations jobs create\n\nCreate one or more remediation jobs tied to a specific Cloudflare Account."
-		)
-		.option("finding-instance-ids", {
-			type: "string",
-			array: true,
-			description: "UUIDs identifying Finding Instances.",
-		})
-		.option("remediation-type-id", {
-			type: "string",
-			description: "A UUID identifying this Remediation Type.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating remediation jobs.",
-		});
+		),
+		{
+			"finding-instance-ids": {
+				type: "string",
+				array: true,
+				description: "UUIDs identifying Finding Instances.",
+			},
+			"remediation-type-id": {
+				type: "string",
+				description: "A UUID identifying this Remediation Type.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating remediation jobs.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,147 +25,145 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 pipelines sinks create\n\nCreate a new Sink.")
-		.option("sink-config-account-id", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- Cloudflare Account ID for the bucket\n- Cloudflare Account ID",
-		})
-		.option("sink-config-bucket", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- R2 Bucket to write to\n- The R2 Bucket that hosts this catalog",
-		})
-		.option("sink-config-credentials-access-key-id", {
-			type: "string",
-			description: "Cloudflare Account ID for the bucket",
-		})
-		.option("sink-config-credentials-secret-access-key", {
-			type: "string",
-			description: "Cloudflare Account ID for the bucket",
-		})
-		.option("sink-config-file-naming-prefix", {
-			type: "string",
-			description: "The prefix to use in file name. i.e prefix-<uuid>.parquet",
-		})
-		.option("sink-config-file-naming-strategy", {
-			type: "string",
-			description: "Filename generation strategy.",
-			choices: ["serial", "uuid", "uuid_v7", "ulid"],
-		})
-		.option("sink-config-file-naming-suffix", {
-			type: "string",
-			description:
-				"This will overwrite the default file suffix. i.e .parquet, use with caution",
-		})
-		.option("sink-config-jurisdiction", {
-			type: "string",
-			description: "Jurisdiction this bucket is hosted in",
-		})
-		.option("sink-config-partitioning-time-pattern", {
-			type: "string",
-			description: "The pattern of the date string",
-		})
-		.option("sink-config-path", {
-			type: "string",
-			description: "Subpath within the bucket to write to",
-		})
-		.option("sink-config-rolling-policy-file-size-bytes", {
-			type: "number",
-			description: "Files will be rolled after reaching this number of bytes",
-		})
+	return commandOptions(
+		yargs.usage("$0 pipelines sinks create\n\nCreate a new Sink."),
+		{
+			"sink-config-account-id": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- Cloudflare Account ID for the bucket\n- Cloudflare Account ID",
+			},
+			"sink-config-bucket": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- R2 Bucket to write to\n- The R2 Bucket that hosts this catalog",
+			},
+			"sink-config-credentials-access-key-id": {
+				type: "string",
+				description: "Cloudflare Account ID for the bucket",
+			},
+			"sink-config-credentials-secret-access-key": {
+				type: "string",
+				description: "Cloudflare Account ID for the bucket",
+			},
+			"sink-config-file-naming-prefix": {
+				type: "string",
+				description:
+					"The prefix to use in file name. i.e prefix-<uuid>.parquet",
+			},
+			"sink-config-file-naming-strategy": {
+				type: "string",
+				description: "Filename generation strategy.",
+				choices: ["serial", "uuid", "uuid_v7", "ulid"],
+			},
+			"sink-config-file-naming-suffix": {
+				type: "string",
+				description:
+					"This will overwrite the default file suffix. i.e .parquet, use with caution",
+			},
+			"sink-config-jurisdiction": {
+				type: "string",
+				description: "Jurisdiction this bucket is hosted in",
+			},
+			"sink-config-partitioning-time-pattern": {
+				type: "string",
+				description: "The pattern of the date string",
+			},
+			"sink-config-path": {
+				type: "string",
+				description: "Subpath within the bucket to write to",
+			},
+			"sink-config-rolling-policy-file-size-bytes": {
+				type: "number",
+				description: "Files will be rolled after reaching this number of bytes",
+			},
+			"sink-config-rolling-policy-inactivity-seconds": {
+				type: "number",
+				description:
+					"Number of seconds of inactivity to wait before rolling over to a new file",
+			},
+			"sink-config-rolling-policy-interval-seconds": {
+				type: "number",
+				description:
+					"Number of seconds to wait before rolling over to a new file",
+			},
+			"sink-config-namespace": {
+				type: "string",
+				description: "Table namespace",
+			},
+			"sink-config-table-name": { type: "string", description: "Table name" },
+			"sink-config-token": {
+				type: "string",
+				description: "Authentication token",
+			},
+			"format-decimal-encoding": {
+				type: "string",
+				description: "The format.decimal_encoding field",
+				choices: ["number", "string", "bytes"],
+			},
+			"format-timestamp-format": {
+				type: "string",
+				description: "The format.timestamp_format field",
+				choices: ["rfc3339", "unix_millis"],
+			},
+			"format-unstructured": {
+				type: "boolean",
+				description: "The format.unstructured field",
+			},
+			"format-compression": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- `uncompressed`, `gzip`: Specifies the compression applied to JSON sink output.",
+				choices: ["uncompressed", "gzip", "snappy", "zstd", "lz4"],
+			},
+			"format-type": {
+				type: "string",
+				description: "The format.type field",
+				choices: ["json", "parquet"],
+			},
+			"format-row-group-bytes": {
+				type: "number",
+				description: "The format.row_group_bytes field",
+			},
+			name: { type: "string", description: "Defines the name of the Sink." },
+			"schema-fields": {
+				type: "string",
+				description:
+					'The schema.fields field. Provide as a JSON array of objects. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
+			},
+			"schema-inferred": {
+				type: "boolean",
+				description: "The schema.inferred field",
+			},
+			type: {
+				type: "string",
+				description: "Specifies the type of sink.",
+				choices: ["r2", "r2_data_catalog", "basin_catalog"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"sink-config-rolling-policy-file-size-bytes",
 			finiteNumber("--sink-config-rolling-policy-file-size-bytes")
 		)
-		.option("sink-config-rolling-policy-inactivity-seconds", {
-			type: "number",
-			description:
-				"Number of seconds of inactivity to wait before rolling over to a new file",
-		})
 		.coerce(
 			"sink-config-rolling-policy-inactivity-seconds",
 			finiteNumber("--sink-config-rolling-policy-inactivity-seconds")
 		)
-		.option("sink-config-rolling-policy-interval-seconds", {
-			type: "number",
-			description:
-				"Number of seconds to wait before rolling over to a new file",
-		})
 		.coerce(
 			"sink-config-rolling-policy-interval-seconds",
 			finiteNumber("--sink-config-rolling-policy-interval-seconds")
 		)
-		.option("sink-config-namespace", {
-			type: "string",
-			description: "Table namespace",
-		})
-		.option("sink-config-table-name", {
-			type: "string",
-			description: "Table name",
-		})
-		.option("sink-config-token", {
-			type: "string",
-			description: "Authentication token",
-		})
-		.option("format-decimal-encoding", {
-			type: "string",
-			description: "The format.decimal_encoding field",
-			choices: ["number", "string", "bytes"],
-		})
-		.option("format-timestamp-format", {
-			type: "string",
-			description: "The format.timestamp_format field",
-			choices: ["rfc3339", "unix_millis"],
-		})
-		.option("format-unstructured", {
-			type: "boolean",
-			description: "The format.unstructured field",
-		})
-		.option("format-compression", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- `uncompressed`, `gzip`: Specifies the compression applied to JSON sink output.",
-			choices: ["uncompressed", "gzip", "snappy", "zstd", "lz4"],
-		})
-		.option("format-type", {
-			type: "string",
-			description: "The format.type field",
-			choices: ["json", "parquet"],
-		})
-		.option("format-row-group-bytes", {
-			type: "number",
-			description: "The format.row_group_bytes field",
-		})
 		.coerce("format-row-group-bytes", finiteNumber("--format-row-group-bytes"))
-		.option("name", {
-			type: "string",
-			description: "Defines the name of the Sink.",
-		})
-		.option("schema-fields", {
-			type: "string",
-			description:
-				'The schema.fields field. Provide as a JSON array of objects. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
-		})
-		.option("schema-inferred", {
-			type: "boolean",
-			description: "The schema.inferred field",
-		})
-		.option("type", {
-			type: "string",
-			description: "Specifies the type of sink.",
-			choices: ["r2", "r2_data_catalog", "basin_catalog"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("sink-config-credentials-access-key-id", [
 			"sink-config-namespace",
 			"sink-config-table-name",

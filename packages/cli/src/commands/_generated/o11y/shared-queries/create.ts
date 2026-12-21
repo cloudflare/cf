@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,178 +22,181 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y shared-queries create\n\nShared queries store the results of a previously run query, allowing you to share the results with others."
-		)
-		.option("chart", {
-			type: "boolean",
-			description: "When true, includes time-series data in the response.",
-		})
-		.option("chart-type", {
-			type: "string",
-			description:
-				"Controls the SQL shape and response payload for the 'calculations' view. Omitted or 'timeseries_and_aggregate': current behaviour — both the time-series and aggregate queries. 'timeseries': time-series only. 'aggregate': aggregate only. 'distribution': a bucketed 2D histogram (time × value buckets) returned in 'distribution' instead of 'calculations'. 'distribution' is not compatible with 'compare' — combining them returns a 400.",
-			choices: [
-				"timeseries_and_aggregate",
-				"timeseries",
-				"aggregate",
-				"distribution",
-			],
-		})
-		.option("compare", {
-			type: "boolean",
-			description:
-				"When true, includes a comparison dataset from the previous time period of equal length.",
-		})
-		.option("distribution-scale", {
-			type: "string",
-			description:
-				"Value-axis bucketing for chartType 'distribution'. Omitted or 'log': geometric buckets, best for heavy-tailed latency. 'linear': fixed-width buckets, clearer for narrow or additive ranges. Ignored for other chartTypes. The response echoes the scheme used in distribution.bucketMode.",
-			choices: ["log", "linear"],
-		})
-		.option("preview", {
-			type: "boolean",
-			description:
-				"When true, executes the query without persisting the results. Useful for validation or previewing.",
-			default: false,
-		})
-		.option("granularity", {
-			type: "number",
-			description:
-				"Time-series bucket size in milliseconds (minimum 1000ms, clamped to at most 2000 buckets for the requested timeframe). Omit to auto-detect (~60 buckets).",
-		})
+		),
+		{
+			chart: {
+				type: "boolean",
+				description: "When true, includes time-series data in the response.",
+			},
+			"chart-type": {
+				type: "string",
+				description:
+					"Controls the SQL shape and response payload for the 'calculations' view. Omitted or 'timeseries_and_aggregate': current behaviour — both the time-series and aggregate queries. 'timeseries': time-series only. 'aggregate': aggregate only. 'distribution': a bucketed 2D histogram (time × value buckets) returned in 'distribution' instead of 'calculations'. 'distribution' is not compatible with 'compare' — combining them returns a 400.",
+				choices: [
+					"timeseries_and_aggregate",
+					"timeseries",
+					"aggregate",
+					"distribution",
+				],
+			},
+			compare: {
+				type: "boolean",
+				description:
+					"When true, includes a comparison dataset from the previous time period of equal length.",
+			},
+			"distribution-scale": {
+				type: "string",
+				description:
+					"Value-axis bucketing for chartType 'distribution'. Omitted or 'log': geometric buckets, best for heavy-tailed latency. 'linear': fixed-width buckets, clearer for narrow or additive ranges. Ignored for other chartTypes. The response echoes the scheme used in distribution.bucketMode.",
+				choices: ["log", "linear"],
+			},
+			preview: {
+				type: "boolean",
+				description:
+					"When true, executes the query without persisting the results. Useful for validation or previewing.",
+				default: false,
+			},
+			granularity: {
+				type: "number",
+				description:
+					"Time-series bucket size in milliseconds (minimum 1000ms, clamped to at most 2000 buckets for the requested timeframe). Omit to auto-detect (~60 buckets).",
+			},
+			"ignore-series": {
+				type: "boolean",
+				description:
+					"When true, omits time-series data from the response and returns only aggregated values. Reduces response size when series are not needed.",
+				default: false,
+			},
+			limit: {
+				type: "number",
+				description:
+					"Maximum number of events to return when view is 'events'. Also controls the number of group-by rows when view is 'calculations'.",
+				default: 50,
+			},
+			offset: {
+				type: "string",
+				description:
+					"Cursor for pagination in event, trace, invocation, and agent views. Pass the $metadata.id of the last event, the trace cursor, or AgentRun.id to fetch the next page.",
+			},
+			"offset-by": {
+				type: "number",
+				description:
+					"Numeric offset for paginating grouped/pattern results (top-N lists). Use together with limit. Not used by cursor-based pagination.",
+			},
+			"offset-direction": {
+				type: "string",
+				description:
+					"Pagination direction: 'next' for forward, 'prev' for backward.",
+			},
+			"parameters-calculations": {
+				type: "string",
+				description:
+					'Aggregation calculations to compute (e.g. count, avg, p99). Each calculation produces aggregate values and optional time-series data. Provide as a JSON array of objects. Shape: [({"operator": "count" | "COUNT", "alias"?: string, "key"?: string, "keyType"?: "string" | "number" | "boolean"} | ...more)]. ? marks optional keys.',
+			},
+			"parameters-datasets": {
+				type: "string",
+				array: true,
+				description:
+					"Datasets to query. Leave empty to query all available datasets.",
+			},
+			"parameters-filter-combination": {
+				type: "string",
+				description:
+					"Logical operator for combining top-level filters: 'and' (all must match) or 'or' (any must match). Defaults to 'and'.",
+				choices: ["and", "or", "AND", "OR"],
+			},
+			"parameters-filters": {
+				type: "string",
+				description:
+					'Filters to narrow query results. Use the keys and values endpoints to discover available fields before building filters. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+			},
+			"parameters-group-bys": {
+				type: "string",
+				description:
+					'Fields to group calculation results by. Only applicable when the query view is \'calculations\'. Produces per-group aggregate values. Provide as a JSON array of objects. Shape: [{"type": "string" | "number" | "boolean", "value": string}].',
+			},
+			"parameters-havings": {
+				type: "string",
+				description:
+					'Post-aggregation filters applied to calculation results. Use to filter groups after aggregation (e.g. only groups where count > 100). Provide as a JSON array of objects. Shape: [{"key": string, "operation": "eq" | "neq" | "gt" | ...more, "value": number}].',
+			},
+			"parameters-limit": {
+				type: "number",
+				description:
+					"Maximum number of group-by rows to return in calculation results. A value of 10 is a sensible default for most use cases.",
+			},
+			"parameters-needle-is-regex": {
+				type: "boolean",
+				description:
+					"When true, treats the value as a regular expression (RE2 syntax).",
+			},
+			"parameters-needle-match-case": {
+				type: "boolean",
+				description:
+					"When true, performs a case-sensitive search. Defaults to case-insensitive.",
+			},
+			"parameters-order-by-order": {
+				type: "string",
+				description:
+					"Sort direction: 'asc' for ascending, 'desc' for descending.",
+				choices: ["asc", "desc"],
+			},
+			"parameters-order-by-value": {
+				type: "string",
+				description:
+					"Alias of the calculation to order results by. Must match the alias (or operator) of a calculation in the query.",
+			},
+			"query-id": {
+				type: "string",
+				description:
+					"Identifier for the query. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID).",
+			},
+			"timeframe-from": {
+				type: "number",
+				description:
+					"Start timestamp for the query timeframe. Unix timestamp in milliseconds",
+			},
+			"timeframe-to": {
+				type: "number",
+				description:
+					"End timestamp for the query timeframe. Unix timestamp in milliseconds",
+			},
+			view: {
+				type: "string",
+				description:
+					"Controls the shape of the response. 'events': individual log lines matching the query. 'calculations': aggregated metrics (count, avg, p99, etc.) with optional group-by breakdowns and time-series. 'invocations': events grouped by request ID. 'traces': distributed trace list (and optionally summaries when chart is true). 'trace-summaries': slowest distributed trace summaries for the scatter chart. 'agents': agent-specific trace summaries.",
+				choices: [
+					"traces",
+					"trace-summaries",
+					"events",
+					"calculations",
+					"invocations",
+					"requests",
+					"agents",
+				],
+				default: "calculations",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Create a sharable link to a query result.",
+			},
+		}
+	)
 		.coerce("granularity", finiteNumber("--granularity"))
-		.option("ignore-series", {
-			type: "boolean",
-			description:
-				"When true, omits time-series data from the response and returns only aggregated values. Reduces response size when series are not needed.",
-			default: false,
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Maximum number of events to return when view is 'events'. Also controls the number of group-by rows when view is 'calculations'.",
-			default: 50,
-		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "string",
-			description:
-				"Cursor for pagination in event, trace, invocation, and agent views. Pass the $metadata.id of the last event, the trace cursor, or AgentRun.id to fetch the next page.",
-		})
-		.option("offset-by", {
-			type: "number",
-			description:
-				"Numeric offset for paginating grouped/pattern results (top-N lists). Use together with limit. Not used by cursor-based pagination.",
-		})
 		.coerce("offset-by", finiteNumber("--offset-by"))
-		.option("offset-direction", {
-			type: "string",
-			description:
-				"Pagination direction: 'next' for forward, 'prev' for backward.",
-		})
-		.option("parameters-calculations", {
-			type: "string",
-			description:
-				'Aggregation calculations to compute (e.g. count, avg, p99). Each calculation produces aggregate values and optional time-series data. Provide as a JSON array of objects. Shape: [({"operator": "count" | "COUNT", "alias"?: string, "key"?: string, "keyType"?: "string" | "number" | "boolean"} | ...more)]. ? marks optional keys.',
-		})
-		.option("parameters-datasets", {
-			type: "string",
-			array: true,
-			description:
-				"Datasets to query. Leave empty to query all available datasets.",
-		})
-		.option("parameters-filter-combination", {
-			type: "string",
-			description:
-				"Logical operator for combining top-level filters: 'and' (all must match) or 'or' (any must match). Defaults to 'and'.",
-			choices: ["and", "or", "AND", "OR"],
-		})
-		.option("parameters-filters", {
-			type: "string",
-			description:
-				'Filters to narrow query results. Use the keys and values endpoints to discover available fields before building filters. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
-		})
-		.option("parameters-group-bys", {
-			type: "string",
-			description:
-				'Fields to group calculation results by. Only applicable when the query view is \'calculations\'. Produces per-group aggregate values. Provide as a JSON array of objects. Shape: [{"type": "string" | "number" | "boolean", "value": string}].',
-		})
-		.option("parameters-havings", {
-			type: "string",
-			description:
-				'Post-aggregation filters applied to calculation results. Use to filter groups after aggregation (e.g. only groups where count > 100). Provide as a JSON array of objects. Shape: [{"key": string, "operation": "eq" | "neq" | "gt" | ...more, "value": number}].',
-		})
-		.option("parameters-limit", {
-			type: "number",
-			description:
-				"Maximum number of group-by rows to return in calculation results. A value of 10 is a sensible default for most use cases.",
-		})
 		.coerce("parameters-limit", finiteNumber("--parameters-limit"))
-		.option("parameters-needle-is-regex", {
-			type: "boolean",
-			description:
-				"When true, treats the value as a regular expression (RE2 syntax).",
-		})
-		.option("parameters-needle-match-case", {
-			type: "boolean",
-			description:
-				"When true, performs a case-sensitive search. Defaults to case-insensitive.",
-		})
-		.option("parameters-order-by-order", {
-			type: "string",
-			description:
-				"Sort direction: 'asc' for ascending, 'desc' for descending.",
-			choices: ["asc", "desc"],
-		})
-		.option("parameters-order-by-value", {
-			type: "string",
-			description:
-				"Alias of the calculation to order results by. Must match the alias (or operator) of a calculation in the query.",
-		})
-		.option("query-id", {
-			type: "string",
-			description:
-				"Identifier for the query. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID).",
-		})
-		.option("timeframe-from", {
-			type: "number",
-			description:
-				"Start timestamp for the query timeframe. Unix timestamp in milliseconds",
-		})
 		.coerce("timeframe-from", finiteNumber("--timeframe-from"))
-		.option("timeframe-to", {
-			type: "number",
-			description:
-				"End timestamp for the query timeframe. Unix timestamp in milliseconds",
-		})
 		.coerce("timeframe-to", finiteNumber("--timeframe-to"))
-		.option("view", {
-			type: "string",
-			description:
-				"Controls the shape of the response. 'events': individual log lines matching the query. 'calculations': aggregated metrics (count, avg, p99, etc.) with optional group-by breakdowns and time-series. 'invocations': events grouped by request ID. 'traces': distributed trace list (and optionally summaries when chart is true). 'trace-summaries': slowest distributed trace summaries for the scatter chart. 'agents': agent-specific trace summaries.",
-			choices: [
-				"traces",
-				"trace-summaries",
-				"events",
-				"calculations",
-				"invocations",
-				"requests",
-				"agents",
-			],
-			default: "calculations",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Create a sharable link to a query result.",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"parameters-order-by-order",

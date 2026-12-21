@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,289 +22,293 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ai-gateway gateways create\n\nCreates an AI Gateway in the account with the specified caching, rate limiting, logging, and authentication settings. The gateway ID appears in request URLs and must be unique within the account."
-		)
-		.option("authentication", {
-			type: "boolean",
-			description:
-				"Require authentication for gateway access. New gateways must have authentication enabled. Once enabled, authentication cannot be disabled.",
-		})
-		.option("byok-only", {
-			type: "boolean",
-			description:
-				"Requires customer-provided provider credentials and prevents fallback to Unified Billing.",
-		})
-		.option("cache-invalidate-on-update", {
-			type: "boolean",
-			description: "The cache_invalidate_on_update field",
-		})
-		.option("cache-ttl", { type: "number", description: "The cache_ttl field" })
+		),
+		{
+			authentication: {
+				type: "boolean",
+				description:
+					"Require authentication for gateway access. New gateways must have authentication enabled. Once enabled, authentication cannot be disabled.",
+			},
+			"byok-only": {
+				type: "boolean",
+				description:
+					"Requires customer-provided provider credentials and prevents fallback to Unified Billing.",
+			},
+			"cache-invalidate-on-update": {
+				type: "boolean",
+				description: "The cache_invalidate_on_update field",
+			},
+			"cache-ttl": { type: "number", description: "The cache_ttl field" },
+			"collect-logs": {
+				type: "boolean",
+				description: "The collect_logs field",
+			},
+			"guardrails-prompt-p1": {
+				type: "string",
+				description: "The guardrails.prompt.P1 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s1": {
+				type: "string",
+				description: "The guardrails.prompt.S1 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s10": {
+				type: "string",
+				description: "The guardrails.prompt.S10 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s11": {
+				type: "string",
+				description: "The guardrails.prompt.S11 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s12": {
+				type: "string",
+				description: "The guardrails.prompt.S12 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s13": {
+				type: "string",
+				description: "The guardrails.prompt.S13 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s14": {
+				type: "string",
+				description: "The guardrails.prompt.S14 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s2": {
+				type: "string",
+				description: "The guardrails.prompt.S2 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s3": {
+				type: "string",
+				description: "The guardrails.prompt.S3 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s4": {
+				type: "string",
+				description: "The guardrails.prompt.S4 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s5": {
+				type: "string",
+				description: "The guardrails.prompt.S5 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s6": {
+				type: "string",
+				description: "The guardrails.prompt.S6 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s7": {
+				type: "string",
+				description: "The guardrails.prompt.S7 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s8": {
+				type: "string",
+				description: "The guardrails.prompt.S8 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-prompt-s9": {
+				type: "string",
+				description: "The guardrails.prompt.S9 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-p1": {
+				type: "string",
+				description: "The guardrails.response.P1 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s1": {
+				type: "string",
+				description: "The guardrails.response.S1 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s10": {
+				type: "string",
+				description: "The guardrails.response.S10 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s11": {
+				type: "string",
+				description: "The guardrails.response.S11 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s12": {
+				type: "string",
+				description: "The guardrails.response.S12 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s13": {
+				type: "string",
+				description: "The guardrails.response.S13 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s14": {
+				type: "string",
+				description: "The guardrails.response.S14 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s2": {
+				type: "string",
+				description: "The guardrails.response.S2 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s3": {
+				type: "string",
+				description: "The guardrails.response.S3 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s4": {
+				type: "string",
+				description: "The guardrails.response.S4 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s5": {
+				type: "string",
+				description: "The guardrails.response.S5 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s6": {
+				type: "string",
+				description: "The guardrails.response.S6 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s7": {
+				type: "string",
+				description: "The guardrails.response.S7 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s8": {
+				type: "string",
+				description: "The guardrails.response.S8 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			"guardrails-response-s9": {
+				type: "string",
+				description: "The guardrails.response.S9 field",
+				choices: ["FLAG", "BLOCK"],
+			},
+			id: {
+				type: "string",
+				description: "Unique identifier of the AI Gateway within the account.",
+			},
+			"log-classification": {
+				type: "boolean",
+				description: "The log_classification field",
+			},
+			"log-management": {
+				type: "number",
+				description: "The log_management field",
+			},
+			"log-management-strategy": {
+				type: "string",
+				description: "The log_management_strategy field",
+				choices: ["STOP_INSERTING", "DELETE_OLDEST"],
+			},
+			logpush: { type: "boolean", description: "The logpush field" },
+			"logpush-public-key": {
+				type: "string",
+				description: "The logpush_public_key field",
+			},
+			"multiprovider-enabled": {
+				type: "boolean",
+				description:
+					"Lets requests to a model use every provider that serves it. When off, a model uses only the providers it launched with, so a provider added later receives none of its traffic. A request that names providers (the cf-aig-allowed-providers header or routing.allowedProviders) can still use any of them. Model aliases (custom/) are not restricted.",
+			},
+			otel: {
+				type: "string",
+				description:
+					'The otel field. Provide as a JSON array of objects or null. Shape: [{"headers": {...}, "url": string, "authorization"?: string, "content_type"?: "json" | "protobuf"}]. ? marks optional keys.',
+			},
+			"rate-limiting-interval": {
+				type: "number",
+				description: "The rate_limiting_interval field",
+			},
+			"rate-limiting-limit": {
+				type: "number",
+				description: "The rate_limiting_limit field",
+			},
+			"rate-limiting-technique": {
+				type: "string",
+				description: "The rate_limiting_technique field",
+				choices: ["fixed", "sliding"],
+			},
+			"retry-backoff": {
+				type: "string",
+				description: "Backoff strategy for retry delays",
+				choices: ["constant", "linear", "exponential"],
+			},
+			"retry-delay": {
+				type: "number",
+				description: "Delay between retry attempts in milliseconds (0-60000)",
+			},
+			"retry-max-attempts": {
+				type: "number",
+				description:
+					"Maximum number of retry attempts for failed requests (1-5)",
+			},
+			"secret-name-format": {
+				type: "string",
+				description:
+					"The naming scheme of the Secrets Store secrets this gateway reads. `id`: names start with the gateway's `id` and `_`, for example `my-gateway_openai_default`. `internal_id`: names start with `cf-aig-`, the gateway's internal ID and `-`, for example `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-openai-default`, and a custom provider's keys are named by its `id`. Set on create only. Without it, a new gateway gets the account's default. `internal_id` is not available to every account yet.",
+				choices: ["id", "internal_id"],
+			},
+			"spend-limits-enabled": {
+				type: "boolean",
+				description: "The spend_limits.enabled field",
+			},
+			"spend-limits-rules": {
+				type: "string",
+				description:
+					'The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{"limit": number, "limitType": "cost", "window": number, "enabled"?: boolean, "id"?: string, ...more}]. ? marks optional keys.',
+			},
+			"store-id": {
+				type: "string",
+				description:
+					"Secrets Store used by this gateway. Omit on update to keep the current store. Cannot be cleared while stored keys or secret references depend on it.",
+			},
+			"stripe-authorization": {
+				type: "string",
+				description: "The stripe.authorization field",
+			},
+			"stripe-usage-events": {
+				type: "string",
+				description:
+					'The stripe.usage_events field. Provide as a JSON array of objects. Shape: [{"payload": string}].',
+			},
+			"workers-ai-billing-mode": {
+				type: "string",
+				description:
+					"Controls how Workers AI inference calls routed through this gateway are billed. 'postpaid' bills the account directly through Workers AI; 'unified' deducts credits via AI Gateway using neuron-based pricing and delegates billing to AI Gateway.",
+				choices: ["postpaid", "unified"],
+				default: "postpaid",
+			},
+			zdr: { type: "boolean", description: "The zdr field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("cache-ttl", finiteNumber("--cache-ttl"))
-		.option("collect-logs", {
-			type: "boolean",
-			description: "The collect_logs field",
-		})
-		.option("guardrails-prompt-p1", {
-			type: "string",
-			description: "The guardrails.prompt.P1 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s1", {
-			type: "string",
-			description: "The guardrails.prompt.S1 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s10", {
-			type: "string",
-			description: "The guardrails.prompt.S10 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s11", {
-			type: "string",
-			description: "The guardrails.prompt.S11 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s12", {
-			type: "string",
-			description: "The guardrails.prompt.S12 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s13", {
-			type: "string",
-			description: "The guardrails.prompt.S13 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s14", {
-			type: "string",
-			description: "The guardrails.prompt.S14 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s2", {
-			type: "string",
-			description: "The guardrails.prompt.S2 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s3", {
-			type: "string",
-			description: "The guardrails.prompt.S3 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s4", {
-			type: "string",
-			description: "The guardrails.prompt.S4 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s5", {
-			type: "string",
-			description: "The guardrails.prompt.S5 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s6", {
-			type: "string",
-			description: "The guardrails.prompt.S6 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s7", {
-			type: "string",
-			description: "The guardrails.prompt.S7 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s8", {
-			type: "string",
-			description: "The guardrails.prompt.S8 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-prompt-s9", {
-			type: "string",
-			description: "The guardrails.prompt.S9 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-p1", {
-			type: "string",
-			description: "The guardrails.response.P1 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s1", {
-			type: "string",
-			description: "The guardrails.response.S1 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s10", {
-			type: "string",
-			description: "The guardrails.response.S10 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s11", {
-			type: "string",
-			description: "The guardrails.response.S11 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s12", {
-			type: "string",
-			description: "The guardrails.response.S12 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s13", {
-			type: "string",
-			description: "The guardrails.response.S13 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s14", {
-			type: "string",
-			description: "The guardrails.response.S14 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s2", {
-			type: "string",
-			description: "The guardrails.response.S2 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s3", {
-			type: "string",
-			description: "The guardrails.response.S3 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s4", {
-			type: "string",
-			description: "The guardrails.response.S4 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s5", {
-			type: "string",
-			description: "The guardrails.response.S5 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s6", {
-			type: "string",
-			description: "The guardrails.response.S6 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s7", {
-			type: "string",
-			description: "The guardrails.response.S7 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s8", {
-			type: "string",
-			description: "The guardrails.response.S8 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("guardrails-response-s9", {
-			type: "string",
-			description: "The guardrails.response.S9 field",
-			choices: ["FLAG", "BLOCK"],
-		})
-		.option("id", {
-			type: "string",
-			description: "Unique identifier of the AI Gateway within the account.",
-		})
-		.option("log-classification", {
-			type: "boolean",
-			description: "The log_classification field",
-		})
-		.option("log-management", {
-			type: "number",
-			description: "The log_management field",
-		})
 		.coerce("log-management", finiteNumber("--log-management"))
-		.option("log-management-strategy", {
-			type: "string",
-			description: "The log_management_strategy field",
-			choices: ["STOP_INSERTING", "DELETE_OLDEST"],
-		})
-		.option("logpush", { type: "boolean", description: "The logpush field" })
-		.option("logpush-public-key", {
-			type: "string",
-			description: "The logpush_public_key field",
-		})
-		.option("multiprovider-enabled", {
-			type: "boolean",
-			description:
-				"Lets requests to a model use every provider that serves it. When off, a model uses only the providers it launched with, so a provider added later receives none of its traffic. A request that names providers (the cf-aig-allowed-providers header or routing.allowedProviders) can still use any of them. Model aliases (custom/) are not restricted.",
-		})
-		.option("otel", {
-			type: "string",
-			description:
-				'The otel field. Provide as a JSON array of objects or null. Shape: [{"headers": {...}, "url": string, "authorization"?: string, "content_type"?: "json" | "protobuf"}]. ? marks optional keys.',
-		})
-		.option("rate-limiting-interval", {
-			type: "number",
-			description: "The rate_limiting_interval field",
-		})
 		.coerce("rate-limiting-interval", finiteNumber("--rate-limiting-interval"))
-		.option("rate-limiting-limit", {
-			type: "number",
-			description: "The rate_limiting_limit field",
-		})
 		.coerce("rate-limiting-limit", finiteNumber("--rate-limiting-limit"))
-		.option("rate-limiting-technique", {
-			type: "string",
-			description: "The rate_limiting_technique field",
-			choices: ["fixed", "sliding"],
-		})
-		.option("retry-backoff", {
-			type: "string",
-			description: "Backoff strategy for retry delays",
-			choices: ["constant", "linear", "exponential"],
-		})
-		.option("retry-delay", {
-			type: "number",
-			description: "Delay between retry attempts in milliseconds (0-60000)",
-		})
 		.coerce("retry-delay", finiteNumber("--retry-delay"))
-		.option("retry-max-attempts", {
-			type: "number",
-			description: "Maximum number of retry attempts for failed requests (1-5)",
-		})
 		.coerce("retry-max-attempts", finiteNumber("--retry-max-attempts"))
-		.option("secret-name-format", {
-			type: "string",
-			description:
-				"The naming scheme of the Secrets Store secrets this gateway reads. `id`: names start with the gateway's `id` and `_`, for example `my-gateway_openai_default`. `internal_id`: names start with `cf-aig-`, the gateway's internal ID and `-`, for example `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-openai-default`, and a custom provider's keys are named by its `id`. Set on create only. Without it, a new gateway gets the account's default. `internal_id` is not available to every account yet.",
-			choices: ["id", "internal_id"],
-		})
-		.option("spend-limits-enabled", {
-			type: "boolean",
-			description: "The spend_limits.enabled field",
-		})
-		.option("spend-limits-rules", {
-			type: "string",
-			description:
-				'The spend_limits.rules field. Provide as a JSON array of objects. Shape: [{"limit": number, "limitType": "cost", "window": number, "enabled"?: boolean, "id"?: string, ...more}]. ? marks optional keys.',
-		})
-		.option("store-id", {
-			type: "string",
-			description:
-				"Secrets Store used by this gateway. Omit on update to keep the current store. Cannot be cleared while stored keys or secret references depend on it.",
-		})
-		.option("stripe-authorization", {
-			type: "string",
-			description: "The stripe.authorization field",
-		})
-		.option("stripe-usage-events", {
-			type: "string",
-			description:
-				'The stripe.usage_events field. Provide as a JSON array of objects. Shape: [{"payload": string}].',
-		})
-		.option("workers-ai-billing-mode", {
-			type: "string",
-			description:
-				"Controls how Workers AI inference calls routed through this gateway are billed. 'postpaid' bills the account directly through Workers AI; 'unified' deducts credits via AI Gateway using neuron-based pricing and delegates billing to AI Gateway.",
-			choices: ["postpaid", "unified"],
-			default: "postpaid",
-		})
-		.option("zdr", { type: "boolean", description: "The zdr field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["stripe-authorization", "stripe-usage-events"].some(
 				(k) => argv[k] !== undefined

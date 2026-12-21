@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,29 +21,34 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 builds tokens create\n\nCreate a new build authentication token")
-		.option("build-token-name", {
-			type: "string",
-			description: "The build_token_name field",
-		})
-		.option("build-token-secret", {
-			type: "string",
-			description: "The build_token_secret field",
-		})
-		.option("cloudflare-token-id", {
-			type: "string",
-			description: "The cloudflare_token_id field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 builds tokens create\n\nCreate a new build authentication token"
+		),
+		{
+			"build-token-name": {
+				type: "string",
+				description: "The build_token_name field",
+			},
+			"build-token-secret": {
+				type: "string",
+				description: "The build_token_secret field",
+			},
+			"cloudflare-token-id": {
+				type: "string",
+				description: "The cloudflare_token_id field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

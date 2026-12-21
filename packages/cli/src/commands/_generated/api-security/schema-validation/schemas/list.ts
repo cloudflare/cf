@@ -8,40 +8,44 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 api-security schema-validation schemas list\n\nLists all OpenAPI schemas uploaded to API Security."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of results per page.",
+			},
+			"omit-source": {
+				type: "boolean",
+				description:
+					"Omit the source-files of schemas and only retrieve their meta-data.",
+			},
+			"validation-enabled": {
+				type: "boolean",
+				description: "Filter for enabled schemas",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("omit-source", {
-			type: "boolean",
-			description:
-				"Omit the source-files of schemas and only retrieve their meta-data.",
-		})
-		.option("validation-enabled", {
-			type: "boolean",
-			description: "Filter for enabled schemas",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

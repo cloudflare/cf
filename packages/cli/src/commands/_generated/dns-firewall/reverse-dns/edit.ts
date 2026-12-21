@@ -13,35 +13,40 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 dns-firewall reverse-dns edit <dns-firewall-id>\n\nUpdate reverse DNS configuration (PTR records) for a DNS Firewall cluster"
-		)
-		.positional("dns-firewall-id", {
-			type: "string",
-			description: "Identifier.",
-			demandOption: true,
-		})
-		.option("ptr", {
-			type: "string",
-			description:
-				'Map of cluster IP addresses to PTR record contents. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 dns-firewall reverse-dns edit <dns-firewall-id>\n\nUpdate reverse DNS configuration (PTR records) for a DNS Firewall cluster"
+			)
+			.positional("dns-firewall-id", {
+				type: "string",
+				description: "Identifier.",
+				demandOption: true,
+			}),
+		{
+			ptr: {
+				type: "string",
+				description:
+					'Map of cluster IP addresses to PTR record contents. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

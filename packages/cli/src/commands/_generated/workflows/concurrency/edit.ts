@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,30 +21,33 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workflows concurrency edit <key-id>\n\nUpdates the limit of a concurrency key. Applies to instances that start after the change."
-		)
-		.positional("key-id", {
-			type: "string",
-			description: "Identifier of the concurrency key.",
-			demandOption: true,
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workflows concurrency edit <key-id>\n\nUpdates the limit of a concurrency key. Applies to instances that start after the change."
+			)
+			.positional("key-id", {
+				type: "string",
+				description: "Identifier of the concurrency key.",
+				demandOption: true,
+			}),
+		{
+			limit: {
+				type: "number",
+				description:
+					"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

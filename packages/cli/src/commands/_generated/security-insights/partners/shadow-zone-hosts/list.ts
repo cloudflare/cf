@@ -11,6 +11,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +20,38 @@ import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 security-insights partners shadow-zone-hosts list\n\nLists hosts discovered beneath a shadow-zone domain. This endpoint is available only to premium accounts and supports JSON and CSV output."
-		)
-		.option("partner", {
-			type: "string",
-			description: "The partner integration identifier.",
-			demandOption: true,
-		})
-		.option("domain", {
-			type: "string",
-			description: "The shadow-zone domain.",
-			demandOption: true,
-		})
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque cursor from the previous response's `result_info.cursor`. Omit for the first page.",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of premium partner asset results per page. Values other than 1 must be a multiple of 5.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			partner: {
+				type: "string",
+				description: "The partner integration identifier.",
+				demandOption: true,
+			},
+			domain: {
+				type: "string",
+				description: "The shadow-zone domain.",
+				demandOption: true,
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque cursor from the previous response's `result_info.cursor`. Omit for the first page.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Number of premium partner asset results per page. Values other than 1 must be a multiple of 5.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

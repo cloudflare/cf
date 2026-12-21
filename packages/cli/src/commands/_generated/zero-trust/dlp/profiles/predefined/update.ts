@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,60 +21,61 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp profiles predefined update <profile-id>\n\nUpdates a DLP predefined profile. Only supports enabling/disabling entries."
-		)
-		.positional("profile-id", {
-			type: "string",
-			description: "Profile ID",
-			demandOption: true,
-		})
-		.option("ai-context-enabled", {
-			type: "boolean",
-			description: "The ai_context_enabled field",
-		})
-		.option("allowed-match-count", {
-			type: "number",
-			description: "The allowed_match_count field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp profiles predefined update <profile-id>\n\nUpdates a DLP predefined profile. Only supports enabling/disabling entries."
+			)
+			.positional("profile-id", {
+				type: "string",
+				description: "Profile ID",
+				demandOption: true,
+			}),
+		{
+			"ai-context-enabled": {
+				type: "boolean",
+				description: "The ai_context_enabled field",
+			},
+			"allowed-match-count": {
+				type: "number",
+				description: "The allowed_match_count field",
+			},
+			"confidence-threshold": {
+				type: "string",
+				description: "The confidence_threshold field",
+			},
+			"context-awareness-enabled": {
+				type: "boolean",
+				description:
+					"If true, scan the context of predefined entries to only return matches surrounded by keywords.",
+				deprecated: true,
+			},
+			"context-awareness-skip-files": {
+				type: "boolean",
+				description:
+					"If the content type is a file, skip context analysis and return all matches.",
+				deprecated: true,
+			},
+			entries: {
+				type: "string",
+				description:
+					'The entries field. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "id": string}].',
+				deprecated: true,
+			},
+			"ocr-enabled": { type: "boolean", description: "The ocr_enabled field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The updated parameters for the predefined profile.",
+			},
+		}
+	)
 		.coerce("allowed-match-count", finiteNumber("--allowed-match-count"))
-		.option("confidence-threshold", {
-			type: "string",
-			description: "The confidence_threshold field",
-		})
-		.option("context-awareness-enabled", {
-			type: "boolean",
-			description:
-				"If true, scan the context of predefined entries to only return matches surrounded by keywords.",
-			deprecated: true,
-		})
-		.option("context-awareness-skip-files", {
-			type: "boolean",
-			description:
-				"If the content type is a file, skip context analysis and return all matches.",
-			deprecated: true,
-		})
-		.option("entries", {
-			type: "string",
-			description:
-				'The entries field. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "id": string}].',
-			deprecated: true,
-		})
-		.option("ocr-enabled", {
-			type: "boolean",
-			description: "The ocr_enabled field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The updated parameters for the predefined profile.",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"context-awareness-enabled",

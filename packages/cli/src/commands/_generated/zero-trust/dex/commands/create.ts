@@ -13,30 +13,34 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dex commands create\n\nInitiate commands for up to 10 devices per account."
-		)
-		.option("commands", {
-			type: "string",
-			description:
-				'List of device-level commands to execute. Provide as a JSON array of objects. Shape: [{"device_id": string, "type": "pcap" | "speed-test" | "warp-diag", "user_email": string, "args"?: {...}, "registration_id"?: string}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			commands: {
+				type: "string",
+				description:
+					'List of device-level commands to execute. Provide as a JSON array of objects. Shape: [{"device_id": string, "type": "pcap" | "speed-test" | "warp-diag", "user_email": string, "args"?: {...}, "registration_id"?: string}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

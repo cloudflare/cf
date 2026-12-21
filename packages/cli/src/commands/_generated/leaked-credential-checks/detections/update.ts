@@ -9,40 +9,45 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 leaked-credential-checks detections update <detection-id>\n\nUpdate the username and password expressions of an existing detection location, identified by its detection ID. Both expressions are overwritten, so omitting the password expression clears it."
-		)
-		.positional("detection-id", {
-			type: "string",
-			description: "Defines the unique ID for this custom detection.",
-			demandOption: true,
-		})
-		.option("password", {
-			type: "string",
-			description:
-				"Defines ehe ruleset expression to use in matching the password in a request.",
-		})
-		.option("username", {
-			type: "string",
-			description:
-				"Defines the ruleset expression to use in matching the username in a request.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Defines a custom set of username/password expressions to match Leaked Credential Checks on.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 leaked-credential-checks detections update <detection-id>\n\nUpdate the username and password expressions of an existing detection location, identified by its detection ID. Both expressions are overwritten, so omitting the password expression clears it."
+			)
+			.positional("detection-id", {
+				type: "string",
+				description: "Defines the unique ID for this custom detection.",
+				demandOption: true,
+			}),
+		{
+			password: {
+				type: "string",
+				description:
+					"Defines ehe ruleset expression to use in matching the password in a request.",
+			},
+			username: {
+				type: "string",
+				description:
+					"Defines the ruleset expression to use in matching the username in a request.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Defines a custom set of username/password expressions to match Leaked Credential Checks on.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

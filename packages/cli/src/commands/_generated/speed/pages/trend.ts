@@ -8,76 +8,77 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 speed pages trend <url>\n\nLists the core web vital metrics trend over time for a specific page."
-		)
-		.positional("url", {
-			type: "string",
-			description: "A URL.",
-			demandOption: true,
-		})
-		.option("region", {
-			type: "string",
-			description: "A test region.",
-			choices: [
-				"asia-east1",
-				"asia-northeast1",
-				"asia-northeast2",
-				"asia-south1",
-				"asia-southeast1",
-				"australia-southeast1",
-				"europe-north1",
-				"europe-southwest1",
-				"europe-west1",
-				"europe-west2",
-				"europe-west3",
-				"europe-west4",
-				"europe-west8",
-				"europe-west9",
-				"me-west1",
-				"southamerica-east1",
-				"us-central1",
-				"us-east1",
-				"us-east4",
-				"us-south1",
-				"us-west1",
-			],
-			demandOption: true,
-		})
-		.option("device-type", {
-			type: "string",
-			description: "The type of device.",
-			choices: ["DESKTOP", "MOBILE"],
-			demandOption: true,
-		})
-		.option("start", {
-			type: "string",
-			description: "Start",
-			demandOption: true,
-		})
-		.option("end", { type: "string", description: "End" })
-		.option("tz", {
-			type: "string",
-			description: "The timezone of the start and end timestamps.",
-			demandOption: true,
-		})
-		.option("metrics", {
-			type: "string",
-			description:
-				"A comma-separated list of metrics to include in the results.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 speed pages trend <url>\n\nLists the core web vital metrics trend over time for a specific page."
+			)
+			.positional("url", {
+				type: "string",
+				description: "A URL.",
+				demandOption: true,
+			}),
+		{
+			region: {
+				type: "string",
+				description: "A test region.",
+				choices: [
+					"asia-east1",
+					"asia-northeast1",
+					"asia-northeast2",
+					"asia-south1",
+					"asia-southeast1",
+					"australia-southeast1",
+					"europe-north1",
+					"europe-southwest1",
+					"europe-west1",
+					"europe-west2",
+					"europe-west3",
+					"europe-west4",
+					"europe-west8",
+					"europe-west9",
+					"me-west1",
+					"southamerica-east1",
+					"us-central1",
+					"us-east1",
+					"us-east4",
+					"us-south1",
+					"us-west1",
+				],
+				demandOption: true,
+			},
+			"device-type": {
+				type: "string",
+				description: "The type of device.",
+				choices: ["DESKTOP", "MOBILE"],
+				demandOption: true,
+			},
+			start: { type: "string", description: "Start", demandOption: true },
+			end: { type: "string", description: "End" },
+			tz: {
+				type: "string",
+				description: "The timezone of the start and end timestamps.",
+				demandOption: true,
+			},
+			metrics: {
+				type: "string",
+				description:
+					"A comma-separated list of metrics to include in the results.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

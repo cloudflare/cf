@@ -14,6 +14,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,54 +22,54 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust access service-tokens update <service-token-id>\n\nUpdates a configured service token.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.positional("service-token-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("client-secret-version", {
-			type: "number",
-			description:
-				"A version number identifying the current `client_secret` associated with the service token. Incrementing it triggers a rotation; the previous secret will still be accepted until the time indicated by `previous_client_secret_expires_at`. If the service token was reported as leaked, `previous_client_secret_expires_at` is not required, may not be in the future, and the previous secret is discarded immediately.",
-		})
-		.coerce("client-secret-version", finiteNumber("--client-secret-version"))
-		.option("duration", {
-			type: "string",
-			description:
-				"The duration for how long the service token will be valid. Must be in the format `300ms` or `2h45m`, or the special value `forever` for non-expiring tokens. Valid time units are: ns, us (or µs), ms, s, m, h. The default is 1 year in hours (8760h).",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether the service token is enabled. A disabled service token cannot be used to authenticate; both its current and previous `client_secret` stop being accepted, but the token itself is preserved and can be re-enabled. A service token reported as leaked is disabled automatically and cannot be re-enabled until its secret is rotated; attempting to do so returns a 409. Defaults to enabled when omitted on create.",
-		})
-		.option("name", {
-			type: "string",
-			description: "The name of the service token.",
-		})
-		.option("previous-client-secret-expires-at", {
-			type: "string",
-			description:
-				"The expiration of the previous `client_secret`. This can be modified at any point after a rotation. For example, you may extend it further into the future if you need more time to update services with the new secret; or move it into the past to immediately invalidate the previous token in case of compromise. Rotating a service token that was reported as leaked discards the previous secret entirely, so no grace period can be set.",
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Tags associated with the service token, as key-value pairs. On update, replaces all existing tags. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust access service-tokens update <service-token-id>\n\nUpdates a configured service token.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
+			)
+			.positional("service-token-id", {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			}),
+		{
+			"client-secret-version": {
+				type: "number",
+				description:
+					"A version number identifying the current `client_secret` associated with the service token. Incrementing it triggers a rotation; the previous secret will still be accepted until the time indicated by `previous_client_secret_expires_at`. If the service token was reported as leaked, `previous_client_secret_expires_at` is not required, may not be in the future, and the previous secret is discarded immediately.",
+			},
+			duration: {
+				type: "string",
+				description:
+					"The duration for how long the service token will be valid. Must be in the format `300ms` or `2h45m`, or the special value `forever` for non-expiring tokens. Valid time units are: ns, us (or µs), ms, s, m, h. The default is 1 year in hours (8760h).",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether the service token is enabled. A disabled service token cannot be used to authenticate; both its current and previous `client_secret` stop being accepted, but the token itself is preserved and can be re-enabled. A service token reported as leaked is disabled automatically and cannot be re-enabled until its secret is rotated; attempting to do so returns a 409. Defaults to enabled when omitted on create.",
+			},
+			name: { type: "string", description: "The name of the service token." },
+			"previous-client-secret-expires-at": {
+				type: "string",
+				description:
+					"The expiration of the previous `client_secret`. This can be modified at any point after a rotation. For example, you may extend it further into the future if you need more time to update services with the new secret; or move it into the past to immediately invalidate the previous token in case of compromise. Rotating a service token that was reported as leaked discards the previous secret entirely, so no grace period can be set.",
+			},
+			tags: {
+				type: "string",
+				description:
+					'Tags associated with the service token, as key-value pairs. On update, replaces all existing tags. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("client-secret-version", finiteNumber("--client-secret-version"));
 }
 
 type Args = InferArgs<typeof builder>;

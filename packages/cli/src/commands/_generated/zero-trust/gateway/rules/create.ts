@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -29,397 +30,400 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust gateway rules create\n\nCreate a new Zero Trust Gateway rule."
-		)
-		.option("action", {
-			type: "string",
-			description:
-				"Specify the action to perform when the associated traffic, identity, and device posture expressions either absent or evaluate to `true`.",
-			choices: [
-				"on",
-				"off",
-				"allow",
-				"block",
-				"scan",
-				"noscan",
-				"safesearch",
-				"ytrestricted",
-				"isolate",
-				"noisolate",
-				"override",
-				"l4_override",
-				"egress",
-				"resolve",
-				"quarantine",
-				"redirect",
-				"forward",
-			],
-		})
-		.option("description", {
-			type: "string",
-			description: "Specify the rule description.",
-			default: "",
-		})
-		.option("device-posture", {
-			type: "string",
-			description:
-				'Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
-			default: "",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Specify whether the rule is enabled.",
-			default: false,
-		})
-		.option("expiration-duration", {
-			type: "number",
-			description:
-				"Defines the default duration a policy active in minutes. Must set in order to use the `reset_expiration` endpoint on this rule.",
-		})
+		),
+		{
+			action: {
+				type: "string",
+				description:
+					"Specify the action to perform when the associated traffic, identity, and device posture expressions either absent or evaluate to `true`.",
+				choices: [
+					"on",
+					"off",
+					"allow",
+					"block",
+					"scan",
+					"noscan",
+					"safesearch",
+					"ytrestricted",
+					"isolate",
+					"noisolate",
+					"override",
+					"l4_override",
+					"egress",
+					"resolve",
+					"quarantine",
+					"redirect",
+					"forward",
+				],
+			},
+			description: {
+				type: "string",
+				description: "Specify the rule description.",
+				default: "",
+			},
+			"device-posture": {
+				type: "string",
+				description:
+					'Specify the wirefilter expression used for device posture check. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a device-posture-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
+				default: "",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Specify whether the rule is enabled.",
+				default: false,
+			},
+			"expiration-duration": {
+				type: "number",
+				description:
+					"Defines the default duration a policy active in minutes. Must set in order to use the `reset_expiration` endpoint on this rule.",
+			},
+			"expiration-expires-at": {
+				type: "string",
+				description: "The expiration.expires_at field",
+			},
+			filters: {
+				type: "string",
+				array: true,
+				description:
+					"Specify the protocol or layer to evaluate the traffic, identity, and device posture expressions. Can only contain a single value.",
+			},
+			identity: {
+				type: "string",
+				description:
+					'Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
+				default: "",
+			},
+			name: { type: "string", description: "Specify the rule name." },
+			precedence: {
+				type: "number",
+				description:
+					"Set the order of your rules. Lower values indicate higher precedence. At each processing phase, evaluate applicable rules in ascending order of this value. Refer to [Order of enforcement](http://developers.cloudflare.com/learning-paths/secure-internet-traffic/understand-policies/order-of-enforcement/#manage-precedence-with-terraform) to manage precedence via Terraform.",
+			},
+			"rule-settings-add-headers": {
+				type: "string",
+				description:
+					'Add custom headers to allowed requests as key-value pairs. Use header names as keys that map to arrays of header values. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object. Shape: {"<key>": [string]}.',
+			},
+			"rule-settings-allow-child-bypass": {
+				type: "boolean",
+				description:
+					"Set to enable MSP children to bypass this rule. Only parent MSP accounts can set this. this rule. Settable for all types of rules.",
+			},
+			"rule-settings-biso-admin-controls-copy": {
+				type: "string",
+				description:
+					'Configure copy behavior. If set to remote_only, users cannot copy isolated content from the remote browser to the local clipboard. If this field is absent, copying remains enabled. Applies only when version == "v2".',
+				choices: ["enabled", "disabled", "remote_only"],
+			},
+			"rule-settings-biso-admin-controls-dcp": {
+				type: "boolean",
+				description:
+					'Set to false to enable copy-pasting. Only applies when `version == "v1"`.',
+			},
+			"rule-settings-biso-admin-controls-dd": {
+				type: "boolean",
+				description:
+					'Set to false to enable downloading. Only applies when `version == "v1"`.',
+			},
+			"rule-settings-biso-admin-controls-dk": {
+				type: "boolean",
+				description:
+					'Set to false to enable keyboard usage. Only applies when `version == "v1"`.',
+			},
+			"rule-settings-biso-admin-controls-download": {
+				type: "string",
+				description:
+					'Configure download behavior. When set to remote_only, users can view downloads but cannot save them. If this field is absent, downloading remains enabled. Applies only when version == "v2".',
+				choices: ["enabled", "disabled", "remote_only"],
+			},
+			"rule-settings-biso-admin-controls-dp": {
+				type: "boolean",
+				description:
+					'Set to false to enable printing. Only applies when `version == "v1"`.',
+			},
+			"rule-settings-biso-admin-controls-du": {
+				type: "boolean",
+				description:
+					'Set to false to enable uploading. Only applies when `version == "v1"`.',
+			},
+			"rule-settings-biso-admin-controls-keyboard": {
+				type: "string",
+				description:
+					'Configure keyboard usage behavior. When set to enable_read_only_actions, only approved browser commands (find, copy, print, zoom, and select-all) may execute; other keyboard input is blocked from reaching the page. Copy and print remain subject to their independent controls. If this field is absent, keyboard usage remains enabled. Applies only when version == "v2". The enable_read_only_actions value requires an explicit version of "v2".',
+				choices: ["enabled", "disabled", "enable_read_only_actions"],
+			},
+			"rule-settings-biso-admin-controls-paste": {
+				type: "string",
+				description:
+					'Configure paste behavior. If set to remote_only, users cannot paste content from the local clipboard into isolated pages. If this field is absent, pasting remains enabled. Applies only when version == "v2".',
+				choices: ["enabled", "disabled", "remote_only"],
+			},
+			"rule-settings-biso-admin-controls-printing": {
+				type: "string",
+				description:
+					'Configure print behavior. Default, Printing is enabled. Applies only when version == "v2".',
+				choices: ["enabled", "disabled"],
+			},
+			"rule-settings-biso-admin-controls-upload": {
+				type: "string",
+				description:
+					'Configure upload behavior. If this field is absent, uploading remains enabled. Applies only when version == "v2".',
+				choices: ["enabled", "disabled"],
+			},
+			"rule-settings-biso-admin-controls-version": {
+				type: "string",
+				description:
+					"Indicate which version of the browser isolation controls should apply.",
+				choices: ["v1", "v2"],
+			},
+			"rule-settings-biso-admin-controls-wm-id": {
+				type: "string",
+				description:
+					"Specify the watermark ID (UUID) to apply to the isolated browser session. When present, enables watermark rendering in the isolated browser.",
+			},
+			"rule-settings-block-page-include-context": {
+				type: "boolean",
+				description:
+					"Specify whether to pass the context information as query parameters.",
+			},
+			"rule-settings-block-page-target-uri": {
+				type: "string",
+				description: "Specify the URI to which the user is redirected.",
+			},
+			"rule-settings-block-page-enabled": {
+				type: "boolean",
+				description:
+					"Enable the custom block page. Settable only for `dns` rules with action `block`.",
+			},
+			"rule-settings-block-reason": {
+				type: "string",
+				description:
+					"Explain why the rule blocks the request. The custom block page shows this text (if enabled). Settable only for `dns`, `l4`, and `http` rules when the action set to `block`.",
+			},
+			"rule-settings-bypass-parent-rule": {
+				type: "boolean",
+				description:
+					"Set to enable MSP accounts to bypass their parent's rules. Only MSP child accounts can set this. Settable for all types of rules.",
+			},
+			"rule-settings-check-session-duration": {
+				type: "string",
+				description:
+					"Sets the required session freshness threshold. The API returns a normalized version of this value.",
+			},
+			"rule-settings-check-session-enforce": {
+				type: "boolean",
+				description: "Enable session enforcement.",
+			},
+			"rule-settings-delete-headers": {
+				type: "string",
+				array: true,
+				description:
+					"Remove headers from allowed requests by name. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes. Settable only for `http` rules with the action set to `allow`.",
+			},
+			"rule-settings-dns-resolvers-ipv4": {
+				type: "string",
+				description:
+					'The rule_settings.dns_resolvers.ipv4 field. Provide as a JSON array of objects. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
+			},
+			"rule-settings-dns-resolvers-ipv6": {
+				type: "string",
+				description:
+					'The rule_settings.dns_resolvers.ipv6 field. Provide as a JSON array of objects. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
+			},
+			"rule-settings-egress-ipv4": {
+				type: "string",
+				description: "Specify the IPv4 address to use for egress.",
+			},
+			"rule-settings-egress-ipv4-fallback": {
+				type: "string",
+				description:
+					"Specify the fallback IPv4 address to use for egress when the primary IPv4 fails. Set '0.0.0.0' to indicate local egress via WARP IPs.",
+			},
+			"rule-settings-egress-ipv6": {
+				type: "string",
+				description: "Specify the IPv6 range to use for egress.",
+			},
+			"rule-settings-forensic-copy-enabled": {
+				type: "boolean",
+				description: "Enable sending the copy to storage.",
+			},
+			"rule-settings-forward-worker-id": {
+				type: "string",
+				description: "Specify the public Worker ID of the target Worker.",
+			},
+			"rule-settings-ignore-cname-category-matches": {
+				type: "boolean",
+				description:
+					"Ignore category matches at CNAME domains in a response. When off, evaluate categories in this rule against all CNAME domain categories in the response. Settable only for `dns` and `dns_resolver` rules.",
+			},
+			"rule-settings-insecure-disable-dnssec-validation": {
+				type: "boolean",
+				description:
+					"Specify whether to disable DNSSEC validation (for Allow actions) [INSECURE]. Settable only for `dns` rules.",
+			},
+			"rule-settings-ip-categories": {
+				type: "boolean",
+				description:
+					"Enable IPs in DNS resolver category blocks. The system blocks only domain name categories unless you enable this setting. Settable only for `dns` and `dns_resolver` rules.",
+			},
+			"rule-settings-ip-indicator-feeds": {
+				type: "boolean",
+				description:
+					"Indicates whether to include IPs in DNS resolver indicator feed blocks. Default, indicator feeds block only domain names. Settable only for `dns` and `dns_resolver` rules.",
+			},
+			"rule-settings-l4override-ip": {
+				type: "string",
+				description: "Defines the IPv4 or IPv6 address.",
+			},
+			"rule-settings-l4override-port": {
+				type: "number",
+				description: "Defines a port number to use for TCP/UDP overrides.",
+			},
+			"rule-settings-notification-settings-enabled": {
+				type: "boolean",
+				description: "Enable notification.",
+			},
+			"rule-settings-notification-settings-include-context": {
+				type: "boolean",
+				description:
+					"Indicates whether to pass the context information as query parameters.",
+			},
+			"rule-settings-notification-settings-msg": {
+				type: "string",
+				description: "Customize the message shown in the notification.",
+			},
+			"rule-settings-notification-settings-support-url": {
+				type: "string",
+				description:
+					"Defines an optional URL to direct users to additional information. If unset, the notification opens a block page.",
+			},
+			"rule-settings-override-host": {
+				type: "string",
+				description:
+					"Defines a hostname for override, for the matching DNS queries. Settable only for `dns` rules with the action set to `override`.",
+			},
+			"rule-settings-override-ips": {
+				type: "string",
+				array: true,
+				description:
+					"Defines a an IP or set of IPs for overriding matched DNS queries. Settable only for `dns` rules with the action set to `override`.",
+			},
+			"rule-settings-payload-log-enabled": {
+				type: "boolean",
+				description: "Enable DLP payload logging for this rule.",
+			},
+			"rule-settings-quarantine-file-types": {
+				type: "string",
+				array: true,
+				description: "Specify the types of files to sandbox.",
+			},
+			"rule-settings-redirect-include-context": {
+				type: "boolean",
+				description:
+					"Specify whether to pass the context information as query parameters.",
+			},
+			"rule-settings-redirect-preserve-path-and-query": {
+				type: "boolean",
+				description:
+					"Specify whether to append the path and query parameters from the original request to target_uri.",
+			},
+			"rule-settings-redirect-target-uri": {
+				type: "string",
+				description: "Specify the URI to which the user is redirected.",
+			},
+			"rule-settings-resolve-dns-internally-fallback": {
+				type: "string",
+				description:
+					"Specify the fallback behavior to apply when the internal DNS response code differs from 'NOERROR' or when the response data contains only CNAME records for 'A' or 'AAAA' queries.",
+				choices: ["none", "public_dns"],
+			},
+			"rule-settings-resolve-dns-internally-view-id": {
+				type: "string",
+				description:
+					"Specify the internal DNS view identifier to pass to the internal DNS service.",
+			},
+			"rule-settings-resolve-dns-through-cloudflare": {
+				type: "boolean",
+				description:
+					"Enable to send queries that match the policy to Cloudflare's default 1.1.1.1 DNS resolver. Cannot set when 'dns_resolvers' specified or 'resolve_dns_internally' is set. Only valid when a rule's action set to 'resolve'. Settable only for `dns_resolver` rules.",
+			},
+			"rule-settings-set-headers": {
+				type: "string",
+				description:
+					'Replace existing headers on allowed requests with the specified key-value pairs. If a header does not exist, it is added. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object. Shape: {"<key>": [string]}.',
+			},
+			"rule-settings-untrusted-cert-action": {
+				type: "string",
+				description:
+					"Defines the action performed when an untrusted certificate seen. The default action an error with HTTP code 526.",
+				choices: ["pass_through", "block", "error"],
+			},
+			"schedule-fri": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Fridays, in the increasing order from 00:00-24:00.  If this parameter omitted, the rule is deactivated on Fridays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			"schedule-mon": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Mondays, in the increasing order from 00:00-24:00(capped at maximum of 6 time splits). If this parameter omitted, the rule is deactivated on Mondays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			"schedule-sat": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Saturdays, in the increasing order from 00:00-24:00.  If this parameter omitted, the rule is deactivated on Saturdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			"schedule-sun": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Sundays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Sundays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			"schedule-thu": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Thursdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Thursdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			"schedule-time-zone": {
+				type: "string",
+				description:
+					"Specify the time zone for rule evaluation. When a [valid time zone city name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) is provided, Gateway always uses the current time for that time zone. When this parameter is omitted, Gateway uses the time zone determined from the user's IP address. Colo time zone is used when the user's IP address does not resolve to a location.",
+			},
+			"schedule-tue": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Tuesdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Tuesdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			"schedule-wed": {
+				type: "string",
+				description:
+					"Specify the time intervals when the rule is active on Wednesdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Wednesdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
+			},
+			traffic: {
+				type: "string",
+				description:
+					'Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
+				default: "",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("expiration-duration", finiteNumber("--expiration-duration"))
-		.option("expiration-expires-at", {
-			type: "string",
-			description: "The expiration.expires_at field",
-		})
-		.option("filters", {
-			type: "string",
-			array: true,
-			description:
-				"Specify the protocol or layer to evaluate the traffic, identity, and device posture expressions. Can only contain a single value.",
-		})
-		.option("identity", {
-			type: "string",
-			description:
-				'Specify the wirefilter expression used for identity matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference an identity-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
-			default: "",
-		})
-		.option("name", { type: "string", description: "Specify the rule name." })
-		.option("precedence", {
-			type: "number",
-			description:
-				"Set the order of your rules. Lower values indicate higher precedence. At each processing phase, evaluate applicable rules in ascending order of this value. Refer to [Order of enforcement](http://developers.cloudflare.com/learning-paths/secure-internet-traffic/understand-policies/order-of-enforcement/#manage-precedence-with-terraform) to manage precedence via Terraform.",
-		})
 		.coerce("precedence", finiteNumber("--precedence"))
-		.option("rule-settings-add-headers", {
-			type: "string",
-			description:
-				'Add custom headers to allowed requests as key-value pairs. Use header names as keys that map to arrays of header values. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object. Shape: {"<key>": [string]}.',
-		})
-		.option("rule-settings-allow-child-bypass", {
-			type: "boolean",
-			description:
-				"Set to enable MSP children to bypass this rule. Only parent MSP accounts can set this. this rule. Settable for all types of rules.",
-		})
-		.option("rule-settings-biso-admin-controls-copy", {
-			type: "string",
-			description:
-				'Configure copy behavior. If set to remote_only, users cannot copy isolated content from the remote browser to the local clipboard. If this field is absent, copying remains enabled. Applies only when version == "v2".',
-			choices: ["enabled", "disabled", "remote_only"],
-		})
-		.option("rule-settings-biso-admin-controls-dcp", {
-			type: "boolean",
-			description:
-				'Set to false to enable copy-pasting. Only applies when `version == "v1"`.',
-		})
-		.option("rule-settings-biso-admin-controls-dd", {
-			type: "boolean",
-			description:
-				'Set to false to enable downloading. Only applies when `version == "v1"`.',
-		})
-		.option("rule-settings-biso-admin-controls-dk", {
-			type: "boolean",
-			description:
-				'Set to false to enable keyboard usage. Only applies when `version == "v1"`.',
-		})
-		.option("rule-settings-biso-admin-controls-download", {
-			type: "string",
-			description:
-				'Configure download behavior. When set to remote_only, users can view downloads but cannot save them. If this field is absent, downloading remains enabled. Applies only when version == "v2".',
-			choices: ["enabled", "disabled", "remote_only"],
-		})
-		.option("rule-settings-biso-admin-controls-dp", {
-			type: "boolean",
-			description:
-				'Set to false to enable printing. Only applies when `version == "v1"`.',
-		})
-		.option("rule-settings-biso-admin-controls-du", {
-			type: "boolean",
-			description:
-				'Set to false to enable uploading. Only applies when `version == "v1"`.',
-		})
-		.option("rule-settings-biso-admin-controls-keyboard", {
-			type: "string",
-			description:
-				'Configure keyboard usage behavior. When set to enable_read_only_actions, only approved browser commands (find, copy, print, zoom, and select-all) may execute; other keyboard input is blocked from reaching the page. Copy and print remain subject to their independent controls. If this field is absent, keyboard usage remains enabled. Applies only when version == "v2". The enable_read_only_actions value requires an explicit version of "v2".',
-			choices: ["enabled", "disabled", "enable_read_only_actions"],
-		})
-		.option("rule-settings-biso-admin-controls-paste", {
-			type: "string",
-			description:
-				'Configure paste behavior. If set to remote_only, users cannot paste content from the local clipboard into isolated pages. If this field is absent, pasting remains enabled. Applies only when version == "v2".',
-			choices: ["enabled", "disabled", "remote_only"],
-		})
-		.option("rule-settings-biso-admin-controls-printing", {
-			type: "string",
-			description:
-				'Configure print behavior. Default, Printing is enabled. Applies only when version == "v2".',
-			choices: ["enabled", "disabled"],
-		})
-		.option("rule-settings-biso-admin-controls-upload", {
-			type: "string",
-			description:
-				'Configure upload behavior. If this field is absent, uploading remains enabled. Applies only when version == "v2".',
-			choices: ["enabled", "disabled"],
-		})
-		.option("rule-settings-biso-admin-controls-version", {
-			type: "string",
-			description:
-				"Indicate which version of the browser isolation controls should apply.",
-			choices: ["v1", "v2"],
-		})
-		.option("rule-settings-biso-admin-controls-wm-id", {
-			type: "string",
-			description:
-				"Specify the watermark ID (UUID) to apply to the isolated browser session. When present, enables watermark rendering in the isolated browser.",
-		})
-		.option("rule-settings-block-page-include-context", {
-			type: "boolean",
-			description:
-				"Specify whether to pass the context information as query parameters.",
-		})
-		.option("rule-settings-block-page-target-uri", {
-			type: "string",
-			description: "Specify the URI to which the user is redirected.",
-		})
-		.option("rule-settings-block-page-enabled", {
-			type: "boolean",
-			description:
-				"Enable the custom block page. Settable only for `dns` rules with action `block`.",
-		})
-		.option("rule-settings-block-reason", {
-			type: "string",
-			description:
-				"Explain why the rule blocks the request. The custom block page shows this text (if enabled). Settable only for `dns`, `l4`, and `http` rules when the action set to `block`.",
-		})
-		.option("rule-settings-bypass-parent-rule", {
-			type: "boolean",
-			description:
-				"Set to enable MSP accounts to bypass their parent's rules. Only MSP child accounts can set this. Settable for all types of rules.",
-		})
-		.option("rule-settings-check-session-duration", {
-			type: "string",
-			description:
-				"Sets the required session freshness threshold. The API returns a normalized version of this value.",
-		})
-		.option("rule-settings-check-session-enforce", {
-			type: "boolean",
-			description: "Enable session enforcement.",
-		})
-		.option("rule-settings-delete-headers", {
-			type: "string",
-			array: true,
-			description:
-				"Remove headers from allowed requests by name. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes. Settable only for `http` rules with the action set to `allow`.",
-		})
-		.option("rule-settings-dns-resolvers-ipv4", {
-			type: "string",
-			description:
-				'The rule_settings.dns_resolvers.ipv4 field. Provide as a JSON array of objects. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
-		})
-		.option("rule-settings-dns-resolvers-ipv6", {
-			type: "string",
-			description:
-				'The rule_settings.dns_resolvers.ipv6 field. Provide as a JSON array of objects. Shape: [{"ip": string, "port"?: number, "route_through_private_network"?: boolean, "vnet_id"?: string}]. ? marks optional keys.',
-		})
-		.option("rule-settings-egress-ipv4", {
-			type: "string",
-			description: "Specify the IPv4 address to use for egress.",
-		})
-		.option("rule-settings-egress-ipv4-fallback", {
-			type: "string",
-			description:
-				"Specify the fallback IPv4 address to use for egress when the primary IPv4 fails. Set '0.0.0.0' to indicate local egress via WARP IPs.",
-		})
-		.option("rule-settings-egress-ipv6", {
-			type: "string",
-			description: "Specify the IPv6 range to use for egress.",
-		})
-		.option("rule-settings-forensic-copy-enabled", {
-			type: "boolean",
-			description: "Enable sending the copy to storage.",
-		})
-		.option("rule-settings-forward-worker-id", {
-			type: "string",
-			description: "Specify the public Worker ID of the target Worker.",
-		})
-		.option("rule-settings-ignore-cname-category-matches", {
-			type: "boolean",
-			description:
-				"Ignore category matches at CNAME domains in a response. When off, evaluate categories in this rule against all CNAME domain categories in the response. Settable only for `dns` and `dns_resolver` rules.",
-		})
-		.option("rule-settings-insecure-disable-dnssec-validation", {
-			type: "boolean",
-			description:
-				"Specify whether to disable DNSSEC validation (for Allow actions) [INSECURE]. Settable only for `dns` rules.",
-		})
-		.option("rule-settings-ip-categories", {
-			type: "boolean",
-			description:
-				"Enable IPs in DNS resolver category blocks. The system blocks only domain name categories unless you enable this setting. Settable only for `dns` and `dns_resolver` rules.",
-		})
-		.option("rule-settings-ip-indicator-feeds", {
-			type: "boolean",
-			description:
-				"Indicates whether to include IPs in DNS resolver indicator feed blocks. Default, indicator feeds block only domain names. Settable only for `dns` and `dns_resolver` rules.",
-		})
-		.option("rule-settings-l4override-ip", {
-			type: "string",
-			description: "Defines the IPv4 or IPv6 address.",
-		})
-		.option("rule-settings-l4override-port", {
-			type: "number",
-			description: "Defines a port number to use for TCP/UDP overrides.",
-		})
 		.coerce(
 			"rule-settings-l4override-port",
 			finiteNumber("--rule-settings-l4override-port")
 		)
-		.option("rule-settings-notification-settings-enabled", {
-			type: "boolean",
-			description: "Enable notification.",
-		})
-		.option("rule-settings-notification-settings-include-context", {
-			type: "boolean",
-			description:
-				"Indicates whether to pass the context information as query parameters.",
-		})
-		.option("rule-settings-notification-settings-msg", {
-			type: "string",
-			description: "Customize the message shown in the notification.",
-		})
-		.option("rule-settings-notification-settings-support-url", {
-			type: "string",
-			description:
-				"Defines an optional URL to direct users to additional information. If unset, the notification opens a block page.",
-		})
-		.option("rule-settings-override-host", {
-			type: "string",
-			description:
-				"Defines a hostname for override, for the matching DNS queries. Settable only for `dns` rules with the action set to `override`.",
-		})
-		.option("rule-settings-override-ips", {
-			type: "string",
-			array: true,
-			description:
-				"Defines a an IP or set of IPs for overriding matched DNS queries. Settable only for `dns` rules with the action set to `override`.",
-		})
-		.option("rule-settings-payload-log-enabled", {
-			type: "boolean",
-			description: "Enable DLP payload logging for this rule.",
-		})
-		.option("rule-settings-quarantine-file-types", {
-			type: "string",
-			array: true,
-			description: "Specify the types of files to sandbox.",
-		})
-		.option("rule-settings-redirect-include-context", {
-			type: "boolean",
-			description:
-				"Specify whether to pass the context information as query parameters.",
-		})
-		.option("rule-settings-redirect-preserve-path-and-query", {
-			type: "boolean",
-			description:
-				"Specify whether to append the path and query parameters from the original request to target_uri.",
-		})
-		.option("rule-settings-redirect-target-uri", {
-			type: "string",
-			description: "Specify the URI to which the user is redirected.",
-		})
-		.option("rule-settings-resolve-dns-internally-fallback", {
-			type: "string",
-			description:
-				"Specify the fallback behavior to apply when the internal DNS response code differs from 'NOERROR' or when the response data contains only CNAME records for 'A' or 'AAAA' queries.",
-			choices: ["none", "public_dns"],
-		})
-		.option("rule-settings-resolve-dns-internally-view-id", {
-			type: "string",
-			description:
-				"Specify the internal DNS view identifier to pass to the internal DNS service.",
-		})
-		.option("rule-settings-resolve-dns-through-cloudflare", {
-			type: "boolean",
-			description:
-				"Enable to send queries that match the policy to Cloudflare's default 1.1.1.1 DNS resolver. Cannot set when 'dns_resolvers' specified or 'resolve_dns_internally' is set. Only valid when a rule's action set to 'resolve'. Settable only for `dns_resolver` rules.",
-		})
-		.option("rule-settings-set-headers", {
-			type: "string",
-			description:
-				'Replace existing headers on allowed requests with the specified key-value pairs. If a header does not exist, it is added. Header values may contain `@{selector.name}` variable references that are interpolated at the edge. Use `@@{` to escape a literal `@{`. A maximum of 20 header operations (add + set + delete) is allowed per policy. Each header name may not exceed 256 bytes and each header value may not exceed 4 KB. Settable only for `http` rules with the action set to `allow`. Provide as a JSON object. Shape: {"<key>": [string]}.',
-		})
-		.option("rule-settings-untrusted-cert-action", {
-			type: "string",
-			description:
-				"Defines the action performed when an untrusted certificate seen. The default action an error with HTTP code 526.",
-			choices: ["pass_through", "block", "error"],
-		})
-		.option("schedule-fri", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Fridays, in the increasing order from 00:00-24:00.  If this parameter omitted, the rule is deactivated on Fridays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("schedule-mon", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Mondays, in the increasing order from 00:00-24:00(capped at maximum of 6 time splits). If this parameter omitted, the rule is deactivated on Mondays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("schedule-sat", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Saturdays, in the increasing order from 00:00-24:00.  If this parameter omitted, the rule is deactivated on Saturdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("schedule-sun", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Sundays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Sundays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("schedule-thu", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Thursdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Thursdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("schedule-time-zone", {
-			type: "string",
-			description:
-				"Specify the time zone for rule evaluation. When a [valid time zone city name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List) is provided, Gateway always uses the current time for that time zone. When this parameter is omitted, Gateway uses the time zone determined from the user's IP address. Colo time zone is used when the user's IP address does not resolve to a location.",
-		})
-		.option("schedule-tue", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Tuesdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Tuesdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("schedule-wed", {
-			type: "string",
-			description:
-				"Specify the time intervals when the rule is active on Wednesdays, in the increasing order from 00:00-24:00. If this parameter omitted, the rule is deactivated on Wednesdays. API returns a formatted version of this string, which may cause Terraform drift if a unformatted value is used.",
-		})
-		.option("traffic", {
-			type: "string",
-			description:
-				'Specify the wirefilter expression used for traffic matching. The API automatically formats and sanitizes expressions before storing them. To prevent Terraform state drift, use the formatted expression returned in the API response. Reference a traffic-section policy profile with expand("<profile_id>"). The profile must belong to the same account and support the rule\'s filters.',
-			default: "",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["expiration-duration", "expiration-expires-at"].some(
 				(k) => argv[k] !== undefined

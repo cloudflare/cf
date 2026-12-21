@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices deployment-groups create\n\nCreates a new deployment group. Policy IDs must be unique across all deployment groups. This endpoint is in Beta."
-		)
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the deployment group.",
-		})
-		.option("policy-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Contains an optional list of policy IDs assigned to a group.",
-		})
-		.option("version-config", {
-			type: "string",
-			description:
-				'Contains at least one version configuration. Provide as a JSON array of objects. Shape: [{"target_environment": (string | null), "version": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			name: {
+				type: "string",
+				description: "A user-friendly name for the deployment group.",
+			},
+			"policy-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Contains an optional list of policy IDs assigned to a group.",
+			},
+			"version-config": {
+				type: "string",
+				description:
+					'Contains at least one version configuration. Provide as a JSON array of objects. Shape: [{"target_environment": (string | null), "version": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

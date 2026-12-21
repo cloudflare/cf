@@ -13,55 +13,60 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 flagship apps flags patch <flag-key>\n\nApplies a partial update to lightweight flag fields: `enabled`, `description`, `metadata`, and `default_variation`. Only fields present in the request body are modified; omitted fields are preserved. `metadata: null` or an empty object clears metadata. `default_variation` must exist in the current `variations`. Structural changes to `variations` and `rules` use PUT. A changelog entry is appended when the flag content actually changes."
-		)
-		.positional("flag-key", {
-			type: "string",
-			description: "Case-sensitive key identifying the flag within the app.",
-			demandOption: true,
-		})
-		.option("app-id", {
-			type: "string",
-			description: "Flagship app ID returned when the app was created.",
-			demandOption: true,
-		})
-		.option("default-variation", {
-			type: "string",
-			description:
-				"Variation the API serves when the flag is off, or when it's on but no rule matches the context. Must be a key in `variations`.",
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"Optional operator-facing description. It does not affect flag evaluation.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"When false, the flag bypasses all rules and always serves `default_variation`.",
-		})
-		.option("metadata", {
-			type: "string",
-			description:
-				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 flagship apps flags patch <flag-key>\n\nApplies a partial update to lightweight flag fields: `enabled`, `description`, `metadata`, and `default_variation`. Only fields present in the request body are modified; omitted fields are preserved. `metadata: null` or an empty object clears metadata. `default_variation` must exist in the current `variations`. Structural changes to `variations` and `rules` use PUT. A changelog entry is appended when the flag content actually changes."
+			)
+			.positional("flag-key", {
+				type: "string",
+				description: "Case-sensitive key identifying the flag within the app.",
+				demandOption: true,
+			}),
+		{
+			"app-id": {
+				type: "string",
+				description: "Flagship app ID returned when the app was created.",
+				demandOption: true,
+			},
+			"default-variation": {
+				type: "string",
+				description:
+					"Variation the API serves when the flag is off, or when it's on but no rule matches the context. Must be a key in `variations`.",
+			},
+			description: {
+				type: "string",
+				description:
+					"Optional operator-facing description. It does not affect flag evaluation.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"When false, the flag bypasses all rules and always serves `default_variation`.",
+			},
+			metadata: {
+				type: "string",
+				description:
+					'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

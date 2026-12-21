@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,50 +20,47 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dex overview tests list\n\nList DEX tests with overview metrics."
-		)
-		.option("colo", {
-			type: "string",
-			description:
-				"Optionally filter result stats to a Cloudflare colo. Cannot be used in combination with deviceId param.",
-		})
-		.option("test-name", {
-			type: "string",
-			description: "Optionally filter results by test name.",
-		})
-		.option("device-id", {
-			type: "string",
-			array: true,
-			description:
-				"Optionally filter result stats to a specific device(s). Cannot be used in combination with colo param.",
-		})
-		.option("registration-id", {
-			type: "string",
-			description:
-				"Optionally filter results to a specific device registration. Must be used in combination with a single deviceId.",
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results",
-		})
+		),
+		{
+			colo: {
+				type: "string",
+				description:
+					"Optionally filter result stats to a Cloudflare colo. Cannot be used in combination with deviceId param.",
+			},
+			"test-name": {
+				type: "string",
+				description: "Optionally filter results by test name.",
+			},
+			"device-id": {
+				type: "string",
+				array: true,
+				description:
+					"Optionally filter result stats to a specific device(s). Cannot be used in combination with colo param.",
+			},
+			"registration-id": {
+				type: "string",
+				description:
+					"Optionally filter results to a specific device registration. Must be used in combination with a single deviceId.",
+			},
+			page: { type: "number", description: "Page number of paginated results" },
+			"per-page": { type: "number", description: "Number of items per page" },
+			kind: {
+				type: "string",
+				description: "Filter by test type.",
+				choices: ["http", "traceroute"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("kind", {
-			type: "string",
-			description: "Filter by test type.",
-			choices: ["http", "traceroute"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

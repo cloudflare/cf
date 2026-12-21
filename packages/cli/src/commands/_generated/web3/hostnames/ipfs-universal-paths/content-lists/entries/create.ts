@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -18,37 +19,42 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 web3 hostnames ipfs-universal-paths content-lists entries create <identifier>\n\nCreates a new entry in an IPFS Universal Path Gateway content list."
-		)
-		.positional("identifier", {
-			type: "string",
-			description: "Specify the identifier of the hostname.",
-			demandOption: true,
-		})
-		.option("content", {
-			type: "string",
-			description: "Specify the CID or content path of content to block.",
-		})
-		.option("description", {
-			type: "string",
-			description: "Specify an optional description of the content list entry.",
-		})
-		.option("type", {
-			type: "string",
-			description: "Specify the type of content list entry to block.",
-			choices: ["cid", "content_path"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 web3 hostnames ipfs-universal-paths content-lists entries create <identifier>\n\nCreates a new entry in an IPFS Universal Path Gateway content list."
+			)
+			.positional("identifier", {
+				type: "string",
+				description: "Specify the identifier of the hostname.",
+				demandOption: true,
+			}),
+		{
+			content: {
+				type: "string",
+				description: "Specify the CID or content path of content to block.",
+			},
+			description: {
+				type: "string",
+				description:
+					"Specify an optional description of the content list entry.",
+			},
+			type: {
+				type: "string",
+				description: "Specify the type of content list entry to block.",
+				choices: ["cid", "content_path"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

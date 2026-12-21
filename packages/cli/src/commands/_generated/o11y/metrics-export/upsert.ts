@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,33 +24,36 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y metrics-export upsert\n\nCreate or replace resources configured for Workers Observability metrics export."
-		)
-		.option("requester-requester-id", {
-			type: "string",
-			description: "The requester.requesterId field",
-		})
-		.option("requester-requester-type", {
-			type: "string",
-			description: "The requester.requesterType field",
-			choices: ["workers"],
-		})
-		.option("resources", {
-			type: "string",
-			description:
-				'The resources field. Provide as a JSON array of objects. Shape: [{"destinations": [string], "resourceId": string, "resourceType": "workers" | "d1" | "r2" | ...more}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"requester-requester-id": {
+				type: "string",
+				description: "The requester.requesterId field",
+			},
+			"requester-requester-type": {
+				type: "string",
+				description: "The requester.requesterType field",
+				choices: ["workers"],
+			},
+			resources: {
+				type: "string",
+				description:
+					'The resources field. Provide as a JSON array of objects. Shape: [{"destinations": [string], "resourceId": string, "resourceType": "workers" | "d1" | "r2" | ...more}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

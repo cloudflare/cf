@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,35 +21,37 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 queues messages bulk-push\n\nPushes a batch of messages to a Queue."
-		)
-		.option("queue-id", {
-			type: "string",
-			description: "A Resource identifier.",
-			demandOption: true,
-		})
-		.option("delay-seconds", {
-			type: "number",
-			description:
-				"The number of seconds to wait for attempting to deliver this batch to consumers",
-		})
-		.coerce("delay-seconds", finiteNumber("--delay-seconds"))
-		.option("messages", {
-			type: "string",
-			description:
-				'The messages field. Provide as a JSON array of objects. Shape: [({"delay_seconds"?: number} & ({"body"?: string, "content_type"?: "text"} | {"body"?: {...}, "content_type"?: "json"}))]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"queue-id": {
+				type: "string",
+				description: "A Resource identifier.",
+				demandOption: true,
+			},
+			"delay-seconds": {
+				type: "number",
+				description:
+					"The number of seconds to wait for attempting to deliver this batch to consumers",
+			},
+			messages: {
+				type: "string",
+				description:
+					'The messages field. Provide as a JSON array of objects. Shape: [({"delay_seconds"?: number} & ({"body"?: string, "content_type"?: "text"} | {"body"?: {...}, "content_type"?: "json"}))]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("delay-seconds", finiteNumber("--delay-seconds"));
 }
 
 type Args = InferArgs<typeof builder>;

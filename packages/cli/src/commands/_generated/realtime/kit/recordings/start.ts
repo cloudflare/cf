@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,127 +22,131 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit recordings start <app-id>\n\nStarts recording a meeting. The meeting can be started by an App admin directly, or a participant with permissions to start a recording, based on the type of authorization used."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("allow-multiple-recordings", {
-			type: "boolean",
-			description:
-				"By default, a meeting allows only one recording to run at a time. Enabling the `allow_multiple_recordings` parameter to true allows you to initiate multiple recordings concurrently in the same meeting. This allows you to record separate videos of the same meeting with different configurations, such as portrait mode or landscape mode.",
-			default: false,
-		})
-		.option("audio-config-channel", {
-			type: "string",
-			description:
-				"Audio signal pathway within an audio file that carries a specific sound source.",
-			choices: ["mono", "stereo"],
-		})
-		.option("audio-config-codec", {
-			type: "string",
-			description:
-				"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
-			choices: ["MP3", "AAC"],
-		})
-		.option("audio-config-export-file", {
-			type: "boolean",
-			description: "Controls whether to export audio file seperately",
-		})
-		.option("file-name-prefix", {
-			type: "string",
-			description: "Update the recording file name.",
-		})
-		.option("interactive-config-type", {
-			type: "string",
-			description: "The metadata is presented in the form of ID3 tags.",
-			choices: ["ID3"],
-		})
-		.option("max-seconds", {
-			type: "number",
-			description:
-				"Specifies the maximum duration for recording in seconds, ranging from a minimum of 60 seconds to a maximum of 24 hours.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit recordings start <app-id>\n\nStarts recording a meeting. The meeting can be started by an App admin directly, or a participant with permissions to start a recording, based on the type of authorization used."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"allow-multiple-recordings": {
+				type: "boolean",
+				description:
+					"By default, a meeting allows only one recording to run at a time. Enabling the `allow_multiple_recordings` parameter to true allows you to initiate multiple recordings concurrently in the same meeting. This allows you to record separate videos of the same meeting with different configurations, such as portrait mode or landscape mode.",
+				default: false,
+			},
+			"audio-config-channel": {
+				type: "string",
+				description:
+					"Audio signal pathway within an audio file that carries a specific sound source.",
+				choices: ["mono", "stereo"],
+			},
+			"audio-config-codec": {
+				type: "string",
+				description:
+					"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
+				choices: ["MP3", "AAC"],
+			},
+			"audio-config-export-file": {
+				type: "boolean",
+				description: "Controls whether to export audio file seperately",
+			},
+			"file-name-prefix": {
+				type: "string",
+				description: "Update the recording file name.",
+			},
+			"interactive-config-type": {
+				type: "string",
+				description: "The metadata is presented in the form of ID3 tags.",
+				choices: ["ID3"],
+			},
+			"max-seconds": {
+				type: "number",
+				description:
+					"Specifies the maximum duration for recording in seconds, ranging from a minimum of 60 seconds to a maximum of 24 hours.",
+			},
+			"meeting-id": {
+				type: "string",
+				description: "ID of the meeting to record.",
+			},
+			"realtimekit-bucket-config-enabled": {
+				type: "boolean",
+				description:
+					"Controls whether recordings are uploaded to RealtimeKit's bucket. If set to false, `download_url`, `audio_download_url`, `download_url_expiry` won't be generated for a recording.",
+			},
+			"rtmp-out-config-rtmp-url": {
+				type: "string",
+				description: "RTMP URL to stream to",
+			},
+			"storage-config-type": {
+				type: "string",
+				description: "The storage_config.type field",
+				choices: ["gcs", "aws", "azure", "digitalocean", "sftp", "cloudflare"],
+			},
+			url: {
+				type: "string",
+				description: "Pass a custom url to record arbitary screen",
+			},
+			"video-config-codec": {
+				type: "string",
+				description: "Codec using which the recording will be encoded.",
+				choices: ["H264", "VP8", "VP9"],
+			},
+			"video-config-export-file": {
+				type: "boolean",
+				description: "Controls whether to export video file seperately",
+			},
+			"video-config-height": {
+				type: "number",
+				description: "Height of the recording video in pixels",
+			},
+			"video-config-watermark-position": {
+				type: "string",
+				description: "Position of the watermark",
+				choices: ["left top", "right top", "left bottom", "right bottom"],
+			},
+			"video-config-watermark-size-height": {
+				type: "number",
+				description: "Height of the watermark in px",
+			},
+			"video-config-watermark-size-width": {
+				type: "number",
+				description: "Width of the watermark in px",
+			},
+			"video-config-watermark-url": {
+				type: "string",
+				description: "URL of the watermark image",
+			},
+			"video-config-width": {
+				type: "number",
+				description: "Width of the recording video in pixels",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("max-seconds", finiteNumber("--max-seconds"))
-		.option("meeting-id", {
-			type: "string",
-			description: "ID of the meeting to record.",
-		})
-		.option("realtimekit-bucket-config-enabled", {
-			type: "boolean",
-			description:
-				"Controls whether recordings are uploaded to RealtimeKit's bucket. If set to false, `download_url`, `audio_download_url`, `download_url_expiry` won't be generated for a recording.",
-		})
-		.option("rtmp-out-config-rtmp-url", {
-			type: "string",
-			description: "RTMP URL to stream to",
-		})
-		.option("storage-config-type", {
-			type: "string",
-			description: "The storage_config.type field",
-			choices: ["gcs", "aws", "azure", "digitalocean", "sftp", "cloudflare"],
-		})
-		.option("url", {
-			type: "string",
-			description: "Pass a custom url to record arbitary screen",
-		})
-		.option("video-config-codec", {
-			type: "string",
-			description: "Codec using which the recording will be encoded.",
-			choices: ["H264", "VP8", "VP9"],
-		})
-		.option("video-config-export-file", {
-			type: "boolean",
-			description: "Controls whether to export video file seperately",
-		})
-		.option("video-config-height", {
-			type: "number",
-			description: "Height of the recording video in pixels",
-		})
 		.coerce("video-config-height", finiteNumber("--video-config-height"))
-		.option("video-config-watermark-position", {
-			type: "string",
-			description: "Position of the watermark",
-			choices: ["left top", "right top", "left bottom", "right bottom"],
-		})
-		.option("video-config-watermark-size-height", {
-			type: "number",
-			description: "Height of the watermark in px",
-		})
 		.coerce(
 			"video-config-watermark-size-height",
 			finiteNumber("--video-config-watermark-size-height")
 		)
-		.option("video-config-watermark-size-width", {
-			type: "number",
-			description: "Width of the watermark in px",
-		})
 		.coerce(
 			"video-config-watermark-size-width",
 			finiteNumber("--video-config-watermark-size-width")
 		)
-		.option("video-config-watermark-url", {
-			type: "string",
-			description: "URL of the watermark image",
-		})
-		.option("video-config-width", {
-			type: "number",
-			description: "Width of the recording video in pixels",
-		})
-		.coerce("video-config-width", finiteNumber("--video-config-width"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("video-config-width", finiteNumber("--video-config-width"));
 }
 
 type Args = InferArgs<typeof builder>;

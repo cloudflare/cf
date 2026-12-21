@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,23 +20,23 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ai finetunes public list\n\nLists publicly available fine-tuned models that can be used with Workers AI."
-		)
-		.option("limit", { type: "number", description: "Pagination Limit." })
+		),
+		{
+			limit: { type: "number", description: "Pagination Limit." },
+			offset: { type: "number", description: "Pagination Offset." },
+			"order-by": { type: "string", description: "Order By Column Name." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Pagination Offset." })
-		.coerce("offset", finiteNumber("--offset"))
-		.option("order-by", {
-			type: "string",
-			description: "Order By Column Name.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,44 +12,49 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workflows instances get <instance-id>\n\nRetrieves logs and execution status for a specific workflow instance."
-		)
-		.positional("instance-id", {
-			type: "string",
-			description:
-				"Instance identifier. User-created instances match \`^[a-zA-Z0-9_][a-zA-Z0-9-_]*$\` (max 100 characters); cron-triggered instances can use a longer, system-generated id derived from the cron expression.",
-			demandOption: true,
-		})
-		.option("workflow-name", {
-			type: "string",
-			description: "Workflow name",
-			demandOption: true,
-		})
-		.option("simple", {
-			type: "string",
-			description:
-				"When true, omits step details and returns only metadata with step_count.",
-			choices: ["true", "false"],
-		})
-		.option("order", {
-			type: "string",
-			description:
-				'Step ordering: "asc" (default, oldest first) or "desc" (newest first).',
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workflows instances get <instance-id>\n\nRetrieves logs and execution status for a specific workflow instance."
+			)
+			.positional("instance-id", {
+				type: "string",
+				description:
+					"Instance identifier. User-created instances match \`^[a-zA-Z0-9_][a-zA-Z0-9-_]*$\` (max 100 characters); cron-triggered instances can use a longer, system-generated id derived from the cron expression.",
+				demandOption: true,
+			}),
+		{
+			"workflow-name": {
+				type: "string",
+				description: "Workflow name",
+				demandOption: true,
+			},
+			simple: {
+				type: "string",
+				description:
+					"When true, omits step details and returns only metadata with step_count.",
+				choices: ["true", "false"],
+			},
+			order: {
+				type: "string",
+				description:
+					'Step ordering: "asc" (default, oldest first) or "desc" (newest first).',
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

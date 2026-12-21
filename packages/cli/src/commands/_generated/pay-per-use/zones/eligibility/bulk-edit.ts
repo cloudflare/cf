@@ -13,31 +13,35 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 pay-per-use zones eligibility bulk-edit\n\nSets pay-per-use eligibility for a list of account zones. An omitted can_be_enabled value leaves that zone unchanged. Revoking eligibility disables the zone immediately while existing accepted licenses remain active until the start of the next UTC month."
-		)
-		.option("zones", {
-			type: "string",
-			description:
-				'The zones field. Provide as a JSON array of objects. Shape: [{"id": string, "can_be_enabled"?: boolean}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Pay-per-use zone eligibility updates",
-		});
+		),
+		{
+			zones: {
+				type: "string",
+				description:
+					'The zones field. Provide as a JSON array of objects. Shape: [{"id": string, "can_be_enabled"?: boolean}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Pay-per-use zone eligibility updates",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

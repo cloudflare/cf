@@ -13,64 +13,68 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 pipelines streams update <stream-id>\n\nUpdate a Stream.")
-		.positional("stream-id", {
-			type: "string",
-			description: "Specifies the public ID of the stream.",
-			demandOption: true,
-		})
-		.option("http-authentication", {
-			type: "boolean",
-			description:
-				"Indicates that authentication is required for the HTTP endpoint.",
-		})
-		.option("http-cors-origins", {
-			type: "string",
-			array: true,
-			description: "The http.cors.origins field",
-		})
-		.option("http-enabled", {
-			type: "boolean",
-			description: "Indicates that the HTTP endpoint is enabled.",
-		})
-		.option("worker-binding-enabled", {
-			type: "boolean",
-			description: "Indicates that the worker binding is enabled.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.check((argv) => {
-			const groupSet = [
-				"http-authentication",
-				"http-cors-origins",
-				"http-enabled",
-			].some((k) => argv[k] !== undefined);
-			if (!argv.body && groupSet) {
-				const missing = ["http-authentication", "http-enabled"].filter(
-					(k) => argv[k] === undefined
+	return commandOptions(
+		yargs
+			.usage("$0 pipelines streams update <stream-id>\n\nUpdate a Stream.")
+			.positional("stream-id", {
+				type: "string",
+				description: "Specifies the public ID of the stream.",
+				demandOption: true,
+			}),
+		{
+			"http-authentication": {
+				type: "boolean",
+				description:
+					"Indicates that authentication is required for the HTTP endpoint.",
+			},
+			"http-cors-origins": {
+				type: "string",
+				array: true,
+				description: "The http.cors.origins field",
+			},
+			"http-enabled": {
+				type: "boolean",
+				description: "Indicates that the HTTP endpoint is enabled.",
+			},
+			"worker-binding-enabled": {
+				type: "boolean",
+				description: "Indicates that the worker binding is enabled.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).check((argv) => {
+		const groupSet = [
+			"http-authentication",
+			"http-cors-origins",
+			"http-enabled",
+		].some((k) => argv[k] !== undefined);
+		if (!argv.body && groupSet) {
+			const missing = ["http-authentication", "http-enabled"].filter(
+				(k) => argv[k] === undefined
+			);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --http-* flag is set`
 				);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --http-* flag is set`
-					);
-				}
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;

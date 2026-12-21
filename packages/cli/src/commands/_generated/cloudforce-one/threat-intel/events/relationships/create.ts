@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,40 +24,43 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events relationships create\n\nCreates directed relationships of type `relationshipType` from a parent event to one or more child events in the same dataset."
-		)
-		.option("child-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Array of UUIDs for child events. Single child = 1:1 relationship, multiple = 1:many relationships",
-		})
-		.option("dataset-id", {
-			type: "string",
-			description: "Dataset identifier where the events are stored",
-		})
-		.option("parent-id", {
-			type: "string",
-			description:
-				"UUID of the parent event that will be the source of the relationship",
-		})
-		.option("relationship-type", {
-			type: "string",
-			description:
-				"Type of relationship to create between parent and child events",
-			choices: ["related_to", "caused_by", "attributed_to"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"child-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Array of UUIDs for child events. Single child = 1:1 relationship, multiple = 1:many relationships",
+			},
+			"dataset-id": {
+				type: "string",
+				description: "Dataset identifier where the events are stored",
+			},
+			"parent-id": {
+				type: "string",
+				description:
+					"UUID of the parent event that will be the source of the relationship",
+			},
+			"relationship-type": {
+				type: "string",
+				description:
+					"Type of relationship to create between parent and child events",
+				choices: ["related_to", "caused_by", "attributed_to"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

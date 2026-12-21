@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,27 +21,29 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 magic-transit apps create\n\nCreates a new App for an account")
-		.option("hostnames", {
-			type: "string",
-			array: true,
-			description: "FQDNs to associate with traffic decisions.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Display name for the app.",
-		})
-		.option("type", { type: "string", description: "Category of the app." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 magic-transit apps create\n\nCreates a new App for an account"
+		),
+		{
+			hostnames: {
+				type: "string",
+				array: true,
+				description: "FQDNs to associate with traffic decisions.",
+			},
+			name: { type: "string", description: "Display name for the app." },
+			type: { type: "string", description: "Category of the app." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

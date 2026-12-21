@@ -14,38 +14,43 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust access applications settings update <app-id>\n\nUpdates Access application settings.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "App ID",
-			demandOption: true,
-		})
-		.option("allow-iframe", {
-			type: "boolean",
-			description: "Enables loading application content in an iFrame.",
-		})
-		.option("skip-interstitial", {
-			type: "boolean",
-			description: "Enables automatic authentication through cloudflared.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust access applications settings update <app-id>\n\nUpdates Access application settings.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "App ID",
+				demandOption: true,
+			}),
+		{
+			"allow-iframe": {
+				type: "boolean",
+				description: "Enables loading application content in an iFrame.",
+			},
+			"skip-interstitial": {
+				type: "boolean",
+				description: "Enables automatic authentication through cloudflared.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

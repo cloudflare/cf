@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,52 +25,54 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 billing spend-policies create\n\nCreates a spend policy. Each account can have only one enabled `usage_block` policy per product. A second one returns `409`. There is no limit on `notification` policies."
-		)
-		.option("action", {
-			type: "string",
-			description:
-				"The action taken when the threshold is reached. `notification` sends an email to `notification_email`. `usage_block` blocks further usage of the product until the end of the billing period. Raising the threshold above the current balance, disabling the policy, or deleting it lifts the block early.",
-			choices: ["notification", "usage_block"],
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether the policy is evaluated.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Display name of the policy. After surrounding whitespace is trimmed, it must be 1 to 200 bytes long. The value is stored as sent, untrimmed.",
-		})
-		.option("notification-email", {
-			type: "string",
-			description:
-				"Email address that receives notifications. Required when `action` is `notification`. When set, it must be a bare address (`user@example.com`); display-name forms such as `Name <user@example.com>` are rejected.",
-		})
-		.option("product-id", {
-			type: "string",
-			description:
-				"The product the policy applies to: `workers` or `durable_objects`. Each product's balance and policies are separate. Both products support `notification` and `usage_block` policies on create and update.",
-			choices: ["workers", "durable_objects"],
-		})
-		.option("threshold-cents", {
-			type: "number",
-			description:
-				"The spend threshold for the current billing period, in US cents. Must be greater than zero.",
-		})
-		.coerce("threshold-cents", finiteNumber("--threshold-cents"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A spend policy as sent on create and on full replacement. Unknown fields and trailing JSON are rejected. Only the first 1 MiB of the body is read.",
-		});
+		),
+		{
+			action: {
+				type: "string",
+				description:
+					"The action taken when the threshold is reached. `notification` sends an email to `notification_email`. `usage_block` blocks further usage of the product until the end of the billing period. Raising the threshold above the current balance, disabling the policy, or deleting it lifts the block early.",
+				choices: ["notification", "usage_block"],
+			},
+			enabled: {
+				type: "boolean",
+				description: "Whether the policy is evaluated.",
+			},
+			name: {
+				type: "string",
+				description:
+					"Display name of the policy. After surrounding whitespace is trimmed, it must be 1 to 200 bytes long. The value is stored as sent, untrimmed.",
+			},
+			"notification-email": {
+				type: "string",
+				description:
+					"Email address that receives notifications. Required when `action` is `notification`. When set, it must be a bare address (`user@example.com`); display-name forms such as `Name <user@example.com>` are rejected.",
+			},
+			"product-id": {
+				type: "string",
+				description:
+					"The product the policy applies to: `workers` or `durable_objects`. Each product's balance and policies are separate. Both products support `notification` and `usage_block` policies on create and update.",
+				choices: ["workers", "durable_objects"],
+			},
+			"threshold-cents": {
+				type: "number",
+				description:
+					"The spend threshold for the current billing period, in US cents. Must be greater than zero.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A spend policy as sent on create and on full replacement. Unknown fields and trailing JSON are rejected. Only the first 1 MiB of the body is read.",
+			},
+		}
+	).coerce("threshold-cents", finiteNumber("--threshold-cents"));
 }
 
 type Args = InferArgs<typeof builder>;

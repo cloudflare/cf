@@ -9,35 +9,40 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 user memberships update <membership-id>\n\nAccept or reject this account invitation."
-		)
-		.positional("membership-id", {
-			type: "string",
-			description: "Membership identifier tag.",
-			demandOption: true,
-		})
-		.option("status", {
-			type: "string",
-			description: "Whether to accept or reject this account invitation.",
-			choices: ["accepted", "rejected"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 user memberships update <membership-id>\n\nAccept or reject this account invitation."
+			)
+			.positional("membership-id", {
+				type: "string",
+				description: "Membership identifier tag.",
+				demandOption: true,
+			}),
+		{
+			status: {
+				type: "string",
+				description: "Whether to accept or reject this account invitation.",
+				choices: ["accepted", "rejected"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

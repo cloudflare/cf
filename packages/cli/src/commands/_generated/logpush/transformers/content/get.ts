@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,26 +20,29 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 logpush transformers content get <transformer-id>\n\nReturns the SQL query content for a transformer. Without query params, returns the latest version. With `version_id`, returns the specified version."
-		)
-		.positional("transformer-id", {
-			type: "string",
-			description: "The transformer ID.",
-			demandOption: true,
-		})
-		.option("version-id", {
-			type: "number",
-			description:
-				"Specific version ID to retrieve. When omitted, the latest version is returned.",
-		})
-		.coerce("version-id", finiteNumber("--version-id"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 logpush transformers content get <transformer-id>\n\nReturns the SQL query content for a transformer. Without query params, returns the latest version. With `version_id`, returns the specified version."
+			)
+			.positional("transformer-id", {
+				type: "string",
+				description: "The transformer ID.",
+				demandOption: true,
+			}),
+		{
+			"version-id": {
+				type: "number",
+				description:
+					"Specific version ID to retrieve. When omitted, the latest version is returned.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("version-id", finiteNumber("--version-id"));
 }
 
 type Args = InferArgs<typeof builder>;

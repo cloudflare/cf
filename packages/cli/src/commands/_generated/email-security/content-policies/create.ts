@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,46 +21,49 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security content-policies create\n\nCreates a new content policy. Emails whose subject or body matches the pattern will be subject to the configured action."
-		)
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether the policy is active.",
-		})
-		.option("expires-at", {
-			type: "string",
-			description:
-				"Timestamp at which the policy expires. After this time, Email Security ignores the policy. The value must lie in the future. Send `null` to clear the expiration.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Human-readable name of the policy.",
-		})
-		.option("notes", {
-			type: "string",
-			description: "Optional note describing the purpose of the policy.",
-		})
-		.option("pattern", {
-			type: "string",
-			description: "Regular expression the policy matches against.",
-		})
-		.option("targets", {
-			type: "string",
-			array: true,
-			description: "Parts of the email the pattern is matched against.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Create a content policy.",
-		});
+		),
+		{
+			enabled: {
+				type: "boolean",
+				description: "Whether the policy is active.",
+			},
+			"expires-at": {
+				type: "string",
+				description:
+					"Timestamp at which the policy expires. After this time, Email Security ignores the policy. The value must lie in the future. Send `null` to clear the expiration.",
+			},
+			name: {
+				type: "string",
+				description: "Human-readable name of the policy.",
+			},
+			notes: {
+				type: "string",
+				description: "Optional note describing the purpose of the policy.",
+			},
+			pattern: {
+				type: "string",
+				description: "Regular expression the policy matches against.",
+			},
+			targets: {
+				type: "string",
+				array: true,
+				description: "Parts of the email the pattern is matched against.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Create a content policy.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

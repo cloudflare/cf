@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,28 +20,31 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust access users list\n\nGets a list of users for an account."
-		)
-		.option("name", { type: "string", description: "The name of the user." })
-		.option("email", { type: "string", description: "The email of the user." })
-		.option("search", {
-			type: "string",
-			description: "Search for users by other listed query parameters.",
-		})
-		.option("page", { type: "number", description: "Page number of results." })
+		),
+		{
+			name: { type: "string", description: "The name of the user." },
+			email: { type: "string", description: "The email of the user." },
+			search: {
+				type: "string",
+				description: "Search for users by other listed query parameters.",
+			},
+			page: { type: "number", description: "Page number of results." },
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

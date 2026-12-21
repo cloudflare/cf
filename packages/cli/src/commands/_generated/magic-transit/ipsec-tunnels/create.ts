@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,128 +22,131 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit ipsec-tunnels create\n\nCreates a new IPsec tunnel associated with an account. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes."
-		)
-		.option("x-magic-new-hc-target", {
-			type: "string",
-			description:
-				"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
-		})
-		.option("automatic-return-routing", {
-			type: "boolean",
-			description:
-				"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
-			default: false,
-		})
-		.option("bgp-customer-asn", {
-			type: "number",
-			description: "ASN used on the customer end of the BGP session",
-		})
+		),
+		{
+			"x-magic-new-hc-target": {
+				type: "string",
+				description:
+					"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
+			},
+			"automatic-return-routing": {
+				type: "boolean",
+				description:
+					"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
+				default: false,
+			},
+			"bgp-customer-asn": {
+				type: "number",
+				description: "ASN used on the customer end of the BGP session",
+			},
+			"bgp-export-filter-id": {
+				type: "string",
+				description:
+					"ID of the BGP filter profile applied to routes advertised to the customer.",
+			},
+			"bgp-extra-prefixes": {
+				type: "string",
+				array: true,
+				description:
+					"Prefixes in this list will be advertised to the customer device, in addition to the routes in the Magic routing table.\nEach entry must be a network address in CIDR notation with no host bits set (for example `192.0.2.0/24`, not\n`192.0.2.1/24`) and must not repeat another entry. IPv6 prefixes are accepted only when the tunnel has an\n`interface_address6`.\n",
+			},
+			"bgp-import-filter-id": {
+				type: "string",
+				description:
+					"ID of the BGP filter profile applied to routes received from the customer.",
+			},
+			"bgp-md5-key": {
+				type: "string",
+				description:
+					"MD5 key to use for session authentication.\n\nNote that *this is not a security measure*. MD5 is not a valid security mechanism, and the\nkey is not treated as a secret value. This is *only* supported for preventing\nmisconfiguration, not for defending against malicious attacks.\n\nThe MD5 key, if set, must be of non-zero length and consist only of the following types of\ncharacter:\n\n* ASCII alphanumerics: `[a-zA-Z0-9]`\n* Special characters in the set `'!@#$%^&*()+[]{}<>/.,;:_-~`= \\|`\n\nIn other words, MD5 keys may contain any printable ASCII character aside from newline (0x0A),\nquotation mark (`\"`), vertical tab (0x0B), carriage return (0x0D), tab (0x09), form feed\n(0x0C), and the question mark (`?`). Requests specifying an MD5 key with one or more of\nthese disallowed characters will be rejected.",
+			},
+			"cloudflare-endpoint": {
+				type: "string",
+				description:
+					"The IP address assigned to the Cloudflare side of the IPsec tunnel.",
+			},
+			"custom-remote-identities-fqdn-id": {
+				type: "string",
+				description:
+					"A custom IKE ID of type FQDN that may be used to identity the IPsec tunnel. The\ngenerated IKE IDs can still be used even if this custom value is specified.\n\nMust be of the form `<custom label>.<account ID>.custom.ipsec.cloudflare.com`.\n\nThis custom ID does not need to be unique. Two IPsec tunnels may have the same custom\nfqdn_id. However, if another IPsec tunnel has the same value then the two tunnels\ncannot have the same cloudflare_endpoint.",
+			},
+			"customer-endpoint": {
+				type: "string",
+				description:
+					"The IP address assigned to the customer side of the IPsec tunnel. Not required, but must be set for proactive traceroutes to work.",
+			},
+			description: {
+				type: "string",
+				description: "An optional description forthe IPsec tunnel.",
+			},
+			"health-check-enabled": {
+				type: "boolean",
+				description: "Determines whether to run healthchecks for a tunnel.",
+			},
+			"health-check-rate": {
+				type: "string",
+				description:
+					"How frequent the health check is run. The default value is `mid`.",
+				choices: ["low", "mid", "high"],
+			},
+			"health-check-target-saved": {
+				type: "string",
+				description:
+					"The saved health check target. Setting the value to the empty string indicates that the calculated default value will be used.",
+			},
+			"health-check-type": {
+				type: "string",
+				description:
+					"The type of healthcheck to run, reply or request. The default value is `reply`.",
+				choices: ["reply", "request"],
+			},
+			"health-check-direction": {
+				type: "string",
+				description:
+					"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
+				choices: ["unidirectional", "bidirectional"],
+			},
+			"interface-address": {
+				type: "string",
+				description:
+					"A 31-bit prefix (/31 in CIDR notation) supporting two hosts, one for each side of the tunnel. Select the subnet from the following private IP space: 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, 192.168.0.0–192.168.255.255.",
+			},
+			"interface-address6": {
+				type: "string",
+				description:
+					"A 127 bit IPV6 prefix from within the virtual_subnet6 prefix space with the address being the first IP of the subnet and not same as the address of virtual_subnet6. Eg if virtual_subnet6 is 2606:54c1:7:0:a9fe:12d2::/127 , interface_address6 could be 2606:54c1:7:0:a9fe:12d2:1:200/127",
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the IPsec tunnel. The name cannot share a name with other tunnels.",
+			},
+			psk: {
+				type: "string",
+				description:
+					"A randomly generated or provided string for use in the IPsec tunnel.",
+			},
+			"replay-protection": {
+				type: "boolean",
+				description:
+					"If `true`, then IPsec replay protection will be supported in the Cloudflare-to-customer direction.",
+				default: false,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("bgp-customer-asn", finiteNumber("--bgp-customer-asn"))
-		.option("bgp-export-filter-id", {
-			type: "string",
-			description:
-				"ID of the BGP filter profile applied to routes advertised to the customer.",
-		})
-		.option("bgp-extra-prefixes", {
-			type: "string",
-			array: true,
-			description:
-				"Prefixes in this list will be advertised to the customer device, in addition to the routes in the Magic routing table.\nEach entry must be a network address in CIDR notation with no host bits set (for example `192.0.2.0/24`, not\n`192.0.2.1/24`) and must not repeat another entry. IPv6 prefixes are accepted only when the tunnel has an\n`interface_address6`.\n",
-		})
-		.option("bgp-import-filter-id", {
-			type: "string",
-			description:
-				"ID of the BGP filter profile applied to routes received from the customer.",
-		})
-		.option("bgp-md5-key", {
-			type: "string",
-			description:
-				"MD5 key to use for session authentication.\n\nNote that *this is not a security measure*. MD5 is not a valid security mechanism, and the\nkey is not treated as a secret value. This is *only* supported for preventing\nmisconfiguration, not for defending against malicious attacks.\n\nThe MD5 key, if set, must be of non-zero length and consist only of the following types of\ncharacter:\n\n* ASCII alphanumerics: `[a-zA-Z0-9]`\n* Special characters in the set `'!@#$%^&*()+[]{}<>/.,;:_-~`= \\|`\n\nIn other words, MD5 keys may contain any printable ASCII character aside from newline (0x0A),\nquotation mark (`\"`), vertical tab (0x0B), carriage return (0x0D), tab (0x09), form feed\n(0x0C), and the question mark (`?`). Requests specifying an MD5 key with one or more of\nthese disallowed characters will be rejected.",
-		})
-		.option("cloudflare-endpoint", {
-			type: "string",
-			description:
-				"The IP address assigned to the Cloudflare side of the IPsec tunnel.",
-		})
-		.option("custom-remote-identities-fqdn-id", {
-			type: "string",
-			description:
-				"A custom IKE ID of type FQDN that may be used to identity the IPsec tunnel. The\ngenerated IKE IDs can still be used even if this custom value is specified.\n\nMust be of the form `<custom label>.<account ID>.custom.ipsec.cloudflare.com`.\n\nThis custom ID does not need to be unique. Two IPsec tunnels may have the same custom\nfqdn_id. However, if another IPsec tunnel has the same value then the two tunnels\ncannot have the same cloudflare_endpoint.",
-		})
-		.option("customer-endpoint", {
-			type: "string",
-			description:
-				"The IP address assigned to the customer side of the IPsec tunnel. Not required, but must be set for proactive traceroutes to work.",
-		})
-		.option("description", {
-			type: "string",
-			description: "An optional description forthe IPsec tunnel.",
-		})
-		.option("health-check-enabled", {
-			type: "boolean",
-			description: "Determines whether to run healthchecks for a tunnel.",
-		})
-		.option("health-check-rate", {
-			type: "string",
-			description:
-				"How frequent the health check is run. The default value is `mid`.",
-			choices: ["low", "mid", "high"],
-		})
-		.option("health-check-target-saved", {
-			type: "string",
-			description:
-				"The saved health check target. Setting the value to the empty string indicates that the calculated default value will be used.",
-		})
-		.option("health-check-type", {
-			type: "string",
-			description:
-				"The type of healthcheck to run, reply or request. The default value is `reply`.",
-			choices: ["reply", "request"],
-		})
-		.option("health-check-direction", {
-			type: "string",
-			description:
-				"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
-			choices: ["unidirectional", "bidirectional"],
-		})
-		.option("interface-address", {
-			type: "string",
-			description:
-				"A 31-bit prefix (/31 in CIDR notation) supporting two hosts, one for each side of the tunnel. Select the subnet from the following private IP space: 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, 192.168.0.0–192.168.255.255.",
-		})
-		.option("interface-address6", {
-			type: "string",
-			description:
-				"A 127 bit IPV6 prefix from within the virtual_subnet6 prefix space with the address being the first IP of the subnet and not same as the address of virtual_subnet6. Eg if virtual_subnet6 is 2606:54c1:7:0:a9fe:12d2::/127 , interface_address6 could be 2606:54c1:7:0:a9fe:12d2:1:200/127",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the IPsec tunnel. The name cannot share a name with other tunnels.",
-		})
-		.option("psk", {
-			type: "string",
-			description:
-				"A randomly generated or provided string for use in the IPsec tunnel.",
-		})
-		.option("replay-protection", {
-			type: "boolean",
-			description:
-				"If `true`, then IPsec replay protection will be supported in the Cloudflare-to-customer direction.",
-			default: false,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"bgp-customer-asn",

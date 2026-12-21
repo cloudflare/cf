@@ -4,6 +4,7 @@ import { generateWorkerTypes } from "./generate.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { Stats } from "node:fs";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
@@ -74,27 +75,30 @@ async function resolveExplicitOutputPath(
 }
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.option("config", {
+	return commandOptions(yargs, {
+		config: {
 			alias: "c",
 			type: "string",
 			description: "Path to the Cloudflare configuration file",
 			requiresArg: true,
 			coerce: singleStringOption("--config"),
-		})
-		.option("output", {
+			allowFile: false,
+		},
+		output: {
 			alias: "o",
 			type: "string",
 			description:
 				"Output file path for generated types (default: .cloudflare/types/index.d.ts next to the config file)",
 			requiresArg: true,
 			coerce: singleStringOption("--output"),
-		})
-		.option("include-runtime", {
+			allowFile: false,
+		},
+		"include-runtime": {
 			type: "boolean",
 			description: "Include Cloudflare Workers runtime types",
 			default: true,
-		});
+		},
+	});
 }
 
 type TypesArgs = InferArgs<typeof builder>;

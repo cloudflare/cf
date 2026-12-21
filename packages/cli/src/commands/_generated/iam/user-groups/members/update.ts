@@ -13,31 +13,36 @@ import {
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 iam user-groups members update <user-group-id>\n\nReplace the set of members attached to a User Group."
-		)
-		.positional("user-group-id", {
-			type: "string",
-			description: "User Group identifier tag.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Set/Replace members to a user group.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 iam user-groups members update <user-group-id>\n\nReplace the set of members attached to a User Group."
+			)
+			.positional("user-group-id", {
+				type: "string",
+				description: "User Group identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Set/Replace members to a user group.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

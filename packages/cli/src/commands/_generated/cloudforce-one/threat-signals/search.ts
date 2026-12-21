@@ -12,38 +12,42 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-signals search\n\nSearches the account's Threat Signals articles using keyword and semantic retrieval."
-		)
-		.option("query", {
-			type: "string",
-			description:
-				"Keyword and semantic article-search text, from 1 to 1000 characters.",
-			demandOption: true,
-		})
-		.option("max-results", {
-			type: "string",
-			description:
-				"Maximum search matches to request, an integer from 1 to 50. Defaults to 20 when omitted or empty; multiple matches from one article can produce fewer returned articles.",
-		})
-		.option("feed-id", {
-			type: "string",
-			array: true,
-			description:
-				"Optional repeatable feed UUID filter, up to 40 feeds. Results come only from articles in the selected feeds.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			query: {
+				type: "string",
+				description:
+					"Keyword and semantic article-search text, from 1 to 1000 characters.",
+				demandOption: true,
+			},
+			"max-results": {
+				type: "string",
+				description:
+					"Maximum search matches to request, an integer from 1 to 50. Defaults to 20 when omitted or empty; multiple matches from one article can produce fewer returned articles.",
+			},
+			"feed-id": {
+				type: "string",
+				array: true,
+				description:
+					"Optional repeatable feed UUID filter, up to 40 feeds. Results come only from articles in the selected feeds.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

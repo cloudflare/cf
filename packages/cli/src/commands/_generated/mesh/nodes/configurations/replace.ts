@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,50 +21,54 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 mesh nodes configurations replace <tunnel-id>\n\nAdds or updates the configuration for a Mesh node."
-		)
-		.positional("tunnel-id", {
-			type: "string",
-			description: "UUID of the tunnel.",
-			demandOption: true,
-		})
-		.option("mesh-config-fnr-id", {
-			type: "string",
-			description:
-				"Floating Network Resource ID — the secondary ENI that is moved between nodes on failover.",
-		})
-		.option("mesh-config-vips", {
-			type: "string",
-			description:
-				'VIPs to assign on the CloudflareWARP interface. Provide as a JSON array of objects. Shape: [{"address": string}].',
-		})
-		.option("mesh-config-vips-previous", {
-			type: "string",
-			description:
-				'VIPs to clean up on demotion or version drift. Provide as a JSON array of objects. Shape: [{"address": string}].',
-		})
-		.option("ha-mode", {
-			type: "string",
-			description:
-				"High-availability mode for the Mesh node. `none` means HA is enabled but no provider is configured yet (newly created nodes default to this). `disabled` means HA is explicitly turned off. `aws` uses AWS ENI move for failover. `local` uses virtual IPs (VIPs) on the local interface.",
-			choices: ["none", "disabled", "aws", "local"],
-		})
-		.option("nat-mode", {
-			type: "boolean",
-			description:
-				"Whether source NAT is enabled. If omitted, the existing value is left unchanged.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 mesh nodes configurations replace <tunnel-id>\n\nAdds or updates the configuration for a Mesh node."
+			)
+			.positional("tunnel-id", {
+				type: "string",
+				description: "UUID of the tunnel.",
+				demandOption: true,
+			}),
+		{
+			"mesh-config-fnr-id": {
+				type: "string",
+				description:
+					"Floating Network Resource ID — the secondary ENI that is moved between nodes on failover.",
+			},
+			"mesh-config-vips": {
+				type: "string",
+				description:
+					'VIPs to assign on the CloudflareWARP interface. Provide as a JSON array of objects. Shape: [{"address": string}].',
+			},
+			"mesh-config-vips-previous": {
+				type: "string",
+				description:
+					'VIPs to clean up on demotion or version drift. Provide as a JSON array of objects. Shape: [{"address": string}].',
+			},
+			"ha-mode": {
+				type: "string",
+				description:
+					"High-availability mode for the Mesh node. `none` means HA is enabled but no provider is configured yet (newly created nodes default to this). `disabled` means HA is explicitly turned off. `aws` uses AWS ENI move for failover. `local` uses virtual IPs (VIPs) on the local interface.",
+				choices: ["none", "disabled", "aws", "local"],
+			},
+			"nat-mode": {
+				type: "boolean",
+				description:
+					"Whether source NAT is enabled. If omitted, the existing value is left unchanged.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("mesh-config-fnr-id", [
 			"mesh-config-vips",
 			"mesh-config-vips-previous",

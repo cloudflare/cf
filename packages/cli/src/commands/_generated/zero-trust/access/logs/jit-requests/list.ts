@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,43 +20,46 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust access logs jit-requests list\n\nLists account-wide Access JIT request logs reconstructed from request lifecycle events."
-		)
-		.option("page", { type: "number", description: "Page number of results." })
+		),
+		{
+			page: { type: "number", description: "Page number of results." },
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			status: {
+				type: "string",
+				description:
+					"JIT request status. `SPENT` is deprecated and interpreted as `APPROVED`.",
+				choices: ["PENDING", "APPROVED", "DENIED", "CANCELED", "SPENT"],
+			},
+			search: {
+				type: "string",
+				description:
+					"Case-insensitive search over request ID, requester email, application audience, and application hostname.",
+			},
+			since: {
+				type: "string",
+				description:
+					"The earliest request timestamp to query. Defaults to 366 days before the current time.",
+			},
+			until: {
+				type: "string",
+				description:
+					"The latest request timestamp to query. Defaults to the current time.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("status", {
-			type: "string",
-			description:
-				"JIT request status. `SPENT` is deprecated and interpreted as `APPROVED`.",
-			choices: ["PENDING", "APPROVED", "DENIED", "CANCELED", "SPENT"],
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"Case-insensitive search over request ID, requester email, application audience, and application hostname.",
-		})
-		.option("since", {
-			type: "string",
-			description:
-				"The earliest request timestamp to query. Defaults to 366 days before the current time.",
-		})
-		.option("until", {
-			type: "string",
-			description:
-				"The latest request timestamp to query. Defaults to the current time.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

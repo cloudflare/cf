@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,46 +20,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 basin-catalog namespaces list\n\nReturns a list of namespaces in the specified Basin Catalog. Supports hierarchical filtering and pagination for efficient traversal of large namespace hierarchies."
-		)
-		.option("bucket-name", {
-			type: "string",
-			description: "Specifies the R2 bucket name.",
-			demandOption: true,
-		})
-		.option("page-token", {
-			type: "string",
-			description:
-				"Opaque pagination token from a previous response.\nUse this to fetch the next page of results.",
-		})
-		.option("page-size", {
-			type: "number",
-			description:
-				"Maximum number of namespaces to return per page.\nDefaults to 100, maximum 1000.",
-		})
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("parent", {
-			type: "string",
-			description:
-				'Parent namespace to filter by. Only returns direct children of this namespace.\nFor nested namespaces, use %1F as separator (e.g., "bronze%1Fanalytics").\nOmit this parameter to list top-level namespaces.',
-		})
-		.option("return-uuids", {
-			type: "boolean",
-			description:
-				"Whether to include namespace UUIDs in the response.\nSet to true to receive the namespace_uuids array.",
-		})
-		.option("return-details", {
-			type: "boolean",
-			description:
-				"Whether to include additional metadata (timestamps).\nWhen true, response includes created_at and updated_at arrays.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"bucket-name": {
+				type: "string",
+				description: "Specifies the R2 bucket name.",
+				demandOption: true,
+			},
+			"page-token": {
+				type: "string",
+				description:
+					"Opaque pagination token from a previous response.\nUse this to fetch the next page of results.",
+			},
+			"page-size": {
+				type: "number",
+				description:
+					"Maximum number of namespaces to return per page.\nDefaults to 100, maximum 1000.",
+			},
+			parent: {
+				type: "string",
+				description:
+					'Parent namespace to filter by. Only returns direct children of this namespace.\nFor nested namespaces, use %1F as separator (e.g., "bronze%1Fanalytics").\nOmit this parameter to list top-level namespaces.',
+			},
+			"return-uuids": {
+				type: "boolean",
+				description:
+					"Whether to include namespace UUIDs in the response.\nSet to true to receive the namespace_uuids array.",
+			},
+			"return-details": {
+				type: "boolean",
+				description:
+					"Whether to include additional metadata (timestamps).\nWhen true, response includes created_at and updated_at arrays.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;

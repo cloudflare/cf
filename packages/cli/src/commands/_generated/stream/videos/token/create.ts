@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,68 +22,73 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 stream videos token create <identifier>\n\nCreates a signed URL token for a video. If a body is not provided in the request, a token is created with default values."
-		)
-		.positional("identifier", {
-			type: "string",
-			description: "A Cloudflare-generated unique identifier for a media item.",
-			demandOption: true,
-		})
-		.option("access-rules", {
-			type: "string",
-			description:
-				'The optional list of access rule constraints on the token. Access can be blocked or allowed based on an IP, IP range, or by country. Access rules are evaluated from first to last. If a rule matches, the associated action is applied and no further rules are evaluated. Provide as a JSON array of objects. Shape: [{"action"?: "allow" | "block", "country"?: [string], "ip"?: [string], "type"?: "any" | "ip.src" | "ip.geoip.country"}]. ? marks optional keys.',
-		})
-		.option("downloadable", {
-			type: "boolean",
-			description:
-				"The optional boolean value that enables using signed tokens to access MP4 download links for a video.",
-			default: false,
-		})
-		.option("exp", {
-			type: "number",
-			description:
-				"The optional unix epoch timestamp that specficies the time after a token is not accepted. The maximum time specification is 24 hours from issuing time. If this field is not set, the default is one hour after issuing.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 stream videos token create <identifier>\n\nCreates a signed URL token for a video. If a body is not provided in the request, a token is created with default values."
+			)
+			.positional("identifier", {
+				type: "string",
+				description:
+					"A Cloudflare-generated unique identifier for a media item.",
+				demandOption: true,
+			}),
+		{
+			"access-rules": {
+				type: "string",
+				description:
+					'The optional list of access rule constraints on the token. Access can be blocked or allowed based on an IP, IP range, or by country. Access rules are evaluated from first to last. If a rule matches, the associated action is applied and no further rules are evaluated. Provide as a JSON array of objects. Shape: [{"action"?: "allow" | "block", "country"?: [string], "ip"?: [string], "type"?: "any" | "ip.src" | "ip.geoip.country"}]. ? marks optional keys.',
+			},
+			downloadable: {
+				type: "boolean",
+				description:
+					"The optional boolean value that enables using signed tokens to access MP4 download links for a video.",
+				default: false,
+			},
+			exp: {
+				type: "number",
+				description:
+					"The optional unix epoch timestamp that specficies the time after a token is not accepted. The maximum time specification is 24 hours from issuing time. If this field is not set, the default is one hour after issuing.",
+			},
+			"flags-original": {
+				type: "boolean",
+				description:
+					"Whether to return the original video without transformations.",
+			},
+			id: {
+				type: "string",
+				description:
+					"The optional ID of a Stream signing key. If present, the `pem` field is also required.",
+			},
+			nbf: {
+				type: "number",
+				description:
+					"The optional unix epoch timestamp that specifies the time before a the token is not accepted. If this field is not set, the default is one hour before issuing.",
+			},
+			pem: {
+				type: "string",
+				description:
+					"The optional base64 encoded private key in PEM format associated with a Stream signing key. If present, the `id` field is also required.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("exp", finiteNumber("--exp"))
-		.option("flags-original", {
-			type: "boolean",
-			description:
-				"Whether to return the original video without transformations.",
-		})
-		.option("id", {
-			type: "string",
-			description:
-				"The optional ID of a Stream signing key. If present, the `pem` field is also required.",
-		})
-		.option("nbf", {
-			type: "number",
-			description:
-				"The optional unix epoch timestamp that specifies the time before a the token is not accepted. If this field is not set, the default is one hour before issuing.",
-		})
-		.coerce("nbf", finiteNumber("--nbf"))
-		.option("pem", {
-			type: "string",
-			description:
-				"The optional base64 encoded private key in PEM format associated with a Stream signing key. If present, the `id` field is also required.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("nbf", finiteNumber("--nbf"));
 }
 
 type Args = InferArgs<typeof builder>;

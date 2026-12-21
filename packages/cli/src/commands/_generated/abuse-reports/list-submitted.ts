@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,75 +20,78 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 abuse-reports list-submitted\n\nList abuse reports submitted by the account."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page of submitted reports to return.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page of submitted reports to return.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of submitted reports per page.",
+			},
+			sort: {
+				type: "string",
+				description:
+					"A property and direction to sort by (id, cdate, domain, type, status).",
+			},
+			id: { type: "string", description: "Filter by report code." },
+			domain: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by reported domain. This parameter can be specified multiple times.",
+			},
+			"created-before": {
+				type: "string",
+				description: "Return reports submitted before this time.",
+			},
+			"created-after": {
+				type: "string",
+				description: "Return reports submitted after this time.",
+			},
+			status: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by submitter-facing status. This parameter can be specified multiple times.",
+				choices: ["submitted", "accepted", "denied"],
+			},
+			type: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by report type. This parameter can be specified multiple times.",
+				choices: [
+					"PHISH",
+					"GEN",
+					"THREAT",
+					"DMCA",
+					"EMER",
+					"TM",
+					"REG_WHO",
+					"NCSEI",
+					"NETWORK",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of submitted reports per page.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort", {
-			type: "string",
-			description:
-				"A property and direction to sort by (id, cdate, domain, type, status).",
-		})
-		.option("id", { type: "string", description: "Filter by report code." })
-		.option("domain", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by reported domain. This parameter can be specified multiple times.",
-		})
-		.option("created-before", {
-			type: "string",
-			description: "Return reports submitted before this time.",
-		})
-		.option("created-after", {
-			type: "string",
-			description: "Return reports submitted after this time.",
-		})
-		.option("status", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by submitter-facing status. This parameter can be specified multiple times.",
-			choices: ["submitted", "accepted", "denied"],
-		})
 		.coerce("status", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("type", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by report type. This parameter can be specified multiple times.",
-			choices: [
-				"PHISH",
-				"GEN",
-				"THREAT",
-				"DMCA",
-				"EMER",
-				"TM",
-				"REG_WHO",
-				"NCSEI",
-				"NETWORK",
-			],
-		})
 		.coerce("type", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

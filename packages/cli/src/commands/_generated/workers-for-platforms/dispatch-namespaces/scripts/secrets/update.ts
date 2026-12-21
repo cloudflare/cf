@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,67 +24,71 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			'$0 workers-for-platforms dispatch-namespaces scripts secrets update <script-name>\n\nAdd a secret to a Workers for Platforms script by creating a new version with that secret. When changing more than one secret at a time, prefer the "Patch multiple script secrets" API instead of changing many secrets individually.'
-		)
-		.positional("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "A JavaScript variable name for the binding.",
-		})
-		.option("text", { type: "string", description: "The secret value to use." })
-		.option("type", {
-			type: "string",
-			description: "The kind of resource that the binding provides.",
-			choices: ["secret_text", "secret_key"],
-		})
-		.option("algorithm", {
-			type: "string",
-			description:
-				'Algorithm-specific key parameters. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#algorithm). Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("format", {
-			type: "string",
-			description:
-				"Data format of the key. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#format).",
-			choices: ["raw", "pkcs8", "spki", "jwk"],
-		})
-		.option("key-base64", {
-			type: "string",
-			description:
-				'Base64-encoded key data. Required if `format` is "raw", "pkcs8", or "spki".',
-		})
-		.option("key-jwk", {
-			type: "string",
-			description:
-				'Key data in [JSON Web Key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#json_web_key) format. Required if `format` is "jwk". Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("usages", {
-			type: "string",
-			array: true,
-			description:
-				"Allowed operations with the key. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#keyUsages).",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A secret value accessible through a binding.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				'$0 workers-for-platforms dispatch-namespaces scripts secrets update <script-name>\n\nAdd a secret to a Workers for Platforms script by creating a new version with that secret. When changing more than one secret at a time, prefer the "Patch multiple script secrets" API instead of changing many secrets individually.'
+			)
+			.positional("script-name", {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			}),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			name: {
+				type: "string",
+				description: "A JavaScript variable name for the binding.",
+			},
+			text: { type: "string", description: "The secret value to use." },
+			type: {
+				type: "string",
+				description: "The kind of resource that the binding provides.",
+				choices: ["secret_text", "secret_key"],
+			},
+			algorithm: {
+				type: "string",
+				description:
+					'Algorithm-specific key parameters. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#algorithm). Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			format: {
+				type: "string",
+				description:
+					"Data format of the key. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#format).",
+				choices: ["raw", "pkcs8", "spki", "jwk"],
+			},
+			"key-base64": {
+				type: "string",
+				description:
+					'Base64-encoded key data. Required if `format` is "raw", "pkcs8", or "spki".',
+			},
+			"key-jwk": {
+				type: "string",
+				description:
+					'Key data in [JSON Web Key](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#json_web_key) format. Required if `format` is "jwk". Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			usages: {
+				type: "string",
+				array: true,
+				description:
+					"Allowed operations with the key. [Learn more](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/importKey#keyUsages).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A secret value accessible through a binding.",
+			},
+		}
+	)
 		.conflicts("text", [
 			"algorithm",
 			"format",

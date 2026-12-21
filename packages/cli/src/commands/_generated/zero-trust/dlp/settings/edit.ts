@@ -13,46 +13,50 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dlp settings edit\n\nMissing fields keep their existing values."
-		)
-		.option("ai-context-analysis", {
-			type: "boolean",
-			description:
-				"Whether AI context analysis is enabled at the account level.",
-		})
-		.option("ocr", {
-			type: "boolean",
-			description: "Whether OCR is enabled at the account level.",
-		})
-		.option("payload-logging-masking-level", {
-			type: "string",
-			description:
-				"Masking level for payload logs.\n\n- `full`: The entire payload is masked.\n- `partial`: Only partial payload content is masked.\n- `clear`: No masking is applied to the payload content.\n- `default`: DLP uses its default masking behavior.",
-			choices: ["full", "partial", "clear", "default"],
-		})
-		.option("payload-logging-public-key", {
-			type: "string",
-			description:
-				"Base64-encoded public key for encrypting payload logs.\n\n- Set to a non-empty base64 string to enable payload logging with the given key.\n- Set to an empty string to disable payload logging.\n- Omit or set to null to leave unchanged (PATCH) or reset to disabled (PUT).",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). DLP settings fields to update.",
-		});
+		),
+		{
+			"ai-context-analysis": {
+				type: "boolean",
+				description:
+					"Whether AI context analysis is enabled at the account level.",
+			},
+			ocr: {
+				type: "boolean",
+				description: "Whether OCR is enabled at the account level.",
+			},
+			"payload-logging-masking-level": {
+				type: "string",
+				description:
+					"Masking level for payload logs.\n\n- `full`: The entire payload is masked.\n- `partial`: Only partial payload content is masked.\n- `clear`: No masking is applied to the payload content.\n- `default`: DLP uses its default masking behavior.",
+				choices: ["full", "partial", "clear", "default"],
+			},
+			"payload-logging-public-key": {
+				type: "string",
+				description:
+					"Base64-encoded public key for encrypting payload logs.\n\n- Set to a non-empty base64 string to enable payload logging with the given key.\n- Set to an empty string to disable payload logging.\n- Omit or set to null to leave unchanged (PATCH) or reset to disabled (PUT).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). DLP settings fields to update.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

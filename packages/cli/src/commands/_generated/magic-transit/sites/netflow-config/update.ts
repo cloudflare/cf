@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,48 +21,52 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites netflow-config update <site-id>\n\nUpdates NetFlow configuration for a site (partial update)."
-		)
-		.positional("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("active-timeout", {
-			type: "number",
-			description: "Timeout in seconds for active flows.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites netflow-config update <site-id>\n\nUpdates NetFlow configuration for a site (partial update)."
+			)
+			.positional("site-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"active-timeout": {
+				type: "number",
+				description: "Timeout in seconds for active flows.",
+			},
+			"collector-ip": {
+				type: "string",
+				description: "IPv4 address of the NetFlow collector.",
+			},
+			"collector-port": {
+				type: "number",
+				description: "UDP port of the NetFlow collector.",
+			},
+			"inactive-timeout": {
+				type: "number",
+				description: "Timeout in seconds for inactive flows.",
+			},
+			"sampling-rate": {
+				type: "number",
+				description: "Sampling rate for NetFlow records (1 = every packet).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("active-timeout", finiteNumber("--active-timeout"))
-		.option("collector-ip", {
-			type: "string",
-			description: "IPv4 address of the NetFlow collector.",
-		})
-		.option("collector-port", {
-			type: "number",
-			description: "UDP port of the NetFlow collector.",
-		})
 		.coerce("collector-port", finiteNumber("--collector-port"))
-		.option("inactive-timeout", {
-			type: "number",
-			description: "Timeout in seconds for inactive flows.",
-		})
 		.coerce("inactive-timeout", finiteNumber("--inactive-timeout"))
-		.option("sampling-rate", {
-			type: "number",
-			description: "Sampling rate for NetFlow records (1 = every packet).",
-		})
-		.coerce("sampling-rate", finiteNumber("--sampling-rate"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("sampling-rate", finiteNumber("--sampling-rate"));
 }
 
 type Args = InferArgs<typeof builder>;

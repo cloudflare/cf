@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,46 +20,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 r2 buckets jobs list\n\nLists background jobs for an R2 bucket, including prefix-delete (and bucket-emptying) jobs and storage-class migration jobs. Jobs of every type are returned unless `jobType` is provided."
-		)
-		.option("bucket-name", {
-			type: "string",
-			description: "Name of the bucket.",
-			demandOption: true,
-		})
-		.option("job-type", {
-			type: "string",
-			description: "Restricts results to jobs of the specified type.",
-			choices: ["prefixDelete", "storageClassMigration"],
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Restricts results to jobs with the specified status. `jobType` is required when this parameter is provided.",
-			choices: ["ENQUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"],
-		})
-		.option("max-keys", {
-			type: "number",
-			description: "Maximum number of jobs to return.",
-		})
-		.coerce("max-keys", finiteNumber("--max-keys"))
-		.option("continuation-token", {
-			type: "string",
-			description:
-				"Pagination token received as `nextContinuationToken` in the previous response.",
-		})
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"bucket-name": {
+				type: "string",
+				description: "Name of the bucket.",
+				demandOption: true,
+			},
+			"job-type": {
+				type: "string",
+				description: "Restricts results to jobs of the specified type.",
+				choices: ["prefixDelete", "storageClassMigration"],
+			},
+			status: {
+				type: "string",
+				description:
+					"Restricts results to jobs with the specified status. `jobType` is required when this parameter is provided.",
+				choices: ["ENQUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"],
+			},
+			"max-keys": {
+				type: "number",
+				description: "Maximum number of jobs to return.",
+			},
+			"continuation-token": {
+				type: "string",
+				description:
+					"Pagination token received as `nextContinuationToken` in the previous response.",
+			},
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("max-keys", finiteNumber("--max-keys"));
 }
 
 type Args = InferArgs<typeof builder>;

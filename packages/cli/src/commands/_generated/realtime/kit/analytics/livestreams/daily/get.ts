@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +20,40 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit analytics livestreams daily get <app-id>\n\nReturns day-wise livestream analytics for the specified time range."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("start-time", {
-			type: "number",
-			description:
-				"Specify the start time as a Unix timestamp in seconds to access the livestream analytics.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit analytics livestreams daily get <app-id>\n\nReturns day-wise livestream analytics for the specified time range."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"start-time": {
+				type: "number",
+				description:
+					"Specify the start time as a Unix timestamp in seconds to access the livestream analytics.",
+			},
+			"end-time": {
+				type: "number",
+				description:
+					"Specify the end time as a Unix timestamp in seconds to access the livestream analytics.",
+			},
+			filters: {
+				type: "string",
+				description: "Optional filters for livestream analytics.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("start-time", finiteNumber("--start-time"))
-		.option("end-time", {
-			type: "number",
-			description:
-				"Specify the end time as a Unix timestamp in seconds to access the livestream analytics.",
-		})
-		.coerce("end-time", finiteNumber("--end-time"))
-		.option("filters", {
-			type: "string",
-			description: "Optional filters for livestream analytics.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("end-time", finiteNumber("--end-time"));
 }
 
 type Args = InferArgs<typeof builder>;

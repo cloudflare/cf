@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,59 +24,63 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 turnstile widgets update <sitekey>\n\nUpdates the configuration of a Turnstile widget."
-		)
-		.positional("sitekey", {
-			type: "string",
-			description: "Unique identifier for a Turnstile widget.",
-			demandOption: true,
-		})
-		.option("bot-fight-mode", {
-			type: "boolean",
-			description:
-				"If bot_fight_mode is set to `true`, Cloudflare issues computationally\nexpensive challenges in response to malicious bots (ENT only).\n",
-		})
-		.option("clearance-level", {
-			type: "string",
-			description:
-				"If Turnstile is embedded on a Cloudflare site and the widget should grant challenge clearance,\nthis setting can determine the clearance level to be set\n",
-			choices: ["no_clearance", "jschallenge", "managed", "interactive"],
-		})
-		.option("domains", {
-			type: "string",
-			array: true,
-			description: "The domains field",
-		})
-		.option("ephemeral-id", {
-			type: "boolean",
-			description: "Return the Ephemeral ID in /siteverify (ENT only).\n",
-		})
-		.option("widget-mode", {
-			type: "string",
-			description: "Widget mode",
-			choices: ["non-interactive", "invisible", "managed"],
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Human readable widget name. Not unique. Cloudflare suggests that you\nset this to a meaningful string to make it easier to identify your\nwidget, and where it is used.\n",
-		})
-		.option("offlabel", {
-			type: "boolean",
-			description:
-				"Do not show any Cloudflare branding on the widget (ENT only).\n",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 turnstile widgets update <sitekey>\n\nUpdates the configuration of a Turnstile widget."
+			)
+			.positional("sitekey", {
+				type: "string",
+				description: "Unique identifier for a Turnstile widget.",
+				demandOption: true,
+			}),
+		{
+			"bot-fight-mode": {
+				type: "boolean",
+				description:
+					"If bot_fight_mode is set to `true`, Cloudflare issues computationally\nexpensive challenges in response to malicious bots (ENT only).\n",
+			},
+			"clearance-level": {
+				type: "string",
+				description:
+					"If Turnstile is embedded on a Cloudflare site and the widget should grant challenge clearance,\nthis setting can determine the clearance level to be set\n",
+				choices: ["no_clearance", "jschallenge", "managed", "interactive"],
+			},
+			domains: {
+				type: "string",
+				array: true,
+				description: "The domains field",
+			},
+			"ephemeral-id": {
+				type: "boolean",
+				description: "Return the Ephemeral ID in /siteverify (ENT only).\n",
+			},
+			"widget-mode": {
+				type: "string",
+				description: "Widget mode",
+				choices: ["non-interactive", "invisible", "managed"],
+			},
+			name: {
+				type: "string",
+				description:
+					"Human readable widget name. Not unique. Cloudflare suggests that you\nset this to a meaningful string to make it easier to identify your\nwidget, and where it is used.\n",
+			},
+			offlabel: {
+				type: "boolean",
+				description:
+					"Do not show any Cloudflare branding on the widget (ENT only).\n",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

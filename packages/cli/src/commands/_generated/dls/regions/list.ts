@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,27 +20,29 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 dls regions list\n\nList the DLS regions (managed and custom) available to an account."
-		)
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque token for cursor-based pagination. Omit for the first page. Pass the value from a previous response to fetch the next page.",
-		})
-		.option("per-page", { type: "number", description: "Per page" })
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("type", {
-			type: "string",
-			description: "Filter regions by type. Omit to return all regions.",
-			choices: ["managed", "custom"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			cursor: {
+				type: "string",
+				description:
+					"Opaque token for cursor-based pagination. Omit for the first page. Pass the value from a previous response to fetch the next page.",
+			},
+			"per-page": { type: "number", description: "Per page" },
+			type: {
+				type: "string",
+				description: "Filter regions by type. Omit to return all regions.",
+				choices: ["managed", "custom"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

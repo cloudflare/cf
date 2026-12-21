@@ -13,45 +13,47 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime moq relays tokens create <relay-id>\n\nMints a new relay-scoped token and adds it to the relay's accepted-auth registry. The token value (secret) is shown once in the response. A relay may hold up to 10 tokens; creating an 11th is rejected."
-		)
-		.positional("relay-id", {
-			type: "string",
-			description: "Relay unique identifier (32 hex characters).",
-			demandOption: true,
-		})
-		.option("expires", {
-			type: "string",
-			description:
-				"Optional expiry (RFC 3339). Defaults to 1 year from creation;\nrejected if more than 1 year in the future.\n",
-		})
-		.option("label", {
-			type: "string",
-			description: "Optional, customer-set label.",
-		})
-		.option("operations", {
-			type: "string",
-			array: true,
-			description:
-				"Non-empty subset of the V1 roles the token is allowed to\nperform. Signed into the token.\n",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime moq relays tokens create <relay-id>\n\nMints a new relay-scoped token and adds it to the relay's accepted-auth registry. The token value (secret) is shown once in the response. A relay may hold up to 10 tokens; creating an 11th is rejected."
+			)
+			.positional("relay-id", {
+				type: "string",
+				description: "Relay unique identifier (32 hex characters).",
+				demandOption: true,
+			}),
+		{
+			expires: {
+				type: "string",
+				description:
+					"Optional expiry (RFC 3339). Defaults to 1 year from creation;\nrejected if more than 1 year in the future.\n",
+			},
+			label: { type: "string", description: "Optional, customer-set label." },
+			operations: {
+				type: "string",
+				array: true,
+				description:
+					"Non-empty subset of the V1 roles the token is allowed to\nperform. Signed into the token.\n",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

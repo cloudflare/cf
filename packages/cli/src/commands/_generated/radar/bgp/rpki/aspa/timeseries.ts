@@ -8,56 +8,59 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp rpki aspa timeseries\n\nRetrieves ASPA (Autonomous System Provider Authorization) object count over time. Supports filtering by RIR or location (country code) to generate multiple named series. If no RIR or location filter is specified, returns total count."
-		)
-		.option("date-start", {
-			type: "string",
-			description:
-				"Start of the date range (inclusive). Alternative to `dateRange`; provide together with `dateEnd`.",
-		})
-		.option("date-end", {
-			type: "string",
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`.",
-		})
-		.option("name", {
-			type: "string",
-			array: true,
-			description: "Array of names used to label the series in the response.",
-		})
-		.option("rir", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by Regional Internet Registry (RIR). Multiple RIRs generate multiple series.",
-			choices: ["RIPE_NCC", "ARIN", "APNIC", "LACNIC", "AFRINIC"],
-		})
-		.coerce("rir", (values: string[]) =>
-			values.flatMap((value) => value.split(","))
-		)
-		.option("location", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by location. Specify a comma-separated list of alpha-2 location codes.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"date-start": {
+				type: "string",
+				description:
+					"Start of the date range (inclusive). Alternative to `dateRange`; provide together with `dateEnd`.",
+			},
+			"date-end": {
+				type: "string",
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`.",
+			},
+			name: {
+				type: "string",
+				array: true,
+				description: "Array of names used to label the series in the response.",
+			},
+			rir: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by Regional Internet Registry (RIR). Multiple RIRs generate multiple series.",
+				choices: ["RIPE_NCC", "ARIN", "APNIC", "LACNIC", "AFRINIC"],
+			},
+			location: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by location. Specify a comma-separated list of alpha-2 location codes.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("rir", (values: string[]) =>
+		values.flatMap((value) => value.split(","))
+	);
 }
 
 type Args = InferArgs<typeof builder>;

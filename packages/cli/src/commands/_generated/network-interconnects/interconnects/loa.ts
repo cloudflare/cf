@@ -12,31 +12,36 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 network-interconnects interconnects loa <icon>\n\nDownloads the Letter of Authorization (LOA) for a network interconnect, required for physical cross-connect provisioning."
-		)
-		.positional("icon", {
-			type: "string",
-			description: "Interconnect name to retrieve information about",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Custom name to use in the LOA instead of the account name (200 Character limit)",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 network-interconnects interconnects loa <icon>\n\nDownloads the Letter of Authorization (LOA) for a network interconnect, required for physical cross-connect provisioning."
+			)
+			.positional("icon", {
+				type: "string",
+				description: "Interconnect name to retrieve information about",
+				demandOption: true,
+			}),
+		{
+			name: {
+				type: "string",
+				description:
+					"Custom name to use in the LOA instead of the account name (200 Character limit)",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

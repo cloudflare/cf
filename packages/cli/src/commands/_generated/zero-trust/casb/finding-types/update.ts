@@ -13,56 +13,61 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb finding-types update <finding-type-id>\n\nUpdate an existing custom finding type. **Immutable fields**: asset_vendor, asset_class, expression, and category cannot be changed after creation. **Security**: Only custom finding types (not system-managed) can be updated."
-		)
-		.positional("finding-type-id", {
-			type: "string",
-			description: "A UUID string identifying the finding type.",
-			demandOption: true,
-		})
-		.option("applies-to-all-integrations", {
-			type: "boolean",
-			description:
-				"When true, this finding type applies to every current and future integration of the vendor.",
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"Optional description of the finding type. Cannot be empty if provided. Maximum 4096 characters.",
-		})
-		.option("integration-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Required and non-empty when applies_to_all_integrations is false; omit when it is true.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Human-readable name for the finding type. Cannot be empty if provided. Maximum 256 characters.",
-		})
-		.option("severity", {
-			type: "string",
-			description: "The severity level of a finding.",
-			choices: ["Critical", "High", "Medium", "Low"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb finding-types update <finding-type-id>\n\nUpdate an existing custom finding type. **Immutable fields**: asset_vendor, asset_class, expression, and category cannot be changed after creation. **Security**: Only custom finding types (not system-managed) can be updated."
+			)
+			.positional("finding-type-id", {
+				type: "string",
+				description: "A UUID string identifying the finding type.",
+				demandOption: true,
+			}),
+		{
+			"applies-to-all-integrations": {
+				type: "boolean",
+				description:
+					"When true, this finding type applies to every current and future integration of the vendor.",
+			},
+			description: {
+				type: "string",
+				description:
+					"Optional description of the finding type. Cannot be empty if provided. Maximum 4096 characters.",
+			},
+			"integration-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Required and non-empty when applies_to_all_integrations is false; omit when it is true.",
+			},
+			name: {
+				type: "string",
+				description:
+					"Human-readable name for the finding type. Cannot be empty if provided. Maximum 256 characters.",
+			},
+			severity: {
+				type: "string",
+				description: "The severity level of a finding.",
+				choices: ["Critical", "High", "Medium", "Low"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,68 +21,71 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one priority-intelligence interests evaluations create\n\nCompares the trailing event-date window with the preceding window. Results are precision-gated to enabled account interests. Late ingestion can cause an older event to appear in a later evaluation, so results describe changes in event-dated intelligence rather than exact adversary-activity timing."
-		)
-		.option("as-of", { type: "string", description: "The as_of field" })
-		.option("candidate-limit", {
-			type: "number",
-			description: "The candidate_limit field",
-		})
+		),
+		{
+			"as-of": { type: "string", description: "The as_of field" },
+			"candidate-limit": {
+				type: "number",
+				description: "The candidate_limit field",
+			},
+			"dataset-ids": {
+				type: "string",
+				array: true,
+				description: "The dataset_ids field",
+			},
+			"emerging-min-current-count": {
+				type: "number",
+				description: "The emerging_min_current_count field",
+			},
+			"established-min-absolute-delta": {
+				type: "number",
+				description: "The established_min_absolute_delta field",
+			},
+			"established-min-prior-count": {
+				type: "number",
+				description: "The established_min_prior_count field",
+			},
+			"established-min-relative-delta": {
+				type: "number",
+				description: "The established_min_relative_delta field",
+			},
+			"window-days": {
+				type: "number",
+				description: "The window_days field",
+				default: 7,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("candidate-limit", finiteNumber("--candidate-limit"))
-		.option("dataset-ids", {
-			type: "string",
-			array: true,
-			description: "The dataset_ids field",
-		})
-		.option("emerging-min-current-count", {
-			type: "number",
-			description: "The emerging_min_current_count field",
-		})
 		.coerce(
 			"emerging-min-current-count",
 			finiteNumber("--emerging-min-current-count")
 		)
-		.option("established-min-absolute-delta", {
-			type: "number",
-			description: "The established_min_absolute_delta field",
-		})
 		.coerce(
 			"established-min-absolute-delta",
 			finiteNumber("--established-min-absolute-delta")
 		)
-		.option("established-min-prior-count", {
-			type: "number",
-			description: "The established_min_prior_count field",
-		})
 		.coerce(
 			"established-min-prior-count",
 			finiteNumber("--established-min-prior-count")
 		)
-		.option("established-min-relative-delta", {
-			type: "number",
-			description: "The established_min_relative_delta field",
-		})
 		.coerce(
 			"established-min-relative-delta",
 			finiteNumber("--established-min-relative-delta")
 		)
-		.option("window-days", {
-			type: "number",
-			description: "The window_days field",
-			default: 7,
-		})
-		.coerce("window-days", finiteNumber("--window-days"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("window-days", finiteNumber("--window-days"));
 }
 
 type Args = InferArgs<typeof builder>;

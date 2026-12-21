@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,31 +21,34 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one rules validate\n\nValidates rule syntax, name uniqueness, namespace, and metadata."
-		)
-		.option("content", { type: "string", description: "The content field" })
-		.option("exclude-rule-id", {
-			type: "string",
-			description: "The excludeRuleId field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("namespaces", {
-			type: "string",
-			array: true,
-			description: "The namespaces field",
-		})
-		.option("path", { type: "string", description: "The path field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			content: { type: "string", description: "The content field" },
+			"exclude-rule-id": {
+				type: "string",
+				description: "The excludeRuleId field",
+			},
+			name: { type: "string", description: "The name field" },
+			namespaces: {
+				type: "string",
+				array: true,
+				description: "The namespaces field",
+			},
+			path: { type: "string", description: "The path field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,56 +20,59 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one rules search\n\nSearch rules using hybrid, vector, keyword, or exact retrieval, backed by AI Search with a SQL fallback."
-		)
-		.option("namespace", {
-			type: "string",
-			description:
-				"Selects namespaces. Repeat the parameter to select multiple namespaces (for example, namespace=foo&namespace=bar).",
-		})
-		.option("path", {
-			type: "string",
-			description:
-				"Selects paths with exact-match semantics. Omit the parameter to return rules from all paths. Pass an empty string (path=) to return only rules with an empty or uncategorized path. Pass a value (for example, path=yara) to match that exact path. Repeat the parameter (for example, path=yara&path=expr) to OR-match multiple paths with SQL `IN (...)` semantics. The `recursive` flag affects only customer-account namespace selection.",
-		})
-		.option("recursive", {
-			type: "string",
-			description:
-				"For customer accounts, true enables descendant matching for namespaces. Paths always use exact matching.",
-			choices: ["true", "false"],
-		})
-		.option("search", { type: "string", description: "Search" })
-		.option("is-public", {
-			type: "string",
-			description: "Limits rules to the specified public visibility.",
-			choices: ["true", "false"],
-		})
-		.option("limit", { type: "number", description: "Limit" })
+		),
+		{
+			namespace: {
+				type: "string",
+				description:
+					"Selects namespaces. Repeat the parameter to select multiple namespaces (for example, namespace=foo&namespace=bar).",
+			},
+			path: {
+				type: "string",
+				description:
+					"Selects paths with exact-match semantics. Omit the parameter to return rules from all paths. Pass an empty string (path=) to return only rules with an empty or uncategorized path. Pass a value (for example, path=yara) to match that exact path. Repeat the parameter (for example, path=yara&path=expr) to OR-match multiple paths with SQL `IN (...)` semantics. The `recursive` flag affects only customer-account namespace selection.",
+			},
+			recursive: {
+				type: "string",
+				description:
+					"For customer accounts, true enables descendant matching for namespaces. Paths always use exact matching.",
+				choices: ["true", "false"],
+			},
+			search: { type: "string", description: "Search" },
+			"is-public": {
+				type: "string",
+				description: "Limits rules to the specified public visibility.",
+				choices: ["true", "false"],
+			},
+			limit: { type: "number", description: "Limit" },
+			offset: { type: "number", description: "Offset" },
+			query: {
+				type: "string",
+				description: "Natural-language or keyword search query.",
+				demandOption: true,
+			},
+			"search-mode": {
+				type: "string",
+				description: "Retrieval strategy used for the query.",
+				choices: ["exact", "hybrid", "vector", "keyword"],
+			},
+			language: {
+				type: "string",
+				description: "Limits results to the specified rule language.",
+				choices: ["yara", "js"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
-		.coerce("offset", finiteNumber("--offset"))
-		.option("query", {
-			type: "string",
-			description: "Natural-language or keyword search query.",
-			demandOption: true,
-		})
-		.option("search-mode", {
-			type: "string",
-			description: "Retrieval strategy used for the query.",
-			choices: ["exact", "hybrid", "vector", "keyword"],
-		})
-		.option("language", {
-			type: "string",
-			description: "Limits results to the specified rule language.",
-			choices: ["yara", "js"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

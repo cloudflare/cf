@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,33 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dlp validators worker create\n\nRegisters a customer Worker as a validator. An account may own at most 100 validators across all kinds."
-		)
-		.option("default", {
-			type: "string",
-			description: "The default field. Accepts a JSON scalar or plain string.",
-		})
-		.option("name", {
-			type: "string",
-			description: "A name for this validator, at most 50 characters.",
-		})
-		.option("script-tag", {
-			type: "string",
-			description:
-				"The public script tag of the customer's Worker that scores matches.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the new validator.",
-		});
+		),
+		{
+			default: {
+				type: "string",
+				description:
+					"The default field. Accepts a JSON scalar or plain string.",
+			},
+			name: {
+				type: "string",
+				description: "A name for this validator, at most 50 characters.",
+			},
+			"script-tag": {
+				type: "string",
+				description:
+					"The public script tag of the customer's Worker that scores matches.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the new validator.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

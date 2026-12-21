@@ -13,67 +13,71 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb findings export\n\nCreates a CSV export for findings and accepts optional filters in the payload."
-		)
-		.option("ignored", {
-			type: "boolean",
-			description:
-				"Filter for only the ignored findings. Set to false to only see active items.",
-		})
-		.option("integration-id", {
-			type: "string",
-			array: true,
-			description: "Filter by multiple integration IDs.",
-		})
-		.option("max-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("min-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("orders", {
-			type: "string",
-			description:
-				'Which fields to use when ordering the findings. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "instance_count" | "finding.name" | "integration.name" | ...more}].',
-		})
-		.option("product", {
-			type: "string",
-			description: "Filter by finding's category product.",
-			choices: ["SaaS", "Cloud"],
-		})
-		.option("search", { type: "string", description: "A search term." })
-		.option("severities", {
-			type: "string",
-			array: true,
-			description: "Filter by severity levels.",
-		})
-		.option("vendors", {
-			type: "string",
-			array: true,
-			description: "Filter by vendor types.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Filter specification for findings export jobs.",
-		});
+		),
+		{
+			ignored: {
+				type: "boolean",
+				description:
+					"Filter for only the ignored findings. Set to false to only see active items.",
+			},
+			"integration-id": {
+				type: "string",
+				array: true,
+				description: "Filter by multiple integration IDs.",
+			},
+			"max-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			"min-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			orders: {
+				type: "string",
+				description:
+					'Which fields to use when ordering the findings. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "instance_count" | "finding.name" | "integration.name" | ...more}].',
+			},
+			product: {
+				type: "string",
+				description: "Filter by finding's category product.",
+				choices: ["SaaS", "Cloud"],
+			},
+			search: { type: "string", description: "A search term." },
+			severities: {
+				type: "string",
+				array: true,
+				description: "Filter by severity levels.",
+			},
+			vendors: {
+				type: "string",
+				array: true,
+				description: "Filter by vendor types.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Filter specification for findings export jobs.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

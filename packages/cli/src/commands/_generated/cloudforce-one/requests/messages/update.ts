@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,51 +24,55 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one requests messages update <message-id>\n\nUpdates an existing message, typically to publish a draft by setting publish=true. Workflow-enabled publication requires Idempotency-Key and atomically records message activity and any policy transition."
-		)
-		.positional("message-id", {
-			type: "string",
-			description: "Message ID",
-			demandOption: true,
-		})
-		.option("project-type", {
-			type: "string",
-			description: "Project type",
-			demandOption: true,
-		})
-		.option("request-id", {
-			type: "string",
-			description: "Request ID",
-			demandOption: true,
-		})
-		.option("idempotency-key", {
-			type: "string",
-			description:
-				"Client command key. Required when publishing a message for a workflow-enabled project; trimmed and limited to 255 characters.",
-		})
-		.option("attachment-asset-ids", {
-			type: "string",
-			array: true,
-			description: "The attachment_asset_ids field",
-		})
-		.option("content", { type: "string", description: "The content field" })
-		.option("publish", { type: "boolean", description: "The publish field" })
-		.option("tlp", {
-			type: "string",
-			description: "The tlp field",
-			choices: ["clear", "green", "amber", "amber-strict", "red", "white"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one requests messages update <message-id>\n\nUpdates an existing message, typically to publish a draft by setting publish=true. Workflow-enabled publication requires Idempotency-Key and atomically records message activity and any policy transition."
+			)
+			.positional("message-id", {
+				type: "string",
+				description: "Message ID",
+				demandOption: true,
+			}),
+		{
+			"project-type": {
+				type: "string",
+				description: "Project type",
+				demandOption: true,
+			},
+			"request-id": {
+				type: "string",
+				description: "Request ID",
+				demandOption: true,
+			},
+			"idempotency-key": {
+				type: "string",
+				description:
+					"Client command key. Required when publishing a message for a workflow-enabled project; trimmed and limited to 255 characters.",
+			},
+			"attachment-asset-ids": {
+				type: "string",
+				array: true,
+				description: "The attachment_asset_ids field",
+			},
+			content: { type: "string", description: "The content field" },
+			publish: { type: "boolean", description: "The publish field" },
+			tlp: {
+				type: "string",
+				description: "The tlp field",
+				choices: ["clear", "green", "amber", "amber-strict", "red", "white"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

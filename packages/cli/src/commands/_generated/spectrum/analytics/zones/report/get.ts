@@ -8,26 +8,30 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 spectrum analytics zones report get\n\nRetrieves a list of total bandwidth by zone over a given time period."
-		)
-		.option("since", { type: "string", description: "Since" })
-		.option("until", { type: "string", description: "Until" })
-		.option("cdn-traffic", {
-			type: "boolean",
-			description: "Include CDN traffic in the bandwidth aggregation.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			since: { type: "string", description: "Since" },
+			until: { type: "string", description: "Until" },
+			"cdn-traffic": {
+				type: "boolean",
+				description: "Include CDN traffic in the bandwidth aggregation.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,50 +13,55 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel indicators edit <indicator-id>\n\nUpdates the given fields of an indicator and leaves the other fields unchanged."
-		)
-		.positional("indicator-id", {
-			type: "string",
-			description: "Indicator UUID.",
-			demandOption: true,
-		})
-		.option("dataset-id", {
-			type: "string",
-			description: "Dataset ID.",
-			demandOption: true,
-		})
-		.option("indicator-type", {
-			type: "string",
-			description: "The indicatorType field",
-		})
-		.option("related-events", {
-			type: "string",
-			description:
-				'The relatedEvents field. Provide as a JSON array of objects. Shape: [{"datasetId": string, "eventId": string}].',
-		})
-		.option("tlp", {
-			type: "string",
-			description:
-				"Traffic Light Protocol designation. Case-insensitive on input, stored and returned as UPPERCASE. Allowed values: clear, green, amber, amber-strict, red, purple.",
-		})
-		.option("value", { type: "string", description: "The value field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel indicators edit <indicator-id>\n\nUpdates the given fields of an indicator and leaves the other fields unchanged."
+			)
+			.positional("indicator-id", {
+				type: "string",
+				description: "Indicator UUID.",
+				demandOption: true,
+			}),
+		{
+			"dataset-id": {
+				type: "string",
+				description: "Dataset ID.",
+				demandOption: true,
+			},
+			"indicator-type": {
+				type: "string",
+				description: "The indicatorType field",
+			},
+			"related-events": {
+				type: "string",
+				description:
+					'The relatedEvents field. Provide as a JSON array of objects. Shape: [{"datasetId": string, "eventId": string}].',
+			},
+			tlp: {
+				type: "string",
+				description:
+					"Traffic Light Protocol designation. Case-insensitive on input, stored and returned as UPPERCASE. Allowed values: clear, green, amber, amber-strict, red, purple.",
+			},
+			value: { type: "string", description: "The value field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,46 +21,49 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network-interconnects interconnects create\n\nCreates a new network interconnect for connecting Cloudflare's network to external networks. Interconnects provide dedicated bandwidth and reduced latency for traffic exchange."
-		)
-		.option("account", { type: "string", description: "The account field" })
-		.option("type", { type: "string", description: "The type field" })
-		.option("slot-id", { type: "string", description: "The slot_id field" })
-		.option("speed", { type: "string", description: "The speed field" })
-		.option("bandwidth", {
-			type: "string",
-			description:
-				"Bandwidth structure as visible through the customer-facing API.",
-			choices: [
-				"50M",
-				"100M",
-				"200M",
-				"300M",
-				"400M",
-				"500M",
-				"1G",
-				"2G",
-				"5G",
-				"10G",
-				"20G",
-				"50G",
-			],
-		})
-		.option("pairing-key", {
-			type: "string",
-			description: "Pairing key provided by GCP",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+		),
+		{
+			account: { type: "string", description: "The account field" },
+			type: { type: "string", description: "The type field" },
+			"slot-id": { type: "string", description: "The slot_id field" },
+			speed: { type: "string", description: "The speed field" },
+			bandwidth: {
+				type: "string",
+				description:
+					"Bandwidth structure as visible through the customer-facing API.",
+				choices: [
+					"50M",
+					"100M",
+					"200M",
+					"300M",
+					"400M",
+					"500M",
+					"1G",
+					"2G",
+					"5G",
+					"10G",
+					"20G",
+					"50G",
+				],
+			},
+			"pairing-key": {
+				type: "string",
+				description: "Pairing key provided by GCP",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("slot-id", ["bandwidth", "pairing-key"])
 		.conflicts("speed", ["bandwidth", "pairing-key"])
 		.implies("speed", ["slot-id"])

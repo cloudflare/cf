@@ -1,5 +1,59 @@
 # cf
 
+## 1.3.0
+
+### Minor Changes
+
+- 8d41f08: Support client-rendered Angular CLI applications in `cf dev` and `cf build`
+
+  Run `cf dev` in a new Angular CLI application to start `ng serve` without
+  changing `angular.json`. `cf build` runs `ng build` and packages the browser
+  assets with single-page application routing. Use Wrangler for server-rendered
+  Angular applications.
+
+- eb8a22c: Keep deprecated commands that explicitly target the CLI.
+
+  Old command names can continue to work after a rename. Deprecated aliases are omitted from `cf cli search`, but running one prints a warning to stderr without changing the command's output.
+
+- 8764313: Load CLI option values from files using `:file`.
+
+  For example, use `--body:file request.json` in place of an inline JSON body.
+  Options that already take paths keep their existing syntax, and a leading `@`
+  in a literal value is unchanged.
+
+- 59e592c: Stop sending default values for omitted API inputs
+
+  Generated commands show optional defaults in help but leave omitted inputs out of requests, including Stream direct uploads with no expiry.
+
+  **Breaking change:** Required inputs must now be supplied even when the schema or Forge declares a default. To preserve the behavior of scripts that relied on the old defaults, pass these arguments explicitly:
+
+  | Command                                        | Argument to pass                                                                 |
+  | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+  | Affected `cf ai-search` commands               | `--namespace default` (use `--source-namespace default` for `cf ai-search move`) |
+  | `cf alerting policies create`                  | `--enabled true`                                                                 |
+  | `cf diagnostics endpoint-healthchecks create`  | `--check-type icmp`                                                              |
+  | `cf dns zone-transfers incoming create`        | `--auto-refresh-seconds 86400`                                                   |
+  | `cf magic-network-monitoring configs create`   | `--default-sampling 1`                                                           |
+  | `cf r2 temporary-credentials create`           | `--ttl-seconds 900`                                                              |
+  | `cf realtime kit meetings participants create` | `--preset-name group_call_host`                                                  |
+  | `cf ssl keyless-certificates create`           | `--port 24008`                                                                   |
+  | `cf waiting-rooms page preview`                | `--custom-html ""`                                                               |
+
+  If a script relies on `cf` sending an optional default rather than letting the API choose, pass that value explicitly too.
+
+- 39ea494: Update the generated command surface for Cloudflare API schemas revision
+  `9ae39072b25456c9daa9def2396a57d3cfab8b20`.
+
+### Patch Changes
+
+- 3afb176: Use the supported Worker lookup in `cf init --from-worker`
+
+  Verify that the lookup returns the requested Worker name before downloading, so a name that resembles a Worker ID cannot select a different Worker. List custom domains without the legacy environment filter.
+
+- c2be964: Explain how to recover from resource name conflicts during deploy
+
+  When provisioning hits a name conflict, the error shows the command to inspect the resource and which config field to set before retrying. It includes the existing resource ID when available.
+
 ## 1.2.0
 
 ### Minor Changes

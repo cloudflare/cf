@@ -475,6 +475,43 @@ describe("cf build", () => {
 		).toContain("static-site");
 	});
 
+	it("keeps the assets a Wrangler delegate wrote for a project that autoconfig detects as static", async () => {
+		// A published Blazor project: the source wwwroot holds unresolved placeholders, and the
+		// Wrangler config's assets directory holds the published site.
+		await seed({
+			"cloudflare.config.ts":
+				'export default { worker: { name: "blazor", compatibilityDate: "2026-01-01" } };',
+			"package.json": JSON.stringify({
+				name: "blazor",
+				devDependencies: { wrangler: "^4.0.0" },
+			}),
+			"wwwroot/index.html": "<script src=\"app.{fingerprint}.js\"></script>",
+			"dist/wwwroot/index.html": '<script src="app.abc123.js"></script>',
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.163.0",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js": buildScript(
+				"blazor",
+				[
+					'fs.mkdirSync(".cloudflare/output/v1/workers/default/assets", { recursive: true });',
+					'fs.copyFileSync("dist/wwwroot/index.html", ".cloudflare/output/v1/workers/default/assets/index.html");',
+				].join("\n")
+			),
+		});
+		chmod("node_modules/wrangler/bin/cf-wrangler.js");
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(
+			readFileSync(
+				".cloudflare/output/v1/workers/default/assets/index.html",
+				"utf-8"
+			)
+		).toBe('<script src="app.abc123.js"></script>');
+	});
+
 	it("builds a workspace application with the hoisted framework executable", async () => {
 		await seed({
 			"package.json": JSON.stringify({

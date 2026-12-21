@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,38 +21,38 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 intel sinkholes create\n\nCreate a new sinkhole. Logs of large request bodies will be truncated, but the full request body can be recorded in R2. If you wish to record large request bodies in R2, include the R2 key ID, key secret, and bucket name in the request body."
-		)
-		.option("name", {
-			type: "string",
-			description: "The name of the sinkhole.",
-		})
-		.option("r2-bucket", {
-			type: "string",
-			description:
-				"The name of the R2 bucket to store results. Required if you want to store large request bodies in R2.",
-		})
-		.option("r2-id", {
-			type: "string",
-			description:
-				"The id of the R2 instance. Required if you want to store large request bodies in R2.",
-		})
-		.option("r2-secret", {
-			type: "string",
-			description:
-				"The secret key for the R2 API token. Required if you want to store large request bodies in R2.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			name: { type: "string", description: "The name of the sinkhole." },
+			"r2-bucket": {
+				type: "string",
+				description:
+					"The name of the R2 bucket to store results. Required if you want to store large request bodies in R2.",
+			},
+			"r2-id": {
+				type: "string",
+				description:
+					"The id of the R2 instance. Required if you want to store large request bodies in R2.",
+			},
+			"r2-secret": {
+				type: "string",
+				description:
+					"The secret key for the R2 API token. Required if you want to store large request bodies in R2.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

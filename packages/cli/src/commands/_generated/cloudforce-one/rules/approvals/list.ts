@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,45 +20,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one rules approvals list\n\nReturns rule approvals with optional status, revision, reviewer-scope, and mutation-type filtering."
-		)
-		.option("status", {
-			type: "string",
-			description:
-				"Selects approval statuses. Repeat the parameter to OR-match statuses (for example, status=pending&status=rejected). Use status=all alone to disable status filtering.",
-			choices: ["pending", "approved", "rejected", "cancelled", "all"],
-		})
-		.option("latest-only", {
-			type: "string",
-			description:
-				"When true, returns the newest revision in each approval chain.",
-			choices: ["true", "false"],
-		})
-		.option("limit", { type: "number", description: "Limit" })
+		),
+		{
+			status: {
+				type: "string",
+				description:
+					"Selects approval statuses. Repeat the parameter to OR-match statuses (for example, status=pending&status=rejected). Use status=all alone to disable status filtering.",
+				choices: ["pending", "approved", "rejected", "cancelled", "all"],
+			},
+			"latest-only": {
+				type: "string",
+				description:
+					"When true, returns the newest revision in each approval chain.",
+				choices: ["true", "false"],
+			},
+			limit: { type: "number", description: "Limit" },
+			offset: { type: "number", description: "Offset" },
+			"reviewer-scope": {
+				type: "string",
+				description: "Limits approvals to the specified reviewer scope.",
+				choices: ["default", "email", "unresolved"],
+			},
+			"change-type": {
+				type: "string",
+				description: "Limits approvals to the specified mutation type.",
+				choices: ["create", "update", "delete"],
+			},
+			"rule-id": {
+				type: "string",
+				description: "Filter approvals by rule ID.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
-		.coerce("offset", finiteNumber("--offset"))
-		.option("reviewer-scope", {
-			type: "string",
-			description: "Limits approvals to the specified reviewer scope.",
-			choices: ["default", "email", "unresolved"],
-		})
-		.option("change-type", {
-			type: "string",
-			description: "Limits approvals to the specified mutation type.",
-			choices: ["create", "update", "delete"],
-		})
-		.option("rule-id", {
-			type: "string",
-			description: "Filter approvals by rule ID.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

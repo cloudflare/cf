@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +20,38 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 realtime moq relays list\n\nLists all MoQ relays for the account. Returns only metadata. Config, status, and tokens are omitted. Results are cursor-paginated (keyset on the `created` timestamp). Use `created_before` / `created_after` with the `created` value of the first/last item in a page to fetch the adjacent page. `result_info` reports the page `count` and the `total` matching the cursor filters."
-		)
-		.option("created-before", {
-			type: "string",
-			description:
-				"Cursor for pagination. Returns relays created strictly before this\nRFC 3339 timestamp (typically the `created` value of the first item\non the current page, to fetch the previous page).",
-		})
-		.option("created-after", {
-			type: "string",
-			description:
-				"Cursor for pagination. Returns relays created strictly after this\nRFC 3339 timestamp (typically the `created` value of the last item\non the current page, to fetch the next page).",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"Maximum number of relays to return per page. Values above the maximum are\nclamped to it rather than rejected.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("asc", {
-			type: "boolean",
-			description:
-				"Sort order by `created`. When true, results are returned oldest-first\n(ascending); otherwise newest-first (descending, the default).",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"created-before": {
+				type: "string",
+				description:
+					"Cursor for pagination. Returns relays created strictly before this\nRFC 3339 timestamp (typically the `created` value of the first item\non the current page, to fetch the previous page).",
+			},
+			"created-after": {
+				type: "string",
+				description:
+					"Cursor for pagination. Returns relays created strictly after this\nRFC 3339 timestamp (typically the `created` value of the last item\non the current page, to fetch the next page).",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Maximum number of relays to return per page. Values above the maximum are\nclamped to it rather than rejected.",
+			},
+			asc: {
+				type: "boolean",
+				description:
+					"Sort order by `created`. When true, results are returned oldest-first\n(ascending); otherwise newest-first (descending, the default).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

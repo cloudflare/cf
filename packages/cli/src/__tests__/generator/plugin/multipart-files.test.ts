@@ -244,7 +244,7 @@ describe("multipart field flag names", () => {
 			"example",
 			op
 		);
-		expect(builderLines(ctx).join("\n")).toContain(".option('form-label', {");
+		expect(builderLines(ctx).join("\n")).toContain('"form-label":{');
 		const code = handler(ctx).join("\n");
 		expect(code).toContain(
 			'if (argv["form-label"] !== undefined) formData.append("label", String(argv["form-label"]))'
@@ -262,7 +262,7 @@ describe("multipart field flag names", () => {
 			op
 		);
 		const builder = builderLines(ctx).join("\n");
-		expect(builder.match(/\.option\('display-label'/g)).toHaveLength(1);
+		expect(builder.match(/"display-label":/g)).toHaveLength(1);
 		expect(builder).not.toContain("'label'");
 		expect(handler(ctx).join("\n")).toContain(
 			'if (argv["display-label"] !== undefined) formData.append("label", String(argv["display-label"]))'

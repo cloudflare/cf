@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,44 +21,48 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit meetings active polls create <meeting-id>\n\nCreates a new poll in an active session for the given meeting ID."
-		)
-		.positional("meeting-id", {
-			type: "string",
-			description: "ID of the meeting",
-			demandOption: true,
-		})
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("anonymous", {
-			type: "boolean",
-			description: "if voters on a poll are anonymous",
-		})
-		.option("hide-votes", {
-			type: "boolean",
-			description: "if votes on an option are visible before a person votes",
-		})
-		.option("options", {
-			type: "string",
-			array: true,
-			description: "Different options for the question",
-		})
-		.option("question", { type: "string", description: "Question of the poll" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating a new poll",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit meetings active polls create <meeting-id>\n\nCreates a new poll in an active session for the given meeting ID."
+			)
+			.positional("meeting-id", {
+				type: "string",
+				description: "ID of the meeting",
+				demandOption: true,
+			}),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			anonymous: {
+				type: "boolean",
+				description: "if voters on a poll are anonymous",
+			},
+			"hide-votes": {
+				type: "boolean",
+				description: "if votes on an option are visible before a person votes",
+			},
+			options: {
+				type: "string",
+				array: true,
+				description: "Different options for the question",
+			},
+			question: { type: "string", description: "Question of the poll" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating a new poll",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -19,35 +20,39 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 previews delete <name>\n\nDelete a Preview.")
-		.positional("name", {
-			type: "string",
-			description:
-				"Identifier for the Preview, which can be ID, slug, or URL-encoded name.",
-			demandOption: true,
-		})
-		.option("worker", {
-			type: "string",
-			description: "Identifier for the Worker, which can be ID or name.",
-			demandOption: true,
-		})
-		.option("delete-with-references", {
-			type: "boolean",
-			description:
-				"If true, delete the Preview even when other Workers still reference it. Service bindings in those Workers may be left broken. Durable Object namespaces implemented by the deleted Preview are deleted even if other Workers reference them.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage("$0 previews delete <name>\n\nDelete a Preview.")
+			.positional("name", {
+				type: "string",
+				description:
+					"Identifier for the Preview, which can be ID, slug, or URL-encoded name.",
+				demandOption: true,
+			}),
+		{
+			worker: {
+				type: "string",
+				description: "Identifier for the Worker, which can be ID or name.",
+				demandOption: true,
+			},
+			"delete-with-references": {
+				type: "boolean",
+				description:
+					"If true, delete the Preview even when other Workers still reference it. Service bindings in those Workers may be left broken. Durable Object namespaces implemented by the deleted Preview are deleted even if other Workers reference them.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

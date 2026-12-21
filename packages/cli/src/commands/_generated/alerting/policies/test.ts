@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,46 +21,50 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 alerting policies test <policy-id>\n\nSend a test notification for a policy to verify delivery mechanisms are working as expected."
-		)
-		.positional("policy-id", {
-			type: "string",
-			description: "The unique identifier of a notification policy",
-			demandOption: true,
-		})
-		.option("severity", {
-			type: "number",
-			description:
-				"Severity level for the test alert. Defaults to INFO (1) if omitted.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 alerting policies test <policy-id>\n\nSend a test notification for a policy to verify delivery mechanisms are working as expected."
+			)
+			.positional("policy-id", {
+				type: "string",
+				description: "The unique identifier of a notification policy",
+				demandOption: true,
+			}),
+		{
+			severity: {
+				type: "number",
+				description:
+					"Severity level for the test alert. Defaults to INFO (1) if omitted.",
+			},
+			source: {
+				type: "string",
+				description: "Source identifier for the test alert.",
+			},
+			"state-correlation-id": {
+				type: "string",
+				description:
+					"Correlation ID for stateful test alerts. Required when state_event is set.",
+			},
+			"state-event": {
+				type: "number",
+				description:
+					"State event type for stateful test alerts. Use with state_correlation_id.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Optional configuration for the test notification. When omitted, a default INFO-severity test alert is sent.",
+			},
+		}
+	)
 		.coerce("severity", finiteNumber("--severity"))
-		.option("source", {
-			type: "string",
-			description: "Source identifier for the test alert.",
-		})
-		.option("state-correlation-id", {
-			type: "string",
-			description:
-				"Correlation ID for stateful test alerts. Required when state_event is set.",
-		})
-		.option("state-event", {
-			type: "number",
-			description:
-				"State event type for stateful test alerts. Use with state_correlation_id.",
-		})
-		.coerce("state-event", finiteNumber("--state-event"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Optional configuration for the test notification. When omitted, a default INFO-severity test alert is sent.",
-		});
+		.coerce("state-event", finiteNumber("--state-event"));
 }
 
 type Args = InferArgs<typeof builder>;

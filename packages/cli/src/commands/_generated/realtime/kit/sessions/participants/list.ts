@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,62 +20,65 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 realtime kit sessions participants list\n\nReturns a list of participants for the given session ID."
-		)
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("session-id", {
-			type: "string",
-			description: "ID of the session",
-			demandOption: true,
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"The search query string. You can search using participant ID, custom participant ID, or display name.",
-		})
-		.option("page-no", {
-			type: "number",
-			description:
-				"The page number from which you want your page search results to be displayed.",
-		})
+		),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"session-id": {
+				type: "string",
+				description: "ID of the session",
+				demandOption: true,
+			},
+			search: {
+				type: "string",
+				description:
+					"The search query string. You can search using participant ID, custom participant ID, or display name.",
+			},
+			"page-no": {
+				type: "number",
+				description:
+					"The page number from which you want your page search results to be displayed.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			"sort-order": {
+				type: "string",
+				description: "Sort order",
+				choices: ["ASC", "DESC"],
+			},
+			"sort-by": {
+				type: "string",
+				description: "Sort by",
+				choices: ["joinedAt", "duration"],
+			},
+			"include-peer-events": {
+				type: "boolean",
+				description:
+					"if true, response includes all the peer events of participants.",
+			},
+			view: {
+				type: "string",
+				description:
+					"In breakout room sessions, the view parameter can be set to `raw` for session specific duration for participants or `consolidated` to accumulate breakout room durations.",
+				choices: ["raw", "consolidated"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page-no", finiteNumber("--page-no"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort-order", {
-			type: "string",
-			description: "Sort order",
-			choices: ["ASC", "DESC"],
-		})
-		.option("sort-by", {
-			type: "string",
-			description: "Sort by",
-			choices: ["joinedAt", "duration"],
-		})
-		.option("include-peer-events", {
-			type: "boolean",
-			description:
-				"if true, response includes all the peer events of participants.",
-		})
-		.option("view", {
-			type: "string",
-			description:
-				"In breakout room sessions, the view parameter can be set to `raw` for session specific duration for participants or `consolidated` to accumulate breakout room durations.",
-			choices: ["raw", "consolidated"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

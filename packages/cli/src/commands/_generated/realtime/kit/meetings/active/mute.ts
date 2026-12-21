@@ -13,42 +13,47 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit meetings active mute <meeting-id>\n\nMutes the microphone of one or more participants of an active session using their participant IDs."
-		)
-		.positional("meeting-id", {
-			type: "string",
-			description: "ID of the meeting",
-			demandOption: true,
-		})
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("participant-ids", {
-			type: "string",
-			array: true,
-			description:
-				"IDs of the participants to mute, as returned when the participants were added to the meeting.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for muting participants in an active session.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit meetings active mute <meeting-id>\n\nMutes the microphone of one or more participants of an active session using their participant IDs."
+			)
+			.positional("meeting-id", {
+				type: "string",
+				description: "ID of the meeting",
+				demandOption: true,
+			}),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"participant-ids": {
+				type: "string",
+				array: true,
+				description:
+					"IDs of the participants to mute, as returned when the participants were added to the meeting.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for muting participants in an active session.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -4,6 +4,7 @@ import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { queryString } from "../../../api/fetch.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	readFileForFlag,
 	readMultipartFile,
@@ -37,6 +38,7 @@ function setup(files: Map<string, string>, name = "update") {
 		getAccountId: async () => "account",
 		resolveAccountIdSilent: async () => "account",
 		requestApi,
+		commandOptions,
 		readFileForFlag,
 		readMultipartFile,
 		formatOutput,
@@ -385,7 +387,7 @@ describe("multipart bodies", () => {
 		);
 		const code = files.get("things/update.ts") ?? "";
 		for (const field of Object.keys(readOnlyFields)) {
-			expect(code).not.toContain(`.option('${field}',`);
+			expect(code).not.toContain(`"${field}":{`);
 			expect(code).not.toContain(`formData.append('${field}',`);
 		}
 		await seed({

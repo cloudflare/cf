@@ -11,6 +11,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -18,32 +19,36 @@ import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dex commands results get <filename>\n\nDownloads artifacts for an executed command. Bulk downloads are not supported"
-		)
-		.positional("filename", {
-			type: "string",
-			description:
-				"The name of the file to be downloaded, including the \`.zip\` extension.",
-			demandOption: true,
-		})
-		.option("command-id", {
-			type: "string",
-			description: "Unique identifier for command.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("text", {
-			type: "boolean",
-			description:
-				"Decode the response body as UTF-8 text instead of writing raw bytes",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dex commands results get <filename>\n\nDownloads artifacts for an executed command. Bulk downloads are not supported"
+			)
+			.positional("filename", {
+				type: "string",
+				description:
+					"The name of the file to be downloaded, including the \`.zip\` extension.",
+				demandOption: true,
+			}),
+		{
+			"command-id": {
+				type: "string",
+				description: "Unique identifier for command.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			text: {
+				type: "boolean",
+				description:
+					"Decode the response body as UTF-8 text instead of writing raw bytes",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

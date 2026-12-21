@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,51 +21,51 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust devices ip-profiles update <profile-id>\n\nUpdates a WARP Device IP profile. Currently, only IPv4 Device subnets can be associated."
-		)
-		.positional("profile-id", {
-			type: "string",
-			description: "Profile ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "An optional description of the Device IP profile.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether the Device IP profile is enabled.",
-		})
-		.option("match", {
-			type: "string",
-			description:
-				'The wirefilter expression to match registrations. Available values: "identity.name", "identity.email", "identity.groups.id", "identity.groups.name", "identity.groups.email", "identity.saml_attributes".',
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the Device IP profile.",
-		})
-		.option("precedence", {
-			type: "number",
-			description:
-				"The precedence of the Device IP profile. Lower values indicate higher precedence. Device IP profile will be evaluated in ascending order of this field.",
-		})
-		.coerce("precedence", finiteNumber("--precedence"))
-		.option("subnet-id", {
-			type: "string",
-			description: "The ID of the Subnet.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust devices ip-profiles update <profile-id>\n\nUpdates a WARP Device IP profile. Currently, only IPv4 Device subnets can be associated."
+			)
+			.positional("profile-id", {
+				type: "string",
+				description: "Profile ID",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "An optional description of the Device IP profile.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Whether the Device IP profile is enabled.",
+			},
+			match: {
+				type: "string",
+				description:
+					'The wirefilter expression to match registrations. Available values: "identity.name", "identity.email", "identity.groups.id", "identity.groups.name", "identity.groups.email", "identity.saml_attributes".',
+			},
+			name: {
+				type: "string",
+				description: "A user-friendly name for the Device IP profile.",
+			},
+			precedence: {
+				type: "number",
+				description:
+					"The precedence of the Device IP profile. Lower values indicate higher precedence. Device IP profile will be evaluated in ascending order of this field.",
+			},
+			"subnet-id": { type: "string", description: "The ID of the Subnet." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("precedence", finiteNumber("--precedence"));
 }
 
 type Args = InferArgs<typeof builder>;

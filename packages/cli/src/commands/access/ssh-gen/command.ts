@@ -4,6 +4,7 @@ import { withCloudflareDotEnv } from "../../../lib/dotenv.js";
 import { runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface AccessSshGenArgs extends CommonYargsOptions {
 	hostname: string;
@@ -13,10 +14,12 @@ const command: CommandModule<CommonYargsOptions, AccessSshGenArgs> = {
 	command: "ssh-gen",
 	describe: "Generate a short-lived certificate for an Access SSH application.",
 	builder: (yargs: Argv<CommonYargsOptions>): Argv<AccessSshGenArgs> =>
-		yargs.option("hostname", {
-			type: "string",
-			description: "Hostname of the Access application",
-			demandOption: true,
+		commandOptions(yargs, {
+			hostname: {
+				type: "string",
+				description: "Hostname of the Access application",
+				demandOption: true,
+			},
 		}) as Argv<AccessSshGenArgs>,
 	handler: async (
 		argv: ArgumentsCamelCase<AccessSshGenArgs>

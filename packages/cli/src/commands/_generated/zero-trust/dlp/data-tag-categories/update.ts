@@ -13,41 +13,43 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp data-tag-categories update <category-id>\n\nUpdates a data tag category and its tags."
-		)
-		.positional("category-id", {
-			type: "string",
-			description: "Category ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("tags", {
-			type: "string",
-			description:
-				'The desired final state of tags.\n- `None` (omitted): no tag changes.\n- `Some([])`: delete all tags.\n- `Some([...])`: desired final set + order. Provide as a JSON array of objects or null. Shape: [({"description"?: (string | null), "name"?: (string | null)} & {"id"?: (string | null)})]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the data tag category to update.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp data-tag-categories update <category-id>\n\nUpdates a data tag category and its tags."
+			)
+			.positional("category-id", {
+				type: "string",
+				description: "Category ID",
+				demandOption: true,
+			}),
+		{
+			description: { type: "string", description: "The description field" },
+			name: { type: "string", description: "The name field" },
+			tags: {
+				type: "string",
+				description:
+					'The desired final state of tags.\n- `None` (omitted): no tag changes.\n- `Some([])`: delete all tags.\n- `Some([...])`: desired final set + order. Provide as a JSON array of objects or null. Shape: [({"description"?: (string | null), "name"?: (string | null)} & {"id"?: (string | null)})]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the data tag category to update.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

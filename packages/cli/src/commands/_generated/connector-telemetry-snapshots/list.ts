@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,27 +20,30 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 connector-telemetry-snapshots list\n\nLists Magic WAN Connector Telemetry Snapshots"
-		)
-		.option("connector-id", {
-			type: "string",
-			description: "Connector ID",
-			demandOption: true,
-		})
-		.option("from", { type: "number", description: "From", demandOption: true })
+		),
+		{
+			"connector-id": {
+				type: "string",
+				description: "Connector ID",
+				demandOption: true,
+			},
+			from: { type: "number", description: "From", demandOption: true },
+			to: { type: "number", description: "To", demandOption: true },
+			limit: { type: "number", description: "Limit" },
+			cursor: { type: "string", description: "Cursor" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("from", finiteNumber("--from"))
-		.option("to", { type: "number", description: "To", demandOption: true })
 		.coerce("to", finiteNumber("--to"))
-		.option("limit", { type: "number", description: "Limit" })
-		.coerce("limit", finiteNumber("--limit"))
-		.option("cursor", { type: "string", description: "Cursor" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

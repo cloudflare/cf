@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,29 +20,32 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 browser-run devtools json get <session-id>\n\nReturns a list of all debuggable targets including tabs, pages, service workers, and other browser contexts."
-		)
-		.positional("session-id", {
-			type: "string",
-			description: "Browser session ID.",
-			demandOption: true,
-		})
-		.option("live-view-url-expires-in-ms", {
-			type: "number",
-			description:
-				"How long the live view URLs remain valid, in milliseconds (max 60 minutes)",
-		})
-		.coerce(
-			"live-view-url-expires-in-ms",
-			finiteNumber("--live-view-url-expires-in-ms")
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 browser-run devtools json get <session-id>\n\nReturns a list of all debuggable targets including tabs, pages, service workers, and other browser contexts."
+			)
+			.positional("session-id", {
+				type: "string",
+				description: "Browser session ID.",
+				demandOption: true,
+			}),
+		{
+			"live-view-url-expires-in-ms": {
+				type: "number",
+				description:
+					"How long the live view URLs remain valid, in milliseconds (max 60 minutes)",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce(
+		"live-view-url-expires-in-ms",
+		finiteNumber("--live-view-url-expires-in-ms")
+	);
 }
 
 type Args = InferArgs<typeof builder>;

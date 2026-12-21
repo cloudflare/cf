@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,30 +20,30 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ai-gateway policies list\n\nLists the policies on a gateway, oldest first."
-		)
-		.option("gateway-id", {
-			type: "string",
-			description: "The gateway ID.",
-			demandOption: true,
-		})
-		.option("page", {
-			type: "number",
-			description: "The page to return, from 1.",
-		})
+		),
+		{
+			"gateway-id": {
+				type: "string",
+				description: "The gateway ID.",
+				demandOption: true,
+			},
+			page: { type: "number", description: "The page to return, from 1." },
+			"per-page": {
+				type: "number",
+				description: "How many policies to return per page.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "How many policies to return per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

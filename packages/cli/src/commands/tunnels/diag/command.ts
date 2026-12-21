@@ -2,6 +2,7 @@ import { CliExit } from "../../../lib/cli-exit.js";
 import { runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface TunnelDiagArgs extends CommonYargsOptions {
 	metrics?: string;
@@ -18,40 +19,40 @@ const command: CommandModule<CommonYargsOptions, TunnelDiagArgs> = {
 	command: "diag",
 	describe: "Create a diagnostic report from a local cloudflared instance.",
 	builder: (yargs: Argv<CommonYargsOptions>): Argv<TunnelDiagArgs> =>
-		yargs
-			.parserConfiguration({ "boolean-negation": false })
-			.option("metrics", {
+		commandOptions(yargs.parserConfiguration({ "boolean-negation": false }), {
+			metrics: {
 				type: "string",
 				description: "Metrics server address for the cloudflared instance",
-			})
-			.option("diag-container-id", {
+			},
+			"diag-container-id": {
 				type: "string",
 				description: "Container ID or name to collect logs from",
-			})
-			.option("diag-pod-id", {
+			},
+			"diag-pod-id": {
 				type: "string",
 				description: "Kubernetes pod to collect logs from",
-			})
-			.option("no-diag-logs", {
+			},
+			"no-diag-logs": {
 				type: "boolean",
 				description: "Exclude logs",
-			})
-			.option("no-diag-metrics", {
+			},
+			"no-diag-metrics": {
 				type: "boolean",
 				description: "Exclude metrics",
-			})
-			.option("no-diag-network", {
+			},
+			"no-diag-network": {
 				type: "boolean",
 				description: "Exclude network diagnostics",
-			})
-			.option("no-diag-runtime", {
+			},
+			"no-diag-runtime": {
 				type: "boolean",
 				description: "Exclude runtime information",
-			})
-			.option("no-diag-system", {
+			},
+			"no-diag-system": {
 				type: "boolean",
 				description: "Exclude system information",
-			}) as Argv<TunnelDiagArgs>,
+			},
+		}) as Argv<TunnelDiagArgs>,
 	handler: async (argv: ArgumentsCamelCase<TunnelDiagArgs>): Promise<void> => {
 		if (argv.local) {
 			throw new Error("--local is not supported by cf tunnels diag.");

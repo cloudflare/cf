@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,56 +21,57 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 queues edit <queue-id>\n\nUpdates part of a Queue's configuration."
-		)
-		.positional("queue-id", {
-			type: "string",
-			description: "A Resource identifier.",
-			demandOption: true,
-		})
-		.option("jurisdiction", {
-			type: "string",
-			description: "The jurisdiction field",
-			choices: ["eu", "us", "fedramp"],
-		})
-		.option("queue-name", {
-			type: "string",
-			description: "The queue_name field",
-		})
-		.option("settings-delivery-delay", {
-			type: "number",
-			description:
-				"Number of seconds to delay delivery of all messages to consumers.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 queues edit <queue-id>\n\nUpdates part of a Queue's configuration."
+			)
+			.positional("queue-id", {
+				type: "string",
+				description: "A Resource identifier.",
+				demandOption: true,
+			}),
+		{
+			jurisdiction: {
+				type: "string",
+				description: "The jurisdiction field",
+				choices: ["eu", "us", "fedramp"],
+			},
+			"queue-name": { type: "string", description: "The queue_name field" },
+			"settings-delivery-delay": {
+				type: "number",
+				description:
+					"Number of seconds to delay delivery of all messages to consumers.",
+			},
+			"settings-delivery-paused": {
+				type: "boolean",
+				description:
+					"Indicates if this queue will attempt delivery of messages to any attached consumers.",
+			},
+			"settings-message-retention-period": {
+				type: "number",
+				description:
+					"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"settings-delivery-delay",
 			finiteNumber("--settings-delivery-delay")
 		)
-		.option("settings-delivery-paused", {
-			type: "boolean",
-			description:
-				"Indicates if this queue will attempt delivery of messages to any attached consumers.",
-		})
-		.option("settings-message-retention-period", {
-			type: "number",
-			description:
-				"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
-		})
 		.coerce(
 			"settings-message-retention-period",
 			finiteNumber("--settings-message-retention-period")
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

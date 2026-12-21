@@ -12,48 +12,54 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dex test-results http percentiles get <test-id>\n\nGet percentiles for an http test for a given time period between 1 hour and 7 days."
-		)
-		.positional("test-id", {
-			type: "string",
-			description: "Unique identifier for a specific test.",
-			demandOption: true,
-		})
-		.option("device-id", {
-			type: "string",
-			array: true,
-			description:
-				"Optionally filter result stats to a specific device(s). Cannot be used in combination with colo param.",
-		})
-		.option("from", {
-			type: "string",
-			description:
-				"Start time for the query in ISO (RFC3339 - ISO 8601) format.",
-			demandOption: true,
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for the query in ISO (RFC3339 - ISO 8601) format.",
-			demandOption: true,
-		})
-		.option("colo", {
-			type: "string",
-			description:
-				"Optionally filter result stats to a Cloudflare colo. Cannot be used in combination with deviceId param.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dex test-results http percentiles get <test-id>\n\nGet percentiles for an http test for a given time period between 1 hour and 7 days."
+			)
+			.positional("test-id", {
+				type: "string",
+				description: "Unique identifier for a specific test.",
+				demandOption: true,
+			}),
+		{
+			"device-id": {
+				type: "string",
+				array: true,
+				description:
+					"Optionally filter result stats to a specific device(s). Cannot be used in combination with colo param.",
+			},
+			from: {
+				type: "string",
+				description:
+					"Start time for the query in ISO (RFC3339 - ISO 8601) format.",
+				demandOption: true,
+			},
+			to: {
+				type: "string",
+				description:
+					"End time for the query in ISO (RFC3339 - ISO 8601) format.",
+				demandOption: true,
+			},
+			colo: {
+				type: "string",
+				description:
+					"Optionally filter result stats to a Cloudflare colo. Cannot be used in combination with deviceId param.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

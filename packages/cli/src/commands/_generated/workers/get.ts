@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,23 +21,26 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 import { theme } from "#lib/ui/theme.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 workers get [worker]\n\nGet details about a specific Worker.")
-		.positional("worker", {
-			type: "string",
-			description: "Identifier for the Worker, which can be ID or name.",
-		})
-		.option("worker", {
-			type: "string",
-			alias: ["script-name", "worker-id"],
-			description: "Identifier for the Worker, which can be ID or name.",
-		})
-		.group("worker", theme.brand("Options"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage("$0 workers get [worker]\n\nGet details about a specific Worker.")
+			.positional("worker", {
+				type: "string",
+				description: "Identifier for the Worker, which can be ID or name.",
+			}),
+		{
+			worker: {
+				type: "string",
+				alias: ["script-name", "worker-id"],
+				description: "Identifier for the Worker, which can be ID or name.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).group("worker", theme.brand("Options"));
 }
 
 type Args = InferArgs<typeof builder>;

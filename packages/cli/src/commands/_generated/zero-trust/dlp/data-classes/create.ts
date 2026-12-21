@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,36 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dlp data-classes create\n\nCreates a data class for use in DLP profiles."
-		)
-		.option("data-tags", {
-			type: "string",
-			array: true,
-			description: "The data_tags field",
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("expression", {
-			type: "string",
-			description: "The expression field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("sensitivity-levels", {
-			type: "string",
-			description:
-				'The sensitivity_levels field. Provide as a JSON array of objects. Shape: [{"group_id": string, "level_id": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the new data class.",
-		});
+		),
+		{
+			"data-tags": {
+				type: "string",
+				array: true,
+				description: "The data_tags field",
+			},
+			description: { type: "string", description: "The description field" },
+			expression: { type: "string", description: "The expression field" },
+			name: { type: "string", description: "The name field" },
+			"sensitivity-levels": {
+				type: "string",
+				description:
+					'The sensitivity_levels field. Provide as a JSON array of objects. Shape: [{"group_id": string, "level_id": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the new data class.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

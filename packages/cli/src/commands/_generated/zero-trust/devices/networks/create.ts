@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,39 +24,42 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices networks create\n\nCreates a new device managed network."
-		)
-		.option("network-config-sha256", {
-			type: "string",
-			description:
-				"The SHA-256 hash of the TLS certificate presented by the host found at tls_sockaddr. If absent, regular certificate verification (trusted roots, valid timestamp, etc) will be used to validate the certificate.",
-		})
-		.option("network-config-tls-sockaddr", {
-			type: "string",
-			description:
-				'A network address of the form "host:port" that the WARP client will use to detect the presence of a TLS host.',
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the device managed network. This name must be unique.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The type of device managed network.",
-			choices: ["tls"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"network-config-sha256": {
+				type: "string",
+				description:
+					"The SHA-256 hash of the TLS certificate presented by the host found at tls_sockaddr. If absent, regular certificate verification (trusted roots, valid timestamp, etc) will be used to validate the certificate.",
+			},
+			"network-config-tls-sockaddr": {
+				type: "string",
+				description:
+					'A network address of the form "host:port" that the WARP client will use to detect the presence of a TLS host.',
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the device managed network. This name must be unique.",
+			},
+			type: {
+				type: "string",
+				description: "The type of device managed network.",
+				choices: ["tls"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,28 +20,30 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 pipelines legacy-list\n\n[DEPRECATED] List, filter, and paginate pipelines in an account. Use the new /pipelines/v1/pipelines endpoint instead."
-		)
-		.option("search", {
-			type: "string",
-			description: "Specifies the prefix of pipeline name to search.",
-		})
-		.option("page", {
-			type: "string",
-			description: "Specifies which page to retrieve.",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Specifies the number of pipelines per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			search: {
+				type: "string",
+				description: "Specifies the prefix of pipeline name to search.",
+			},
+			page: {
+				type: "string",
+				description: "Specifies which page to retrieve.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Specifies the number of pipelines per page.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

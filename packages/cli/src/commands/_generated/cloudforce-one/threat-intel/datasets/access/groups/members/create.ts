@@ -13,38 +13,37 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel datasets access groups members create <group-id>\n\nAdds an account to an account group. Identify the account by `accountId` or `accountTag`."
-		)
-		.positional("group-id", {
-			type: "string",
-			description: "Group ID",
-			demandOption: true,
-		})
-		.option("account-id-body", {
-			type: "string",
-			description: "The accountId field",
-		})
-		.option("account-tag", {
-			type: "string",
-			description: "The accountTag field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel datasets access groups members create <group-id>\n\nAdds an account to an account group. Identify the account by `accountId` or `accountTag`."
+			)
+			.positional("group-id", {
+				type: "string",
+				description: "Group ID",
+				demandOption: true,
+			}),
+		{
+			"account-id-body": { type: "string", description: "The accountId field" },
+			"account-tag": { type: "string", description: "The accountTag field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

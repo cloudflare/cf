@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,50 +20,55 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-sending suppressions list\n\nLists every active Email Sending suppression owned by the account: sending-domain suppressions and account-wide suppressions. Each scope is listed newest first. The order between sending-domain and account-wide suppressions is not fixed; use `scope_type` to list one scope."
-		)
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of suppressions to return per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque pagination cursor returned as `result_info.next_cursor`. It carries the filters that produced it.",
-		})
-		.option("email", {
-			type: "string",
-			description: "Exact email-address filter.",
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"A complete address is an exact match; a value ending in `@` matches that username across every domain. Prefix searches may return short intermediate pages while the bounded account scan advances.",
-		})
-		.option("reason", {
-			type: "string",
-			description: "Filter to suppressions with this reason.",
-			choices: ["manual", "complaint", "hard_bounce", "soft_bounce", "policy"],
-		})
-		.option("scope-type", {
-			type: "string",
-			description:
-				"Filter by scope: `account` returns only account-wide suppressions, `sending_domain` only sending-domain suppressions. Omit to list both; the order between the two scopes is not fixed.",
-			choices: ["account", "sending_domain"],
-		})
-		.option("scope-value", {
-			type: "string",
-			description:
-				"Exact sending-domain filter. Requires `scope_type=sending_domain`.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"per-page": {
+				type: "number",
+				description: "Maximum number of suppressions to return per page.",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque pagination cursor returned as `result_info.next_cursor`. It carries the filters that produced it.",
+			},
+			email: { type: "string", description: "Exact email-address filter." },
+			search: {
+				type: "string",
+				description:
+					"A complete address is an exact match; a value ending in `@` matches that username across every domain. Prefix searches may return short intermediate pages while the bounded account scan advances.",
+			},
+			reason: {
+				type: "string",
+				description: "Filter to suppressions with this reason.",
+				choices: [
+					"manual",
+					"complaint",
+					"hard_bounce",
+					"soft_bounce",
+					"policy",
+				],
+			},
+			"scope-type": {
+				type: "string",
+				description:
+					"Filter by scope: `account` returns only account-wide suppressions, `sending_domain` only sending-domain suppressions. Omit to list both; the order between the two scopes is not fixed.",
+				choices: ["account", "sending_domain"],
+			},
+			"scope-value": {
+				type: "string",
+				description:
+					"Exact sending-domain filter. Requires `scope_type=sending_domain`.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

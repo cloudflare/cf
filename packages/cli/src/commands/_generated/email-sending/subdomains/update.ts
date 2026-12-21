@@ -9,40 +9,45 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 email-sending subdomains update <subdomain-id>\n\nUpdates the activity-log preview preference for a sending subdomain."
-		)
-		.positional("subdomain-id", {
-			type: "string",
-			description: "Sending subdomain identifier.",
-			demandOption: true,
-		})
-		.option("drop-suppressed-recipients", {
-			type: "boolean",
-			description:
-				"Whether a send request that includes a recipient suppressed on\nthis subdomain drops that recipient and still delivers to the\nrest, instead of failing the entire request.\n",
-		})
-		.option("preview-enabled", {
-			type: "boolean",
-			description:
-				"Whether sent messages from this subdomain can be previewed in the activity log.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). At least one of \`preview_enabled\` or \`drop_suppressed_recipients\` must be provided. A field omitted from the request body is left unchanged. ",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 email-sending subdomains update <subdomain-id>\n\nUpdates the activity-log preview preference for a sending subdomain."
+			)
+			.positional("subdomain-id", {
+				type: "string",
+				description: "Sending subdomain identifier.",
+				demandOption: true,
+			}),
+		{
+			"drop-suppressed-recipients": {
+				type: "boolean",
+				description:
+					"Whether a send request that includes a recipient suppressed on\nthis subdomain drops that recipient and still delivers to the\nrest, instead of failing the entire request.\n",
+			},
+			"preview-enabled": {
+				type: "boolean",
+				description:
+					"Whether sent messages from this subdomain can be previewed in the activity log.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). At least one of `preview_enabled` or `drop_suppressed_recipients` must be provided. A field omitted from the request body is left unchanged. ",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

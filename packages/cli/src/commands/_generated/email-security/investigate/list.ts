@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,106 +20,110 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security investigate list\n\nReturns information for each email that matches the provided search parameters."
-		)
-		.option("start", {
-			type: "string",
-			description:
-				"The beginning of the search date range. Defaults to `now - 30 days`. Must not be in the future.",
-		})
-		.option("end", {
-			type: "string",
-			description: "The end of the search date range. Defaults to `now`.",
-		})
-		.option("query", {
-			type: "string",
-			description:
-				"Space-delimited term matched case-insensitively against message metadata — sender, recipient, subject, attachment names and hashes, and message ID.",
-		})
-		.option("detections-only", {
-			type: "boolean",
-			description: "Whether to include only detections in search results.",
-		})
-		.option("final-disposition", {
-			type: "string",
-			description: "Dispositions to filter by.",
-			choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
-		})
-		.option("metric", {
-			type: "string",
-			description: "Metric to aggregate the results by.",
-		})
-		.option("message-action", {
-			type: "string",
-			description: "Message actions to filter by.",
-			choices: ["PREVIEW", "QUARANTINE_RELEASED", "MOVED"],
-		})
-		.option("recipient", {
-			type: "string",
-			description: "Filter by recipient. Matches an email address or a domain.",
-		})
-		.option("sender", {
-			type: "string",
-			description: "Filter by sender. Matches an email address or a domain.",
-		})
-		.option("smtp-helo-ip", {
-			type: "string",
-			description:
-				"Matches messages whose SMTP HELO server IP address equals this value.",
-		})
-		.option("alert-id", { type: "string", description: "Filter by alert ID." })
-		.option("domain", {
-			type: "string",
-			description:
-				"Filter by a domain found in the email — sender domain, recipient domain, or a domain in a link.",
-		})
-		.option("message-id", {
-			type: "string",
-			description: "Filter by the RFC 5322 Message-ID header.",
-		})
-		.option("subject", {
-			type: "string",
-			description:
-				"Search for messages containing individual keywords in any order within the subject.",
-		})
-		.option("delivery-status", {
-			type: "string",
-			description: "Delivery status to filter by.",
-			choices: [
-				"delivered",
-				"moved",
-				"quarantined",
-				"rejected",
-				"deferred",
-				"bounced",
-				"queued",
-				"move_failed",
-			],
-		})
-		.option("cursor", {
-			type: "string",
-			description:
-				"Pagination cursor from the previous response's `result_info`.",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "The number of results per page. Maximum value is 1000.",
-		})
+		),
+		{
+			start: {
+				type: "string",
+				description:
+					"The beginning of the search date range. Defaults to `now - 30 days`. Must not be in the future.",
+			},
+			end: {
+				type: "string",
+				description: "The end of the search date range. Defaults to `now`.",
+			},
+			query: {
+				type: "string",
+				description:
+					"Space-delimited term matched case-insensitively against message metadata — sender, recipient, subject, attachment names and hashes, and message ID.",
+			},
+			"detections-only": {
+				type: "boolean",
+				description: "Whether to include only detections in search results.",
+			},
+			"final-disposition": {
+				type: "string",
+				description: "Dispositions to filter by.",
+				choices: ["MALICIOUS", "SUSPICIOUS", "SPOOF", "SPAM", "BULK", "NONE"],
+			},
+			metric: {
+				type: "string",
+				description: "Metric to aggregate the results by.",
+			},
+			"message-action": {
+				type: "string",
+				description: "Message actions to filter by.",
+				choices: ["PREVIEW", "QUARANTINE_RELEASED", "MOVED"],
+			},
+			recipient: {
+				type: "string",
+				description:
+					"Filter by recipient. Matches an email address or a domain.",
+			},
+			sender: {
+				type: "string",
+				description: "Filter by sender. Matches an email address or a domain.",
+			},
+			"smtp-helo-ip": {
+				type: "string",
+				description:
+					"Matches messages whose SMTP HELO server IP address equals this value.",
+			},
+			"alert-id": { type: "string", description: "Filter by alert ID." },
+			domain: {
+				type: "string",
+				description:
+					"Filter by a domain found in the email — sender domain, recipient domain, or a domain in a link.",
+			},
+			"message-id": {
+				type: "string",
+				description: "Filter by the RFC 5322 Message-ID header.",
+			},
+			subject: {
+				type: "string",
+				description:
+					"Search for messages containing individual keywords in any order within the subject.",
+			},
+			"delivery-status": {
+				type: "string",
+				description: "Delivery status to filter by.",
+				choices: [
+					"delivered",
+					"moved",
+					"quarantined",
+					"rejected",
+					"deferred",
+					"bounced",
+					"queued",
+					"move_failed",
+				],
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Pagination cursor from the previous response's `result_info`.",
+			},
+			"per-page": {
+				type: "number",
+				description: "The number of results per page. Maximum value is 1000.",
+			},
+			page: {
+				type: "number",
+				description:
+					"Deprecated: Use cursor pagination instead. End of life: November 1, 2026.",
+				deprecated: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", {
-			type: "number",
-			description:
-				"Deprecated: Use cursor pagination instead. End of life: November 1, 2026.",
-			deprecated: true,
-		})
-		.coerce("page", finiteNumber("--page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;

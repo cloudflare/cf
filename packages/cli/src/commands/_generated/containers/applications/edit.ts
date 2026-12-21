@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,72 +21,76 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 containers applications edit <application-id>\n\nModifies a single application by id. Durable Object-managed application settings are published to runtime metadata without creating deployments or rollouts. Top-level `observability` for these applications supports only `logs.enabled`. The supported fields depend on the existing application's scheduling policy. For scheduler-backed applications, changes that replace instance deployment configuration, including the image, require a rollout."
-		)
-		.positional("application-id", {
-			type: "string",
-			description:
-				"An Application ID represents an identifier of an application.",
-			demandOption: true,
-		})
-		.option("configuration-authorized-keys", {
-			type: "string",
-			description:
-				'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
-		})
-		.option("configuration-wrangler-ssh-enabled", {
-			type: "boolean",
-			description: "The configuration.wrangler_ssh.enabled field",
-		})
-		.option("configuration-wrangler-ssh-port", {
-			type: "number",
-			description: "The configuration.wrangler_ssh.port field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 containers applications edit <application-id>\n\nModifies a single application by id. Durable Object-managed application settings are published to runtime metadata without creating deployments or rollouts. Top-level `observability` for these applications supports only `logs.enabled`. The supported fields depend on the existing application's scheduling policy. For scheduler-backed applications, changes that replace instance deployment configuration, including the image, require a rollout."
+			)
+			.positional("application-id", {
+				type: "string",
+				description:
+					"An Application ID represents an identifier of an application.",
+				demandOption: true,
+			}),
+		{
+			"configuration-authorized-keys": {
+				type: "string",
+				description:
+					'The configuration.authorized_keys field. Provide as a JSON array of objects. Shape: [{"public_key": string, "name"?: string}]. ? marks optional keys.',
+			},
+			"configuration-wrangler-ssh-enabled": {
+				type: "boolean",
+				description: "The configuration.wrangler_ssh.enabled field",
+			},
+			"configuration-wrangler-ssh-port": {
+				type: "number",
+				description: "The configuration.wrangler_ssh.port field",
+			},
+			"constraints-jurisdiction": {
+				type: "string",
+				description:
+					'Restricts placement to datacenters in the selected jurisdiction. Choose "eu", "fedramp", or "us". When combined with regions, EU supports EEUR and WEUR while FedRAMP and US support ENAM and WNAM.',
+			},
+			"constraints-regions": {
+				type: "string",
+				array: true,
+				description: "The constraints.regions field",
+			},
+			"max-instances": {
+				type: "number",
+				description:
+					"Maximum number of instances that an autoscaling application can run.",
+			},
+			"observability-logs-enabled": {
+				type: "boolean",
+				description: "The observability.logs.enabled field",
+			},
+			"rollout-active-grace-period": {
+				type: "number",
+				description:
+					"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for modifying a Containers application without replacing its instances. Durable Object-managed applications support only top-level observability.logs.enabled. The other fields apply to scheduler-backed applications, where deployment configuration changes such as image, resource allocation, command, and environment variables require an application rollout. ",
+			},
+		}
+	)
 		.coerce(
 			"configuration-wrangler-ssh-port",
 			finiteNumber("--configuration-wrangler-ssh-port")
 		)
-		.option("constraints-jurisdiction", {
-			type: "string",
-			description:
-				'Restricts placement to datacenters in the selected jurisdiction. Choose "eu", "fedramp", or "us". When combined with regions, EU supports EEUR and WEUR while FedRAMP and US support ENAM and WNAM.',
-		})
-		.option("constraints-regions", {
-			type: "string",
-			array: true,
-			description: "The constraints.regions field",
-		})
-		.option("max-instances", {
-			type: "number",
-			description:
-				"Maximum number of instances that an autoscaling application can run.",
-		})
 		.coerce("max-instances", finiteNumber("--max-instances"))
-		.option("observability-logs-enabled", {
-			type: "boolean",
-			description: "The observability.logs.enabled field",
-		})
-		.option("rollout-active-grace-period", {
-			type: "number",
-			description:
-				"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
-		})
 		.coerce(
 			"rollout-active-grace-period",
 			finiteNumber("--rollout-active-grace-period")
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for modifying a Containers application without replacing its instances. Durable Object-managed applications support only top-level observability.logs.enabled. The other fields apply to scheduler-backed applications, where deployment configuration changes such as image, resource allocation, command, and environment variables require an application rollout. ",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

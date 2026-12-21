@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +21,38 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp validators proximity-words update <validator-id>\n\nReplaces the name and word list of a `proximity_words` validator. Attachments to detection entries are owned from the entry side and are not affected."
-		)
-		.positional("validator-id", {
-			type: "string",
-			description: "Validator ID",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "A name for this validator, at most 50 characters.",
-		})
-		.option("words", {
-			type: "string",
-			description:
-				'The words that raise confidence when found near a match, at most 100 per validator. Matching\nignores case, so the list may not contain the same word twice with different capitalisation.\nWords are stored as sent.\n\nFor example, a validator for medical record numbers might use\n`[{"word": "patient", "weight": "strong"}, {"word": "diagnosis", "weight": "moderate"},\n{"word": "mrn", "weight": "weak"}]`. Provide as a JSON array of objects. Shape: [{"weight": "strong" | "moderate" | "weak", "word": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the validator to update.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp validators proximity-words update <validator-id>\n\nReplaces the name and word list of a `proximity_words` validator. Attachments to detection entries are owned from the entry side and are not affected."
+			)
+			.positional("validator-id", {
+				type: "string",
+				description: "Validator ID",
+				demandOption: true,
+			}),
+		{
+			name: {
+				type: "string",
+				description: "A name for this validator, at most 50 characters.",
+			},
+			words: {
+				type: "string",
+				description:
+					'The words that raise confidence when found near a match, at most 100 per validator. Matching\nignores case, so the list may not contain the same word twice with different capitalisation.\nWords are stored as sent.\n\nFor example, a validator for medical record numbers might use\n`[{"word": "patient", "weight": "strong"}, {"word": "diagnosis", "weight": "moderate"},\n{"word": "mrn", "weight": "weak"}]`. Provide as a JSON array of objects. Shape: [{"weight": "strong" | "moderate" | "weak", "word": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the validator to update.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

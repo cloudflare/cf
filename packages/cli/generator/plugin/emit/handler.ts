@@ -1241,6 +1241,7 @@ export function imports(ctx: Ctx): Imports {
 	if (d.multipartFileFields.length > 0) {
 		i.from(`${lib}/input-validation.js`, ["readMultipartFile"]);
 	}
+	i.from(`${lib}/file-options.js`, ["commandOptions"]);
 	if (hasNumberInputs(d)) {
 		i.from(`${lib}/input-validation.js`, ["finiteNumber"]);
 	}

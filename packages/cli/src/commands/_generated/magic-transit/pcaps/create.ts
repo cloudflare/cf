@@ -14,6 +14,7 @@ import {
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,87 +22,90 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit pcaps create\n\nCreate new PCAP request for account."
-		)
-		.option("filter-v1-destination-address", {
-			type: "string",
-			description: "The destination IP address of the packet.",
-		})
-		.option("filter-v1-destination-port", {
-			type: "number",
-			description: "The destination port of the packet.",
-		})
+		),
+		{
+			"filter-v1-destination-address": {
+				type: "string",
+				description: "The destination IP address of the packet.",
+			},
+			"filter-v1-destination-port": {
+				type: "number",
+				description: "The destination port of the packet.",
+			},
+			"filter-v1-protocol": {
+				type: "number",
+				description: "The protocol number of the packet.",
+			},
+			"filter-v1-source-address": {
+				type: "string",
+				description: "The source IP address of the packet.",
+			},
+			"filter-v1-source-port": {
+				type: "number",
+				description: "The source port of the packet.",
+			},
+			"offset-time": {
+				type: "string",
+				description:
+					"The RFC 3339 offset timestamp from which to query backwards for packets. Must be within the last 24h. When this field is empty, defaults to time of request.",
+			},
+			"packet-limit": {
+				type: "number",
+				description: "The limit of packets contained in a packet capture.",
+			},
+			system: {
+				type: "string",
+				description: "The system used to collect packet captures.",
+				choices: ["magic-transit"],
+			},
+			"time-limit": {
+				type: "number",
+				description: "The packet capture duration in seconds.",
+			},
+			type: {
+				type: "string",
+				description:
+					"The type of packet capture. `Simple` captures sampled packets, and `full` captures entire payloads and non-sampled packets.",
+				choices: ["simple", "full"],
+			},
+			"byte-limit": {
+				type: "number",
+				description:
+					"The maximum number of bytes to capture. This field only applies to `full` packet captures.",
+			},
+			"colo-name": {
+				type: "string",
+				description:
+					"The name of the data center used for the packet capture. This can be a specific colo (ord02) or a multi-colo name (ORD). This field only applies to `full` packet captures.",
+			},
+			"destination-conf": {
+				type: "string",
+				description:
+					"The full URI for the bucket. This field only applies to `full` packet captures.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"filter-v1-destination-port",
 			finiteNumber("--filter-v1-destination-port")
 		)
-		.option("filter-v1-protocol", {
-			type: "number",
-			description: "The protocol number of the packet.",
-		})
 		.coerce("filter-v1-protocol", finiteNumber("--filter-v1-protocol"))
-		.option("filter-v1-source-address", {
-			type: "string",
-			description: "The source IP address of the packet.",
-		})
-		.option("filter-v1-source-port", {
-			type: "number",
-			description: "The source port of the packet.",
-		})
 		.coerce("filter-v1-source-port", finiteNumber("--filter-v1-source-port"))
-		.option("offset-time", {
-			type: "string",
-			description:
-				"The RFC 3339 offset timestamp from which to query backwards for packets. Must be within the last 24h. When this field is empty, defaults to time of request.",
-		})
-		.option("packet-limit", {
-			type: "number",
-			description: "The limit of packets contained in a packet capture.",
-		})
 		.coerce("packet-limit", finiteNumber("--packet-limit"))
-		.option("system", {
-			type: "string",
-			description: "The system used to collect packet captures.",
-			choices: ["magic-transit"],
-		})
-		.option("time-limit", {
-			type: "number",
-			description: "The packet capture duration in seconds.",
-		})
 		.coerce("time-limit", finiteNumber("--time-limit"))
-		.option("type", {
-			type: "string",
-			description:
-				"The type of packet capture. `Simple` captures sampled packets, and `full` captures entire payloads and non-sampled packets.",
-			choices: ["simple", "full"],
-		})
-		.option("byte-limit", {
-			type: "number",
-			description:
-				"The maximum number of bytes to capture. This field only applies to `full` packet captures.",
-		})
-		.coerce("byte-limit", finiteNumber("--byte-limit"))
-		.option("colo-name", {
-			type: "string",
-			description:
-				"The name of the data center used for the packet capture. This can be a specific colo (ord02) or a multi-colo name (ORD). This field only applies to `full` packet captures.",
-		})
-		.option("destination-conf", {
-			type: "string",
-			description:
-				"The full URI for the bucket. This field only applies to `full` packet captures.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("byte-limit", finiteNumber("--byte-limit"));
 }
 
 type Args = InferArgs<typeof builder>;

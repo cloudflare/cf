@@ -9,35 +9,39 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 managed-transforms update\n\nUpdates the enabled state of one or more Managed Transforms for a zone. Returns the available Managed Transforms and their updated state, grouped by request and response headers."
-		)
-		.option("managed-request-headers", {
-			type: "string",
-			description:
-				'The list of Managed Request Transforms. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
-		})
-		.option("managed-response-headers", {
-			type: "string",
-			description:
-				'The list of Managed Response Transforms. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A Managed Transforms patch object. Both fields are optional; only the sections provided will be updated.",
-		});
+		),
+		{
+			"managed-request-headers": {
+				type: "string",
+				description:
+					'The list of Managed Request Transforms. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
+			},
+			"managed-response-headers": {
+				type: "string",
+				description:
+					'The list of Managed Response Transforms. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "id": string} & {"id"?: string})]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A Managed Transforms patch object. Both fields are optional; only the sections provided will be updated.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

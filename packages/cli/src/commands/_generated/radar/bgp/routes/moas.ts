@@ -8,36 +8,39 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp routes moas\n\nRetrieves all Multi-Origin AS (MOAS) prefixes in the global routing tables."
-		)
-		.option("origin", {
-			type: "number",
-			description: "Lookup MOASes originated by the given ASN.",
-		})
-		.coerce("origin", finiteNumber("--origin"))
-		.option("prefix", { type: "string", description: "Prefix" })
-		.option("invalid-only", {
-			type: "boolean",
-			description: "Lookup only RPKI invalid MOASes.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			origin: {
+				type: "number",
+				description: "Lookup MOASes originated by the given ASN.",
+			},
+			prefix: { type: "string", description: "Prefix" },
+			"invalid-only": {
+				type: "boolean",
+				description: "Lookup only RPKI invalid MOASes.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("origin", finiteNumber("--origin"));
 }
 
 type Args = InferArgs<typeof builder>;

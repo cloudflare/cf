@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,39 +24,43 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws tenant-structures update <structure-id>\n\nUpdates the tenant structure's name and import path; its application remains immutable."
-		)
-		.positional("structure-id", {
-			type: "string",
-			description: "ID of the tenant structure to update",
-			demandOption: true,
-		})
-		.option("application", {
-			type: "string",
-			description:
-				"Platform this structure models. Must match the existing value.",
-			choices: ["aws", "cloudflare"],
-		})
-		.option("import-path", {
-			type: "string",
-			description:
-				"Optional unique Rego mount path in the form tenant.<application>.<name>; application must match. Omit to clear.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Human-readable name; unique per account",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws tenant-structures update <structure-id>\n\nUpdates the tenant structure's name and import path; its application remains immutable."
+			)
+			.positional("structure-id", {
+				type: "string",
+				description: "ID of the tenant structure to update",
+				demandOption: true,
+			}),
+		{
+			application: {
+				type: "string",
+				description:
+					"Platform this structure models. Must match the existing value.",
+				choices: ["aws", "cloudflare"],
+			},
+			"import-path": {
+				type: "string",
+				description:
+					"Optional unique Rego mount path in the form tenant.<application>.<name>; application must match. Omit to clear.",
+			},
+			name: {
+				type: "string",
+				description: "Human-readable name; unique per account",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -84,6 +84,32 @@ describe("cf workers types", () => {
 		expect(generated).not.toContain(RUNTIME_TYPES);
 	});
 
+	it("loads --include-runtime from a file", async () => {
+		await seed({
+			"cloudflare.config.ts": workerConfig(),
+			"include-runtime.txt": "false\n",
+		});
+
+		await runCf([
+			"workers",
+			"types",
+			"--include-runtime:file",
+			"include-runtime.txt",
+		]);
+
+		expect(runtimeTypes.appendRuntimeTypes).not.toHaveBeenCalled();
+		expect(await readFile(TYPES_PATH, "utf8")).not.toContain(RUNTIME_TYPES);
+	});
+
+	it.each(["config", "output"])(
+		"rejects :file for the --%s path option",
+		async (option) => {
+			await expect(
+				runCf(["workers", "types", `--${option}:file`, "missing.txt"])
+			).rejects.toThrow(`Unknown argument: ${option}:file`);
+		}
+	);
+
 	it("passes the existing declaration to the runtime-types cache", async () => {
 		await seed({
 			"cloudflare.config.ts": workerConfig(),

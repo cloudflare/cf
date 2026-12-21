@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,42 +24,45 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 images import sources create\n\nConfigure an S3 source for CF Images imports."
-		)
-		.option("account", {
-			type: "string",
-			description:
-				"Account identifier for the bucket (required for R2 vendor).",
-		})
-		.option("bucket", {
-			type: "string",
-			description: "The name of the storage bucket.",
-		})
-		.option("name", {
-			type: "string",
-			description: "A human-readable name for the source.",
-		})
-		.option("secret", {
-			type: "string",
-			description:
-				'Storage credentials for accessing the bucket. Shape depends on vendor. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("vendor", {
-			type: "string",
-			description: "The cloud storage vendor of the source bucket.",
-			choices: ["s3", "r2"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			account: {
+				type: "string",
+				description:
+					"Account identifier for the bucket (required for R2 vendor).",
+			},
+			bucket: {
+				type: "string",
+				description: "The name of the storage bucket.",
+			},
+			name: {
+				type: "string",
+				description: "A human-readable name for the source.",
+			},
+			secret: {
+				type: "string",
+				description:
+					'Storage credentials for accessing the bucket. Shape depends on vendor. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			vendor: {
+				type: "string",
+				description: "The cloud storage vendor of the source bucket.",
+				choices: ["s3", "r2"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

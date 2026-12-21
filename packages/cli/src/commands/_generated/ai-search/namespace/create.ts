@@ -17,6 +17,7 @@ import {
 	parseBody,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,93 +25,97 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-search namespace create <namespace>\n\nCreate a namespace for organizing AI Search instances."
-		)
-		.positional("namespace", {
-			type: "string",
-			description: "Name for the new namespace.",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"Optional description for the namespace. Max 256 characters.",
-		})
-		.option("public-endpoint-params-authorized-hosts", {
-			type: "string",
-			array: true,
-			description: "The public_endpoint_params.authorized_hosts field",
-		})
-		.option("public-endpoint-params-chat-completions-endpoint-disabled", {
-			type: "boolean",
-			description:
-				"Disable chat completions endpoint for this public endpoint.",
-		})
-		.option("public-endpoint-params-custom-domains", {
-			type: "string",
-			array: true,
-			description:
-				"Custom domain hostnames that alias this public endpoint. GET and create responses return the current set; on update (PUT) this field is only echoed back when supplied in the request body, otherwise it is null (omit it to leave domains unchanged).",
-		})
-		.option("public-endpoint-params-default-domain-enabled", {
-			type: "boolean",
-			description:
-				"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
-		})
-		.option("public-endpoint-params-enabled", {
-			type: "boolean",
-			description: "The public_endpoint_params.enabled field",
-		})
-		.option("public-endpoint-params-instances-allowed", {
-			type: "string",
-			array: true,
-			description:
-				"Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit.",
-		})
-		.option("public-endpoint-params-mcp-description", {
-			type: "string",
-			description: "The public_endpoint_params.mcp.description field",
-		})
-		.option("public-endpoint-params-mcp-disabled", {
-			type: "boolean",
-			description: "Disable MCP endpoint for this public endpoint.",
-		})
-		.option("public-endpoint-params-rate-limit-period-ms", {
-			type: "number",
-			description: "The public_endpoint_params.rate_limit.period_ms field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-search namespace create <namespace>\n\nCreate a namespace for organizing AI Search instances."
+			)
+			.positional("namespace", {
+				type: "string",
+				description: "Name for the new namespace.",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description:
+					"Optional description for the namespace. Max 256 characters.",
+			},
+			"public-endpoint-params-authorized-hosts": {
+				type: "string",
+				array: true,
+				description: "The public_endpoint_params.authorized_hosts field",
+			},
+			"public-endpoint-params-chat-completions-endpoint-disabled": {
+				type: "boolean",
+				description:
+					"Disable chat completions endpoint for this public endpoint.",
+			},
+			"public-endpoint-params-custom-domains": {
+				type: "string",
+				array: true,
+				description:
+					"Custom domain hostnames that alias this public endpoint. GET and create responses return the current set; on update (PUT) this field is only echoed back when supplied in the request body, otherwise it is null (omit it to leave domains unchanged).",
+			},
+			"public-endpoint-params-default-domain-enabled": {
+				type: "boolean",
+				description:
+					"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
+			},
+			"public-endpoint-params-enabled": {
+				type: "boolean",
+				description: "The public_endpoint_params.enabled field",
+			},
+			"public-endpoint-params-instances-allowed": {
+				type: "string",
+				array: true,
+				description:
+					"Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit.",
+			},
+			"public-endpoint-params-mcp-description": {
+				type: "string",
+				description: "The public_endpoint_params.mcp.description field",
+			},
+			"public-endpoint-params-mcp-disabled": {
+				type: "boolean",
+				description: "Disable MCP endpoint for this public endpoint.",
+			},
+			"public-endpoint-params-rate-limit-period-ms": {
+				type: "number",
+				description: "The public_endpoint_params.rate_limit.period_ms field",
+			},
+			"public-endpoint-params-rate-limit-requests": {
+				type: "number",
+				description: "The public_endpoint_params.rate_limit.requests field",
+			},
+			"public-endpoint-params-rate-limit-technique": {
+				type: "string",
+				description: "The public_endpoint_params.rate_limit.technique field",
+				choices: ["fixed", "sliding"],
+			},
+			"public-endpoint-params-search-endpoint-disabled": {
+				type: "boolean",
+				description: "Disable search endpoint for this public endpoint.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"public-endpoint-params-rate-limit-period-ms",
 			finiteNumber("--public-endpoint-params-rate-limit-period-ms")
 		)
-		.option("public-endpoint-params-rate-limit-requests", {
-			type: "number",
-			description: "The public_endpoint_params.rate_limit.requests field",
-		})
 		.coerce(
 			"public-endpoint-params-rate-limit-requests",
 			finiteNumber("--public-endpoint-params-rate-limit-requests")
-		)
-		.option("public-endpoint-params-rate-limit-technique", {
-			type: "string",
-			description: "The public_endpoint_params.rate_limit.technique field",
-			choices: ["fixed", "sliding"],
-		})
-		.option("public-endpoint-params-search-endpoint-disabled", {
-			type: "boolean",
-			description: "Disable search endpoint for this public endpoint.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

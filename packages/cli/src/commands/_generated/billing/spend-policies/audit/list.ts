@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,32 +20,34 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 billing spend-policies audit list\n\nReturns the policy's evaluation history, newest first. At most one threshold-crossing entry (`limit_reached`) is recorded per policy version and billing period, so a policy update can record a new entry without any change in balance. Disabled policies still return their history; deleted policies return `404`. There is no pagination: use `limit` to set how many entries come back. Defaults to `period=current_billing_cycle`, resolved from the product's canonical aggregates, not calendar months. Crossings match their recorded billing-period bounds, even if recorded late. Set `period=all` for history across cycles. Filtering happens before LIMIT. No current cycle returns an empty array; unavailable or disabled cycle resolution returns `503` with code `1013`, never an empty success."
-		)
-		.option("policy-id", {
-			type: "string",
-			description: "Identifies the spend policy.",
-			demandOption: true,
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Maximum number of audit entries to return. Defaults to 50. Values above 100 are capped at 100 rather than rejected.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("period", {
-			type: "string",
-			description:
-				"Select current subscription billing-cycle history or history across all cycles.",
-			choices: ["current_billing_cycle", "all"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"policy-id": {
+				type: "string",
+				description: "Identifies the spend policy.",
+				demandOption: true,
+			},
+			limit: {
+				type: "number",
+				description:
+					"Maximum number of audit entries to return. Defaults to 50. Values above 100 are capped at 100 rather than rejected.",
+			},
+			period: {
+				type: "string",
+				description:
+					"Select current subscription billing-cycle history or history across all cycles.",
+				choices: ["current_billing_cycle", "all"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

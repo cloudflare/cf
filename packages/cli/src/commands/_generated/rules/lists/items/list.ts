@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,34 +20,38 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 rules lists items list\n\nFetches all the items in the list.")
-		.option("list-id", {
-			type: "string",
-			description: "The unique ID of the list.",
-			demandOption: true,
-		})
-		.option("cursor", {
-			type: "string",
-			description:
-				"The pagination cursor. An opaque string token that indicates where to continue when requesting the next/previous set of records. The response provides cursor values under `result_info.cursors`. You should make no assumptions about a cursor's content or length.",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"Amount of results to include in each paginated response. A non-negative 32 bit integer.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", {
-			type: "string",
-			description:
-				"A search query to filter returned items. Its meaning depends on the list type: IP addresses must start with the provided string, hostnames and bulk redirects must contain the string, and ASNs must match the string exactly.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 rules lists items list\n\nFetches all the items in the list."
+		),
+		{
+			"list-id": {
+				type: "string",
+				description: "The unique ID of the list.",
+				demandOption: true,
+			},
+			cursor: {
+				type: "string",
+				description:
+					"The pagination cursor. An opaque string token that indicates where to continue when requesting the next/previous set of records. The response provides cursor values under `result_info.cursors`. You should make no assumptions about a cursor's content or length.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Amount of results to include in each paginated response. A non-negative 32 bit integer.",
+			},
+			search: {
+				type: "string",
+				description:
+					"A search query to filter returned items. Its meaning depends on the list type: IP addresses must start with the provided string, hostnames and bulk redirects must contain the string, and ASNs must match the string exactly.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

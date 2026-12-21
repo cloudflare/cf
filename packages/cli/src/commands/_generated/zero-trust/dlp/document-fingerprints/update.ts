@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,35 +21,35 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp document-fingerprints update <document-fingerprint-id>\n\nUpdates metadata for an existing document fingerprint, such as its name or description."
-		)
-		.positional("document-fingerprint-id", {
-			type: "string",
-			description: "Document fingerprint ID",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("match-percent", {
-			type: "number",
-			description: "The match_percent field",
-		})
-		.coerce("match-percent", finiteNumber("--match-percent"))
-		.option("name", { type: "string", description: "The name field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the document fingerprint to update.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp document-fingerprints update <document-fingerprint-id>\n\nUpdates metadata for an existing document fingerprint, such as its name or description."
+			)
+			.positional("document-fingerprint-id", {
+				type: "string",
+				description: "Document fingerprint ID",
+				demandOption: true,
+			}),
+		{
+			description: { type: "string", description: "The description field" },
+			"match-percent": {
+				type: "number",
+				description: "The match_percent field",
+			},
+			name: { type: "string", description: "The name field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the document fingerprint to update.",
+			},
+		}
+	).coerce("match-percent", finiteNumber("--match-percent"));
 }
 
 type Args = InferArgs<typeof builder>;

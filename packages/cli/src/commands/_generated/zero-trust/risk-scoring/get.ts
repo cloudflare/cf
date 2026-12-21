@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,51 +20,52 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust risk-scoring get <user-id>\n\nGets the highest recorded risk level after the user's last reset, the reset time, and the user's event history. History can include events before the reset, up to 180 days ago. Returns 404 when the request reaches a server outside of the configured region of the account."
-		)
-		.positional("user-id", {
-			type: "string",
-			description: "User ID (UUID v4).",
-			demandOption: true,
-		})
-		.option("timestamp-between", {
-			type: "string",
-			description:
-				"Time range as <start_seconds>:<end_seconds> in Unix epoch seconds. The start must be before\nthe end.",
-		})
-		.option("time-zone", {
-			type: "string",
-			description:
-				"IANA time zone name. The server validates the value. The value does not change the response.",
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number, starting at 1.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust risk-scoring get <user-id>\n\nGets the highest recorded risk level after the user's last reset, the reset time, and the user's event history. History can include events before the reset, up to 180 days ago. Returns 404 when the request reaches a server outside of the configured region of the account."
+			)
+			.positional("user-id", {
+				type: "string",
+				description: "User ID (UUID v4).",
+				demandOption: true,
+			}),
+		{
+			"timestamp-between": {
+				type: "string",
+				description:
+					"Time range as <start_seconds>:<end_seconds> in Unix epoch seconds. The start must be before\nthe end.",
+			},
+			"time-zone": {
+				type: "string",
+				description:
+					"IANA time zone name. The server validates the value. The value does not change the response.",
+			},
+			page: { type: "number", description: "Page number, starting at 1." },
+			"per-page": {
+				type: "number",
+				description:
+					"Number of results per page. The server uses 100 for a larger value.",
+			},
+			"order-by": {
+				type: "string",
+				description: "Field to sort the events by.",
+				choices: ["timestamp", "risk_level"],
+			},
+			direction: {
+				type: "string",
+				description: "Sort direction.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of results per page. The server uses 100 for a larger value.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order-by", {
-			type: "string",
-			description: "Field to sort the events by.",
-			choices: ["timestamp", "risk_level"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Sort direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

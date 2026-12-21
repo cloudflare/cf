@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,51 +20,53 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-signals indicators list\n\nLists indicators of compromise extracted from the account's Threat Signals articles."
-		)
-		.option("feed-id", {
-			type: "string",
-			description:
-				"Feed UUID filter. Omit to include indicators from every account feed.",
-		})
-		.option("article-id", {
-			type: "string",
-			description:
-				"Article UUID filter. Omit to include indicators from every article.",
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"NFC-normalized and trimmed, case-insensitive literal substring search of indicator values. Requires 3–500 Unicode code points; the upper code-point bound is described here because OpenAPI string length cannot precisely express it without imposing UTF-16 semantics.",
-		})
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of indicators per cursor page, from 1 to 100. Defaults to 20.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort", {
-			type: "string",
-			description:
-				"Sort by id. Use id for ascending or -id for descending order; defaults to id.",
-		})
-		.option("include-total", {
-			type: "boolean",
-			description:
-				"When true on the first page, count matching indicators and return an exact total. Defaults to false; cursor pages do not recalculate totals.",
-		})
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque cursor from the previous response's `pagination.cursor`. When provided, page size, ordering, and filters come from the cursor. Sending `per_page`, `sort`, `include_total`, `feed_id`, `article_id`, or `search` alongside it returns a 400 `CursorFilterConflictError`.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"feed-id": {
+				type: "string",
+				description:
+					"Feed UUID filter. Omit to include indicators from every account feed.",
+			},
+			"article-id": {
+				type: "string",
+				description:
+					"Article UUID filter. Omit to include indicators from every article.",
+			},
+			search: {
+				type: "string",
+				description:
+					"NFC-normalized and trimmed, case-insensitive literal substring search of indicator values. Requires 3–500 Unicode code points; the upper code-point bound is described here because OpenAPI string length cannot precisely express it without imposing UTF-16 semantics.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Number of indicators per cursor page, from 1 to 100. Defaults to 20.",
+			},
+			sort: {
+				type: "string",
+				description:
+					"Sort by id. Use id for ascending or -id for descending order; defaults to id.",
+			},
+			"include-total": {
+				type: "boolean",
+				description:
+					"When true on the first page, count matching indicators and return an exact total. Defaults to false; cursor pages do not recalculate totals.",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque cursor from the previous response's `pagination.cursor`. When provided, page size, ordering, and filters come from the cursor. Sending `per_page`, `sort`, `include_total`, `feed_id`, `article_id`, or `search` alongside it returns a 400 `CursorFilterConflictError`.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

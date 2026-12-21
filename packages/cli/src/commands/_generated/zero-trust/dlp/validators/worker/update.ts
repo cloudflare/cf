@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,38 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp validators worker update <validator-id>\n\nReplaces the name, script tag and fallback verdict of a `worker` validator. Attachments to detection entries are owned from the entry side and are not affected."
-		)
-		.positional("validator-id", {
-			type: "string",
-			description: "Validator ID",
-			demandOption: true,
-		})
-		.option("default", {
-			type: "string",
-			description: "The default field. Accepts a JSON scalar or plain string.",
-		})
-		.option("name", {
-			type: "string",
-			description: "A name for this validator, at most 50 characters.",
-		})
-		.option("script-tag", {
-			type: "string",
-			description:
-				"The public script tag of the customer's Worker that scores matches.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Attributes of the validator to update.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp validators worker update <validator-id>\n\nReplaces the name, script tag and fallback verdict of a `worker` validator. Attachments to detection entries are owned from the entry side and are not affected."
+			)
+			.positional("validator-id", {
+				type: "string",
+				description: "Validator ID",
+				demandOption: true,
+			}),
+		{
+			default: {
+				type: "string",
+				description:
+					"The default field. Accepts a JSON scalar or plain string.",
+			},
+			name: {
+				type: "string",
+				description: "A name for this validator, at most 50 characters.",
+			},
+			"script-tag": {
+				type: "string",
+				description:
+					"The public script tag of the customer's Worker that scores matches.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Attributes of the validator to update.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

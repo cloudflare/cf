@@ -13,37 +13,42 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb findings instances unarchive <finding-id>\n\nRemove the archive marking from one or more finding instances."
-		)
-		.positional("finding-id", {
-			type: "string",
-			description:
-				"The \`id\` of a finding, as returned in each item of the List posture findings response. It is a base64-encoded identifier.",
-			demandOption: true,
-		})
-		.option("check-instances", {
-			type: "string",
-			array: true,
-			description: "A list of finding instance IDs to pass along.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for bulk actions on finding instances.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb findings instances unarchive <finding-id>\n\nRemove the archive marking from one or more finding instances."
+			)
+			.positional("finding-id", {
+				type: "string",
+				description:
+					"The \`id\` of a finding, as returned in each item of the List posture findings response. It is a base64-encoded identifier.",
+				demandOption: true,
+			}),
+		{
+			"check-instances": {
+				type: "string",
+				array: true,
+				description: "A list of finding instance IDs to pass along.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for bulk actions on finding instances.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

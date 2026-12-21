@@ -13,106 +13,113 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 abuse-reports mitigations review <report-id>\n\nRequest a review of mitigations applied because of an abuse report, or submit a report-level appeal. - To request a review of specific mitigations, send `appeals` with the mitigation IDs and reasons. Repeating a request for a mitigation with an unresolved appeal is idempotent and returns that mitigation in the in-review state. - To submit a report-level appeal, send `type` and, for a `counter_notice`, the counter-notice details in `data`. Report-level appeals are available for DMCA (copyright) reports, and for trademark reports where enabled."
-		)
-		.positional("report-id", {
-			type: "string",
-			description: "Abuse Report ID",
-			demandOption: true,
-		})
-		.option("appeals", {
-			type: "string",
-			description:
-				'List of mitigations to appeal. Provide as a JSON array of objects. Shape: [{"id": string, "reason": "removed" | "misclassified"}].',
-		})
-		.option("data-city", { type: "string", description: "The data.city field" })
-		.option("data-company", {
-			type: "string",
-			description: "The data.company field",
-		})
-		.option("data-counter-notice-response", {
-			type: "string",
-			description: "The data.counter_notice_response field",
-		})
-		.option("data-country", {
-			type: "string",
-			description: "The data.country field",
-		})
-		.option("data-email", {
-			type: "string",
-			description: "The data.email field",
-		})
-		.option("data-full-name", {
-			type: "string",
-			description: "The data.full_name field",
-		})
-		.option("data-jurisdiction-consent", {
-			type: "boolean",
-			description: "The data.jurisdiction_consent field",
-		})
-		.option("data-perjury-attestation", {
-			type: "boolean",
-			description: "The data.perjury_attestation field",
-		})
-		.option("data-phone-number", {
-			type: "string",
-			description: "The data.phone_number field",
-		})
-		.option("data-signature", {
-			type: "string",
-			description: "The data.signature field",
-		})
-		.option("data-state", {
-			type: "string",
-			description: "The data.state field",
-		})
-		.option("data-street-address", {
-			type: "string",
-			description: "The data.street_address field",
-		})
-		.option("data-urls", {
-			type: "string",
-			array: true,
-			description: "The data.urls field",
-		})
-		.option("data-zip-code", {
-			type: "string",
-			description: "The data.zip_code field",
-		})
-		.option("explanation", {
-			type: "string",
-			description:
-				'Optional explanation for a "content_removed" appeal, such as how the content was removed, or for a "misclassified" appeal, such as why the report is a mistake. Not accepted for "counter_notice".',
-		})
-		.option("type", {
-			type: "string",
-			description:
-				'The type of appeal being submitted. "misclassified" says the report is a mistake (shown as "False positive").',
-			choices: ["counter_notice", "content_removed", "misclassified"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				'Raw JSON request body (bypasses individual flags). Submit an appeal for a report. Provide either a list of mitigations to appeal, or an appeal type with its supporting details, but not both. When type is "counter_notice", the counter-notice details are required. "content_removed" and "misclassified" take an optional explanation instead. On DMCA and Trademark reports, "content_removed" is accepted only while the report is in its Notice and Takedown notice period (\`has_pending_notice\` on the eligibility response). Reports that allow a single appeal (\`max_appeals\` of 1) never have a notice period and accept it whenever \`appealable\` is true. Other report types accept "content_removed" whenever \`appealable\` is true. "misclassified" is not accepted on DMCA and Trademark reports, or on a report that was a DMCA report, and "counter_notice" is accepted only on DMCA and Trademark reports. \`allowed_types\` on the eligibility response lists the types the report accepts.',
-		})
-		.check((argv) => {
-			const groupSet = [
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 abuse-reports mitigations review <report-id>\n\nRequest a review of mitigations applied because of an abuse report, or submit a report-level appeal. - To request a review of specific mitigations, send `appeals` with the mitigation IDs and reasons. Repeating a request for a mitigation with an unresolved appeal is idempotent and returns that mitigation in the in-review state. - To submit a report-level appeal, send `type` and, for a `counter_notice`, the counter-notice details in `data`. Report-level appeals are available for DMCA (copyright) reports, and for trademark reports where enabled."
+			)
+			.positional("report-id", {
+				type: "string",
+				description: "Abuse Report ID",
+				demandOption: true,
+			}),
+		{
+			appeals: {
+				type: "string",
+				description:
+					'List of mitigations to appeal. Provide as a JSON array of objects. Shape: [{"id": string, "reason": "removed" | "misclassified"}].',
+			},
+			"data-city": { type: "string", description: "The data.city field" },
+			"data-company": { type: "string", description: "The data.company field" },
+			"data-counter-notice-response": {
+				type: "string",
+				description: "The data.counter_notice_response field",
+			},
+			"data-country": { type: "string", description: "The data.country field" },
+			"data-email": { type: "string", description: "The data.email field" },
+			"data-full-name": {
+				type: "string",
+				description: "The data.full_name field",
+			},
+			"data-jurisdiction-consent": {
+				type: "boolean",
+				description: "The data.jurisdiction_consent field",
+			},
+			"data-perjury-attestation": {
+				type: "boolean",
+				description: "The data.perjury_attestation field",
+			},
+			"data-phone-number": {
+				type: "string",
+				description: "The data.phone_number field",
+			},
+			"data-signature": {
+				type: "string",
+				description: "The data.signature field",
+			},
+			"data-state": { type: "string", description: "The data.state field" },
+			"data-street-address": {
+				type: "string",
+				description: "The data.street_address field",
+			},
+			"data-urls": {
+				type: "string",
+				array: true,
+				description: "The data.urls field",
+			},
+			"data-zip-code": {
+				type: "string",
+				description: "The data.zip_code field",
+			},
+			explanation: {
+				type: "string",
+				description:
+					'Optional explanation for a "content_removed" appeal, such as how the content was removed, or for a "misclassified" appeal, such as why the report is a mistake. Not accepted for "counter_notice".',
+			},
+			type: {
+				type: "string",
+				description:
+					'The type of appeal being submitted. "misclassified" says the report is a mistake (shown as "False positive").',
+				choices: ["counter_notice", "content_removed", "misclassified"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					'Raw JSON request body (bypasses individual flags). Submit an appeal for a report. Provide either a list of mitigations to appeal, or an appeal type with its supporting details, but not both. When type is "counter_notice", the counter-notice details are required. "content_removed" and "misclassified" take an optional explanation instead. On DMCA and Trademark reports, "content_removed" is accepted only while the report is in its Notice and Takedown notice period (`has_pending_notice` on the eligibility response). Reports that allow a single appeal (`max_appeals` of 1) never have a notice period and accept it whenever `appealable` is true. Other report types accept "content_removed" whenever `appealable` is true. "misclassified" is not accepted on DMCA and Trademark reports, or on a report that was a DMCA report, and "counter_notice" is accepted only on DMCA and Trademark reports. `allowed_types` on the eligibility response lists the types the report accepts.',
+			},
+		}
+	).check((argv) => {
+		const groupSet = [
+			"data-city",
+			"data-company",
+			"data-counter-notice-response",
+			"data-country",
+			"data-email",
+			"data-full-name",
+			"data-jurisdiction-consent",
+			"data-perjury-attestation",
+			"data-phone-number",
+			"data-signature",
+			"data-state",
+			"data-street-address",
+			"data-urls",
+			"data-zip-code",
+		].some((k) => argv[k] !== undefined);
+		if (!argv.body && groupSet) {
+			const missing = [
 				"data-city",
-				"data-company",
-				"data-counter-notice-response",
 				"data-country",
 				"data-email",
 				"data-full-name",
@@ -124,30 +131,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"data-street-address",
 				"data-urls",
 				"data-zip-code",
-			].some((k) => argv[k] !== undefined);
-			if (!argv.body && groupSet) {
-				const missing = [
-					"data-city",
-					"data-country",
-					"data-email",
-					"data-full-name",
-					"data-jurisdiction-consent",
-					"data-perjury-attestation",
-					"data-phone-number",
-					"data-signature",
-					"data-state",
-					"data-street-address",
-					"data-urls",
-					"data-zip-code",
-				].filter((k) => argv[k] === undefined);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --data-* flag is set`
-					);
-				}
+			].filter((k) => argv[k] === undefined);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --data-* flag is set`
+				);
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;

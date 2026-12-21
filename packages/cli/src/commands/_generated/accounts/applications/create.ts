@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,52 +22,54 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts applications create\n\nCreate a custom application for an account from a name, category, and optional network matchers."
-		)
-		.option("category-id", {
-			type: "number",
-			description: "Numeric identifier for an application category.",
-		})
-		.coerce("category-id", finiteNumber("--category-id"))
-		.option("hostnames", {
-			type: "string",
-			array: true,
-			description: "Hostnames matched by the application.",
-		})
-		.option("human-id", {
-			type: "string",
-			description: "Human-readable identifier for the application.",
-		})
-		.option("ip-subnets", {
-			type: "string",
-			array: true,
-			description:
-				"IP subnets for this application. Custom application create and update requests accept IPv4 prefix lengths /8 through /32 and IPv6 prefix lengths /32 through /128.",
-		})
-		.option("name", { type: "string", description: "Application name." })
-		.option("port-protocols", {
-			type: "string",
-			array: true,
-			description:
-				"Ports matched by the application, in `protocol/port` or inclusive `protocol/start-end` format (for example, `tcp/443` or `udp/10000-20000`). TCP and UDP ports must be between 0 and 65535.",
-		})
-		.option("support-domains", {
-			type: "string",
-			array: true,
-			description: "Support domains matched by the application.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Defines a custom application. At least one hostname or IP subnet is required. Support domains and port/protocol pairs do not satisfy this requirement. A NUL character (U+0000) in any string value returns \`400\`. ",
-		});
+		),
+		{
+			"category-id": {
+				type: "number",
+				description: "Numeric identifier for an application category.",
+			},
+			hostnames: {
+				type: "string",
+				array: true,
+				description: "Hostnames matched by the application.",
+			},
+			"human-id": {
+				type: "string",
+				description: "Human-readable identifier for the application.",
+			},
+			"ip-subnets": {
+				type: "string",
+				array: true,
+				description:
+					"IP subnets for this application. Custom application create and update requests accept IPv4 prefix lengths /8 through /32 and IPv6 prefix lengths /32 through /128.",
+			},
+			name: { type: "string", description: "Application name." },
+			"port-protocols": {
+				type: "string",
+				array: true,
+				description:
+					"Ports matched by the application, in `protocol/port` or inclusive `protocol/start-end` format (for example, `tcp/443` or `udp/10000-20000`). TCP and UDP ports must be between 0 and 65535.",
+			},
+			"support-domains": {
+				type: "string",
+				array: true,
+				description: "Support domains matched by the application.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Defines a custom application. At least one hostname or IP subnet is required. Support domains and port/protocol pairs do not satisfy this requirement. A NUL character (U+0000) in any string value returns `400`. ",
+			},
+		}
+	).coerce("category-id", finiteNumber("--category-id"));
 }
 
 type Args = InferArgs<typeof builder>;

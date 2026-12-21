@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,28 +21,32 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 dls regional-services prefix-bindings edit <binding-id>\n\nUpdate the region of an existing BYOIP prefix binding. Like creating a binding, this requires **IP Prefixes Write** in addition to **DLS Write**."
-		)
-		.positional("binding-id", {
-			type: "string",
-			description: "Unique identifier for the prefix binding.",
-			demandOption: true,
-		})
-		.option("region-key", {
-			type: "string",
-			description: 'New region key to assign (e.g., "us", "eu", "cfcanary").',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 dls regional-services prefix-bindings edit <binding-id>\n\nUpdate the region of an existing BYOIP prefix binding. Like creating a binding, this requires **IP Prefixes Write** in addition to **DLS Write**."
+			)
+			.positional("binding-id", {
+				type: "string",
+				description: "Unique identifier for the prefix binding.",
+				demandOption: true,
+			}),
+		{
+			"region-key": {
+				type: "string",
+				description: 'New region key to assign (e.g., "us", "eu", "cfcanary").',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

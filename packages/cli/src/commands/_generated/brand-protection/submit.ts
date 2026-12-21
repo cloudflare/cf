@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,47 +22,51 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 brand-protection submit\n\nSubmit an image and find the n closest matches from the scanned images index without creating any match records. Returns similarity scores and metadata for each match."
-		)
-		.option("show-historic", {
-			type: "string",
-			description:
-				"Include scanned images without domain metadata (historic data). Default: false (only show images with domain)",
-		})
-		.option("download", {
-			type: "string",
-			description: "If true, include base64-encoded image data in the response",
-		})
-		.option("image-data", {
-			type: "string",
-			description:
-				"Base64 encoded image data. Can include data URI prefix (e.g., 'data:image/png;base64,...') or just the base64 string.",
-		})
-		.option("score-threshold", {
-			type: "number",
-			description:
-				"Minimum similarity score threshold for matches (0-1, default: 0)",
-			default: 0,
-		})
+		),
+		{
+			"show-historic": {
+				type: "string",
+				description:
+					"Include scanned images without domain metadata (historic data). Default: false (only show images with domain)",
+			},
+			download: {
+				type: "string",
+				description:
+					"If true, include base64-encoded image data in the response",
+			},
+			"image-data": {
+				type: "string",
+				description:
+					"Base64 encoded image data. Can include data URI prefix (e.g., 'data:image/png;base64,...') or just the base64 string.",
+			},
+			"score-threshold": {
+				type: "number",
+				description:
+					"Minimum similarity score threshold for matches (0-1, default: 0)",
+				default: 0,
+			},
+			"top-k": {
+				type: "number",
+				description:
+					"Number of closest matches to return. Defaults to 10. Accepts 1 to 100, but values above 50 are treated as 50.",
+				default: 10,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("score-threshold", finiteNumber("--score-threshold"))
-		.option("top-k", {
-			type: "number",
-			description:
-				"Number of closest matches to return. Defaults to 10. Accepts 1 to 100, but values above 50 are treated as 50.",
-			default: 10,
-		})
-		.coerce("top-k", finiteNumber("--top-k"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("top-k", finiteNumber("--top-k"));
 }
 
 type Args = InferArgs<typeof builder>;

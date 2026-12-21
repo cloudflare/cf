@@ -12,35 +12,40 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 network routes resolve <ip>\n\nFetches routes that contain the given IP address."
-		)
-		.positional("ip", {
-			type: "string",
-			description: "Ip",
-			demandOption: true,
-		})
-		.option("virtual-network-id", {
-			type: "string",
-			description: "UUID of the virtual network.",
-		})
-		.option("default-virtual-network-fallback", {
-			type: "boolean",
-			description:
-				"When the virtual_network_id parameter is not provided the request filter will default search routes that are in the default virtual network for the account. If this parameter is set to false, the search will include routes that do not have a virtual network.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 network routes resolve <ip>\n\nFetches routes that contain the given IP address."
+			)
+			.positional("ip", {
+				type: "string",
+				description: "Ip",
+				demandOption: true,
+			}),
+		{
+			"virtual-network-id": {
+				type: "string",
+				description: "UUID of the virtual network.",
+			},
+			"default-virtual-network-fallback": {
+				type: "boolean",
+				description:
+					"When the virtual_network_id parameter is not provided the request filter will default search routes that are in the default virtual network for the account. If this parameter is set to false, the search will include routes that do not have a virtual network.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

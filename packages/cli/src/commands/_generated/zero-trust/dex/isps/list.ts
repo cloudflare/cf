@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,55 +20,58 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dex isps list\n\nList ISP information observed for a specific device during traceroute tests."
-		)
-		.option("device-id", {
-			type: "string",
-			description: "Device-specific ID, given as UUID.",
-			demandOption: true,
-		})
-		.option("page", {
-			type: "number",
-			description:
-				"Page number of paginated results. Mutually exclusive with cursor.",
-		})
+		),
+		{
+			"device-id": {
+				type: "string",
+				description: "Device-specific ID, given as UUID.",
+				demandOption: true,
+			},
+			page: {
+				type: "number",
+				description:
+					"Page number of paginated results. Mutually exclusive with cursor.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page",
+				demandOption: true,
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Cursor for cursor-based pagination. Mutually exclusive with page.",
+			},
+			"sort-by": {
+				type: "string",
+				description: "The field to sort results by.",
+				choices: ["time_start"],
+			},
+			"sort-order": {
+				type: "string",
+				description: "The order to sort results.",
+				choices: ["ASC", "DESC"],
+			},
+			from: {
+				type: "string",
+				description: "Start time for the query in ISO 8601 format.",
+			},
+			to: {
+				type: "string",
+				description: "End time for the query in ISO 8601 format.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page",
-			demandOption: true,
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Cursor for cursor-based pagination. Mutually exclusive with page.",
-		})
-		.option("sort-by", {
-			type: "string",
-			description: "The field to sort results by.",
-			choices: ["time_start"],
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "The order to sort results.",
-			choices: ["ASC", "DESC"],
-		})
-		.option("from", {
-			type: "string",
-			description: "Start time for the query in ISO 8601 format.",
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for the query in ISO 8601 format.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

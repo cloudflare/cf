@@ -9,39 +9,42 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 logpush edge create\n\nCreates a new Instant Logs job for a zone."
-		)
-		.option("fields", {
-			type: "string",
-			description: "Comma-separated list of fields.",
-		})
-		.option("filter", {
-			type: "string",
-			description: "Filters to drill down into specific events.",
-		})
-		.option("sample", {
-			type: "number",
-			description:
-				'The sample parameter is the sample rate of the records set by the client: "sample": 1 is 100% of records "sample": 10 is 10% and so on.',
-		})
-		.coerce("sample", finiteNumber("--sample"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			fields: {
+				type: "string",
+				description: "Comma-separated list of fields.",
+			},
+			filter: {
+				type: "string",
+				description: "Filters to drill down into specific events.",
+			},
+			sample: {
+				type: "number",
+				description:
+					'The sample parameter is the sample rate of the records set by the client: "sample": 1 is 100% of records "sample": 10 is 10% and so on.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("sample", finiteNumber("--sample"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,47 +13,51 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 kv keys bulk-get\n\nRetrieves the text-based values of up to 100 keys from the specified Workers KV namespace. The result maps each requested key to its value. Set `type` to `json` to parse JSON values instead of returning strings, and set `withMetadata` to `true` to include metadata with each value. Binary values are not supported by this operation."
-		)
-		.option("namespace-id", {
-			type: "string",
-			description: "ID of the Workers KV namespace.",
-			demandOption: true,
-		})
-		.option("keys", {
-			type: "string",
-			array: true,
-			description: "Array of keys to retrieve (maximum of 100).",
-		})
-		.option("type", {
-			type: "string",
-			description:
-				"Return values as strings with `text`, or parse stored JSON values with `json`.",
-			choices: ["text", "json"],
-			default: "text",
-		})
-		.option("with-metadata", {
-			type: "boolean",
-			description: "Whether to include metadata in the response.",
-			default: false,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"namespace-id": {
+				type: "string",
+				description: "ID of the Workers KV namespace.",
+				demandOption: true,
+			},
+			keys: {
+				type: "string",
+				array: true,
+				description: "Array of keys to retrieve (maximum of 100).",
+			},
+			type: {
+				type: "string",
+				description:
+					"Return values as strings with `text`, or parse stored JSON values with `json`.",
+				choices: ["text", "json"],
+				default: "text",
+			},
+			"with-metadata": {
+				type: "boolean",
+				description: "Whether to include metadata in the response.",
+				default: false,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

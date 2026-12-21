@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,68 +21,71 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 security-insights list\n\nLists all Security Center insights for the account or zone, showing security findings and recommendations.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("dismissed", { type: "boolean", description: "Dismissed" })
-		.option("issue-class", {
-			type: "string",
-			array: true,
-			description: "Issue class",
-		})
-		.option("issue-type", {
-			type: "string",
-			array: true,
-			description: "Issue type",
-			choices: [
-				"compliance_violation",
-				"email_security",
-				"exposed_infrastructure",
-				"insecure_configuration",
-				"weak_authentication",
-				"configuration_suggestion",
-			],
-		})
+		),
+		{
+			dismissed: { type: "boolean", description: "Dismissed" },
+			"issue-class": {
+				type: "string",
+				array: true,
+				description: "Issue class",
+			},
+			"issue-type": {
+				type: "string",
+				array: true,
+				description: "Issue type",
+				choices: [
+					"compliance_violation",
+					"email_security",
+					"exposed_infrastructure",
+					"insecure_configuration",
+					"weak_authentication",
+					"configuration_suggestion",
+				],
+			},
+			product: { type: "string", array: true, description: "Product" },
+			source: {
+				type: "string",
+				array: true,
+				description: "Source",
+				choices: ["cloudflare", "riskrecon"],
+			},
+			severity: {
+				type: "string",
+				array: true,
+				description: "Severity",
+				choices: ["low", "moderate", "critical"],
+			},
+			subject: { type: "string", array: true, description: "Subject" },
+			page: {
+				type: "number",
+				description:
+					"Specifies the current page within paginated list of results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Sets the number of results per page of results.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("issue-type", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("product", { type: "string", array: true, description: "Product" })
-		.option("source", {
-			type: "string",
-			array: true,
-			description: "Source",
-			choices: ["cloudflare", "riskrecon"],
-		})
 		.coerce("source", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("severity", {
-			type: "string",
-			array: true,
-			description: "Severity",
-			choices: ["low", "moderate", "critical"],
-		})
 		.coerce("severity", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("subject", { type: "string", array: true, description: "Subject" })
-		.option("page", {
-			type: "number",
-			description:
-				"Specifies the current page within paginated list of results.",
-		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Sets the number of results per page of results.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

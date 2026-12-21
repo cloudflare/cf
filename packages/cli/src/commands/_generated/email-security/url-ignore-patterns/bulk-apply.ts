@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,45 +21,48 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-security url-ignore-patterns bulk-apply\n\nExecutes multiple operations atomically. All four operation arrays (deletes, patches, puts, posts) are required and executed in order. Send empty arrays for unused operations."
-		)
-		.option("deletes", {
-			type: "string",
-			description:
-				'IDs of the URL ignore patterns to delete. Provide as a JSON array of objects. Shape: [{"id": string}].',
-		})
-		.option("patches", {
-			type: "string",
-			description:
-				'Partial updates to apply — each entry carries the pattern\'s ID and only the fields to change. Provide as a JSON array of objects. Shape: [({"comments"?: (string | null), "pattern"?: string} & {"id": string})]. ? marks optional keys.',
-		})
-		.option("posts", {
-			type: "string",
-			description:
-				'URL ignore patterns to create. Provide as a JSON array of objects. Shape: [{"pattern": string, "comments"?: (string | null)}]. ? marks optional keys.',
-		})
-		.option("puts", {
-			type: "string",
-			description:
-				'Full replacements to apply — each entry carries the pattern\'s ID and every field of its new value. Provide as a JSON array of objects. Shape: [({"pattern": string, "comments"?: (string | null)} & {"id": string})]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			deletes: {
+				type: "string",
+				description:
+					'IDs of the URL ignore patterns to delete. Provide as a JSON array of objects. Shape: [{"id": string}].',
+			},
+			patches: {
+				type: "string",
+				description:
+					'Partial updates to apply — each entry carries the pattern\'s ID and only the fields to change. Provide as a JSON array of objects. Shape: [({"comments"?: (string | null), "pattern"?: string} & {"id": string})]. ? marks optional keys.',
+			},
+			posts: {
+				type: "string",
+				description:
+					'URL ignore patterns to create. Provide as a JSON array of objects. Shape: [{"pattern": string, "comments"?: (string | null)}]. ? marks optional keys.',
+			},
+			puts: {
+				type: "string",
+				description:
+					'Full replacements to apply — each entry carries the pattern\'s ID and every field of its new value. Provide as a JSON array of objects. Shape: [({"pattern": string, "comments"?: (string | null)} & {"id": string})]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

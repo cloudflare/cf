@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,40 +21,44 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-gateway model-aliases create <gateway-id>\n\nCreates a model alias on a gateway: a named, ordered list of catalog models, each optionally restricted to providers. Requests address it as `custom/<name>`."
-		)
-		.positional("gateway-id", {
-			type: "string",
-			description: "Gateway ID",
-			demandOption: true,
-		})
-		.option("models", {
-			type: "string",
-			description:
-				'The models field. Provide as a JSON array of objects. Shape: [{"model": string, "providers"?: [string]}]. ? marks optional keys.',
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("routing-algorithm", {
-			type: "string",
-			description: "The routing.algorithm field",
-			choices: ["preferred", "smart"],
-		})
-		.option("routing-mode", {
-			type: "string",
-			description: "The routing.mode field",
-			choices: ["cost", "best"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway model-aliases create <gateway-id>\n\nCreates a model alias on a gateway: a named, ordered list of catalog models, each optionally restricted to providers. Requests address it as `custom/<name>`."
+			)
+			.positional("gateway-id", {
+				type: "string",
+				description: "Gateway ID",
+				demandOption: true,
+			}),
+		{
+			models: {
+				type: "string",
+				description:
+					'The models field. Provide as a JSON array of objects. Shape: [{"model": string, "providers"?: [string]}]. ? marks optional keys.',
+			},
+			name: { type: "string", description: "The name field" },
+			"routing-algorithm": {
+				type: "string",
+				description: "The routing.algorithm field",
+				choices: ["preferred", "smart"],
+			},
+			"routing-mode": {
+				type: "string",
+				description: "The routing.mode field",
+				choices: ["cost", "best"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

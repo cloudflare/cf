@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,37 +20,40 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 secrets-store stores list\n\nLists account stores from an eventually consistent projection. Returns retryable HTTP 503 until initial backfill completes; empty accounts are ready immediately."
-		)
-		.option("direction", {
-			type: "string",
-			description: "Direction to sort objects.",
-			choices: ["asc", "desc"],
-		})
-		.option("page", { type: "number", description: "Page number." })
+		),
+		{
+			direction: {
+				type: "string",
+				description: "Direction to sort objects.",
+				choices: ["asc", "desc"],
+			},
+			page: { type: "number", description: "Page number." },
+			"per-page": {
+				type: "number",
+				description: "Number of objects to return per page.",
+			},
+			order: {
+				type: "string",
+				description: "Order stores by values in the given field.",
+				choices: ["name", "created", "modified"],
+			},
+			search: {
+				type: "string",
+				description:
+					"Search stores using a filter string, filtering across name.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of objects to return per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Order stores by values in the given field.",
-			choices: ["name", "created", "modified"],
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"Search stores using a filter string, filtering across name.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

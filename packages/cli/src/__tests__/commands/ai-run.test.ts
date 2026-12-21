@@ -18,12 +18,23 @@ import { runCf } from "../helpers/run-cf.js";
 import "../../lib/auth.js";
 import type { Cloudflare } from "../../lib/auth.js";
 import type * as PromptModule from "../../lib/prompt.js";
+import type { TelemetryDispatcher } from "../../lib/telemetry/dispatcher.js";
 import getModelSchema from "#operations/ai/get-model-schema.js";
 
 const promptMocks = vi.hoisted(() => ({
 	enabled: false,
 	requiredEnum: vi.fn(),
 	requiredField: vi.fn(),
+}));
+const sendCommandEvent = vi.hoisted(() =>
+	vi.fn<TelemetryDispatcher["sendCommandEvent"]>()
+);
+vi.mock("../../lib/telemetry/dispatcher.js", () => ({
+	getTelemetryDispatcher: () => ({
+		enabled: true,
+		sendCommandEvent,
+		sendAdhocEvent: () => {},
+	}),
 }));
 vi.mock("#lib/prompt.js", async (importOriginal) => {
 	const original = await importOriginal<typeof PromptModule>();
@@ -93,6 +104,7 @@ describe("cf ai run", () => {
 		promptMocks.enabled = false;
 		promptMocks.requiredEnum.mockReset();
 		promptMocks.requiredField.mockReset();
+		sendCommandEvent.mockClear();
 	});
 
 	afterEach(() => vi.restoreAllMocks());
@@ -179,6 +191,65 @@ describe("cf ai run", () => {
 
 		await run(MODEL, "--body", '"@example.json"');
 		expect(runBodies).toEqual(["@example.json"]);
+	});
+
+	it("loads model input flags from files once the schema is known", async () => {
+		writeFileSync("prompt.txt", "hello from a file\n");
+		writeFileSync("tokens.txt", "64\n");
+		writeFileSync("setting.txt", "false\n");
+		server.use(
+			schemaHandler(200, {
+				type: "object",
+				properties: {
+					prompt: { type: "string" },
+					max_tokens: { type: "integer" },
+					use_cache: { type: "boolean" },
+				},
+			}),
+			runHandler()
+		);
+
+		await run(
+			MODEL,
+			"--prompt:file",
+			"prompt.txt",
+			"--maxTokens:file=tokens.txt",
+			"--useCache:file=setting.txt"
+		);
+
+		expect(runBodies).toEqual([
+			{ prompt: "hello from a file\n", max_tokens: 64, use_cache: false },
+		]);
+		expect(sendCommandEvent).toHaveBeenLastCalledWith(
+			"cf command finished",
+			expect.objectContaining({
+				command: "ai run",
+				argsUsed: [],
+				sanitizedArgs: {},
+			})
+		);
+		expect(sendCommandEvent.mock.lastCall?.[1]).not.toHaveProperty(
+			"fileBackedArgs"
+		);
+	});
+
+	it.each([
+		"quiet",
+		"q",
+		"persist-to",
+		"persistTo",
+		"help",
+		"h",
+		"version",
+		"v",
+	])("rejects --%s:file before fetching the model schema", async (name) => {
+		server.use(schemaHandler(), runHandler());
+
+		await expect(run(MODEL, `--${name}:file`, "value.txt")).rejects.toThrow(
+			`Unknown argument: ${name}:file`
+		);
+		expect(schemaRequests).toEqual([]);
+		expect(runBodies).toEqual([]);
 	});
 
 	it.each(["audio/mpeg", "audio/wav", "image/png", "application/octet-stream"])(
@@ -838,6 +909,22 @@ describe("cf ai run", () => {
 		await expect(run(MODEL, "--max-tokens", "64", "--dry-run")).rejects.toThrow(
 			/--prompt is required/
 		);
+	});
+
+	it("previews with static and schema-derived options loaded from files", async () => {
+		writeFileSync("dry-run.txt", "true\n");
+		writeFileSync("prompt.txt", "hi");
+		server.use(schemaHandler(), runHandler());
+
+		const { exitCode } = await run(
+			MODEL,
+			"--prompt:file=prompt.txt",
+			"--dryRun:file=dry-run.txt"
+		);
+
+		expect(exitCode).toBe(0);
+		expect(stdout()).toContain('"prompt": "hi"');
+		expect(runBodies).toEqual([]);
 	});
 
 	it("makes no request for `--help` without a model", async () => {

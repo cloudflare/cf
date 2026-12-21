@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,65 +21,63 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel events edit <event-id>\n\nUpdates the given fields of an event and leaves the other fields unchanged. `datasetId` is required."
-		)
-		.positional("event-id", {
-			type: "string",
-			description: "Event UUID.",
-			demandOption: true,
-		})
-		.option("attacker", { type: "string", description: "The attacker field" })
-		.option("attacker-country", {
-			type: "string",
-			description: "The attackerCountry field",
-		})
-		.option("category", { type: "string", description: "The category field" })
-		.option("created-at", {
-			type: "string",
-			description: "The createdAt field",
-		})
-		.option("dataset-id", {
-			type: "string",
-			description: "Dataset ID containing the event to update.",
-		})
-		.option("date", { type: "string", description: "The date field" })
-		.option("event", { type: "string", description: "The event field" })
-		.option("indicator", { type: "string", description: "The indicator field" })
-		.option("indicator-type", {
-			type: "string",
-			description: "The indicatorType field",
-		})
-		.option("insight", { type: "string", description: "The insight field" })
-		.option("raw-data", {
-			type: "string",
-			description:
-				'The raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("raw-source", {
-			type: "string",
-			description: "The raw.source field",
-		})
-		.option("raw-tlp", { type: "string", description: "The raw.tlp field" })
-		.option("target-country", {
-			type: "string",
-			description: "The targetCountry field",
-		})
-		.option("target-industry", {
-			type: "string",
-			description: "The targetIndustry field",
-		})
-		.option("tlp", { type: "string", description: "The tlp field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel events edit <event-id>\n\nUpdates the given fields of an event and leaves the other fields unchanged. `datasetId` is required."
+			)
+			.positional("event-id", {
+				type: "string",
+				description: "Event UUID.",
+				demandOption: true,
+			}),
+		{
+			attacker: { type: "string", description: "The attacker field" },
+			"attacker-country": {
+				type: "string",
+				description: "The attackerCountry field",
+			},
+			category: { type: "string", description: "The category field" },
+			"created-at": { type: "string", description: "The createdAt field" },
+			"dataset-id": {
+				type: "string",
+				description: "Dataset ID containing the event to update.",
+			},
+			date: { type: "string", description: "The date field" },
+			event: { type: "string", description: "The event field" },
+			indicator: { type: "string", description: "The indicator field" },
+			"indicator-type": {
+				type: "string",
+				description: "The indicatorType field",
+			},
+			insight: { type: "string", description: "The insight field" },
+			"raw-data": {
+				type: "string",
+				description:
+					'The raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"raw-source": { type: "string", description: "The raw.source field" },
+			"raw-tlp": { type: "string", description: "The raw.tlp field" },
+			"target-country": {
+				type: "string",
+				description: "The targetCountry field",
+			},
+			"target-industry": {
+				type: "string",
+				description: "The targetIndustry field",
+			},
+			tlp: { type: "string", description: "The tlp field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

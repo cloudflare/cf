@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,52 +21,56 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 analytics query summary <dataset>\n\nReturns aggregate summary stats for a dataset. Includes current-period and previous-period totals for trend comparison."
-		)
-		.positional("dataset", {
-			type: "string",
-			description:
-				"Dataset name to query. Examples: \`access-logins\`, \`gateway-http\`, \`gateway-dns\`, \`gateway-http\`, \`shadow-it\`.",
-			demandOption: true,
-		})
-		.option("filters", {
-			type: "string",
-			description:
-				'Filters to apply before aggregating results. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
-		})
-		.option("from", {
-			type: "string",
-			description:
-				"The start of the query time range (inclusive). RFC3339 format with timezone is required (e.g. `2024-11-05T00:00:00Z`).",
-		})
-		.option("group-by", {
-			type: "string",
-			array: true,
-			description:
-				"Specifies the column names to group results by. Requires valid columns for the target dataset.",
-		})
-		.option("stats", {
-			type: "string",
-			array: true,
-			description:
-				"Specifies the stat names to include in results. Requires valid stats for the target dataset (e.g. `attemptsTotal`, `bytesTotal`).",
-		})
-		.option("to", {
-			type: "string",
-			description:
-				"Specifies the end of the query time range (exclusive). Requires RFC3339 format with timezone.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 analytics query summary <dataset>\n\nReturns aggregate summary stats for a dataset. Includes current-period and previous-period totals for trend comparison."
+			)
+			.positional("dataset", {
+				type: "string",
+				description:
+					"Dataset name to query. Examples: \`access-logins\`, \`gateway-http\`, \`gateway-dns\`, \`gateway-http\`, \`shadow-it\`.",
+				demandOption: true,
+			}),
+		{
+			filters: {
+				type: "string",
+				description:
+					'Filters to apply before aggregating results. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
+			},
+			from: {
+				type: "string",
+				description:
+					"The start of the query time range (inclusive). RFC3339 format with timezone is required (e.g. `2024-11-05T00:00:00Z`).",
+			},
+			"group-by": {
+				type: "string",
+				array: true,
+				description:
+					"Specifies the column names to group results by. Requires valid columns for the target dataset.",
+			},
+			stats: {
+				type: "string",
+				array: true,
+				description:
+					"Specifies the stat names to include in results. Requires valid stats for the target dataset (e.g. `attemptsTotal`, `bytesTotal`).",
+			},
+			to: {
+				type: "string",
+				description:
+					"Specifies the end of the query time range (exclusive). Requires RFC3339 format with timezone.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

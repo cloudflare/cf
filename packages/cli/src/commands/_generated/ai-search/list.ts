@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,45 +20,50 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 ai-search list\n\nLists all AI Search instances in the account.")
-		.option("namespace", {
-			type: "string",
-			description: "Namespace to use for this operation.",
-			default: "default",
-		})
-		.option("page", { type: "number", description: "Page number (1-indexed)." })
+	return commandOptions(
+		yargs.usage(
+			"$0 ai-search list\n\nLists all AI Search instances in the account."
+		),
+		{
+			namespace: {
+				type: "string",
+				description: "Namespace to use for this operation.",
+				default: "default",
+			},
+			page: { type: "number", description: "Page number (1-indexed)." },
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			search: {
+				type: "string",
+				description:
+					"Filter instances whose id contains this string (case-insensitive).",
+			},
+			hostname: {
+				type: "string",
+				description:
+					"Return only instances with this exact Search for Agents hostname (case-insensitive).",
+			},
+			"order-by": {
+				type: "string",
+				description: "Field to order results by.",
+				choices: ["created_at"],
+			},
+			"order-by-direction": {
+				type: "string",
+				description: "Order direction.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", {
-			type: "string",
-			description:
-				"Filter instances whose id contains this string (case-insensitive).",
-		})
-		.option("hostname", {
-			type: "string",
-			description:
-				"Return only instances with this exact Search for Agents hostname (case-insensitive).",
-		})
-		.option("order-by", {
-			type: "string",
-			description: "Field to order results by.",
-			choices: ["created_at"],
-		})
-		.option("order-by-direction", {
-			type: "string",
-			description: "Order direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

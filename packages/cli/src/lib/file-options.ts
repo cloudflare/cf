@@ -1,4 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
+import { BUILTIN_OPTIONS } from "./global-options.js";
 import { markFileOptionsLoaded } from "./telemetry/lifecycle.js";
 import { sanitizeTerminalText } from "./ui/sanitize.js";
 import type { FlagDescriptor } from "./schema-flags.js";
@@ -19,7 +20,16 @@ export function fileOptionToken(token: string): string | undefined {
 	return /^--([\w:-]+):file(?:=|$)/.exec(token)?.[1];
 }
 
-const requestedFileOptions = new WeakMap<object, Set<string>>();
+const fileOptions = new WeakMap<
+	object,
+	{ requested: Set<string>; declared: Map<string, boolean> }
+>();
+
+function normalizeOptionName(name: string): string {
+	return name.replace(/-([a-z0-9])/g, (_, letter: string) =>
+		letter.toUpperCase()
+	);
+}
 
 const companion = {
 	type: "string",
@@ -63,7 +73,12 @@ export function configureFileOptions(
 		options.map(fileOptionToken).filter((name) => name !== undefined)
 	);
 	if (requested.size > 0) {
-		requestedFileOptions.set(yargs, requested);
+		const declared = new Map<string, boolean>();
+		for (const [name, { alias }] of Object.entries(BUILTIN_OPTIONS)) {
+			declared.set(name, false);
+			declared.set(alias, false);
+		}
+		fileOptions.set(yargs, { requested, declared });
 	}
 }
 
@@ -124,12 +139,19 @@ export function commandOptions<T, O extends Record<string, CommandOption>>(
 	yargs: Argv<T>,
 	options: O
 ) {
-	if (requestedFileOptions.has(yargs)) {
-		const fileLoadable = Object.entries(options).filter(
-			([, option]) => option.allowFile !== false
-		);
-		for (const [name, { alias, global }] of fileLoadable) {
+	const state = fileOptions.get(yargs);
+	if (state !== undefined) {
+		const fileLoadable: [string, CommandOption][] = [];
+		for (const [name, definition] of Object.entries(options)) {
+			const { alias, global, allowFile } = definition;
 			const aliases = typeof alias === "string" ? [alias] : (alias ?? []);
+			for (const spelling of [name, ...aliases]) {
+				state.declared.set(normalizeOptionName(spelling), allowFile !== false);
+			}
+			if (allowFile === false) {
+				continue;
+			}
+			fileLoadable.push([name, definition]);
 			yargs.option(`${name}${SUFFIX}`, {
 				...companion,
 				alias: aliases.map((value) => `${value}${SUFFIX}`),
@@ -152,8 +174,18 @@ export function commandOptions<T, O extends Record<string, CommandOption>>(
 }
 
 export function registerSchemaFileOptions<T>(yargs: Argv<T>): void {
-	for (const name of requestedFileOptions.get(yargs) ?? []) {
-		yargs.option(`${name}${SUFFIX}`, companion);
+	const state = fileOptions.get(yargs);
+	if (state === undefined) {
+		return;
+	}
+	for (const name of state.requested) {
+		const declared = state.declared.get(normalizeOptionName(name));
+		if (declared === false) {
+			throw new Error(`Unknown argument: ${name}${SUFFIX}`);
+		}
+		if (declared === undefined) {
+			yargs.option(`${name}${SUFFIX}`, companion);
+		}
 	}
 }
 

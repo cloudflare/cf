@@ -233,6 +233,25 @@ describe("cf ai run", () => {
 		);
 	});
 
+	it.each([
+		"quiet",
+		"q",
+		"persist-to",
+		"persistTo",
+		"help",
+		"h",
+		"version",
+		"v",
+	])("rejects --%s:file before fetching the model schema", async (name) => {
+		server.use(schemaHandler(), runHandler());
+
+		await expect(run(MODEL, `--${name}:file`, "value.txt")).rejects.toThrow(
+			`Unknown argument: ${name}:file`
+		);
+		expect(schemaRequests).toEqual([]);
+		expect(runBodies).toEqual([]);
+	});
+
 	it.each(["audio/mpeg", "audio/wav", "image/png", "application/octet-stream"])(
 		"writes %s model output as exact bytes",
 		async (contentType) => {
@@ -890,6 +909,22 @@ describe("cf ai run", () => {
 		await expect(run(MODEL, "--max-tokens", "64", "--dry-run")).rejects.toThrow(
 			/--prompt is required/
 		);
+	});
+
+	it("previews with static and schema-derived options loaded from files", async () => {
+		writeFileSync("dry-run.txt", "true\n");
+		writeFileSync("prompt.txt", "hi");
+		server.use(schemaHandler(), runHandler());
+
+		const { exitCode } = await run(
+			MODEL,
+			"--prompt:file=prompt.txt",
+			"--dryRun:file=dry-run.txt"
+		);
+
+		expect(exitCode).toBe(0);
+		expect(stdout()).toContain('"prompt": "hi"');
+		expect(runBodies).toEqual([]);
 	});
 
 	it("makes no request for `--help` without a model", async () => {

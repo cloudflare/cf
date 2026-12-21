@@ -35,6 +35,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Article UUID filter. Omit to include indicators from every article.",
 			},
+			value: {
+				type: "string",
+				description:
+					"Exact indicator value filter, for example `evil.example` or a full URL. Unlike `search`, it matches the whole value only.",
+			},
 			search: {
 				type: "string",
 				description:
@@ -61,7 +66,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			cursor: {
 				type: "string",
 				description:
-					"Opaque cursor from the previous response's `pagination.cursor`. When provided, page size, ordering, and filters come from the cursor. Sending `per_page`, `sort`, `include_total`, `feed_id`, `article_id`, or `search` alongside it returns a 400 `CursorFilterConflictError`.",
+					"Opaque cursor from the previous response's `pagination.cursor`. When provided, page size, ordering, and filters come from the cursor. Sending `per_page`, `sort`, `include_total`, `feed_id`, `article_id`, `value`, or `search` alongside it returns a 400 `CursorFilterConflictError`.",
 			},
 			"dry-run": {
 				type: "boolean",
@@ -91,6 +96,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					feed_id: argv["feed-id"],
 					article_id: argv["article-id"],
+					value: argv["value"],
 					search: argv["search"],
 					per_page: argv["per-page"],
 					sort: argv["sort"],

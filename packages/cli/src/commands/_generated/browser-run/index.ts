@@ -1,3 +1,4 @@
+import $batch from "./batch/index.js";
 import $crawl from "./crawl/index.js";
 import $devtools from "./devtools/index.js";
 import $quickaction from "./quick-action/index.js";
@@ -16,6 +17,7 @@ const command: CommandModule<CommonYargsOptions> = {
 
 	builder: (yargs) => {
 		return yargs
+			.command($batch)
 			.command($crawl)
 			.command($devtools)
 			.command($quickaction)

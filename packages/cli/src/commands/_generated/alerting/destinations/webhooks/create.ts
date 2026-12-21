@@ -11,7 +11,7 @@ import {
 	getAccountId,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody } from "#lib/body-parser.js";
+import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
@@ -26,6 +26,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 alerting destinations webhooks create\n\nCreates a new webhook destination."
 		),
 		{
+			headers: {
+				type: "string",
+				description:
+					'Custom HTTP headers sent on every delivery attempt, retries included. Only supported for `generic` webhooks. At most 10 headers with at most 8 KiB of names and values combined. When custom headers are set, redirects are not followed and a 3xx response is a failed delivery. Provide as a JSON array of objects. Shape: [{"name": string, "value": string, "secret"?: boolean}]. ? marks optional keys.',
+			},
 			name: {
 				type: "string",
 				description:
@@ -101,6 +106,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
+										headers: parseObjectArray(argv["headers"], "headers"),
 										name: argv["name"],
 										secret: argv["secret"],
 										url: argv["url"],
@@ -127,6 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
+					headers: parseObjectArray(argv["headers"], "headers"),
 					name: argv["name"],
 					secret: argv["secret"],
 					url: argv["url"],

@@ -36,6 +36,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					'Credential configuration for the upstream MCP server. For auth_type "bearer", either a raw token string (e.g. "sk-abc123"), which is wrapped server-side as `Authorization: Bearer <token>`, or a JSON-encoded object of the form `{"headers":{"Header-Name":"value",...}}` for custom or multiple static headers (e.g. Cloudflare Access service tokens: `{"headers":{"cf-access-client-id":"...","cf-access-client-secret":"..."}}`). For auth_type "oauth" with a pre-registered client, send a JSON-encoded object containing `auth_mode:"manual"`, `config.authorization_endpoint`, `config.token_endpoint`, and `registration_info.client_id`. Also provide `registration_info.redirect_uris` unless `is_shared_oauth_callback_enabled` is true. Optional fields include `config.issuer`, `config.revocation_endpoint`, `registration_info.scope`, and `registration_info.token_endpoint_auth_method`. Send the client secret in the separate `client_secret` field. Omit `auth_credentials` on update to preserve the existing configuration.',
 			},
+			"automatic-xaa-enabled": {
+				type: "boolean",
+				description:
+					"Compatibility field for xaa_mode. Both automatic and allow_unadvertised read as true. Writing this field alone selects automatic for true or off for false. Omit it on unrelated updates to preserve the current mode. New servers default to off.",
+			},
 			"client-secret": {
 				type: "string",
 				description:
@@ -66,6 +71,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					'Tool overrides. Omit to preserve, send [] to clear, or null to reset the field to absence. Provide as a JSON array of objects or null. Shape: [{"name": string, "alias"?: string, "description"?: string, "enabled"?: boolean}]. ? marks optional keys.',
 			},
+			"xaa-mode": {
+				type: "string",
+				description:
+					"Per-server XAA preference for on-behalf connections. The automatic mode requires advertised support. The allow_unadvertised mode also permits attempts after successful discovery without the profile. Off skips attempts. Unknown discovery never enables a new attempt. Omit on create for off or on update to preserve the setting.",
+				choices: ["automatic", "allow_unadvertised", "off"],
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",
@@ -91,8 +102,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "mcp servers update",
 				classification: {
 					safeFlags: [
+						"automatic-xaa-enabled",
 						"is-shared-oauth-callback-enabled",
 						"secure-web-gateway",
+						"xaa-mode",
 						"dry-run",
 					],
 				} satisfies ArgClassification<Args>,
@@ -114,6 +127,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								? parseBody(argv.body)
 								: compactBody({
 										auth_credentials: argv["auth-credentials"],
+										automatic_xaa_enabled: argv["automatic-xaa-enabled"],
 										client_secret: argv["client-secret"],
 										description: argv["description"],
 										is_shared_oauth_callback_enabled:
@@ -130,6 +144,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											"updated-tools",
 											true
 										),
+										xaa_mode: argv["xaa-mode"],
 									}),
 						sensitiveBodyPaths: [["auth_credentials"], ["client_secret"]],
 					});
@@ -157,6 +172,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					auth_credentials: argv["auth-credentials"],
+					automatic_xaa_enabled: argv["automatic-xaa-enabled"],
 					client_secret: argv["client-secret"],
 					description: argv["description"],
 					is_shared_oauth_callback_enabled:
@@ -173,6 +189,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"updated-tools",
 						true
 					),
+					xaa_mode: argv["xaa-mode"],
 				});
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {

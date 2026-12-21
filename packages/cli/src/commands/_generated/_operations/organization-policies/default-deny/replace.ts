@@ -1,0 +1,21 @@
+/** @generated from organization-policies.default-deny.replace */
+import { path } from "#api";
+
+export default {
+	method: "PUT",
+	path: (request: Record<string, unknown>) =>
+		path`/organizations/${request.organization_id}/policies/default-deny`,
+	headers: ["If-Policy-Revision"],
+	body: "json",
+	errors: {
+		400: "BadRequestError",
+		401: "UnauthorizedError",
+		403: "ForbiddenError",
+		409: "ConflictError",
+		412: "PreconditionFailedError",
+		413: "ContentTooLargeError",
+		500: "InternalServerError",
+		503: "ServiceUnavailableError",
+		504: "GatewayTimeoutError",
+	},
+} as const;

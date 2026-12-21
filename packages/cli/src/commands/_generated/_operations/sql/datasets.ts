@@ -1,9 +1,11 @@
 /** @generated from sql.datasets */
+import { path } from "#api";
+
 export default {
 	method: "GET",
-	path: () => "/analytics/sql/introspection",
+	path: (request: Record<string, unknown>) =>
+		path`/accounts/${request.account_id}/analytics/sql/introspection`,
 	query: [
-		"account_tag",
 		"include_columns",
 		"include_custom_attributes",
 		"include_attributes",

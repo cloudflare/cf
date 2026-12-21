@@ -1,4 +1,6 @@
+import $checks from "./checks/index.js";
 import $integrations from "./integrations/index.js";
+import $logs from "./logs/index.js";
 import $rules from "./rules/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
@@ -13,7 +15,9 @@ const command: CommandModule<CommonYargsOptions> = {
 
 	builder: (yargs) => {
 		return yargs
+			.command($checks)
 			.command($integrations)
+			.command($logs)
 			.command($rules)
 			.demandCommand(1, "Please specify a subcommand");
 	},

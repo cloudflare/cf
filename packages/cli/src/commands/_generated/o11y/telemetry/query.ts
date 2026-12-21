@@ -150,7 +150,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"query-id": {
 				type: "string",
 				description:
-					"Identifier for the query. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID).",
+					"Identifier for the query. Always required, including for ad-hoc queries that provide parameters inline. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID); it is not used to look up a saved query.",
 			},
 			"timeframe-from": {
 				type: "number",
@@ -247,7 +247,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["query-id"] === undefined) {
 						argv["query-id"] = await promptForRequiredField(
 							"query-id",
-							"Identifier for the query. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID)."
+							"Identifier for the query. Always required, including for ad-hoc queries that provide parameters inline. When parameters are omitted, this ID is used to load a previously saved query's parameters. When providing parameters inline, pass any identifier (e.g. an ad-hoc ID); it is not used to look up a saved query."
 						);
 					}
 					if (argv["timeframe-from"] === undefined) {

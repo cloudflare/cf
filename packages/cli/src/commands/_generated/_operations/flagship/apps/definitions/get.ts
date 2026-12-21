@@ -5,8 +5,10 @@ export default {
 	method: "GET",
 	path: (request: Record<string, unknown>) =>
 		path`/accounts/${request.account_id}/flagship/apps/${request.app_id}/definitions`,
-	headers: ["If-None-Match"],
+	query: ["flagConfigEtag"],
+	headers: ["If-None-Match", "Flagship-Event-Stream"],
 	errors: {
+		400: "BadRequestError",
 		401: "UnauthorizedError",
 		403: "ForbiddenError",
 		404: "NotFoundError",

@@ -9,6 +9,8 @@ import $import from "./import.js";
 import $list from "./list.js";
 import $logs from "./logs/index.js";
 import $raw from "./raw/index.js";
+import $refs from "./refs/index.js";
+import $shallowfork from "./shallow-fork.js";
 import $tokens from "./tokens/index.js";
 import $trees from "./trees/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
@@ -30,11 +32,13 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($get)
 			.command($import)
 			.command($list)
+			.command($shallowfork)
 			.command($blobs)
 			.command($commits)
 			.command($files)
 			.command($logs)
 			.command($raw)
+			.command($refs)
 			.command($tokens)
 			.command($trees)
 			.demandCommand(1, "Please specify a subcommand");

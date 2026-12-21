@@ -6,9 +6,14 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/sql.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient } from "#lib/auth.js";
+import {
+	createCommandClient,
+	getAccountId,
+	resolveAccountIdSilent,
+} from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
+import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
@@ -16,14 +21,9 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs.usage(
-			"$0 sql datasets\n\nReturns the analytics dataset catalogue. By default, the response contains dataset names, titles, categories, descriptions, kinds, and hidden flags. Each dataset's column names, descriptions, data types, and hidden flags are included by default when `dataset_name` is supplied; set `include_columns=true` to include them in an unfiltered listing, or `include_columns=false` to omit them for a named dataset. The caller must have Account Analytics Read permission on the account identified by `account_tag`. Dataset names, descriptions, and columns are the same for every authorized account. When `include_custom_attributes` or `include_attributes` is set, the response also includes attribute names and types discovered from that account's own data, which legitimately differs per caller. `attributes` is a replacement for `custom_attributes` that will eventually be removed; until then, set either flag independently to receive the corresponding field. `hidden` marks catalogue entries a client should de-emphasise. It has no effect on access: hidden datasets and columns are returned here and remain fully queryable. The catalogue lists the datasets this deployment is able to describe, which is not a fixed list. Some datasets are described by the service that owns them and are listed only where that service is available, so the same account may see a different catalogue in different environments, and datasets may appear or disappear without a change to this API. Clients should query the catalogue rather than hard-coding it, and should not treat a dataset's absence as proof that it does not exist. Workers Analytics Engine datasets are named by the account that writes them, so they are discovered from that account's own data rather than from a fixed list. They appear as `events.analyticsEngine.<dataset_name>` and differ per account. A dataset is listed for as long as any of its data is retained, so it does not disappear from the catalogue merely because writes have stopped. An account with a very large number of datasets may receive a truncated list. Set `include_wae=false` to omit them. Log Explorer datasets are listed only where the account has them, so they differ per account and are not part of the static catalogue. Set `include_lex=false` to omit them."
+			"$0 sql datasets\n\nReturns the dataset catalogue for the account in the path. Dataset and column discovery options are identical to the legacy introspection endpoint."
 		),
 		{
-			"account-tag": {
-				type: "string",
-				description: "Account whose available analytics datasets are returned.",
-				demandOption: true,
-			},
 			"include-columns": {
 				type: "boolean",
 				description:
@@ -32,7 +32,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"include-custom-attributes": {
 				type: "boolean",
 				description:
-					"Include a capped set of custom attribute names and types observed during the preceding seven days, as `custom_attributes`. Requires a nonempty dataset_name. Deprecated in favor of `include_attributes`.",
+					"Deprecated. Use `include_attributes` instead.\nInclude a capped set of custom attribute names and types observed during the preceding seven days, as `custom_attributes`. Requires a nonempty dataset_name.",
+				deprecated: true,
 				defaultDescription: "false",
 			},
 			"include-attributes": {
@@ -91,7 +92,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				const queryParams: Record<string, unknown> = {
-					account_tag: argv["account-tag"],
 					include_columns: argv["include-columns"],
 					include_custom_attributes: argv["include-custom-attributes"],
 					include_attributes: argv["include-attributes"],
@@ -100,12 +100,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					dataset_name: argv["dataset-name"],
 				};
 				if (argv.dryRun) {
+					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf sql datasets",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/analytics/sql/introspection`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics/sql/introspection`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "none",
@@ -113,9 +114,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					return;
 				}
 				const client = await createCommandClient(argv);
+				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				argv.accountId = accountId;
 
 				const result = await withProgress(`Loading`, async () =>
-					client.send(operation, queryParams)
+					client.send(operation, { account_id: accountId, ...queryParams })
 				);
 				formatOutput(result, { successLabel: `Loaded` });
 			}

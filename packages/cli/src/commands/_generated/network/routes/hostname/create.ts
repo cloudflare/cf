@@ -22,7 +22,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs.usage(
-			"$0 network routes hostname create\n\nCreate a hostname route."
+			"$0 network routes hostname create\n\nCreate a hostname route. If `match_type` is omitted, the route matches the hostname and all of its subdomains (`suffix`)."
 		),
 		{
 			comment: {
@@ -30,7 +30,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "An optional description of the hostname route.",
 				defaultDescription: '""',
 			},
-			hostname: { type: "string", description: "The hostname of the route." },
+			hostname: {
+				type: "string",
+				description:
+					"The hostname of the route. Exact routes require a canonical lowercase ASCII/Punycode hostname, without a trailing dot or wildcards. Suffix routes normalize the hostname when it is written.",
+			},
+			"match-type": {
+				type: "string",
+				description:
+					"Whether the route matches only its hostname (`exact`) or also all of its subdomains (`suffix`). Routes created before match types were introduced use `suffix`.",
+				choices: ["suffix", "exact"],
+				defaultDescription: '"suffix"',
+			},
 			"tunnel-id": { type: "string", description: "UUID of the tunnel." },
 			"dry-run": {
 				type: "boolean",
@@ -56,7 +67,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "network routes hostname create",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["match-type", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -77,6 +88,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										comment: argv["comment"],
 										hostname: argv["hostname"],
+										match_type: argv["match-type"],
 										tunnel_id: argv["tunnel-id"],
 									}),
 					});
@@ -101,6 +113,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					comment: argv["comment"],
 					hostname: argv["hostname"],
+					match_type: argv["match-type"],
 					tunnel_id: argv["tunnel-id"],
 				});
 				const result = await withProgress(`Creating`, async () =>

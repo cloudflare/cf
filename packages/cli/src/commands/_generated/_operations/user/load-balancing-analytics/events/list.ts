@@ -3,6 +3,8 @@ export default {
 	method: "GET",
 	path: () => "/user/load_balancing_analytics/events",
 	query: [
+		"page",
+		"per_page",
 		"until",
 		"pool_name",
 		"origin_healthy",

@@ -1,5 +1,6 @@
 import $download from "./download.js";
 import $list from "./list.js";
+import $multipart from "./multipart/index.js";
 import $upload from "./upload.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
 /**
@@ -17,6 +18,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($download)
 			.command($list)
 			.command($upload)
+			.command($multipart)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

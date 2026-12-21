@@ -4,7 +4,7 @@ import { path } from "#api";
 export default {
 	method: "POST",
 	path: (request: Record<string, unknown>) =>
-		path`/accounts/${request.account_id}/browser-rendering/snapshot`,
+		path`/accounts/${request.account_id}/browser-run/snapshot`,
 	query: ["cacheTTL", "browser"],
 	body: "json",
 	errors: {

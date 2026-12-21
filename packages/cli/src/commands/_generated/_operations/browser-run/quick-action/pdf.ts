@@ -4,7 +4,7 @@ import { path } from "#api";
 export default {
 	method: "POST",
 	path: (request: Record<string, unknown>) =>
-		path`/accounts/${request.account_id}/browser-rendering/pdf`,
+		path`/accounts/${request.account_id}/browser-run/pdf`,
 	query: ["cacheTTL", "browser"],
 	body: "json",
 	response: "binary-response",

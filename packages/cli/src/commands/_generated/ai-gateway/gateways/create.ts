@@ -255,12 +255,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Maximum number of retry attempts for failed requests (1-5)",
 			},
-			"secret-name-format": {
-				type: "string",
-				description:
-					"The naming scheme of the Secrets Store secrets this gateway reads. `id`: names start with the gateway's `id` and `_`, for example `my-gateway_openai_default`. `internal_id`: names start with `cf-aig-`, the gateway's internal ID and `-`, for example `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-openai-default`, and a custom provider's keys are named by its `id`. Set on create only. Without it, a new gateway gets the account's default. `internal_id` is not available to every account yet.",
-				choices: ["id", "internal_id"],
-			},
 			"spend-limits-enabled": {
 				type: "boolean",
 				description: "The spend_limits.enabled field",
@@ -381,7 +375,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"multiprovider-enabled",
 						"rate-limiting-technique",
 						"retry-backoff",
-						"secret-name-format",
 						"spend-limits-enabled",
 						"workers-ai-billing-mode",
 						"zdr",
@@ -497,7 +490,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										retry_backoff: argv["retry-backoff"],
 										retry_delay: argv["retry-delay"],
 										retry_max_attempts: argv["retry-max-attempts"],
-										secret_name_format: argv["secret-name-format"],
 										spend_limits: {
 											enabled: argv["spend-limits-enabled"],
 											rules: parseObjectArray(
@@ -592,7 +584,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					retry_backoff: argv["retry-backoff"],
 					retry_delay: argv["retry-delay"],
 					retry_max_attempts: argv["retry-max-attempts"],
-					secret_name_format: argv["secret-name-format"],
 					spend_limits: {
 						enabled: argv["spend-limits-enabled"],
 						rules: parseObjectArray(

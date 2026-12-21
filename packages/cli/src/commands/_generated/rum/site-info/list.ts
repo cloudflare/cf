@@ -27,11 +27,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		{
 			"per-page": {
 				type: "number",
-				description: "Number of items to return per page of results.",
+				description:
+					"Number of items to return per page of results. Missing, invalid, or zero values fall back to the default of 10.",
+				defaultDescription: "10",
 			},
 			page: {
 				type: "number",
-				description: "Current page within the paginated list of results.",
+				description:
+					"Current page within the paginated list of results. Missing, invalid, or zero values fall back to the default of 1.",
+				defaultDescription: "1",
 			},
 			"order-by": {
 				type: "string",

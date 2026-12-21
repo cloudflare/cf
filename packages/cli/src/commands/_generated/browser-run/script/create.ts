@@ -52,7 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			code: {
 				type: "string",
 				description:
-					"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
+					"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level `console` of its own, because the runner provides one to capture its calls.",
 			},
 			library: {
 				type: "string",
@@ -119,7 +119,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["code"] === undefined) {
 						argv["code"] = await promptForRequiredField(
 							"code",
-							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
+							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level \`console\` of its own, because the runner provides one to capture its calls."
 						);
 					}
 				};
@@ -133,7 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/script`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/script`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "json",
@@ -163,7 +163,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					).toString();
 					const __cfRawBytes = await withProgress(`Creating`, async () =>
 						fetchRawBytes(
-							`/accounts/${accountId}/browser-rendering/script${qs ? "?" + qs : ""}`,
+							`/accounts/${accountId}/browser-run/script${qs ? "?" + qs : ""}`,
 							{
 								method: "POST",
 								local: argv.local === true,
@@ -195,7 +195,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				).toString();
 				const __cfRawBytes = await withProgress(`Creating`, async () =>
 					fetchRawBytes(
-						`/accounts/${accountId}/browser-rendering/script${qs ? "?" + qs : ""}`,
+						`/accounts/${accountId}/browser-run/script${qs ? "?" + qs : ""}`,
 						{
 							method: "POST",
 							local: argv.local === true,

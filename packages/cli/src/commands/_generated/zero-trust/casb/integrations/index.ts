@@ -2,6 +2,7 @@ import $create from "./create.js";
 import $delete from "./delete.js";
 import $get from "./get.js";
 import $list from "./list.js";
+import $oauthapps from "./oauth-apps/index.js";
 import $pause from "./pause.js";
 import $resume from "./resume.js";
 import $update from "./update.js";
@@ -25,6 +26,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($pause)
 			.command($resume)
 			.command($update)
+			.command($oauthapps)
 			.demandCommand(1, "Please specify a subcommand");
 	},
 

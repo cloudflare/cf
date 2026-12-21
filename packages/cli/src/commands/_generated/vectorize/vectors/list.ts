@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"result-count": {
 				type: "number",
 				description: "Maximum number of vectors to return",
+				defaultDescription: "100",
 			},
 			cursor: {
 				type: "string",

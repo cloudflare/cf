@@ -31,10 +31,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Indicates to Access to only retrieve identity providers that have the System for Cross-Domain Identity Management (SCIM) enabled.",
 			},
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "200",
 			},
 			"dry-run": {
 				type: "boolean",

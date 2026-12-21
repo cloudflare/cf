@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					'Enables Argo Smart Routing for this application.\nNotes: Only available for TCP or UDP applications with traffic_type set to "direct".',
+				defaultDescription: "false",
 			},
 			"dns-name": {
 				type: "string",
@@ -71,6 +72,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Enables IP Access Rules for this application.\nNotes: Only available for TCP applications.",
+				defaultDescription: "false",
 			},
 			"origin-direct": {
 				type: "string",
@@ -112,18 +114,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Enables Proxy Protocol to the origin. Refer to [Enable Proxy protocol](https://developers.cloudflare.com/spectrum/getting-started/proxy-protocol/) for implementation details on PROXY Protocol V1, PROXY Protocol V2, and Simple Proxy Protocol.",
 				choices: ["off", "v1", "v2", "simple"],
+				defaultDescription: '"off"',
 			},
 			tls: {
 				type: "string",
 				description:
 					"The type of TLS termination associated with the application.",
 				choices: ["off", "flexible", "full", "strict"],
+				defaultDescription: '"off"',
 			},
 			"traffic-type": {
 				type: "string",
 				description:
 					'Variant descriptions:\n- `direct`, `http`, `https`, `worker`: Determines how data travels from the edge to your origin. When set to "direct", Spectrum will send traffic directly to your origin, and the application\'s type is derived from the `protocol`. When set to "http" or "https", Spectrum will apply Cloudflare\'s HTTP/HTTPS features as it sends traffic to your origin, and the application type matches this property exactly. When set to "worker", traffic is sent to the Worker specified by `origin_worker_id`.\n- `direct`, `worker`: Determines how traffic is sent to the origin. If absent, defaults to "direct". Direct mode uses origin_direct. Worker mode requires origin_worker_id, TCP or UDP with a single port, and CNAME DNS; origin_worker_id and origin_direct are mutually exclusive. A PAYG zone may have at most one Worker application per transport (one TCP and one UDP); creating another for the same transport, or converting another application to Worker while that quota is full, is rejected with error code 11034 and HTTP status 400.',
 				choices: ["direct", "http", "https", "worker"],
+				defaultDescription: '"direct"',
 			},
 			"virtual-network-id": {
 				type: "string",

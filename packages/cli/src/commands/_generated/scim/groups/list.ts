@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The 1-based index of the first result in the current set of list results. Values less than 1 are treated as 1.",
+				defaultDescription: "1",
 			},
 			count: {
 				type: "number",

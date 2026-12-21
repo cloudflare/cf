@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "ssl-recommender enrollment setting.",
+				defaultDescription: "false",
 			},
 			"value-enabled": {
 				type: "boolean",
@@ -49,6 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"value-cf": {
 				type: "boolean",
 				description: "Indicates whether or not Cloudflare proxy is enabled.",
+				defaultDescription: "false",
 			},
 			"value-hostnames": {
 				type: "string",
@@ -59,11 +61,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"value-wordpress": {
 				type: "boolean",
 				description: "Indicates whether or not site is powered by WordPress.",
+				defaultDescription: "false",
 			},
 			"value-wp-plugin": {
 				type: "boolean",
 				description:
 					"Indicates whether or not [Cloudflare for WordPress plugin](https://wordpress.org/plugins/cloudflare/) is installed.",
+				defaultDescription: "false",
 			},
 			"value-strict-transport-security-enabled": {
 				type: "boolean",

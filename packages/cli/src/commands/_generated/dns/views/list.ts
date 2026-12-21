@@ -57,24 +57,29 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Whether to match all search requirements or at least one (any). If set to `all`, acts like a logical AND between filters. If set to `any`, acts like a logical OR instead.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "100",
 			},
 			order: {
 				type: "string",
 				description: "Field to order DNS views by.",
 				choices: ["name", "created_on", "modified_on"],
+				defaultDescription: '"type"',
 			},
 			direction: {
 				type: "string",
 				description: "Direction to order DNS views in.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"dry-run": {
 				type: "boolean",

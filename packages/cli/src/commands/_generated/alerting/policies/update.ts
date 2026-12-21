@@ -141,6 +141,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "Whether or not the Notification policy is enabled.",
+				defaultDescription: "true",
 			},
 			"filters-actions": {
 				type: "string",

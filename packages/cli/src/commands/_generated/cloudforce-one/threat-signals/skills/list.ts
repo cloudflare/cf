@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 cloudforce-one threat-signals skills list\n\nLists active Managed Default Skills and Custom Skills. Free Threat Signals accounts see active managed defaults only, with custom_skills_available: false."
 		),
 		{
-			page: { type: "number", description: "Page number (≥ 1, default 1)." },
+			page: {
+				type: "number",
+				description: "Page number (≥ 1, default 1).",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Results per page (1–100, default 20).",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

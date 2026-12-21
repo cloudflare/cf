@@ -35,7 +35,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"`result_info.cursor` from the previous page. Omit for the newest matches.",
 			},
-			"per-page": { type: "number", description: "Matches per page." },
+			"per-page": {
+				type: "number",
+				description: "Matches per page.",
+				defaultDescription: "50",
+			},
 			"triage-state": {
 				type: "string",
 				description: "Only matches in this triage state.",

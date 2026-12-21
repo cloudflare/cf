@@ -45,8 +45,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Optionally filter results to a specific device registration. Must be used in combination with a single deviceId.",
 			},
-			page: { type: "number", description: "Page number of paginated results" },
-			"per-page": { type: "number", description: "Number of items per page" },
+			page: {
+				type: "number",
+				description: "Page number of paginated results",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page",
+				defaultDescription: "10",
+			},
 			kind: {
 				type: "string",
 				description: "Filter by test type.",

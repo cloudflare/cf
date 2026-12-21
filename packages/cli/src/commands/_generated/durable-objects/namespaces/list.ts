@@ -25,8 +25,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 durable-objects namespaces list\n\nReturns the Durable Object namespaces owned by an account."
 		),
 		{
-			page: { type: "number", description: "Current page." },
-			"per-page": { type: "number", description: "Items per-page." },
+			page: {
+				type: "number",
+				description: "Current page.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Items per-page.",
+				defaultDescription: "20",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

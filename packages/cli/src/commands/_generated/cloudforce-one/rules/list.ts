@@ -47,8 +47,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Limits rules to the specified public visibility.",
 				choices: ["true", "false"],
 			},
-			limit: { type: "number", description: "Limit" },
-			offset: { type: "number", description: "Offset" },
+			limit: { type: "number", description: "Limit", defaultDescription: "50" },
+			offset: {
+				type: "number",
+				description: "Offset",
+				defaultDescription: "0",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

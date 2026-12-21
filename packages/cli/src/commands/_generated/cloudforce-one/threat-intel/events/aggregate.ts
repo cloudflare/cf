@@ -54,6 +54,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Maximum number of results to return",
+				defaultDescription: "100",
 			},
 			"dry-run": {
 				type: "boolean",

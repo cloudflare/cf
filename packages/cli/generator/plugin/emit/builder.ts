@@ -3,7 +3,6 @@ import {
 	hasChoices,
 	isBody,
 	multipartFileFlagDescription,
-	optionDefaults,
 	options as optionArgs,
 	ownMultipartFlagFields,
 	positionals,
@@ -51,7 +50,6 @@ export function builderLines(ctx: Ctx, parser = "yargs"): string[] {
 	const op = ctx.op;
 	const positional = positionals(d);
 	const options = optionArgs(d);
-	const defaults = optionDefaults(d, op);
 	const declarations = obj();
 	const positionLines = [parser];
 	const lines: string[] = [];
@@ -66,6 +64,11 @@ export function builderLines(ctx: Ctx, parser = "yargs"): string[] {
 		const base = escapeSingle(arg.description);
 		const desc = arg.isZone ? `${base} (or use --zone flag)` : base;
 		positionLines.push(`        description: '${desc}',`);
+		if (arg.default !== undefined) {
+			positionLines.push(
+				`        defaultDescription: ${quote(stringify(arg.default))},`
+			);
+		}
 		if (arg.required && !arg.isZone && !arg.isWorkerName) {
 			positionLines.push("        demandOption: true,");
 		}
@@ -101,7 +104,10 @@ export function builderLines(ctx: Ctx, parser = "yargs"): string[] {
 			["description", arg.description],
 			["deprecated", arg.deprecated || undefined],
 			["choices", arg.choices],
-			["default", defaults.get(arg.name)],
+			[
+				"defaultDescription",
+				arg.default === undefined ? undefined : stringify(arg.default),
+			],
 			["demandOption", demand ? true : undefined],
 		]);
 		if (type === "number") {

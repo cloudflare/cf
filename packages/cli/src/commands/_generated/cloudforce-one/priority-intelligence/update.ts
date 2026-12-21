@@ -65,16 +65,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+				defaultDescription: "[]",
 			},
 			"definition-criterion-selections-add": {
 				type: "string",
 				array: true,
 				description: "The definition.criterion_selections.add field",
+				defaultDescription: "[]",
 			},
 			"definition-criterion-selections-remove": {
 				type: "string",
 				array: true,
 				description: "The definition.criterion_selections.remove field",
+				defaultDescription: "[]",
 			},
 			"definition-event-source": {
 				type: "string",
@@ -118,16 +121,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "The definition.selections.actors.add field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-actors-remove": {
 				type: "string",
 				array: true,
 				description: "The definition.selections.actors.remove field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-attributed-countries": {
 				type: "string",
 				array: true,
 				description: "The definition.selections.attributed_countries field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-countries-mode": {
 				type: "string",
@@ -143,11 +149,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "The definition.selections.cves field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-excluded-actors": {
 				type: "string",
 				array: true,
 				description: "The definition.selections.excluded_actors field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-key-suppliers-mode": {
 				type: "string",
@@ -163,6 +171,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "The definition.selections.malware_tools field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-motivations-mode": {
 				type: "string",
@@ -208,6 +217,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "The definition.selections.technique_ids field",
+				defaultDescription: "[]",
 			},
 			"definition-selections-technologies-mode": {
 				type: "string",

@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "The enabled field",
-				default: true,
+				defaultDescription: "true",
 			},
 			value: { type: "string", description: "The value field" },
 			"dry-run": {

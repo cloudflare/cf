@@ -29,16 +29,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether AI context analysis is enabled at the account level.",
+				defaultDescription: "false",
 			},
 			ocr: {
 				type: "boolean",
 				description: "Whether OCR is enabled at the account level.",
+				defaultDescription: "false",
 			},
 			"payload-logging-masking-level": {
 				type: "string",
 				description:
 					"Masking level for payload logs.\n\n- `full`: The entire payload is masked.\n- `partial`: Only partial payload content is masked.\n- `clear`: No masking is applied to the payload content.\n- `default`: DLP uses its default masking behavior.",
 				choices: ["full", "partial", "clear", "default"],
+				defaultDescription: '"default"',
 			},
 			"payload-logging-public-key": {
 				type: "string",

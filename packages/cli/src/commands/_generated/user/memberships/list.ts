@@ -24,10 +24,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of memberships per page.",
+				defaultDescription: "20",
 			},
 			order: {
 				type: "string",

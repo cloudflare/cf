@@ -30,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The jurisdiction field",
 				choices: ["unrestricted", "us", "eu", "fedramp"],
-				default: "unrestricted",
+				defaultDescription: '"unrestricted"',
 			},
 			namespace: { type: "string", description: "The namespace field" },
 			"dry-run": {

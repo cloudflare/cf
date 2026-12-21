@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 workflows concurrency list\n\nLists the account-scoped concurrency keys."
 		),
 		{
-			"per-page": { type: "number", description: "Per page" },
-			page: { type: "number", description: "Page" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "10",
+			},
+			page: { type: "number", description: "Page", defaultDescription: "1" },
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

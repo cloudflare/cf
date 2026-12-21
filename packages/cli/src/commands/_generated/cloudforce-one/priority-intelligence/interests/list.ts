@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 cloudforce-one priority-intelligence interests list\n\nLists structured account interests for Priority Intelligence Option 2. Filter by enabled state and paginate results."
 		),
 		{
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			enabled: {
 				type: "string",
 				description: "Enabled",

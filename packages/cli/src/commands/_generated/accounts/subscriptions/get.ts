@@ -29,8 +29,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
-			"per-page": { type: "number", description: "Number of items per page." },
+			"per-page": {
+				type: "number",
+				description: "Number of items per page.",
+				defaultDescription: "25",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

@@ -25,8 +25,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai finetunes public list\n\nLists publicly available fine-tuned models that can be used with Workers AI."
 		),
 		{
-			limit: { type: "number", description: "Pagination Limit." },
-			offset: { type: "number", description: "Pagination Offset." },
+			limit: {
+				type: "number",
+				description: "Pagination Limit.",
+				defaultDescription: "20",
+			},
+			offset: {
+				type: "number",
+				description: "Pagination Offset.",
+				defaultDescription: "0",
+			},
 			"order-by": { type: "string", description: "Order By Column Name." },
 			"dry-run": {
 				type: "boolean",

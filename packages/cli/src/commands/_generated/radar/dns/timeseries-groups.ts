@@ -84,6 +84,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Specifies whether the response includes empty DNS responses (NODATA).",
+				defaultDescription: '["true"]',
 			},
 			protocol: {
 				type: "string",
@@ -286,6 +287,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/). `RANK` is only meaningful with the `TLD_DNS_MAGNITUDE` dimension, where it ranks TLDs by DNS query magnitude at each timestamp; for other dimensions it has no effect.",
 				choices: ["PERCENTAGE", "MIN0_MAX", "RANK"],
+				defaultDescription: '"PERCENTAGE"',
 			},
 			format: {
 				type: "string",

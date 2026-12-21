@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai-gateway gateways list\n\nLists the AI Gateways in the account. Use `search` to filter by gateway ID."
 		),
 		{
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			search: { type: "string", description: "Search by id" },
 			"dry-run": {
 				type: "boolean",

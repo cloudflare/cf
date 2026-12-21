@@ -30,11 +30,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Continuation token to fetch next page. Passed as a query param when requesting List V2 api endpoint.",
 			},
-			"per-page": { type: "number", description: "Number of items per page" },
+			"per-page": {
+				type: "number",
+				description: "Number of items per page",
+				defaultDescription: "1000",
+			},
 			"sort-order": {
 				type: "string",
 				description: "Sorting order by upload time",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			creator: {
 				type: "string",

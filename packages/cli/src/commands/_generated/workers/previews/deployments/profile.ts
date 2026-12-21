@@ -63,7 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The profile_type field",
 				choices: ["cpu", "heap"],
-				default: "cpu",
+				defaultDescription: '"cpu"',
 			},
 			"dry-run": {
 				type: "boolean",

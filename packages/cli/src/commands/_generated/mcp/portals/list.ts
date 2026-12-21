@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 mcp portals list\n\nLists all MCP portals configured for the account."
 		),
 		{
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			search: { type: "string", description: "Search by id, name, hostname" },
 			"dry-run": {
 				type: "boolean",

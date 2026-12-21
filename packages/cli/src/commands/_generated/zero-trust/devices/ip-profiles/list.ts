@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 zero-trust devices ip-profiles list\n\nLists WARP Device IP profiles."
 		),
 		{
-			page: { type: "number", description: "The page number to return." },
+			page: {
+				type: "number",
+				description: "The page number to return.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "The number of IP profiles to return per page.",
+				defaultDescription: "50",
 			},
 			"dry-run": {
 				type: "boolean",

@@ -30,8 +30,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Workflow name",
 				demandOption: true,
 			},
-			"per-page": { type: "number", description: "Per page" },
-			page: { type: "number", description: "Page" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "50",
+			},
+			page: { type: "number", description: "Page", defaultDescription: "1" },
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

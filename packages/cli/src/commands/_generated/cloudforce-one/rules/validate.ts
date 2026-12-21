@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "The namespaces field",
+				defaultDescription: "[]",
 			},
 			path: { type: "string", description: "The path field" },
 			"dry-run": {

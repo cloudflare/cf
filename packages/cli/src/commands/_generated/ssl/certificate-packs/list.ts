@@ -23,10 +23,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of certificate packs per page.",
+				defaultDescription: "20",
 			},
 			status: {
 				type: "string",

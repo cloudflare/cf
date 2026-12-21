@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Do not validate the certificate when monitor use HTTPS. This parameter is currently only valid for HTTP and HTTPS monitors.",
+				defaultDescription: "false",
 			},
 			"consecutive-down": {
 				type: "number",
@@ -47,21 +48,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"To be marked healthy the monitored origin must pass this healthcheck N consecutive times.",
 			},
-			description: { type: "string", description: "Object description." },
+			description: {
+				type: "string",
+				description: "Object description.",
+				defaultDescription: '""',
+			},
 			"expected-body": {
 				type: "string",
 				description:
 					"A case-insensitive sub-string to look for in the response body. If this string is not found, the origin will be marked as unhealthy. This parameter is only valid for HTTP and HTTPS monitors.",
+				defaultDescription: '""',
 			},
 			"expected-codes": {
 				type: "string",
 				description:
 					"The expected HTTP response code or code range of the health check. This parameter is only valid for HTTP and HTTPS monitors.",
+				defaultDescription: '""',
 			},
 			"follow-redirects": {
 				type: "boolean",
 				description:
 					"Follow redirects if returned by the origin. This parameter is only valid for HTTP and HTTPS monitors.",
+				defaultDescription: "false",
 			},
 			header: {
 				type: "string",
@@ -72,6 +80,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The interval between each health check. Shorter intervals may improve failover time, but will increase load on the origins as we check from multiple locations.",
+				defaultDescription: "60",
 			},
 			method: {
 				type: "string",
@@ -92,22 +101,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Assign this monitor to emulate the specified zone while probing. This parameter is only valid for HTTP and HTTPS monitors.",
+				defaultDescription: '""',
 			},
 			retries: {
 				type: "number",
 				description:
 					"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
+				defaultDescription: "2",
 			},
 			timeout: {
 				type: "number",
 				description:
 					"The timeout (in seconds) before marking the health check as failed.",
+				defaultDescription: "5",
 			},
 			type: {
 				type: "string",
 				description:
 					"The protocol to use for the health check. Currently supported protocols are 'HTTP','HTTPS', 'TCP', 'ICMP-PING', 'UDP-ICMP', and 'SMTP'.",
 				choices: ["http", "https", "tcp", "udp_icmp", "icmp_ping", "smtp"],
+				defaultDescription: '"http"',
 			},
 			"dry-run": {
 				type: "boolean",

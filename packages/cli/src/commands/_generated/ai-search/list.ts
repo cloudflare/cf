@@ -28,12 +28,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			namespace: {
 				type: "string",
 				description: "Namespace to use for this operation.",
-				default: "default",
+				demandOption: true,
 			},
-			page: { type: "number", description: "Page number (1-indexed)." },
+			page: {
+				type: "number",
+				description: "Page number (1-indexed).",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "20",
 			},
 			search: {
 				type: "string",
@@ -49,11 +54,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Field to order results by.",
 				choices: ["created_at"],
+				defaultDescription: '"created_at"',
 			},
 			"order-by-direction": {
 				type: "string",
 				description: "Order direction.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			"dry-run": {
 				type: "boolean",

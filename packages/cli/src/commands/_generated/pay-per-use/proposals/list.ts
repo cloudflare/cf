@@ -25,8 +25,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 pay-per-use proposals list\n\nLists a paginated set of outstanding pay-per-use publisher price proposals for an operator. Listing remains available while the operator is disabled or its name is unverified so proposals can be rejected."
 		),
 		{
-			page: { type: "number", description: "Page number." },
-			"per-page": { type: "number", description: "Results per page." },
+			page: {
+				type: "number",
+				description: "Page number.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Results per page.",
+				defaultDescription: "100",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

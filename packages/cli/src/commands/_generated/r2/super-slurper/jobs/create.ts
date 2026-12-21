@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			overwrite: {
 				type: "boolean",
 				description: "The overwrite field",
-				default: true,
+				defaultDescription: "true",
 			},
 			"source-bucket": {
 				type: "string",

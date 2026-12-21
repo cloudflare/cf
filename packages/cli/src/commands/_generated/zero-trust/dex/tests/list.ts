@@ -26,10 +26,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "10",
 			},
 			"test-name": { type: "string", description: "Filter by test name." },
 			kind: {

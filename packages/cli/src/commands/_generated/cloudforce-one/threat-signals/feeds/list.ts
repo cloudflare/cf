@@ -28,10 +28,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "1-based page number. Minimum 1; defaults to 1.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of feeds per page, from 1 to 100. Defaults to 20.",
+				defaultDescription: "20",
 			},
 			limit: {
 				type: "number",
@@ -42,6 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Sort by created_at, title, category (the category's display name), or url. Prefix the field with - for descending order; defaults to -created_at.",
+				defaultDescription: '"-created_at"',
 			},
 			category: {
 				type: "string",

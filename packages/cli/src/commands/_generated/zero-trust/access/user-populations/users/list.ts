@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"start-index": {
 				type: "number",
 				description: "The 1-based index of the first result to return.",
+				defaultDescription: "1",
 			},
 			count: {
 				type: "number",

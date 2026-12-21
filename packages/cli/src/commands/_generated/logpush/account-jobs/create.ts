@@ -72,7 +72,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"zaraz_events",
 					"zero_trust_network_sessions",
 				],
-				default: "http_requests",
+				defaultDescription: '"http_requests"',
 			},
 			"destination-conf": {
 				type: "string",
@@ -82,7 +82,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "Flag that indicates if the job is enabled.",
-				default: false,
+				defaultDescription: "false",
 			},
 			filter: {
 				type: "string",
@@ -93,7 +93,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When true, excludes DDoS attack traffic from logs. This option is supported for the `http_requests`, `firewall_events`, and `network_analytics_logs` datasets.",
-				default: false,
+				defaultDescription: "false",
 			},
 			frequency: {
 				type: "string",
@@ -101,14 +101,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"This field is deprecated. Please use `max_upload_*` parameters instead. . The frequency at which Cloudflare sends batches of logs to your destination. Setting frequency to high sends your logs in larger quantities of smaller files. Setting frequency to low sends logs in smaller quantities of larger files.",
 				deprecated: true,
 				choices: ["high", "low"],
-				default: "high",
+				defaultDescription: '"high"',
 			},
 			kind: {
 				type: "string",
 				description:
 					"The kind parameter (optional) is used to differentiate between Logpush and Edge Log Delivery jobs (when supported by the dataset).",
 				choices: ["edge"],
-				default: "",
+				defaultDescription: '""',
 			},
 			"logpull-options": {
 				type: "string",

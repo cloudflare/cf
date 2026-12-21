@@ -48,14 +48,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"duration",
 					"feedback",
 				],
+				defaultDescription: '"created_at"',
 			},
 			"order-by-direction": {
 				type: "string",
 				description: "Order by direction",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			filters: { type: "string", array: true, description: "Filters" },
-			limit: { type: "number", description: "Limit" },
+			limit: {
+				type: "number",
+				description: "Limit",
+				defaultDescription: "10000",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

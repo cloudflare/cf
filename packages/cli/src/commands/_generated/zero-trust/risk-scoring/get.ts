@@ -41,21 +41,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"IANA time zone name. The server validates the value. The value does not change the response.",
 			},
-			page: { type: "number", description: "Page number, starting at 1." },
+			page: {
+				type: "number",
+				description: "Page number, starting at 1.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description:
 					"Number of results per page. The server uses 100 for a larger value.",
+				defaultDescription: "25",
 			},
 			"order-by": {
 				type: "string",
 				description: "Field to sort the events by.",
 				choices: ["timestamp", "risk_level"],
+				defaultDescription: '"timestamp"',
 			},
 			direction: {
 				type: "string",
 				description: "Sort direction.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			"dry-run": {
 				type: "boolean",

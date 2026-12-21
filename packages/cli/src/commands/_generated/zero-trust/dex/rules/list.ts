@@ -37,11 +37,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Sort direction for sort_by property.",
 				choices: ["ASC", "DESC"],
+				defaultDescription: '"ASC"',
 			},
 			"sort-by": {
 				type: "string",
 				description: "Which property to sort results by.",
 				choices: ["name", "created_at", "updated_at"],
+				defaultDescription: '"name"',
 			},
 			name: { type: "string", description: "Filter results by rule name." },
 			"dry-run": {

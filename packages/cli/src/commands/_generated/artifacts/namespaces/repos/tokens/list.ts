@@ -39,9 +39,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "State",
 				choices: ["active", "expired", "revoked", "all"],
+				defaultDescription: '"active"',
 			},
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "30",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

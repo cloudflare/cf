@@ -35,7 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"source-namespace": {
 				type: "string",
 				description: "Namespace currently containing the instance.",
-				default: "default",
+				demandOption: true,
 			},
 			"destination-namespace": {
 				type: "string",

@@ -29,17 +29,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Filter event subscriptions by destination queue ID.",
 			},
-			page: { type: "number", description: "Page number for pagination" },
-			"per-page": { type: "number", description: "Number of items per page" },
+			page: {
+				type: "number",
+				description: "Page number for pagination",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page",
+				defaultDescription: "20",
+			},
 			order: {
 				type: "string",
 				description: "Field to sort by",
 				choices: ["created_at", "name", "enabled", "source"],
+				defaultDescription: '"name"',
 			},
 			direction: {
 				type: "string",
 				description: "Sort direction",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"dry-run": {
 				type: "boolean",

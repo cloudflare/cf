@@ -31,10 +31,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				demandOption: true,
 			},
 			id: { type: "string", description: "ID", demandOption: true },
-			page: { type: "number", description: "Page number" },
+			page: {
+				type: "number",
+				description: "Page number",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of versions per page",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

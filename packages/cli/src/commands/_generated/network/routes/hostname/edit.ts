@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			comment: {
 				type: "string",
 				description: "An optional description of the hostname route.",
+				defaultDescription: '""',
 			},
 			hostname: { type: "string", description: "The hostname of the route." },
 			"tunnel-id": { type: "string", description: "UUID of the tunnel." },

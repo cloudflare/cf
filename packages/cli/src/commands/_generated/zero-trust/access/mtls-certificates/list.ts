@@ -26,10 +26,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 zero-trust access mtls-certificates list\n\nLists all mTLS root certificates.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
 		),
 		{
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "50",
 			},
 			"dry-run": {
 				type: "boolean",

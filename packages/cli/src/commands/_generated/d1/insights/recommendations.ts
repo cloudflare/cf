@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Maximum number of recommendations to return in a page.",
+				defaultDescription: "20",
 			},
 			cursor: {
 				type: "string",

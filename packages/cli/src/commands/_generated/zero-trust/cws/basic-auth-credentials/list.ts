@@ -32,16 +32,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Number of items per page (1-100, default 20)",
+				defaultDescription: "20",
 			},
 			order: {
 				type: "string",
 				description: "Field to order results by (default: created_at)",
 				choices: ["username", "created_at", "updated_at"],
+				defaultDescription: '"created_at"',
 			},
 			direction: {
 				type: "string",
 				description: "Sort direction (default: asc)",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			username: {
 				type: "string",

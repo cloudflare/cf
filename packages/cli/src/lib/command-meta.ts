@@ -19,6 +19,8 @@ export interface ArgumentMeta {
 	deprecated?: boolean;
 	/** Human-readable description */
 	description: string;
+	/** Informational API default for an optional argument */
+	default?: unknown;
 	/** Allowed values for enumerated types */
 	enum?: string[];
 	/** Dynamic completion source for this argument */
@@ -36,7 +38,7 @@ export interface OptionMeta {
 	/** Whether the option is required */
 	required: boolean;
 	deprecated?: boolean;
-	/** Default value if not provided */
+	/** Default shown in help; generated API options do not send it when omitted */
 	default?: unknown;
 	/** Human-readable description */
 	description: string;

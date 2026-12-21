@@ -34,14 +34,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			namespace: {
 				type: "string",
 				description: "Namespace to use for this operation.",
-				default: "default",
+				demandOption: true,
 			},
 			"instance-id": {
 				type: "string",
 				description: "AI Search instance ID.",
 				demandOption: true,
 			},
-			limit: { type: "number", description: "Limit" },
+			limit: { type: "number", description: "Limit", defaultDescription: "50" },
 			cursor: { type: "string", description: "Cursor" },
 			"dry-run": {
 				type: "boolean",

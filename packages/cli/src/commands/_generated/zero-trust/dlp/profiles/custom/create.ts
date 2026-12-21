@@ -30,18 +30,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ai-context-enabled": {
 				type: "boolean",
 				description: "The ai_context_enabled field",
-				default: false,
+				defaultDescription: "false",
 			},
 			"allowed-match-count": {
 				type: "number",
 				description:
 					"Related DLP policies will trigger when the match count exceeds the number set.",
-				default: 0,
+				defaultDescription: "0",
 			},
 			"confidence-threshold": {
 				type: "string",
 				description: "The confidence_threshold field",
-				default: "low",
+				defaultDescription: '"low"',
 			},
 			"context-awareness-enabled": {
 				type: "boolean",
@@ -78,7 +78,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ocr-enabled": {
 				type: "boolean",
 				description: "The ocr_enabled field",
-				default: false,
+				defaultDescription: "false",
 			},
 			"sensitivity-levels": {
 				type: "string",

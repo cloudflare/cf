@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"exclude-meetings": {
 				type: "boolean",
 				description: "Exclude the RealtimeKit meetings that are livestreamed.",
+				defaultDescription: "false",
 			},
 			"per-page": {
 				type: "number",

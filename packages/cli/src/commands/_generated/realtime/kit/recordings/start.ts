@@ -37,23 +37,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"By default, a meeting allows only one recording to run at a time. Enabling the `allow_multiple_recordings` parameter to true allows you to initiate multiple recordings concurrently in the same meeting. This allows you to record separate videos of the same meeting with different configurations, such as portrait mode or landscape mode.",
-				default: false,
+				defaultDescription: "false",
 			},
 			"audio-config-channel": {
 				type: "string",
 				description:
 					"Audio signal pathway within an audio file that carries a specific sound source.",
 				choices: ["mono", "stereo"],
+				defaultDescription: '"stereo"',
 			},
 			"audio-config-codec": {
 				type: "string",
 				description:
 					"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
 				choices: ["MP3", "AAC"],
+				defaultDescription: '"AAC"',
 			},
 			"audio-config-export-file": {
 				type: "boolean",
 				description: "Controls whether to export audio file seperately",
+				defaultDescription: "true",
 			},
 			"file-name-prefix": {
 				type: "string",
@@ -95,19 +98,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Codec using which the recording will be encoded.",
 				choices: ["H264", "VP8", "VP9"],
+				defaultDescription: '"H264"',
 			},
 			"video-config-export-file": {
 				type: "boolean",
 				description: "Controls whether to export video file seperately",
+				defaultDescription: "true",
 			},
 			"video-config-height": {
 				type: "number",
 				description: "Height of the recording video in pixels",
+				defaultDescription: "720",
 			},
 			"video-config-watermark-position": {
 				type: "string",
 				description: "Position of the watermark",
 				choices: ["left top", "right top", "left bottom", "right bottom"],
+				defaultDescription: '"left top"',
 			},
 			"video-config-watermark-size-height": {
 				type: "number",
@@ -124,6 +131,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"video-config-width": {
 				type: "number",
 				description: "Width of the recording video in pixels",
+				defaultDescription: "1280",
 			},
 			"dry-run": {
 				type: "boolean",

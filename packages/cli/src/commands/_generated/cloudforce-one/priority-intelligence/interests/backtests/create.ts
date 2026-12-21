@@ -30,7 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"backtest-days": {
 				type: "number",
 				description: "The backtest_days field",
-				default: 30,
+				defaultDescription: "30",
 			},
 			"candidate-limit": {
 				type: "number",
@@ -60,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"window-days": {
 				type: "number",
 				description: "The window_days field",
-				default: 7,
+				defaultDescription: "7",
 			},
 			"dry-run": {
 				type: "boolean",

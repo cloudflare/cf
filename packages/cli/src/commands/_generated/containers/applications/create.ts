@@ -69,10 +69,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"standard-3",
 					"standard-4",
 				],
+				defaultDescription: '"lite"',
 			},
 			"configuration-observability-logs-enabled": {
 				type: "boolean",
 				description: "The configuration.observability.logs.enabled field",
+				defaultDescription: "false",
 			},
 			"configuration-disk-size-mb": {
 				type: "number",
@@ -91,10 +93,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"configuration-wrangler-ssh-enabled": {
 				type: "boolean",
 				description: "The configuration.wrangler_ssh.enabled field",
+				defaultDescription: "true",
 			},
 			"configuration-wrangler-ssh-port": {
 				type: "number",
 				description: "The configuration.wrangler_ssh.port field",
+				defaultDescription: "22",
 			},
 			"constraints-jurisdiction": {
 				type: "string",
@@ -133,11 +137,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"observability-logs-enabled": {
 				type: "boolean",
 				description: "The observability.logs.enabled field",
+				defaultDescription: "false",
 			},
 			"rollout-active-grace-period": {
 				type: "number",
 				description:
 					"Grace period for active instances to stay alive before becoming eligible for shutdown signal due to a rollout, in seconds.\nDefaults to 0.\n",
+				defaultDescription: "0",
 			},
 			"scheduling-policy": {
 				type: "string",

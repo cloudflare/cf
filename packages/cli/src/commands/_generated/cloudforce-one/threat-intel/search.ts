@@ -32,17 +32,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Entity types to search. Omit to search articles, actors, tags, events, and indicators.",
+				defaultDescription: '["article","actor","tag","event","indicator"]',
 			},
 			"include-analytics-datasets": {
 				type: "boolean",
 				description:
 					"Whether to include Event and Indicator matches from analytics datasets. Defaults to false because these datasets can take longer to search. When omitted or false, those matches are intentionally excluded and source completeness covers only the backends that were queried.",
-				default: false,
+				defaultDescription: "false",
 			},
 			limit: {
 				type: "number",
 				description: "Maximum number of results to return. Defaults to 20.",
-				default: 20,
+				defaultDescription: "20",
 			},
 			query: {
 				type: "string",

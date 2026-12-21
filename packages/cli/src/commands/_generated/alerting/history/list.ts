@@ -25,7 +25,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 alerting history list\n\nGets a list of history records for notifications sent to an account. The records are displayed for last `x` number of days based on the zone plan (free = 30, pro = 30, biz = 30, ent = 90)."
 		),
 		{
-			"per-page": { type: "number", description: "Number of items per page." },
+			"per-page": {
+				type: "number",
+				description: "Number of items per page.",
+				defaultDescription: "25",
+			},
 			before: {
 				type: "string",
 				description:
@@ -34,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			since: {
 				type: "string",

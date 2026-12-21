@@ -76,6 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Specifies whether the response includes empty DNS responses (NODATA).",
+				defaultDescription: '["true"]',
 			},
 			protocol: {
 				type: "string",

@@ -28,20 +28,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Maximum number of results per page.",
+				defaultDescription: "20",
 			},
 			direction: {
 				type: "string",
 				description: "Sorts results in an ascending or descending order.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			verified: {
 				type: "string",
 				description: "Filter by verified destination addresses.",
 				choices: ["true", "false"],
+				defaultDescription: "true",
 			},
 			"dry-run": {
 				type: "boolean",

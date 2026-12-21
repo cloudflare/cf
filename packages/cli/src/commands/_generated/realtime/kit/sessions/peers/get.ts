@@ -50,6 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"if true, response includes all the peer events of participant.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

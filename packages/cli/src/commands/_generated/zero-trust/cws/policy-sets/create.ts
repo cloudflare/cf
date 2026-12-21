@@ -40,12 +40,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Workload IDs that exclude matching requests. Exclusions take precedence.",
+				defaultDescription: "[]",
 			},
 			"include-workload-ids": {
 				type: "string",
 				array: true,
 				description:
 					"Workload IDs that include matching requests. Empty or omitted includes all requests before exclusions.",
+				defaultDescription: "[]",
 			},
 			name: { type: "string", description: "Name of the policy set" },
 			policies: {

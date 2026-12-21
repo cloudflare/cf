@@ -39,8 +39,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "End of the deployment creation time range, inclusive.",
 			},
-			page: { type: "number", description: "Current page." },
-			"per-page": { type: "number", description: "Items per page." },
+			page: {
+				type: "number",
+				description: "Current page.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Items per page.",
+				defaultDescription: "10",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

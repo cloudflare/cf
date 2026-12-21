@@ -101,12 +101,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether the record is receiving the performance and security benefits of Cloudflare.",
+				defaultDescription: "false",
 			},
 			match: {
 				type: "string",
 				description:
 					"Whether to match all search requirements or at least one (any). If set to `all`, acts like a logical AND between filters. If set to `any`, acts like a logical OR instead. Note that the interaction between tag filters is controlled by the `tag-match` parameter instead.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			comment: {
 				type: "string",
@@ -188,6 +190,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Whether to match all tag search requirements or at least one (any). If set to `all`, acts like a logical AND between tag filters. If set to `any`, acts like a logical OR instead. Note that the regular `match` parameter is still used to combine the resulting condition with other filters that aren't related to tags. The legacy `tag-match` parameter is an alias for this parameter.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			cursor: {
 				type: "string",
@@ -206,6 +209,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Number of DNS records per page.",
+				defaultDescription: "100",
 			},
 			order: {
 				type: "string",
@@ -219,16 +223,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"created_on",
 					"modified_on",
 				],
+				defaultDescription: '"type"',
 			},
 			direction: {
 				type: "string",
 				description: "Direction to order DNS records in.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"include-shadow-metadata": {
 				type: "boolean",
 				description:
 					"Whether to include shadow metadata in the `meta` field of each record in the response. See [Shadowed records](https://developers.cloudflare.com/dns/manage-dns-records/reference/shadowed-records).",
+				defaultDescription: "false",
 			},
 			"shadowed-by-name": {
 				type: "string",

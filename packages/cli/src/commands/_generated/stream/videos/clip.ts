@@ -59,7 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Indicates whether the video can be a accessed using the UID. When set to `true`, a signed token must be generated with a signing key to view the video.",
-				default: false,
+				defaultDescription: "false",
 			},
 			"scheduled-deletion": {
 				type: "string",
@@ -74,7 +74,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
-				default: 0,
+				defaultDescription: "0",
 			},
 			url: {
 				type: "string",

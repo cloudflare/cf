@@ -53,16 +53,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"lecture",
 					"code_review",
 				],
+				defaultDescription: '"general"',
 			},
 			"ai-config-summarization-text-format": {
 				type: "string",
 				description:
 					"Determines the text format of the summary, such as plain text or markdown.",
 				choices: ["plain_text", "markdown"],
+				defaultDescription: '"markdown"',
 			},
 			"ai-config-summarization-word-limit": {
 				type: "number",
 				description: "Sets the maximum number of words in the meeting summary.",
+				defaultDescription: "500",
 			},
 			"ai-config-transcription-keywords": {
 				type: "string",
@@ -91,42 +94,50 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Control the inclusion of offensive language in transcriptions.",
+				defaultDescription: "false",
 			},
 			"enable-sip": {
 				type: "boolean",
 				description:
 					"Lets phones and SIP systems dial in to the meeting. The response includes the SIP URI and credentials in `sip`. Ignored when replacing a meeting with `PUT`.",
+				defaultDescription: "false",
 			},
 			"live-stream-on-start": {
 				type: "boolean",
 				description:
 					"Specifies if the meeting should start getting livestreamed on start.",
+				defaultDescription: "false",
 			},
 			"persist-chat": {
 				type: "boolean",
 				description:
 					"If a meeting is set to persist_chat, meeting chat would remain for a week within the meeting space.",
+				defaultDescription: "false",
 			},
 			"record-on-start": {
 				type: "boolean",
 				description:
 					"Specifies if the meeting should start getting recorded as soon as someone joins the meeting.",
+				defaultDescription: "false",
 			},
 			"recording-config-audio-config-channel": {
 				type: "string",
 				description:
 					"Audio signal pathway within an audio file that carries a specific sound source.",
 				choices: ["mono", "stereo"],
+				defaultDescription: '"stereo"',
 			},
 			"recording-config-audio-config-codec": {
 				type: "string",
 				description:
 					"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
 				choices: ["MP3", "AAC"],
+				defaultDescription: '"AAC"',
 			},
 			"recording-config-audio-config-export-file": {
 				type: "boolean",
 				description: "Controls whether to export audio file seperately",
+				defaultDescription: "true",
 			},
 			"recording-config-file-name-prefix": {
 				type: "string",
@@ -156,19 +167,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Codec using which the recording will be encoded.",
 				choices: ["H264", "VP8", "VP9"],
+				defaultDescription: '"H264"',
 			},
 			"recording-config-video-config-export-file": {
 				type: "boolean",
 				description: "Controls whether to export video file seperately",
+				defaultDescription: "true",
 			},
 			"recording-config-video-config-height": {
 				type: "number",
 				description: "Height of the recording video in pixels",
+				defaultDescription: "720",
 			},
 			"recording-config-video-config-watermark-position": {
 				type: "string",
 				description: "Position of the watermark",
 				choices: ["left top", "right top", "left bottom", "right bottom"],
+				defaultDescription: '"left top"',
 			},
 			"recording-config-video-config-watermark-url": {
 				type: "string",
@@ -177,22 +192,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"recording-config-video-config-width": {
 				type: "number",
 				description: "Width of the recording video in pixels",
+				defaultDescription: "1280",
 			},
 			"session-keep-alive-time-in-secs": {
 				type: "number",
 				description:
 					"Time in seconds, for which a session remains active, after the last participant has left the meeting.",
+				defaultDescription: "60",
 			},
 			"summarize-on-end": {
 				type: "boolean",
 				description:
 					"Automatically generate summary of meetings using transcripts. Requires Transcriptions to be enabled, and can be retrieved via Webhooks or summary API.",
+				defaultDescription: "false",
 			},
 			title: { type: "string", description: "Title of the meeting" },
 			"transcribe-on-end": {
 				type: "boolean",
 				description:
 					"Automatically generate transcripts when the meeting ends.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

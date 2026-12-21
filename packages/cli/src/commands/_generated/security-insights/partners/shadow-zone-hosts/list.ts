@@ -44,6 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Number of premium partner asset results per page. Values other than 1 must be a multiple of 5.",
+				defaultDescription: "25",
 			},
 			"dry-run": {
 				type: "boolean",

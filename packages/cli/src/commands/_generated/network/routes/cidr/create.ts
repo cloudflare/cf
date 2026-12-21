@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			comment: {
 				type: "string",
 				description: "Optional remark describing the route.",
-				default: "",
+				defaultDescription: '""',
 			},
 			network: {
 				type: "string",

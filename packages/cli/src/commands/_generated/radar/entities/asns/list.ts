@@ -23,6 +23,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
 			},
 			offset: {
 				type: "number",
@@ -43,6 +44,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Specifies the metric to order the ASNs by.",
 				choices: ["ASN", "POPULATION"],
+				defaultDescription: '"ASN"',
 			},
 			format: {
 				type: "string",

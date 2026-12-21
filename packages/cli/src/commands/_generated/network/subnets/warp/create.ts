@@ -29,13 +29,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			comment: {
 				type: "string",
 				description: "An optional description of the subnet.",
-				default: "",
+				defaultDescription: '""',
 			},
 			"is-default-network": {
 				type: "boolean",
 				description:
 					"If `true`, this is the default subnet for the account. There can only be one default subnet per account.",
-				default: false,
+				defaultDescription: "false",
 			},
 			name: {
 				type: "string",

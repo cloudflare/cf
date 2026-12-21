@@ -29,8 +29,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				alias: ["script-name", "worker-id"],
 				description: "Identifier for the Worker, which can be ID or name.",
 			},
-			page: { type: "number", description: "Current page." },
-			"per-page": { type: "number", description: "Items per-page." },
+			page: {
+				type: "number",
+				description: "Current page.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Items per-page.",
+				defaultDescription: "10",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

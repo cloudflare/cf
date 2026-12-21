@@ -23,15 +23,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Maximum number of results per page.",
+				defaultDescription: "20",
 			},
 			"omit-source": {
 				type: "boolean",
 				description:
 					"Omit the source-files of schemas and only retrieve their meta-data.",
+				defaultDescription: "false",
 			},
 			"validation-enabled": {
 				type: "boolean",

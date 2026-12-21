@@ -23,10 +23,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Maximum number of results per page.",
+				defaultDescription: "20",
 			},
 			order: {
 				type: "string",
@@ -57,6 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"with-mapped-resource-counts": {
 				type: "boolean",
 				description: "Include `mapped_resources` for each label",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

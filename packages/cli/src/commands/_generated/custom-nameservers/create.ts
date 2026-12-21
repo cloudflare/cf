@@ -35,7 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ns-set": {
 				type: "number",
 				description: "The number of the set that this name server belongs to.",
-				default: 1,
+				defaultDescription: "1",
 			},
 			"dry-run": {
 				type: "boolean",

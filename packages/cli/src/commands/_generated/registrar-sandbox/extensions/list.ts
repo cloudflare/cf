@@ -38,17 +38,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Number of items to return per page.",
+				defaultDescription: "20",
 			},
 			direction: {
 				type: "string",
 				description: "Sort direction for results. Defaults to ascending order.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"sort-by": {
 				type: "string",
 				description:
 					"Column to sort results by. Defaults to `name` when omitted.",
 				choices: ["name", "created_at", "updated_at"],
+				defaultDescription: '"name"',
 			},
 			"dry-run": {
 				type: "boolean",

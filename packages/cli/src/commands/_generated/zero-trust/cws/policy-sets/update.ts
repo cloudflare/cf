@@ -46,12 +46,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Replacement set of excluded workload IDs. Exclusions take precedence.",
+				defaultDescription: "[]",
 			},
 			"include-workload-ids": {
 				type: "string",
 				array: true,
 				description:
 					"Replacement set of included workload IDs. Empty or omitted includes all requests before exclusions.",
+				defaultDescription: "[]",
 			},
 			name: { type: "string", description: "Name of the policy set" },
 			policies: {

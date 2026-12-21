@@ -88,7 +88,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether the policy applies to requests. Defaults to true.",
-				default: true,
+				defaultDescription: "true",
 			},
 			name: { type: "string", description: "A label for the policy." },
 			"resource-models": {

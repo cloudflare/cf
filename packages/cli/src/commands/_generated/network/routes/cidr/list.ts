@@ -28,6 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			comment: {
 				type: "string",
 				description: "Optional remark describing the route.",
+				defaultDescription: '""',
 			},
 			"is-deleted": {
 				type: "boolean",
@@ -75,6 +76,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"dry-run": {
 				type: "boolean",

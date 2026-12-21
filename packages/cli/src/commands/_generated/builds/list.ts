@@ -30,8 +30,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Script tag of the Worker.",
 				demandOption: true,
 			},
-			page: { type: "number", description: "Page number for pagination" },
-			"per-page": { type: "number", description: "Number of items per page" },
+			page: {
+				type: "number",
+				description: "Page number for pagination",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page",
+				defaultDescription: "50",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

@@ -84,6 +84,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Sorts CVEs by when they were published or by their lead CVSS score. Sorting by score leaves out unscored CVEs.",
 				choices: ["PUBLISHED", "SCORE"],
+				defaultDescription: '"PUBLISHED"',
 			},
 			"sort-order": {
 				type: "string",
@@ -93,6 +94,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Limits the number of CVEs returned, up to 100.",
+				defaultDescription: "20",
 			},
 			offset: {
 				type: "number",

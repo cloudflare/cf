@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The direction to traverse the graph. Defaults to 'both' to search all.",
 				choices: ["ancestors", "descendants", "both"],
+				defaultDescription: '"both"',
 			},
 			"max-depth": {
 				type: "number",
@@ -59,6 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to include the starting event in the results. Defaults to true.",
+				defaultDescription: "true",
 			},
 			page: { type: "number", description: "Page" },
 			"page-size": { type: "number", description: "PageSize" },

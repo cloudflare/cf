@@ -59,6 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"timestamp",
 					"version",
 				],
+				defaultDescription: '"timestamp"',
 			},
 			colo: { type: "string", description: "Cloudflare colo airport code." },
 			"device-id": {
@@ -77,6 +78,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Source:\n  * `hourly` - device details aggregated hourly, up to 7 days prior\n  * `last_seen` - device details, up to 60 minutes prior. Time windows exceeding 60 minutes will be rejected from June 1st, 2026. Please use 'hourly' or 'raw' instead for longer time ranges.\n  * `raw` - device details, up to 7 days prior",
 				choices: ["last_seen", "hourly", "raw"],
+				defaultDescription: '"last_seen"',
 			},
 			"dry-run": {
 				type: "boolean",

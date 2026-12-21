@@ -78,6 +78,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Specifies whether the `location` filter applies to the source or target location.",
 				choices: ["ORIGIN", "TARGET"],
+				defaultDescription: '"ORIGIN"',
 			},
 			"limit-per-group": {
 				type: "number",

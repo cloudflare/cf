@@ -177,6 +177,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Take multiple screenshots targeting different device types.",
+				defaultDescription: '["desktop"]',
 			},
 			url: { type: "string", description: "The url field" },
 			visibility: {
@@ -184,7 +185,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The option `Public` means it will be included in listings like recent scans and search results. `Unlisted` means it will not be included in the aforementioned listings, users will need to have the scan's ID to access it. A a scan will be automatically marked as unlisted if it fails, if it contains potential PII or other sensitive material.",
 				choices: ["Public", "Unlisted"],
-				default: "Public",
+				defaultDescription: '"Public"',
 			},
 			"dry-run": {
 				type: "boolean",

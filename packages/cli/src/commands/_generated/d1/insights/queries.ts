@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The usage metric to sort by, from highest to lowest. `duration` sorts by `total_duration_ms`.",
 				choices: ["rows_read", "duration", "executions"],
+				defaultDescription: '"rows_read"',
 			},
 			"database-id": {
 				type: "string",
@@ -50,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Maximum number of queries to return. Results are not paginated, so only the top `limit` queries are returned.",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

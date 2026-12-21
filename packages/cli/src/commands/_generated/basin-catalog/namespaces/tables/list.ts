@@ -45,16 +45,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Maximum number of tables to return per page.\nDefaults to 100, maximum 1000.",
+				defaultDescription: "100",
 			},
 			"return-uuids": {
 				type: "boolean",
 				description:
 					"Whether to include table UUIDs in the response.\nSet to true to receive the table_uuids array.",
+				defaultDescription: "false",
 			},
 			"return-details": {
 				type: "boolean",
 				description:
 					"Whether to include additional metadata (timestamps, locations).\nWhen true, response includes created_at, updated_at, metadata_locations, and locations arrays.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

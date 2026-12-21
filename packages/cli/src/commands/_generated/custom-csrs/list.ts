@@ -29,20 +29,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of custom CSRs per page.",
+				defaultDescription: "50",
 			},
 			order: {
 				type: "string",
 				description: "The field to sort the returned custom CSRs by.",
 				choices: ["name", "account_tag", "created_at"],
+				defaultDescription: '"created_at"',
 			},
 			direction: {
 				type: "string",
 				description: "The direction to sort by.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"dry-run": {
 				type: "boolean",

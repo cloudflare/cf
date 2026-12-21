@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Include the traffic data confidence level in the response. Set to `false` to skip it and get a faster response.",
+				defaultDescription: "true",
 			},
 			format: {
 				type: "string",

@@ -32,10 +32,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Search for service tokens by other listed query parameters.",
 			},
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "1000",
 			},
 			"dry-run": {
 				type: "boolean",

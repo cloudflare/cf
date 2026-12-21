@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai-search namespace list\n\nLists namespaces in the account, including their descriptions and creation times."
 		),
 		{
-			page: { type: "number", description: "Page number (1-indexed)." },
+			page: {
+				type: "number",
+				description: "Page number (1-indexed).",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "20",
 			},
 			search: {
 				type: "string",

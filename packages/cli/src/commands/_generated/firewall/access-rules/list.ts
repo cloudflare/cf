@@ -57,6 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Defines the search requirements. When set to `all`, all the search requirements must match. When set to `any`, only one of the search requirements has to match.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			page: {
 				type: "number",

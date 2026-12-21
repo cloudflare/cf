@@ -23,17 +23,27 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs.usage("$0 workers list\n\nList all Workers for an account."),
 		{
-			page: { type: "number", description: "Current page." },
-			"per-page": { type: "number", description: "Items per-page." },
+			page: {
+				type: "number",
+				description: "Current page.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Items per-page.",
+				defaultDescription: "10",
+			},
 			"order-by": {
 				type: "string",
 				description: "Property to sort results by.",
 				choices: ["deployed_on", "updated_on", "created_on", "name"],
+				defaultDescription: '"deployed_on"',
 			},
 			order: {
 				type: "string",
 				description: "Sort direction.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			"dry-run": {
 				type: "boolean",

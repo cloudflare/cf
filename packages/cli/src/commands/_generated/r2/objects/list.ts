@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Maximum number of objects to return per page.",
+				defaultDescription: "20",
 			},
 			prefix: {
 				type: "string",
@@ -58,6 +59,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+				defaultDescription: '"default"',
 			},
 			"dry-run": {
 				type: "boolean",

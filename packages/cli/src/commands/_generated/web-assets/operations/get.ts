@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When true, includes OpenAPI schemas (both uploaded and learned) for the operation in the response. Due to the conversion overhead, this parameter is only supported on single-operation retrieval.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

@@ -40,8 +40,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Sort direction.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
-			page: { type: "number", description: "Page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
 			"per-page": { type: "number", description: "Per page" },
 			"dry-run": {
 				type: "boolean",

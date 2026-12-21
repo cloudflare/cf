@@ -23,13 +23,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs.usage("$0 o11y queries list\n\nList saved queries."),
 		{
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "PerPage" },
-			order: { type: "string", description: "Order", choices: ["asc", "desc"] },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "PerPage",
+				defaultDescription: "20",
+			},
+			order: {
+				type: "string",
+				description: "Order",
+				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
+			},
 			"order-by": {
 				type: "string",
 				description: "OrderBy",
 				choices: ["created", "updated"],
+				defaultDescription: '"updated"',
 			},
 			"dry-run": {
 				type: "boolean",

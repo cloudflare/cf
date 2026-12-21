@@ -31,6 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Include scanned images without domain metadata (historic data). Default: false (only show images with domain)",
+				defaultDescription: '"false"',
 			},
 			download: {
 				type: "string",
@@ -46,13 +47,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Minimum similarity score threshold for matches (0-1, default: 0)",
-				default: 0,
+				defaultDescription: "0",
 			},
 			"top-k": {
 				type: "number",
 				description:
 					"Number of closest matches to return. Defaults to 10. Accepts 1 to 100, but values above 50 are treated as 50.",
-				default: 10,
+				defaultDescription: "10",
 			},
 			"dry-run": {
 				type: "boolean",

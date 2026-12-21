@@ -37,7 +37,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"Comma-separated fields to count: tags, attacker, attacker_country, target_industry, indicator, indicator_type. `indicator` is each event's primary indicator, the first one it was created with.",
 				demandOption: true,
 			},
-			limit: { type: "number", description: "Top values returned per field." },
+			limit: {
+				type: "number",
+				description: "Top values returned per field.",
+				defaultDescription: "10",
+			},
 			since: {
 				type: "string",
 				description:
@@ -53,6 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Include matches from the 30 days before activation. Defaults to true.",
 				choices: ["true", "false"],
+				defaultDescription: '"true"',
 			},
 			"dry-run": {
 				type: "boolean",

@@ -35,7 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether the Device IP profile will be applied to matching devices.",
-				default: true,
+				defaultDescription: "true",
 			},
 			match: {
 				type: "string",

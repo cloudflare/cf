@@ -91,6 +91,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to calculate and return the exact `result_info.total_size` for cursor\npagination. Defaults to true. When false, `total_size` is omitted.",
+				defaultDescription: "true",
 			},
 			"page-token": {
 				type: "string",

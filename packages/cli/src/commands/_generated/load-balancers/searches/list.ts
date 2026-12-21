@@ -25,15 +25,24 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 load-balancers searches list\n\nSearch for Load Balancing resources."
 		),
 		{
-			query: { type: "string", description: "Search query term." },
+			query: {
+				type: "string",
+				description: "Search query term.",
+				defaultDescription: '""',
+			},
 			references: {
 				type: "string",
 				description:
 					'The type of references to include. "*" to include both referral and referrer references. "" to not include any reference information.',
 				choices: ["", "*", "referral", "referrer"],
+				defaultDescription: '""',
 			},
 			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "25",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

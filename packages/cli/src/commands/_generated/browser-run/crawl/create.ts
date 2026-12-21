@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"cache-ttl": {
 				type: "number",
 				description: "Cache TTL default is 5s. Set to 0 to disable.",
+				defaultDescription: "5",
 			},
 			"action-timeout": {
 				type: "number",

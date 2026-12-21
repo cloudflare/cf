@@ -30,8 +30,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Gateway ID",
 				demandOption: true,
 			},
-			page: { type: "number", description: "Page number" },
-			"per-page": { type: "number", description: "Number of routes per page" },
+			page: {
+				type: "number",
+				description: "Page number",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of routes per page",
+				defaultDescription: "20",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

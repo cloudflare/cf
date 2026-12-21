@@ -25,8 +25,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 cloudforce-one credential-monitor domains list\n\nList all domains registered for credential monitoring."
 		),
 		{
-			page: { type: "number", description: "Page number" },
-			"per-page": { type: "number", description: "Items per page" },
+			page: {
+				type: "number",
+				description: "Page number",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Items per page",
+				defaultDescription: "100",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

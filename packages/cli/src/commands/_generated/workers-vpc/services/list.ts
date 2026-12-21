@@ -26,10 +26,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		),
 		{
 			type: { type: "string", description: "Type", choices: ["tcp", "http"] },
-			page: { type: "number", description: "Current page in the response" },
+			page: {
+				type: "number",
+				description: "Current page in the response",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Max amount of entries returned per page",
+				defaultDescription: "1000",
 			},
 			"dry-run": {
 				type: "boolean",

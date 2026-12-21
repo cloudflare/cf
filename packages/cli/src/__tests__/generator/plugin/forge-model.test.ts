@@ -423,7 +423,9 @@ describe("the forge model", () => {
 		expect(code).toContain('"secret-token":{');
 		expect(code).toContain(`sensitiveBodyPaths: [["token_value"]]`);
 		expect(code).not.toContain("'id'");
-		expect(code).toContain(`"choices":["a","b"],"default":"a"`);
+		expect(code).toContain(
+			`"choices":["a","b"],"defaultDescription":"\\"a\\""`
+		);
 		expect(code).toContain("promptForRequiredField('display-name'");
 	});
 
@@ -1349,7 +1351,7 @@ describe("the forge model", () => {
 		const code = files.get("things/create.ts");
 		expect(code).toMatch(/^"accepted":\{[^}]*\},$/m);
 		expect(code).not.toMatch(/^"accepted":\{[^}]*"default"/m);
-		expect(code).toMatch(/^"notify":\{[^}]*"default":true/m);
+		expect(code).toMatch(/^"notify":\{[^}]*"defaultDescription":"true"/m);
 		const options = meta(document, "cf things create")["options"] as Json[];
 		expect(
 			options.find((option) => option["name"] === "accepted")

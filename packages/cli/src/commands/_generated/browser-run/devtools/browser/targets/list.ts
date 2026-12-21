@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"How long the live view URLs remain valid, in milliseconds (max 60 minutes)",
+				defaultDescription: "300000",
 			},
 			"dry-run": {
 				type: "boolean",

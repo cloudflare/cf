@@ -115,6 +115,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Variant descriptions:\n- `uncompressed`, `gzip`: Specifies the compression applied to JSON sink output.",
 				choices: ["uncompressed", "gzip", "snappy", "zstd", "lz4"],
+				defaultDescription: '"uncompressed"',
 			},
 			"format-type": {
 				type: "string",

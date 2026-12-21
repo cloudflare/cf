@@ -62,12 +62,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"The user's email. Empty for a service token, and by default.",
+				defaultDescription: '""',
 			},
 			"identity-cf-user-groups": {
 				type: "string",
 				array: true,
 				description:
 					"The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name.",
+				defaultDescription: "[]",
 			},
 			"identity-cf-user-id": {
 				type: "string",

@@ -27,7 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"A ubiquitous bundle has the highest probability of being verified everywhere, even by clients using outdated or unusual trust stores. An optimal bundle uses the shortest chain and newest intermediates. And the force bundle verifies the chain, but does not otherwise modify it.",
 				choices: ["ubiquitous", "optimal", "force"],
-				default: "ubiquitous",
+				defaultDescription: '"ubiquitous"',
 			},
 			certificate: {
 				type: "string",
@@ -40,7 +40,6 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The keyless SSL port used to communicate between Cloudflare and the client's Keyless SSL server.",
-				default: 24008,
 			},
 			"tunnel-private-ip": {
 				type: "string",

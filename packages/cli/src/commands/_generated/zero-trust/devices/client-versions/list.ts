@@ -38,10 +38,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				choices: ["ga", "beta"],
 				demandOption: true,
 			},
-			page: { type: "number", description: "The page number to return." },
+			page: {
+				type: "number",
+				description: "The page number to return.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "The maximum number of versions to return per page.",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

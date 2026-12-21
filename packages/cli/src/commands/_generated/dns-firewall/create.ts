@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Only mitigate attacks when upstream servers seem unhealthy",
+				defaultDescription: "true",
 			},
 			"deprecate-any-requests": {
 				type: "boolean",
@@ -48,13 +49,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"By default, Cloudflare attempts to cache responses for as long as\nindicated by the TTL received from upstream nameservers. This setting\nsets an upper bound on this duration. For caching purposes, higher TTLs\nwill be decreased to the maximum value defined by this setting.\n\nThis setting does not affect the TTL value in the DNS response\nCloudflare returns to clients. Cloudflare will always forward the TTL\nvalue received from upstream nameservers.\n",
-				default: 900,
+				defaultDescription: "900",
 			},
 			"minimum-cache-ttl": {
 				type: "number",
 				description:
 					"By default, Cloudflare attempts to cache responses for as long as\nindicated by the TTL received from upstream nameservers. This setting\nsets a lower bound on this duration. For caching purposes, lower TTLs\nwill be increased to the minimum value defined by this setting.\n\nThis setting does not affect the TTL value in the DNS response\nCloudflare returns to clients. Cloudflare will always forward the TTL\nvalue received from upstream nameservers.\n\nNote that, even with this setting, there is no guarantee that a\nresponse will be cached for at least the specified duration. Cached\nresponses may be removed earlier for capacity or other operational\nreasons.\n",
-				default: 60,
+				defaultDescription: "60",
 			},
 			name: { type: "string", description: "DNS Firewall cluster name" },
 			"negative-cache-ttl": {
@@ -71,7 +72,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Number of retries for fetching DNS responses from upstream nameservers (not counting the initial attempt)",
-				default: 2,
+				defaultDescription: "2",
 			},
 			"upstream-ips": {
 				type: "string",
@@ -82,7 +83,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Number of IPv4 addresses to assign to the DNS Firewall cluster. Only used during cluster creation and cannot be changed later.",
-				default: 2,
+				defaultDescription: "2",
 			},
 			"dry-run": {
 				type: "boolean",

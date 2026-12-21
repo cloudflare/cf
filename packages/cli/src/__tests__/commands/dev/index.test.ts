@@ -778,7 +778,7 @@ describe("cf dev", () => {
 					};`,
 				});
 				await expect(runCf([command])).rejects.toThrow(
-					/Worker entrypoint.*Wrangler/
+					"Your cloudflare.config.ts configures a Worker entrypoint or Containers, but cf can only run Angular projects as static sites. You can still use Wrangler to develop and deploy this project."
 				);
 				expect(existsSync("ng-args.json")).toBe(false);
 			}

@@ -244,8 +244,11 @@ export async function assertStaticSiteCommandSupported(
 		details.staticSite?.buildCommand &&
 		!(await isAssetsOnlyProject(details.projectPath, context))
 	) {
+		const projects = details.framework?.name
+			? `${details.framework.name} projects`
+			: "these projects";
 		throw new Error(
-			`The static build command \`${details.staticSite.buildCommand}\` cannot include a Worker entrypoint or Containers configured in ${CLOUDFLARE_CONFIG_FILENAME}. Use Wrangler to develop and deploy this project.`
+			`Your ${CLOUDFLARE_CONFIG_FILENAME} configures a Worker entrypoint or Containers, but cf can only run ${projects} as static sites. You can still use Wrangler to develop and deploy this project.`
 		);
 	}
 }

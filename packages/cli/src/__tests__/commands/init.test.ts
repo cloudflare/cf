@@ -128,18 +128,18 @@ describe("cf init", () => {
 
 		function mockDownload({
 			worker = "deployed-worker",
+			returnedWorker = worker,
 			additionalBindings = [],
 			migrationTag,
-			placementMode,
 			logpush,
 			version = {},
 			versionError,
 			activeVersions = [{ version_id: versionId, percentage: 100 }],
 		}: {
 			worker?: string;
+			returnedWorker?: string;
 			additionalBindings?: DeployedBinding[];
 			migrationTag?: string;
-			placementMode?: string;
 			logpush?: boolean;
 			version?: Record<string, unknown>;
 			versionError?: Response;
@@ -201,31 +201,21 @@ describe("cf init", () => {
 				);
 			};
 			server.use(
-				http.get(service, ({ request }) => {
+				http.get(`${account}/workers/workers/${worker}`, ({ request }) => {
 					expectAuth(request);
 					return result({
-						default_environment: {
-							environment: "live",
-							script: {
-								compatibility_date: "2026-01-02",
-								compatibility_flags: [],
-								tags: ["deployed-script-tag"],
-								migration_tag: migrationTag,
-								placement_mode: placementMode,
-								limits: { cpu_ms: 50 },
-								observability: {
-									enabled: true,
-									logs: { invocation_logs: false, head_sampling_rate: 0.5 },
-								},
-							},
+						name: returnedWorker,
+						logpush,
+						tags: ["deployed-script-tag"],
+						tail_consumers: [{ name: "tail-worker" }],
+						observability: {
+							enabled: true,
+							logs: { invocation_logs: false, head_sampling_rate: 0.5 },
 						},
 					});
 				}),
 				http.get(`${script}/deployments`, () =>
 					result({ deployments: [{ versions: activeVersions }] })
-				),
-				http.get(`${account}/workers/workers/${worker}`, () =>
-					result({ logpush })
 				),
 				http.get(
 					`${account}/workers/workers/${worker}/versions/${versionId}`,
@@ -248,7 +238,7 @@ describe("cf init", () => {
 				http.get(`${account}/workers/domains/records`, ({ request }) => {
 					const query = new URL(request.url).searchParams;
 					expect(query.get("service")).toBe(worker);
-					expect(query.get("environment")).toBe("live");
+					expect(query.has("environment")).toBe(false);
 					const page = query.get("page");
 					const hosts =
 						page === "0"
@@ -279,6 +269,25 @@ describe("cf init", () => {
 					result({ script_name: worker, triggers: [] })
 				)
 			);
+			if (
+				additionalBindings.some(
+					(binding) =>
+						binding.type === "durable_object_namespace" &&
+						(!binding.script_name || binding.script_name === worker) &&
+						binding.environment
+				)
+			) {
+				server.use(
+					http.get(service, () =>
+						result({
+							default_environment: {
+								environment: "live",
+								script: { migration_tag: migrationTag },
+							},
+						})
+					)
+				);
+			}
 			return fetchVersion;
 		}
 
@@ -330,6 +339,7 @@ describe("cf init", () => {
 					enabled: true,
 					logs: { invocationLogs: false, headSamplingRate: 0.5 },
 				},
+				tailConsumers: [{ worker: "tail-worker" }],
 				env: {
 					GREETING: { type: "text", value: "from deployment" },
 					HIDDEN: { type: "secret" },
@@ -392,12 +402,12 @@ describe("cf init", () => {
 				{ mode: "smart", hint: "aws:us-east-1" },
 			],
 			[{ mode: "off" }, { mode: "off" }],
-			[undefined, { mode: "smart" }],
+			[undefined, undefined],
 			[null, undefined],
 		])(
 			"preserves placement from the active version (%j)",
 			async (placement, expected) => {
-				mockDownload({ placementMode: "smart", version: { placement } });
+				mockDownload({ version: { placement } });
 				await runCf(
 					["init", "--from-worker", "deployed-worker", "--no-install"],
 					authEnv
@@ -969,6 +979,30 @@ describe("cf init", () => {
 				);
 			}
 		);
+
+		it("rejects a Worker tag match before reading deployment content", async () => {
+			const worker = "a".repeat(32);
+			const fetchVersion = mockDownload({
+				worker,
+				returnedWorker: "different-worker",
+			});
+			const fetchDeployments = vi.fn(() => HttpResponse.error());
+			server.use(
+				http.get(
+					`${accountUrl}/workers/scripts/${worker}/deployments`,
+					fetchDeployments
+				)
+			);
+			await expect(
+				runCf(
+					["init", "imported-worker", "--from-worker", worker, "--no-install"],
+					authEnv
+				)
+			).rejects.toThrow(`Could not find Worker "${worker}" by name.`);
+			expect(fetchDeployments).not.toHaveBeenCalled();
+			expect(fetchVersion).not.toHaveBeenCalled();
+			expect(existsSync("imported-worker")).toBe(false);
+		});
 
 		it.runIf(process.platform === "win32").each(["con", "COM1", "lpt9"])(
 			"requires an explicit directory for Worker name %s on Windows",

@@ -2,5 +2,5 @@
 export default {
 	method: "GET",
 	path: () => "/user/load_balancers/pools",
-	query: ["monitor"],
+	query: ["page", "per_page", "limit", "offset", "monitor"],
 } as const;

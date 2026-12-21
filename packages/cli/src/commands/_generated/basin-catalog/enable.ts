@@ -35,6 +35,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Provides the Cloudflare API token for accessing R2.",
 			},
+			jurisdiction: {
+				type: "string",
+				description:
+					"Specifies the data-locality jurisdiction of the catalog. The first enable sets it, and it cannot change. Must match the jurisdiction of the R2 bucket.",
+				choices: ["default", "fedramp"],
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",
@@ -43,7 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			body: {
 				type: "string",
 				description:
-					"Raw JSON request body (bypasses individual flags). Contains the optional request to enable a catalog. Send an empty body to keep the defaults. If you include `credential`, the service checks that the token can access the bucket, then stores it as the catalog's maintenance credential, like the store credentials operation. ",
+					"Raw JSON request body (bypasses individual flags). Contains the optional request to enable a catalog. Send an empty body to keep the defaults. Omitting `jurisdiction` means `default`. A `fedramp` catalog requires an account enabled for FedRAMP and, on first enable, a `credential`. If you include `credential`, the service checks that the token can access the bucket, then stores it as the catalog's maintenance credential, like the store credentials operation. ",
 			},
 		}
 	);
@@ -60,7 +66,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "basin-catalog enable",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["jurisdiction", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -82,6 +88,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										credential: {
 											token: argv["credential-token"],
 										},
+										jurisdiction: argv["jurisdiction"],
 									}),
 						sensitiveBodyPaths: [["credential", "token"]],
 					});
@@ -111,6 +118,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					credential: {
 						token: argv["credential-token"],
 					},
+					jurisdiction: argv["jurisdiction"],
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {

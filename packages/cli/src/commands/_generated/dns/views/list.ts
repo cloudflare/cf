@@ -73,7 +73,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Field to order DNS views by.",
 				choices: ["name", "created_on", "modified_on"],
-				defaultDescription: '"type"',
+				defaultDescription: '"name"',
 			},
 			direction: {
 				type: "string",

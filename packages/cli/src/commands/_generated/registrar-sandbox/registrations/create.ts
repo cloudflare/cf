@@ -56,7 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"contacts-administrator-email": {
 				type: "string",
 				description:
-					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+					"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 			},
 			"contacts-administrator-fax": {
 				type: "string",
@@ -81,7 +81,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"contacts-billing-email": {
 				type: "string",
 				description:
-					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+					"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 			},
 			"contacts-billing-fax": {
 				type: "string",
@@ -106,7 +106,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"contacts-registrant-email": {
 				type: "string",
 				description:
-					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+					"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 			},
 			"contacts-registrant-fax": {
 				type: "string",
@@ -131,7 +131,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"contacts-technical-email": {
 				type: "string",
 				description:
-					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+					"Email address for the contact. Used for domain-related communications,\nsuch as ownership verification and renewal notices for the registrant.\n",
 			},
 			"contacts-technical-fax": {
 				type: "string",

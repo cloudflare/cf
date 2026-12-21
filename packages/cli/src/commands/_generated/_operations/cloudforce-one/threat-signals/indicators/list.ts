@@ -8,6 +8,7 @@ export default {
 	query: [
 		"feed_id",
 		"article_id",
+		"value",
 		"search",
 		"per_page",
 		"sort",

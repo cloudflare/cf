@@ -55,8 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			expiry: {
 				type: "string",
 				description:
-					"The date and time after upload when videos will not be accepted.",
-				defaultDescription: '"Now + 30 minutes"',
+					"The date and time after upload when videos will not be accepted. Defaults to 30 minutes from creation.",
 			},
 			"max-duration-seconds": {
 				type: "number",

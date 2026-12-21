@@ -21,13 +21,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			)
 			.positional("member-id", {
 				type: "string",
-				description: "Organization Member ID",
+				description: "The ID of the organization membership to retrieve.",
 				demandOption: true,
 			}),
 		{
 			"organization-id": {
 				type: "string",
-				description: "Organization ID",
+				description: "The ID of the organization containing the membership.",
 				demandOption: true,
 			},
 			"dry-run": {

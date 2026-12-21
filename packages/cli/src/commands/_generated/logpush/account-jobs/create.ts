@@ -71,6 +71,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"workers_trace_events",
 					"zaraz_events",
 					"zero_trust_network_sessions",
+					"zero_trust_risk_events",
 				],
 				defaultDescription: '"http_requests"',
 			},

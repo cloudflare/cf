@@ -15,163 +15,169 @@ import {
 	requireBooleanBodyLiterals,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 smart-shield health-checks update <healthcheck-id>\n\nUpdate a configured health check."
-		)
-		.positional("healthcheck-id", {
-			type: "string",
-			description: "Identifier.",
-			demandOption: true,
-		})
-		.option("errors", {
-			type: "string",
-			description:
-				'The errors field. Provide as a JSON array of objects. Shape: [{"code": number, "message": string}].',
-		})
-		.option("messages", {
-			type: "string",
-			description:
-				'The messages field. Provide as a JSON array of objects. Shape: [{"code": number, "message": string}].',
-		})
-		.option("result-address", {
-			type: "string",
-			description:
-				"The hostname or IP address of the origin server to run health checks on.",
-		})
-		.option("result-check-regions", {
-			type: "string",
-			array: true,
-			description:
-				"A list of regions from which to run health checks. Null means Cloudflare will pick a default region.",
-		})
-		.option("result-consecutive-fails", {
-			type: "number",
-			description:
-				"The number of consecutive fails required from a health check before changing the health to unhealthy.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 smart-shield health-checks update <healthcheck-id>\n\nUpdate a configured health check."
+			)
+			.positional("healthcheck-id", {
+				type: "string",
+				description: "Identifier.",
+				demandOption: true,
+			}),
+		{
+			errors: {
+				type: "string",
+				description:
+					'The errors field. Provide as a JSON array of objects. Shape: [{"code": number, "message": string}].',
+			},
+			messages: {
+				type: "string",
+				description:
+					'The messages field. Provide as a JSON array of objects. Shape: [{"code": number, "message": string}].',
+			},
+			"result-address": {
+				type: "string",
+				description:
+					"The hostname or IP address of the origin server to run health checks on.",
+			},
+			"result-check-regions": {
+				type: "string",
+				array: true,
+				description:
+					"A list of regions from which to run health checks. Null means Cloudflare will pick a default region.",
+			},
+			"result-consecutive-fails": {
+				type: "number",
+				description:
+					"The number of consecutive fails required from a health check before changing the health to unhealthy.",
+			},
+			"result-consecutive-successes": {
+				type: "number",
+				description:
+					"The number of consecutive successes required from a health check before changing the health to healthy.",
+			},
+			"result-description": {
+				type: "string",
+				description: "A human-readable description of the health check.",
+			},
+			"result-http-config-allow-insecure": {
+				type: "boolean",
+				description:
+					"Do not validate the certificate when the health check uses HTTPS.",
+			},
+			"result-http-config-expected-body": {
+				type: "string",
+				description:
+					"A case-insensitive sub-string to look for in the response body. If this string is not found, the origin will be marked as unhealthy.",
+			},
+			"result-http-config-expected-codes": {
+				type: "string",
+				array: true,
+				description:
+					'The expected HTTP response codes (e.g. "200") or code ranges (e.g. "2xx" for all codes starting with 2) of the health check.',
+			},
+			"result-http-config-follow-redirects": {
+				type: "boolean",
+				description:
+					"Follow redirects if the origin returns a 3xx status code.",
+			},
+			"result-http-config-header": {
+				type: "string",
+				description:
+					'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. Provide as a JSON object. Shape: {"<key>": [string]}.',
+			},
+			"result-http-config-method": {
+				type: "string",
+				description: "The HTTP method to use for the health check.",
+				choices: ["GET", "HEAD"],
+			},
+			"result-http-config-path": {
+				type: "string",
+				description: "The endpoint path to health check against.",
+			},
+			"result-http-config-port": {
+				type: "number",
+				description:
+					"Port number to connect to for the health check. Defaults to 80 if type is HTTP or 443 if type is HTTPS.",
+			},
+			"result-interval": {
+				type: "number",
+				description:
+					"The interval between each health check. Shorter intervals may give quicker notifications if the origin status changes, but will increase load on the origin as we check from multiple locations.",
+			},
+			"result-name": {
+				type: "string",
+				description:
+					"A short name to identify the health check. Only alphanumeric characters, hyphens and underscores are allowed.",
+			},
+			"result-retries": {
+				type: "number",
+				description:
+					"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
+			},
+			"result-suspended": {
+				type: "boolean",
+				description: "If suspended, no health checks are sent to the origin.",
+			},
+			"result-tcp-config-method": {
+				type: "string",
+				description: "The TCP connection method to use for the health check.",
+				choices: ["connection_established"],
+			},
+			"result-tcp-config-port": {
+				type: "number",
+				description:
+					"Port number to connect to for the health check. Defaults to 80.",
+			},
+			"result-timeout": {
+				type: "number",
+				description:
+					"The timeout (in seconds) before marking the health check as failed.",
+			},
+			"result-type": {
+				type: "string",
+				description:
+					"The protocol to use for the health check. Currently supported protocols are 'HTTP', 'HTTPS' and 'TCP'.",
+			},
+			success: {
+				type: "boolean",
+				description: "Whether the API call was successful.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"result-consecutive-fails",
 			finiteNumber("--result-consecutive-fails")
 		)
-		.option("result-consecutive-successes", {
-			type: "number",
-			description:
-				"The number of consecutive successes required from a health check before changing the health to healthy.",
-		})
 		.coerce(
 			"result-consecutive-successes",
 			finiteNumber("--result-consecutive-successes")
 		)
-		.option("result-description", {
-			type: "string",
-			description: "A human-readable description of the health check.",
-		})
-		.option("result-http-config-allow-insecure", {
-			type: "boolean",
-			description:
-				"Do not validate the certificate when the health check uses HTTPS.",
-		})
-		.option("result-http-config-expected-body", {
-			type: "string",
-			description:
-				"A case-insensitive sub-string to look for in the response body. If this string is not found, the origin will be marked as unhealthy.",
-		})
-		.option("result-http-config-expected-codes", {
-			type: "string",
-			array: true,
-			description:
-				'The expected HTTP response codes (e.g. "200") or code ranges (e.g. "2xx" for all codes starting with 2) of the health check.',
-		})
-		.option("result-http-config-follow-redirects", {
-			type: "boolean",
-			description: "Follow redirects if the origin returns a 3xx status code.",
-		})
-		.option("result-http-config-header", {
-			type: "string",
-			description:
-				'The HTTP request headers to send in the health check. It is recommended you set a Host header by default. The User-Agent header cannot be overridden. Provide as a JSON object. Shape: {"<key>": [string]}.',
-		})
-		.option("result-http-config-method", {
-			type: "string",
-			description: "The HTTP method to use for the health check.",
-			choices: ["GET", "HEAD"],
-		})
-		.option("result-http-config-path", {
-			type: "string",
-			description: "The endpoint path to health check against.",
-		})
-		.option("result-http-config-port", {
-			type: "number",
-			description:
-				"Port number to connect to for the health check. Defaults to 80 if type is HTTP or 443 if type is HTTPS.",
-		})
 		.coerce(
 			"result-http-config-port",
 			finiteNumber("--result-http-config-port")
 		)
-		.option("result-interval", {
-			type: "number",
-			description:
-				"The interval between each health check. Shorter intervals may give quicker notifications if the origin status changes, but will increase load on the origin as we check from multiple locations.",
-		})
 		.coerce("result-interval", finiteNumber("--result-interval"))
-		.option("result-name", {
-			type: "string",
-			description:
-				"A short name to identify the health check. Only alphanumeric characters, hyphens and underscores are allowed.",
-		})
-		.option("result-retries", {
-			type: "number",
-			description:
-				"The number of retries to attempt in case of a timeout before marking the origin as unhealthy. Retries are attempted immediately.",
-		})
 		.coerce("result-retries", finiteNumber("--result-retries"))
-		.option("result-suspended", {
-			type: "boolean",
-			description: "If suspended, no health checks are sent to the origin.",
-		})
-		.option("result-tcp-config-method", {
-			type: "string",
-			description: "The TCP connection method to use for the health check.",
-			choices: ["connection_established"],
-		})
-		.option("result-tcp-config-port", {
-			type: "number",
-			description:
-				"Port number to connect to for the health check. Defaults to 80.",
-		})
 		.coerce("result-tcp-config-port", finiteNumber("--result-tcp-config-port"))
-		.option("result-timeout", {
-			type: "number",
-			description:
-				"The timeout (in seconds) before marking the health check as failed.",
-		})
-		.coerce("result-timeout", finiteNumber("--result-timeout"))
-		.option("result-type", {
-			type: "string",
-			description:
-				"The protocol to use for the health check. Currently supported protocols are 'HTTP', 'HTTPS' and 'TCP'.",
-		})
-		.option("success", {
-			type: "boolean",
-			description: "Whether the API call was successful.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("result-timeout", finiteNumber("--result-timeout"));
 }
 
 type Args = InferArgs<typeof builder>;

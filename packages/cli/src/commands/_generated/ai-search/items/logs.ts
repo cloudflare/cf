@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,33 +20,36 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-search items logs <item-id>\n\nLists processing logs for a specific item in an AI Search instance."
-		)
-		.positional("item-id", {
-			type: "string",
-			description: "Indexed item ID.",
-			demandOption: true,
-		})
-		.option("namespace", {
-			type: "string",
-			description: "Namespace to use for this operation.",
-			default: "default",
-		})
-		.option("instance-id", {
-			type: "string",
-			description: "AI Search instance ID.",
-			demandOption: true,
-		})
-		.option("limit", { type: "number", description: "Limit" })
-		.coerce("limit", finiteNumber("--limit"))
-		.option("cursor", { type: "string", description: "Cursor" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-search items logs <item-id>\n\nLists processing logs for a specific item in an AI Search instance."
+			)
+			.positional("item-id", {
+				type: "string",
+				description: "Indexed item ID.",
+				demandOption: true,
+			}),
+		{
+			namespace: {
+				type: "string",
+				description: "Namespace to use for this operation.",
+				default: "default",
+			},
+			"instance-id": {
+				type: "string",
+				description: "AI Search instance ID.",
+				demandOption: true,
+			},
+			limit: { type: "number", description: "Limit" },
+			cursor: { type: "string", description: "Cursor" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

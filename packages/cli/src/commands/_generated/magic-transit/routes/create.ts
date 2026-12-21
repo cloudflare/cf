@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,52 +22,55 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit routes create\n\nCreates a new Magic static route. Use `?validate_only=true` as an optional query parameter to run validation only without persisting changes."
-		)
-		.option("description", {
-			type: "string",
-			description:
-				"An optional human provided description of the static route.",
-		})
-		.option("nexthop", {
-			type: "string",
-			description: "The next-hop IP Address for the static route.",
-		})
-		.option("prefix", {
-			type: "string",
-			description: "IP Prefix in Classless Inter-Domain Routing format.",
-		})
-		.option("priority", {
-			type: "number",
-			description: "Priority of the static route.",
-		})
+		),
+		{
+			description: {
+				type: "string",
+				description:
+					"An optional human provided description of the static route.",
+			},
+			nexthop: {
+				type: "string",
+				description: "The next-hop IP Address for the static route.",
+			},
+			prefix: {
+				type: "string",
+				description: "IP Prefix in Classless Inter-Domain Routing format.",
+			},
+			priority: {
+				type: "number",
+				description: "Priority of the static route.",
+			},
+			"scope-colo-names": {
+				type: "string",
+				array: true,
+				description: "List of colo names for the ECMP scope.",
+			},
+			"scope-colo-regions": {
+				type: "string",
+				array: true,
+				description: "List of colo regions for the ECMP scope.",
+			},
+			weight: {
+				type: "number",
+				description: "Optional weight of the ECMP scope - if provided.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("priority", finiteNumber("--priority"))
-		.option("scope-colo-names", {
-			type: "string",
-			array: true,
-			description: "List of colo names for the ECMP scope.",
-		})
-		.option("scope-colo-regions", {
-			type: "string",
-			array: true,
-			description: "List of colo regions for the ECMP scope.",
-		})
-		.option("weight", {
-			type: "number",
-			description: "Optional weight of the ECMP scope - if provided.",
-		})
-		.coerce("weight", finiteNumber("--weight"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("weight", finiteNumber("--weight"));
 }
 
 type Args = InferArgs<typeof builder>;

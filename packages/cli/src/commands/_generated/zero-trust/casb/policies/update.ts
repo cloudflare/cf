@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,58 +21,62 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb policies update <policy-id>\n\nUpdates an existing policy configuration and replaces its actions."
-		)
-		.positional("policy-id", {
-			type: "string",
-			description: "Policy configuration ID",
-			demandOption: true,
-		})
-		.option("actions-remediation-types", {
-			type: "string",
-			description:
-				'Remediation actions to execute (at most one). Provide as a JSON array of objects. Shape: [{"remediation_type_id": string}].',
-		})
-		.option("actions-webhook-configs", {
-			type: "string",
-			description:
-				'Webhook actions to execute. Provide as a JSON array of objects. Shape: [{"webhook_config_id": string}].',
-		})
-		.option("applies-to-all-integrations", {
-			type: "boolean",
-			description:
-				"When true, the policy applies to all integrations for the account. When false, integration_ids must be provided.",
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional description of what this policy does.",
-		})
-		.option("display-name", {
-			type: "string",
-			description: "Display name for the policy configuration.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Boolean specifying if the policy is enabled or disabled.",
-		})
-		.option("integration-ids", {
-			type: "string",
-			array: true,
-			description:
-				"The integrations this policy applies to. Required when applies_to_all_integrations is false.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating an existing policy configuration.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb policies update <policy-id>\n\nUpdates an existing policy configuration and replaces its actions."
+			)
+			.positional("policy-id", {
+				type: "string",
+				description: "Policy configuration ID",
+				demandOption: true,
+			}),
+		{
+			"actions-remediation-types": {
+				type: "string",
+				description:
+					'Remediation actions to execute (at most one). Provide as a JSON array of objects. Shape: [{"remediation_type_id": string}].',
+			},
+			"actions-webhook-configs": {
+				type: "string",
+				description:
+					'Webhook actions to execute. Provide as a JSON array of objects. Shape: [{"webhook_config_id": string}].',
+			},
+			"applies-to-all-integrations": {
+				type: "boolean",
+				description:
+					"When true, the policy applies to all integrations for the account. When false, integration_ids must be provided.",
+			},
+			description: {
+				type: "string",
+				description: "Optional description of what this policy does.",
+			},
+			"display-name": {
+				type: "string",
+				description: "Display name for the policy configuration.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Boolean specifying if the policy is enabled or disabled.",
+			},
+			"integration-ids": {
+				type: "string",
+				array: true,
+				description:
+					"The integrations this policy applies to. Required when applies_to_all_integrations is false.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating an existing policy configuration.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

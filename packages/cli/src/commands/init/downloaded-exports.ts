@@ -127,7 +127,7 @@ export async function downloadWorkerExports(
 	client: Client,
 	account: string,
 	worker: string,
-	environment: string,
+	environment: string | undefined,
 	bindings: DeployedBinding[],
 	deployedExports: Record<string, DeployedExport> | undefined
 ) {

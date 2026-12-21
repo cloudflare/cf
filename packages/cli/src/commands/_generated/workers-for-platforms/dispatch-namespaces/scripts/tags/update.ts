@@ -13,36 +13,41 @@ import {
 } from "#lib/auth.js";
 import { parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workers-for-platforms dispatch-namespaces scripts tags update <script-name>\n\nReplace tags for a script uploaded to a Workers for Platforms dispatch namespace."
-		)
-		.positional("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Tags associated with the Worker.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workers-for-platforms dispatch-namespaces scripts tags update <script-name>\n\nReplace tags for a script uploaded to a Workers for Platforms dispatch namespace."
+			)
+			.positional("script-name", {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			}),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Tags associated with the Worker.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

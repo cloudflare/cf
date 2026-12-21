@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,43 +20,46 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 agent-memory list-memories <profile-name>\n\nList memories stored in a profile."
-		)
-		.positional("profile-name", {
-			type: "string",
-			description: "Profile name.",
-			demandOption: true,
-		})
-		.option("namespace-name", {
-			type: "string",
-			description: "Namespace name.",
-			demandOption: true,
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description: "Continuation cursor for paginated results.",
-		})
-		.option("session-id", {
-			type: "string",
-			description: "Session identifier for filtering.",
-		})
-		.option("type", {
-			type: "string",
-			description: "Memory type for filtering.",
-			choices: ["fact", "event", "instruction", "task"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 agent-memory list-memories <profile-name>\n\nList memories stored in a profile."
+			)
+			.positional("profile-name", {
+				type: "string",
+				description: "Profile name.",
+				demandOption: true,
+			}),
+		{
+			"namespace-name": {
+				type: "string",
+				description: "Namespace name.",
+				demandOption: true,
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			cursor: {
+				type: "string",
+				description: "Continuation cursor for paginated results.",
+			},
+			"session-id": {
+				type: "string",
+				description: "Session identifier for filtering.",
+			},
+			type: {
+				type: "string",
+				description: "Memory type for filtering.",
+				choices: ["fact", "event", "instruction", "task"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

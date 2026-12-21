@@ -13,42 +13,47 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel events legacy raw edit <raw-id>\n\nLegacy. Updates raw data stored under a `raw_id`, which new events don't use. There is no direct replacement."
-		)
-		.positional("raw-id", {
-			type: "string",
-			description: "Raw Event UUID.",
-			demandOption: true,
-		})
-		.option("event-id", {
-			type: "string",
-			description: "Event UUID.",
-			demandOption: true,
-		})
-		.option("data", {
-			type: "string",
-			description:
-				'The data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("source", { type: "string", description: "The source field" })
-		.option("tlp", { type: "string", description: "The tlp field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel events legacy raw edit <raw-id>\n\nLegacy. Updates raw data stored under a `raw_id`, which new events don't use. There is no direct replacement."
+			)
+			.positional("raw-id", {
+				type: "string",
+				description: "Raw Event UUID.",
+				demandOption: true,
+			}),
+		{
+			"event-id": {
+				type: "string",
+				description: "Event UUID.",
+				demandOption: true,
+			},
+			data: {
+				type: "string",
+				description:
+					'The data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			source: { type: "string", description: "The source field" },
+			tlp: { type: "string", description: "The tlp field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

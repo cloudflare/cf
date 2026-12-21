@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +21,38 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws basic-auth-credentials secrets create <credential-id>\n\nAdds a password secret to the credential."
-		)
-		.positional("credential-id", {
-			type: "string",
-			description: "ID of the parent credential",
-			demandOption: true,
-		})
-		.option("expires-at", {
-			type: "string",
-			description:
-				"Optional deactivation deadline (RFC 3339). Omit or null for no expiry.",
-		})
-		.option("password", {
-			type: "string",
-			description:
-				"Password stored only as a one-way hash and never returned. Maximum 72 UTF-8 bytes.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws basic-auth-credentials secrets create <credential-id>\n\nAdds a password secret to the credential."
+			)
+			.positional("credential-id", {
+				type: "string",
+				description: "ID of the parent credential",
+				demandOption: true,
+			}),
+		{
+			"expires-at": {
+				type: "string",
+				description:
+					"Optional deactivation deadline (RFC 3339). Omit or null for no expiry.",
+			},
+			password: {
+				type: "string",
+				description:
+					"Password stored only as a one-way hash and never returned. Maximum 72 UTF-8 bytes.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

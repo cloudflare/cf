@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,60 +21,63 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y telemetry keys\n\nList all the keys in your telemetry events."
-		)
-		.option("datasets", {
-			type: "string",
-			array: true,
-			description: "Leave this empty to use the default datasets",
-		})
-		.option("filters", {
-			type: "string",
-			description:
-				'Apply filters to narrow key discovery. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
-		})
-		.option("from", { type: "number", description: "The from field" })
+		),
+		{
+			datasets: {
+				type: "string",
+				array: true,
+				description: "Leave this empty to use the default datasets",
+			},
+			filters: {
+				type: "string",
+				description:
+					'Apply filters to narrow key discovery. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+			},
+			from: { type: "number", description: "The from field" },
+			"key-needle-is-regex": {
+				type: "boolean",
+				description:
+					"When true, treats the value as a regular expression (RE2 syntax).",
+			},
+			"key-needle-match-case": {
+				type: "boolean",
+				description:
+					"When true, performs a case-sensitive search. Defaults to case-insensitive.",
+			},
+			limit: {
+				type: "number",
+				description:
+					"Advanced usage: set limit=1000+ to retrieve comprehensive key options without needing additional filtering.",
+			},
+			"needle-is-regex": {
+				type: "boolean",
+				description:
+					"When true, treats the value as a regular expression (RE2 syntax).",
+			},
+			"needle-match-case": {
+				type: "boolean",
+				description:
+					"When true, performs a case-sensitive search. Defaults to case-insensitive.",
+			},
+			to: { type: "number", description: "The to field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Find keys in your telemetry events matching a specific filter or needle.",
+			},
+		}
+	)
 		.coerce("from", finiteNumber("--from"))
-		.option("key-needle-is-regex", {
-			type: "boolean",
-			description:
-				"When true, treats the value as a regular expression (RE2 syntax).",
-		})
-		.option("key-needle-match-case", {
-			type: "boolean",
-			description:
-				"When true, performs a case-sensitive search. Defaults to case-insensitive.",
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Advanced usage: set limit=1000+ to retrieve comprehensive key options without needing additional filtering.",
-		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("needle-is-regex", {
-			type: "boolean",
-			description:
-				"When true, treats the value as a regular expression (RE2 syntax).",
-		})
-		.option("needle-match-case", {
-			type: "boolean",
-			description:
-				"When true, performs a case-sensitive search. Defaults to case-insensitive.",
-		})
-		.option("to", { type: "number", description: "The to field" })
-		.coerce("to", finiteNumber("--to"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Find keys in your telemetry events matching a specific filter or needle.",
-		});
+		.coerce("to", finiteNumber("--to"));
 }
 
 type Args = InferArgs<typeof builder>;

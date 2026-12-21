@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -25,63 +26,66 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events search\n\nLists events, with filters sent in a JSON request body. Accepts the same filters as `threat-intel events list` and suits long or complex `search` filters. `datasetId` accepts dataset UUIDs or one scope value used alone: `all` (or `*`) and `operational` select the intelligence datasets you can read, and `analytics` selects the analytics datasets you can read. A scope value covers at most 50 datasets. Without `datasetId`, the default Cloudforce One Threat Events dataset is used."
-		)
-		.option("force-refresh", { type: "boolean", description: "ForceRefresh" })
-		.option("format", {
-			type: "string",
-			description:
-				"Output format for event data. 'json' returns the default format, 'stix2' returns STIX 2.1 Sighting SROs with linked Indicator SDOs, Observed Data SDOs, and SCOs, 'taxii' returns a TAXII 2.1 Envelope with Content-Type application/taxii+json;version=2.1.",
-			choices: ["json", "stix2", "taxii"],
-		})
-		.option("cache", {
-			type: "string",
-			description:
-				"Cache strategy. 'from-graph' serves results from the graph-node KV cache when all requested UUIDs are cached; falls back to normal path on partial/zero hit.",
-			choices: ["from-graph"],
-		})
-		.option("cursor", {
-			type: "string",
-			description:
-				"Cursor for pagination. When provided, filters are embedded in the cursor so you only need to pass cursor and pageSize.",
-		})
-		.option("dataset-id", {
-			type: "string",
-			array: true,
-			description:
-				"Dataset UUIDs to query, or one standalone scope value: 'all'/'*' or 'operational' for readable intelligence datasets (isAnalytics=false), or 'analytics' for readable analytics datasets (isAnalytics=true). Scope values query at most 50 datasets. If not provided, uses the default dataset.",
-		})
-		.option("order", {
-			type: "string",
-			description: "The order field",
-			choices: ["asc", "desc"],
-		})
-		.option("order-by", { type: "string", description: "The orderBy field" })
-		.option("page", { type: "number", description: "The page field" })
+		),
+		{
+			"force-refresh": { type: "boolean", description: "ForceRefresh" },
+			format: {
+				type: "string",
+				description:
+					"Output format for event data. 'json' returns the default format, 'stix2' returns STIX 2.1 Sighting SROs with linked Indicator SDOs, Observed Data SDOs, and SCOs, 'taxii' returns a TAXII 2.1 Envelope with Content-Type application/taxii+json;version=2.1.",
+				choices: ["json", "stix2", "taxii"],
+			},
+			cache: {
+				type: "string",
+				description:
+					"Cache strategy. 'from-graph' serves results from the graph-node KV cache when all requested UUIDs are cached; falls back to normal path on partial/zero hit.",
+				choices: ["from-graph"],
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Cursor for pagination. When provided, filters are embedded in the cursor so you only need to pass cursor and pageSize.",
+			},
+			"dataset-id": {
+				type: "string",
+				array: true,
+				description:
+					"Dataset UUIDs to query, or one standalone scope value: 'all'/'*' or 'operational' for readable intelligence datasets (isAnalytics=false), or 'analytics' for readable analytics datasets (isAnalytics=true). Scope values query at most 50 datasets. If not provided, uses the default dataset.",
+			},
+			order: {
+				type: "string",
+				description: "The order field",
+				choices: ["asc", "desc"],
+			},
+			"order-by": { type: "string", description: "The orderBy field" },
+			page: { type: "number", description: "The page field" },
+			"page-size": { type: "number", description: "The pageSize field" },
+			search: {
+				type: "string",
+				description:
+					'Structured search as a JSON array of {field, op, value} objects, AND\'d together. Max 10 conditions per request. `in` and `notIn` take an array of up to 100 values. `containsAny` takes an array of up to 50 strings and matches when the field contains any of them; it is not supported for `indicator`, `date`, `killChain`, or `hasChildren`. Exclusions: `not` drops events without a value for the field; `notIn` and `notContains` keep them. On intelligence datasets, a `notIn` list containing `"unknown"` also drops them; analytics datasets treat `"unknown"` as a literal value. Provide as a JSON array of objects. Shape: [({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)].',
+			},
+			"search-branches": {
+				type: "string",
+				description:
+					'OR branches of structured search filters. Filters within a branch are AND\'d, branches are OR\'d, and the result is AND\'d with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can\'t filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("page-size", { type: "number", description: "The pageSize field" })
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("search", {
-			type: "string",
-			description:
-				'Structured search as a JSON array of {field, op, value} objects, AND\'d together. Max 10 conditions per request. `in` and `notIn` take an array of up to 100 values. `containsAny` takes an array of up to 50 strings and matches when the field contains any of them; it is not supported for `indicator`, `date`, `killChain`, or `hasChildren`. Exclusions: `not` drops events without a value for the field; `notIn` and `notContains` keep them. On intelligence datasets, a `notIn` list containing `"unknown"` also drops them; analytics datasets treat `"unknown"` as a literal value. Provide as a JSON array of objects. Shape: [({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)].',
-		})
-		.option("search-branches", {
-			type: "string",
-			description:
-				'OR branches of structured search filters. Filters within a branch are AND\'d, branches are OR\'d, and the result is AND\'d with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can\'t filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;

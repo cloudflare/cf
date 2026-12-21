@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,38 +24,39 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one threat-intel datasets access permissions create <dataset-id>\n\nGives an account or account group (`subjectType` and `subjectId`) `read` or `write` access to a dataset."
-		)
-		.positional("dataset-id", {
-			type: "string",
-			description: "Dataset UUID.",
-			demandOption: true,
-		})
-		.option("role", {
-			type: "string",
-			description: "The role field",
-			choices: ["read", "write"],
-		})
-		.option("subject-id", {
-			type: "string",
-			description: "The subjectId field",
-		})
-		.option("subject-type", {
-			type: "string",
-			description: "The subjectType field",
-			choices: ["account", "group"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one threat-intel datasets access permissions create <dataset-id>\n\nGives an account or account group (`subjectType` and `subjectId`) `read` or `write` access to a dataset."
+			)
+			.positional("dataset-id", {
+				type: "string",
+				description: "Dataset UUID.",
+				demandOption: true,
+			}),
+		{
+			role: {
+				type: "string",
+				description: "The role field",
+				choices: ["read", "write"],
+			},
+			"subject-id": { type: "string", description: "The subjectId field" },
+			"subject-type": {
+				type: "string",
+				description: "The subjectType field",
+				choices: ["account", "group"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

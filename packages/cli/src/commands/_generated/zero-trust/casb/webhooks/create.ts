@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,58 +24,61 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb webhooks create\n\nCreates a new webhook configuration for sending finding notifications to external endpoints."
-		)
-		.option("authentication-type", {
-			type: "string",
-			description: "Type of authentication used for the webhook.",
-			choices: [
-				"Basic Auth",
-				"None",
-				"Bearer Auth",
-				"Static Headers",
-				"HMAC-Signing",
-			],
-		})
-		.option("destination-url", {
-			type: "string",
-			description:
-				"Target URL for the webhook configuration. Where resulting data will be sent.",
-		})
-		.option("headers", {
-			type: "string",
-			description:
-				'List of custom headers to include in webhook requests. Provide as a JSON array of objects. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
-		})
-		.option("label", {
-			type: "string",
-			description:
-				"Account-specified display label for the webhook configuration.",
-		})
-		.option("signing-secret", {
-			type: "string",
-			description:
-				'Secret key used for HMAC signing when authentication_type is "HMAC-Signing".',
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Status of the webhook configuration. Defaults to enabled when omitted.",
-			choices: ["enabled", "disabled"],
-			default: "enabled",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating a new webhook configuration.",
-		});
+		),
+		{
+			"authentication-type": {
+				type: "string",
+				description: "Type of authentication used for the webhook.",
+				choices: [
+					"Basic Auth",
+					"None",
+					"Bearer Auth",
+					"Static Headers",
+					"HMAC-Signing",
+				],
+			},
+			"destination-url": {
+				type: "string",
+				description:
+					"Target URL for the webhook configuration. Where resulting data will be sent.",
+			},
+			headers: {
+				type: "string",
+				description:
+					'List of custom headers to include in webhook requests. Provide as a JSON array of objects. Shape: [{"key": string, "value"?: (string | null)}]. ? marks optional keys.',
+			},
+			label: {
+				type: "string",
+				description:
+					"Account-specified display label for the webhook configuration.",
+			},
+			"signing-secret": {
+				type: "string",
+				description:
+					'Secret key used for HMAC signing when authentication_type is "HMAC-Signing".',
+			},
+			status: {
+				type: "string",
+				description:
+					"Status of the webhook configuration. Defaults to enabled when omitted.",
+				choices: ["enabled", "disabled"],
+				default: "enabled",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating a new webhook configuration.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

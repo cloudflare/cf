@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,84 +21,88 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites wans update <wan-id>\n\nUpdate a specific Site WAN."
-		)
-		.positional("wan-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("health-check-rate", {
-			type: "string",
-			description:
-				"Magic WAN health check rate for tunnels created on this link.",
-			choices: ["low", "mid", "high"],
-		})
-		.option("load-balance-inner-flows", {
-			type: "boolean",
-			description: "The load_balance_inner_flows field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("physport", { type: "number", description: "The physport field" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites wans update <wan-id>\n\nUpdate a specific Site WAN."
+			)
+			.positional("wan-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"site-id": {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			},
+			"health-check-rate": {
+				type: "string",
+				description:
+					"Magic WAN health check rate for tunnels created on this link.",
+				choices: ["low", "mid", "high"],
+			},
+			"load-balance-inner-flows": {
+				type: "boolean",
+				description: "The load_balance_inner_flows field",
+			},
+			name: { type: "string", description: "The name field" },
+			physport: { type: "number", description: "The physport field" },
+			priority: { type: "number", description: "The priority field" },
+			"provisioned-download-kbps": {
+				type: "number",
+				description:
+					"Provisioned download rate of the WAN circuit in kilobits per second. Set to null to remove it.",
+			},
+			"provisioned-upload-kbps": {
+				type: "number",
+				description:
+					"Provisioned upload rate of the WAN circuit in kilobits per second. Set to null to remove it.",
+			},
+			"static-addressing-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"static-addressing-gateway-address": {
+				type: "string",
+				description: "A valid IPv4 address.",
+			},
+			"static-addressing-secondary-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"static-addressing-secondary-gateway-address": {
+				type: "string",
+				description:
+					"Gateway address for the secondary connector of a high availability site. Set to null to remove it.",
+			},
+			"vlan-tag": {
+				type: "number",
+				description: "VLAN ID. Use zero for untagged.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("physport", finiteNumber("--physport"))
-		.option("priority", { type: "number", description: "The priority field" })
 		.coerce("priority", finiteNumber("--priority"))
-		.option("provisioned-download-kbps", {
-			type: "number",
-			description:
-				"Provisioned download rate of the WAN circuit in kilobits per second. Set to null to remove it.",
-		})
 		.coerce(
 			"provisioned-download-kbps",
 			finiteNumber("--provisioned-download-kbps")
 		)
-		.option("provisioned-upload-kbps", {
-			type: "number",
-			description:
-				"Provisioned upload rate of the WAN circuit in kilobits per second. Set to null to remove it.",
-		})
 		.coerce(
 			"provisioned-upload-kbps",
 			finiteNumber("--provisioned-upload-kbps")
 		)
-		.option("static-addressing-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("static-addressing-gateway-address", {
-			type: "string",
-			description: "A valid IPv4 address.",
-		})
-		.option("static-addressing-secondary-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("static-addressing-secondary-gateway-address", {
-			type: "string",
-			description:
-				"Gateway address for the secondary connector of a high availability site. Set to null to remove it.",
-		})
-		.option("vlan-tag", {
-			type: "number",
-			description: "VLAN ID. Use zero for untagged.",
-		})
-		.coerce("vlan-tag", finiteNumber("--vlan-tag"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("vlan-tag", finiteNumber("--vlan-tag"));
 }
 
 type Args = InferArgs<typeof builder>;

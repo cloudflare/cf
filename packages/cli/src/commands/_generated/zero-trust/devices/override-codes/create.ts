@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,41 +22,43 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices override-codes create\n\nGenerates an account-wide or device-specific uninstall protection override code."
-		)
-		.option("device-id", {
-			type: "string",
-			description:
-				"Physical device ID. Required when scope is device and forbidden when scope is account.",
-		})
-		.option("duration-hours", {
-			type: "number",
-			description:
-				"Number of hours for which the override code should remain valid.",
-		})
-		.coerce("duration-hours", finiteNumber("--duration-hours"))
-		.option("scope", {
-			type: "string",
-			description:
-				"Whether the code applies to every device in the account or one physical device.",
-			choices: ["account", "device"],
-		})
-		.option("type", {
-			type: "string",
-			description: "The feature that the override code applies to.",
-			choices: ["uninstall_protection"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"device-id": {
+				type: "string",
+				description:
+					"Physical device ID. Required when scope is device and forbidden when scope is account.",
+			},
+			"duration-hours": {
+				type: "number",
+				description:
+					"Number of hours for which the override code should remain valid.",
+			},
+			scope: {
+				type: "string",
+				description:
+					"Whether the code applies to every device in the account or one physical device.",
+				choices: ["account", "device"],
+			},
+			type: {
+				type: "string",
+				description: "The feature that the override code applies to.",
+				choices: ["uninstall_protection"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("duration-hours", finiteNumber("--duration-hours"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -8,48 +8,52 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 user memberships list\n\nList memberships of accounts the user can access."
-		)
-		.option("account-name", { type: "string", description: "Account name" })
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			"account-name": { type: "string", description: "Account name" },
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of memberships per page.",
+			},
+			order: {
+				type: "string",
+				description: "Field to order memberships by.",
+				choices: ["id", "account.name", "status"],
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order memberships.",
+				choices: ["asc", "desc"],
+			},
+			name: { type: "string", description: "Account name" },
+			status: {
+				type: "string",
+				description: "Status of this membership.",
+				choices: ["accepted", "pending", "rejected"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of memberships per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Field to order memberships by.",
-			choices: ["id", "account.name", "status"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order memberships.",
-			choices: ["asc", "desc"],
-		})
-		.option("name", { type: "string", description: "Account name" })
-		.option("status", {
-			type: "string",
-			description: "Status of this membership.",
-			choices: ["accepted", "pending", "rejected"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,33 +24,37 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 vectorize metadata-indexes create <index-name>\n\nEnable metadata filtering based on metadata property. Limited to 10 properties."
-		)
-		.positional("index-name", {
-			type: "string",
-			description: "Index name",
-			demandOption: true,
-		})
-		.option("index-type", {
-			type: "string",
-			description: "Specifies the type of metadata property to index.",
-			choices: ["string", "number", "boolean"],
-		})
-		.option("property-name", {
-			type: "string",
-			description: "Specifies the metadata property to index.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 vectorize metadata-indexes create <index-name>\n\nEnable metadata filtering based on metadata property. Limited to 10 properties."
+			)
+			.positional("index-name", {
+				type: "string",
+				description: "Index name",
+				demandOption: true,
+			}),
+		{
+			"index-type": {
+				type: "string",
+				description: "Specifies the type of metadata property to index.",
+				choices: ["string", "number", "boolean"],
+			},
+			"property-name": {
+				type: "string",
+				description: "Specifies the metadata property to index.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

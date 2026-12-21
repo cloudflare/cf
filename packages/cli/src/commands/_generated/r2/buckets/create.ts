@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,37 +21,40 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 r2 buckets create\n\nCreates an R2 bucket in the account and selected jurisdiction, with an optional location hint and default storage class."
-		)
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("location-hint", {
-			type: "string",
-			description: "Location of the bucket.",
-			choices: ["apac", "eeur", "enam", "weur", "wnam", "oc"],
-		})
-		.option("name", { type: "string", description: "Name of the bucket." })
-		.option("storage-class", {
-			type: "string",
-			description:
-				"Storage class for newly uploaded objects, unless specified otherwise.",
-			choices: ["Standard", "InfrequentAccess"],
-			default: "Standard",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			},
+			"location-hint": {
+				type: "string",
+				description: "Location of the bucket.",
+				choices: ["apac", "eeur", "enam", "weur", "wnam", "oc"],
+			},
+			name: { type: "string", description: "Name of the bucket." },
+			"storage-class": {
+				type: "string",
+				description:
+					"Storage class for newly uploaded objects, unless specified otherwise.",
+				choices: ["Standard", "InfrequentAccess"],
+				default: "Standard",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

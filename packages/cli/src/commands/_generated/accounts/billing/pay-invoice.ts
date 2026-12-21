@@ -13,38 +13,43 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts billing pay-invoice\n\nPays an outstanding invoice for an account. Returns a Stripe client secret when Strong Customer Authentication (SCA) is required to complete the payment."
-		)
-		.option("invoice-id", {
-			type: "string",
-			description: "The identifier of the invoice to pay.",
-		})
-		.option("payment-method-id", {
-			type: "string",
-			description:
-				"The payment method to use. If omitted, the default payment method is used.",
-		})
-		.option("validate-payment-method", {
-			type: "boolean",
-			description: "Whether to validate the payment method before processing.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"invoice-id": {
+				type: "string",
+				description: "The identifier of the invoice to pay.",
+			},
+			"payment-method-id": {
+				type: "string",
+				description:
+					"The payment method to use. If omitted, the default payment method is used.",
+			},
+			"validate-payment-method": {
+				type: "boolean",
+				description:
+					"Whether to validate the payment method before processing.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

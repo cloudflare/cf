@@ -24,6 +24,7 @@ import {
 import { CliExit } from "#lib/cli-exit.js";
 import { confirm } from "#lib/dialog.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -35,35 +36,41 @@ import { theme } from "#lib/ui/theme.js";
 import deleteWorker from "#operations/workers/delete.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(`$0 workers delete [worker]\n\n${description}`)
-		.positional("worker", { type: "string", description: workerDescription })
-		.option("worker", {
-			type: "string",
-			alias: workerAliases,
-			description: workerDescription,
-		})
-		.group("worker", theme.brand("Options"))
-		.option("delete-with-references", {
-			type: "boolean",
-			description: deleteWithReferencesDescription,
-		})
-		.option("delete-containers", {
-			type: "boolean",
-			description: deleteContainersDescription,
-			default: false,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: dryRunDescription,
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: forceDescription,
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(`$0 workers delete [worker]\n\n${description}`)
+			.positional("worker", {
+				type: "string",
+				description: workerDescription,
+			}),
+		{
+			worker: {
+				type: "string",
+				alias: workerAliases,
+				description: workerDescription,
+			},
+			"delete-with-references": {
+				type: "boolean",
+				description: deleteWithReferencesDescription,
+			},
+			"delete-containers": {
+				type: "boolean",
+				description: deleteContainersDescription,
+				default: false,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: dryRunDescription,
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: forceDescription,
+				default: false,
+			},
+		}
+	).group("worker", theme.brand("Options"));
 }
 
 type Args = InferArgs<typeof builder>;

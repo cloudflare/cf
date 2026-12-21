@@ -4,6 +4,7 @@ import { withCloudflareDotEnv } from "../../../lib/dotenv.js";
 import { CLOUDFLARED_LOG_LEVELS, runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface AccessTcpArgs extends CommonYargsOptions {
 	hostname: string;
@@ -16,39 +17,40 @@ export interface AccessTcpArgs extends CommonYargsOptions {
 }
 
 function builder(yargs: Argv<CommonYargsOptions>): Argv<AccessTcpArgs> {
-	return yargs
-		.option("hostname", {
+	return commandOptions(yargs, {
+		hostname: {
 			type: "string",
 			demandOption: true,
 			description: "Hostname of the Access application",
-		})
-		.option("destination", {
+		},
+		destination: {
 			type: "string",
 			description: "Destination address of the target server",
-		})
-		.option("url", {
+		},
+		url: {
 			type: "string",
 			description: "Local host and port to forward to the Cloudflare edge",
-		})
-		.option("header", {
+		},
+		header: {
 			type: "string",
 			array: true,
 			description: "Additional request header; repeat for multiple headers",
-		})
-		.option("service-token-id", {
+		},
+		"service-token-id": {
 			type: "string",
 			description: "Access service token ID",
-		})
-		.option("service-token-secret", {
+		},
+		"service-token-secret": {
 			type: "string",
 			description: "Access service token secret",
-		})
-		.option("log-level", {
+		},
+		"log-level": {
 			alias: "loglevel",
 			type: "string",
 			choices: CLOUDFLARED_LOG_LEVELS,
 			description: "cloudflared log level",
-		}) as Argv<AccessTcpArgs>;
+		},
+	}) as Argv<AccessTcpArgs>;
 }
 
 const command: CommandModule<CommonYargsOptions, AccessTcpArgs> = {

@@ -9,49 +9,54 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 firewall lockdowns create\n\nCreates a new Zone Lockdown rule.")
-		.option("configurations", {
-			type: "string",
-			description:
-				'A list of IP addresses or CIDR ranges that will be allowed to access the URLs specified in the Zone Lockdown rule. You can include any number of `ip` or `ip_range` configurations. Provide as a JSON array of objects. Shape: [({"target"?: "ip", "value"?: string} | {"target"?: "ip_range", "value"?: string})]. ? marks optional keys.',
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"An informative summary of the rule. This value is sanitized and any tags will be removed.",
-		})
-		.option("paused", {
-			type: "boolean",
-			description: "When true, indicates that the rule is currently paused.",
-		})
-		.option("priority", {
-			type: "number",
-			description:
-				"The priority of the rule to control the processing order. A lower number indicates higher priority. If not provided, any rules with a configured priority will be processed before rules without a priority.",
-		})
-		.coerce("priority", finiteNumber("--priority"))
-		.option("urls", {
-			type: "string",
-			array: true,
-			description:
-				"The URLs to include in the current WAF override. You can use wildcards. Each entered URL will be escaped before use, which means you can only use simple wildcard patterns.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 firewall lockdowns create\n\nCreates a new Zone Lockdown rule."
+		),
+		{
+			configurations: {
+				type: "string",
+				description:
+					'A list of IP addresses or CIDR ranges that will be allowed to access the URLs specified in the Zone Lockdown rule. You can include any number of `ip` or `ip_range` configurations. Provide as a JSON array of objects. Shape: [({"target"?: "ip", "value"?: string} | {"target"?: "ip_range", "value"?: string})]. ? marks optional keys.',
+			},
+			description: {
+				type: "string",
+				description:
+					"An informative summary of the rule. This value is sanitized and any tags will be removed.",
+			},
+			paused: {
+				type: "boolean",
+				description: "When true, indicates that the rule is currently paused.",
+			},
+			priority: {
+				type: "number",
+				description:
+					"The priority of the rule to control the processing order. A lower number indicates higher priority. If not provided, any rules with a configured priority will be processed before rules without a priority.",
+			},
+			urls: {
+				type: "string",
+				array: true,
+				description:
+					"The URLs to include in the current WAF override. You can use wildcards. Each entered URL will be escaped before use, which means you can only use simple wildcard patterns.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("priority", finiteNumber("--priority"));
 }
 
 type Args = InferArgs<typeof builder>;

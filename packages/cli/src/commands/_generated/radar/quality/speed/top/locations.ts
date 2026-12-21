@@ -8,76 +8,79 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar quality speed top locations\n\nRetrieves the top locations by bandwidth, latency, jitter, or packet loss, from the previous 90 days of Cloudflare Speed Test data."
-		)
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("name", {
-			type: "string",
-			array: true,
-			description: "Array of names used to label the series in the response.",
-		})
-		.option("date-end", {
-			type: "string",
-			array: true,
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("asn", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by Autonomous System. Specify one or more Autonomous System Numbers (ASNs) as a comma-separated list. Prefix with `-` to exclude ASNs from results. For example, `-174, 3356` excludes results from AS174, but includes results from AS3356.",
-		})
-		.option("location", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by location. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude locations from results. For example, `-US,PT` excludes results from the US, but includes results from PT.",
-		})
-		.option("continent", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by continent. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude continents from results. For example, `-EU,NA` excludes results from EU, but includes results from NA.",
-		})
-		.option("order-by", {
-			type: "string",
-			description: "Specifies the metric to order the results by.",
-			choices: [
-				"BANDWIDTH_DOWNLOAD",
-				"BANDWIDTH_UPLOAD",
-				"LATENCY_IDLE",
-				"LATENCY_LOADED",
-				"JITTER_IDLE",
-				"JITTER_LOADED",
-			],
-		})
-		.option("reverse", {
-			type: "boolean",
-			description: "Reverses the order of results.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+			},
+			name: {
+				type: "string",
+				array: true,
+				description: "Array of names used to label the series in the response.",
+			},
+			"date-end": {
+				type: "string",
+				array: true,
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			asn: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by Autonomous System. Specify one or more Autonomous System Numbers (ASNs) as a comma-separated list. Prefix with `-` to exclude ASNs from results. For example, `-174, 3356` excludes results from AS174, but includes results from AS3356.",
+			},
+			location: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by location. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude locations from results. For example, `-US,PT` excludes results from the US, but includes results from PT.",
+			},
+			continent: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by continent. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude continents from results. For example, `-EU,NA` excludes results from EU, but includes results from NA.",
+			},
+			"order-by": {
+				type: "string",
+				description: "Specifies the metric to order the results by.",
+				choices: [
+					"BANDWIDTH_DOWNLOAD",
+					"BANDWIDTH_UPLOAD",
+					"LATENCY_IDLE",
+					"LATENCY_LOADED",
+					"JITTER_IDLE",
+					"JITTER_LOADED",
+				],
+			},
+			reverse: {
+				type: "boolean",
+				description: "Reverses the order of results.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

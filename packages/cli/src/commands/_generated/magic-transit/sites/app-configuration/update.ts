@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,54 +21,54 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites app-configuration update <app-config-id>\n\nUpdates an App Config for a site"
-		)
-		.positional("app-config-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("account-app-id", {
-			type: "string",
-			description: "Magic account app ID.",
-		})
-		.option("breakout", {
-			type: "boolean",
-			description:
-				"Whether to breakout traffic to the app's endpoints directly. Null preserves default behavior.",
-		})
-		.option("managed-app-id", {
-			type: "string",
-			description: "Managed app ID.",
-		})
-		.option("preferred-wans", {
-			type: "string",
-			array: true,
-			description:
-				"WAN interfaces to prefer over default WANs, highest-priority first. Can only be specified for breakout rules (breakout must be true).",
-		})
-		.option("priority", {
-			type: "number",
-			description:
-				"Priority of traffic. 0 is default, anything greater is prioritized. (Currently only 0 and 1 are supported)",
-		})
-		.coerce("priority", finiteNumber("--priority"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites app-configuration update <app-config-id>\n\nUpdates an App Config for a site"
+			)
+			.positional("app-config-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"site-id": {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			},
+			"account-app-id": {
+				type: "string",
+				description: "Magic account app ID.",
+			},
+			breakout: {
+				type: "boolean",
+				description:
+					"Whether to breakout traffic to the app's endpoints directly. Null preserves default behavior.",
+			},
+			"managed-app-id": { type: "string", description: "Managed app ID." },
+			"preferred-wans": {
+				type: "string",
+				array: true,
+				description:
+					"WAN interfaces to prefer over default WANs, highest-priority first. Can only be specified for breakout rules (breakout must be true).",
+			},
+			priority: {
+				type: "number",
+				description:
+					"Priority of traffic. 0 is default, anything greater is prioritized. (Currently only 0 and 1 are supported)",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("priority", finiteNumber("--priority"));
 }
 
 type Args = InferArgs<typeof builder>;

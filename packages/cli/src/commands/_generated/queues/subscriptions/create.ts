@@ -13,91 +13,94 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 queues subscriptions create\n\nCreates an event subscription for a Queue."
-		)
-		.option("destination-queue-id", {
-			type: "string",
-			description: "ID of the target queue",
-		})
-		.option("destination-type", {
-			type: "string",
-			description: "Type of destination",
-			choices: ["queues.queue"],
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether the subscription is active",
-		})
-		.option("events", {
-			type: "string",
-			array: true,
-			description: "List of event types this subscription handles",
-		})
-		.option("name", { type: "string", description: "Name of the subscription" })
-		.option("source-type", {
-			type: "string",
-			description: "Type of source",
-			choices: [
-				"images",
-				"kv",
-				"r2",
-				"superSlurper",
-				"vectorize",
-				"workersAi.model",
-				"workersBuilds.worker",
-				"workers.script",
-				"workflows.workflow",
-			],
-		})
-		.option("source-model-name", {
-			type: "string",
-			description: "Name of the Workers AI model",
-		})
-		.option("source-worker-name", {
-			type: "string",
-			description: "Name of the worker",
-		})
-		.option("source-script-tag", {
-			type: "string",
-			description: "Tag of the Worker script",
-		})
-		.option("source-workflow-name", {
-			type: "string",
-			description: "Name of the workflow",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.check((argv) => {
-			const groupSet = ["destination-queue-id", "destination-type"].some(
-				(k) => argv[k] !== undefined
+		),
+		{
+			"destination-queue-id": {
+				type: "string",
+				description: "ID of the target queue",
+			},
+			"destination-type": {
+				type: "string",
+				description: "Type of destination",
+				choices: ["queues.queue"],
+			},
+			enabled: {
+				type: "boolean",
+				description: "Whether the subscription is active",
+			},
+			events: {
+				type: "string",
+				array: true,
+				description: "List of event types this subscription handles",
+			},
+			name: { type: "string", description: "Name of the subscription" },
+			"source-type": {
+				type: "string",
+				description: "Type of source",
+				choices: [
+					"images",
+					"kv",
+					"r2",
+					"superSlurper",
+					"vectorize",
+					"workersAi.model",
+					"workersBuilds.worker",
+					"workers.script",
+					"workflows.workflow",
+				],
+			},
+			"source-model-name": {
+				type: "string",
+				description: "Name of the Workers AI model",
+			},
+			"source-worker-name": {
+				type: "string",
+				description: "Name of the worker",
+			},
+			"source-script-tag": {
+				type: "string",
+				description: "Tag of the Worker script",
+			},
+			"source-workflow-name": {
+				type: "string",
+				description: "Name of the workflow",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).check((argv) => {
+		const groupSet = ["destination-queue-id", "destination-type"].some(
+			(k) => argv[k] !== undefined
+		);
+		if (!argv.body && groupSet) {
+			const missing = ["destination-queue-id", "destination-type"].filter(
+				(k) => argv[k] === undefined
 			);
-			if (!argv.body && groupSet) {
-				const missing = ["destination-queue-id", "destination-type"].filter(
-					(k) => argv[k] === undefined
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --destination-* flag is set`
 				);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --destination-* flag is set`
-					);
-				}
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;

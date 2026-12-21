@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,26 +20,29 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y issues occurrences <issueId>\n\nList the retained error occurrences grouped into an issue, newest first."
-		)
-		.positional("issue-id", {
-			type: "string",
-			description: "Issue ID returned by the issues API.",
-			demandOption: true,
-		})
-		.option("cursor", {
-			type: "string",
-			description: "Opaque cursor returned in result_info.cursors.after.",
-		})
-		.option("per-page", { type: "number", description: "Per page" })
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y issues occurrences <issueId>\n\nList the retained error occurrences grouped into an issue, newest first."
+			)
+			.positional("issue-id", {
+				type: "string",
+				description: "Issue ID returned by the issues API.",
+				demandOption: true,
+			}),
+		{
+			cursor: {
+				type: "string",
+				description: "Opaque cursor returned in result_info.cursors.after.",
+			},
+			"per-page": { type: "number", description: "Per page" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

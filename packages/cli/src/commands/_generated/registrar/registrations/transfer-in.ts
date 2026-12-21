@@ -18,157 +18,162 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 registrar registrations transfer-in <domain-name>\n\nStarts a domain transfer-in workflow. This is typically a billable operation — successful transfers charge the account's default payment method, except for extensions with zero transfer pricing (e.g. UK extensions). All successful domain transfers are non-refundable. ### How transfers work Domain transfers move a domain from another registrar to Cloudflare. Transfers typically take 1-10 days due to ICANN-mandated approval windows. ### Prerequisites - The domain must already have a zone in the Cloudflare account (added through the dashboard or zone API). - The zone must have DNSSec disabled. - For billable transfers (i.e. extensions with non-zero transfer pricing), the account must have a billing profile with a valid default payment method. Set this up at `https://dash.cloudflare.com/{account_id}/billing/payment-info`. - The domain must be unlocked at the current registrar. - An authorization/EPP code from the current registrar is required, except for UK extensions — see Auth code below. ### Auth code An authorization code (also called EPP code, transfer key, or auth-info code) is required for most extensions, with the exception of UK extensions. Obtain this from your current registrar's control panel. The auth code in the request body must be base64-encoded per RFC 4648 §4 (standard alphabet, no line breaks). ### Response behavior Successful transfer initiation returns `202 Accepted`. Validation or initiation failures return the documented `4XX` responses. Poll `GET /accounts/{account_id}/registrar/registrations/{domain_name}/transfer-in-status` to track progress. ### Premium domains Premium domain transfers are not currently supported by this API. Please use the [dashboard](https://dash.cloudflare.com/) for now. ### Billing The account's default payment method is charged upon successful transfer completion, unless the extension has zero transfer pricing (e.g. UK extensions). The transfer adds time to the domain's existing expiration date (typically 1 year)."
-		)
-		.positional("domain-name", {
-			type: "string",
-			description: "Domain name to transfer.",
-			demandOption: true,
-		})
-		.option("prefer", {
-			type: "string",
-			description:
-				"Set to `respond-async` to indicate a preference for asynchronous\nprocessing (RFC 7240).",
-		})
-		.option("auth-code", {
-			type: "string",
-			description:
-				"The EPP/authorization code from your current registrar, base64-encoded\nper RFC 4648 §4. Obtain this from your current registrar's control panel.\nRequired for all extensions, except for UK.\n",
-		})
-		.option("auto-renew", {
-			type: "boolean",
-			description:
-				"Enable or disable automatic renewal after transfer. Defaults to `false` if omitted.\n",
-			default: false,
-		})
-		.option("contact-extensions", {
-			type: "string",
-			description:
-				'Registry-specific contact extension values for the registrant.\n`GET /accounts/{account_id}/registrar/extensions/{extension}` documents the\nrequired keys and allowed values for each extension in the\n`transfer_schema.properties.contact_extensions` object.\n\nExamples include `.us` nexus fields, `.uk` registrant type fields,\nand `.ca` legal type fields. Include this object only when the extension\'s\ntransfer schema defines `contact_extensions`. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("contacts-administrator-email", {
-			type: "string",
-			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
-		})
-		.option("contacts-administrator-fax", {
-			type: "string",
-			description:
-				"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
-		})
-		.option("contacts-administrator-phone", {
-			type: "string",
-			description:
-				"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
-		})
-		.option("contacts-administrator-postal-info-name", {
-			type: "string",
-			description:
-				"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
-		})
-		.option("contacts-administrator-postal-info-organization", {
-			type: "string",
-			description:
-				"Organization or company name. Optional for individual registrants.",
-		})
-		.option("contacts-billing-email", {
-			type: "string",
-			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
-		})
-		.option("contacts-billing-fax", {
-			type: "string",
-			description:
-				"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
-		})
-		.option("contacts-billing-phone", {
-			type: "string",
-			description:
-				"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
-		})
-		.option("contacts-billing-postal-info-name", {
-			type: "string",
-			description:
-				"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
-		})
-		.option("contacts-billing-postal-info-organization", {
-			type: "string",
-			description:
-				"Organization or company name. Optional for individual registrants.",
-		})
-		.option("contacts-registrant-email", {
-			type: "string",
-			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
-		})
-		.option("contacts-registrant-fax", {
-			type: "string",
-			description:
-				"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
-		})
-		.option("contacts-registrant-phone", {
-			type: "string",
-			description:
-				"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
-		})
-		.option("contacts-registrant-postal-info-name", {
-			type: "string",
-			description:
-				"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
-		})
-		.option("contacts-registrant-postal-info-organization", {
-			type: "string",
-			description:
-				"Organization or company name. Optional for individual registrants.",
-		})
-		.option("contacts-technical-email", {
-			type: "string",
-			description:
-				"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
-		})
-		.option("contacts-technical-fax", {
-			type: "string",
-			description:
-				"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
-		})
-		.option("contacts-technical-phone", {
-			type: "string",
-			description:
-				"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
-		})
-		.option("contacts-technical-postal-info-name", {
-			type: "string",
-			description:
-				"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
-		})
-		.option("contacts-technical-postal-info-organization", {
-			type: "string",
-			description:
-				"Organization or company name. Optional for individual registrants.",
-		})
-		.option("privacy-mode", {
-			type: "string",
-			description:
-				"WHOIS privacy mode to apply after transfer completes. Defaults to\nthe extension's default privacy mode (typically `redaction`).\n",
-			choices: ["off", "redaction"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 registrar registrations transfer-in <domain-name>\n\nStarts a domain transfer-in workflow. This is typically a billable operation — successful transfers charge the account's default payment method, except for extensions with zero transfer pricing (e.g. UK extensions). All successful domain transfers are non-refundable. ### How transfers work Domain transfers move a domain from another registrar to Cloudflare. Transfers typically take 1-10 days due to ICANN-mandated approval windows. ### Prerequisites - The domain must already have a zone in the Cloudflare account (added through the dashboard or zone API). - The zone must have DNSSec disabled. - For billable transfers (i.e. extensions with non-zero transfer pricing), the account must have a billing profile with a valid default payment method. Set this up at `https://dash.cloudflare.com/{account_id}/billing/payment-info`. - The domain must be unlocked at the current registrar. - An authorization/EPP code from the current registrar is required, except for UK extensions — see Auth code below. ### Auth code An authorization code (also called EPP code, transfer key, or auth-info code) is required for most extensions, with the exception of UK extensions. Obtain this from your current registrar's control panel. The auth code in the request body must be base64-encoded per RFC 4648 §4 (standard alphabet, no line breaks). ### Response behavior Successful transfer initiation returns `202 Accepted`. Validation or initiation failures return the documented `4XX` responses. Poll `GET /accounts/{account_id}/registrar/registrations/{domain_name}/transfer-in-status` to track progress. ### Premium domains Premium domain transfers are not currently supported by this API. Please use the [dashboard](https://dash.cloudflare.com/) for now. ### Billing The account's default payment method is charged upon successful transfer completion, unless the extension has zero transfer pricing (e.g. UK extensions). The transfer adds time to the domain's existing expiration date (typically 1 year)."
+			)
+			.positional("domain-name", {
+				type: "string",
+				description: "Domain name to transfer.",
+				demandOption: true,
+			}),
+		{
+			prefer: {
+				type: "string",
+				description:
+					"Set to `respond-async` to indicate a preference for asynchronous\nprocessing (RFC 7240).",
+			},
+			"auth-code": {
+				type: "string",
+				description:
+					"The EPP/authorization code from your current registrar, base64-encoded\nper RFC 4648 §4. Obtain this from your current registrar's control panel.\nRequired for all extensions, except for UK.\n",
+			},
+			"auto-renew": {
+				type: "boolean",
+				description:
+					"Enable or disable automatic renewal after transfer. Defaults to `false` if omitted.\n",
+				default: false,
+			},
+			"contact-extensions": {
+				type: "string",
+				description:
+					'Registry-specific contact extension values for the registrant.\n`GET /accounts/{account_id}/registrar/extensions/{extension}` documents the\nrequired keys and allowed values for each extension in the\n`transfer_schema.properties.contact_extensions` object.\n\nExamples include `.us` nexus fields, `.uk` registrant type fields,\nand `.ca` legal type fields. Include this object only when the extension\'s\ntransfer schema defines `contact_extensions`. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"contacts-administrator-email": {
+				type: "string",
+				description:
+					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+			},
+			"contacts-administrator-fax": {
+				type: "string",
+				description:
+					"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
+			},
+			"contacts-administrator-phone": {
+				type: "string",
+				description:
+					"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
+			},
+			"contacts-administrator-postal-info-name": {
+				type: "string",
+				description:
+					"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
+			},
+			"contacts-administrator-postal-info-organization": {
+				type: "string",
+				description:
+					"Organization or company name. Optional for individual registrants.",
+			},
+			"contacts-billing-email": {
+				type: "string",
+				description:
+					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+			},
+			"contacts-billing-fax": {
+				type: "string",
+				description:
+					"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
+			},
+			"contacts-billing-phone": {
+				type: "string",
+				description:
+					"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
+			},
+			"contacts-billing-postal-info-name": {
+				type: "string",
+				description:
+					"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
+			},
+			"contacts-billing-postal-info-organization": {
+				type: "string",
+				description:
+					"Organization or company name. Optional for individual registrants.",
+			},
+			"contacts-registrant-email": {
+				type: "string",
+				description:
+					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+			},
+			"contacts-registrant-fax": {
+				type: "string",
+				description:
+					"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
+			},
+			"contacts-registrant-phone": {
+				type: "string",
+				description:
+					"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
+			},
+			"contacts-registrant-postal-info-name": {
+				type: "string",
+				description:
+					"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
+			},
+			"contacts-registrant-postal-info-organization": {
+				type: "string",
+				description:
+					"Organization or company name. Optional for individual registrants.",
+			},
+			"contacts-technical-email": {
+				type: "string",
+				description:
+					"Email address for the registrant. Used for domain-related\ncommunications from the registry, including ownership verification\nand renewal notices.\n",
+			},
+			"contacts-technical-fax": {
+				type: "string",
+				description:
+					"Fax number in E.164 format (e.g., `+1.5555555555`). Optional.\nMost registrations do not require a fax number.\n",
+			},
+			"contacts-technical-phone": {
+				type: "string",
+				description:
+					"Phone number in E.164 format: `+{country_code}.{number}` without spaces or dashes. Examples: `+1.5555555555` (US), `+44.2071234567` (UK), `+81.312345678` (Japan).",
+			},
+			"contacts-technical-postal-info-name": {
+				type: "string",
+				description:
+					"Full legal name of the contact, including all required name components for an individual or authorized representative. Some registries require a complete personal name that includes a family or last name where applicable. Provide the complete name in this single field, for example `Ada Lovelace`; do not send separate first-name or last-name fields.",
+			},
+			"contacts-technical-postal-info-organization": {
+				type: "string",
+				description:
+					"Organization or company name. Optional for individual registrants.",
+			},
+			"privacy-mode": {
+				type: "string",
+				description:
+					"WHOIS privacy mode to apply after transfer completes. Defaults to\nthe extension's default privacy mode (typically `redaction`).\n",
+				choices: ["off", "redaction"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.check((argv) => {
 			const groupSet = [
 				"contacts-administrator-email",

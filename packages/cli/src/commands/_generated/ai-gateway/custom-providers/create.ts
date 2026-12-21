@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,44 +22,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ai-gateway custom-providers create\n\nCreates an account-level custom provider that forwards AI Gateway requests to the HTTPS base URL you supply. Requests reference the provider as `custom-{slug}`, so the slug must be unique within the account."
-		)
-		.option("base-url", { type: "string", description: "The base_url field" })
-		.option("beta", { type: "boolean", description: "The beta field" })
-		.option("curl-example", {
-			type: "string",
-			description: "The curl_example field",
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enable", { type: "boolean", description: "The enable field" })
-		.option("headers", {
-			type: "string",
-			description:
-				"JSON object of extra HTTP headers that AI Gateway sends to the provider. Values can contain credentials.",
-		})
-		.option("js-example", {
-			type: "string",
-			description: "The js_example field",
-		})
-		.option("link", { type: "string", description: "The link field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("position", { type: "number", description: "The position field" })
-		.coerce("position", finiteNumber("--position"))
-		.option("slug", { type: "string", description: "The slug field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"base-url": { type: "string", description: "The base_url field" },
+			beta: { type: "boolean", description: "The beta field" },
+			"curl-example": { type: "string", description: "The curl_example field" },
+			description: { type: "string", description: "The description field" },
+			enable: { type: "boolean", description: "The enable field" },
+			headers: {
+				type: "string",
+				description:
+					"JSON object of extra HTTP headers that AI Gateway sends to the provider. Values can contain credentials.",
+			},
+			"js-example": { type: "string", description: "The js_example field" },
+			link: { type: "string", description: "The link field" },
+			name: { type: "string", description: "The name field" },
+			position: { type: "number", description: "The position field" },
+			slug: { type: "string", description: "The slug field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("position", finiteNumber("--position"));
 }
 
 type Args = InferArgs<typeof builder>;

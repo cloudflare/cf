@@ -13,63 +13,64 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb content export\n\nCreates a CSV export for content and accepts optional filters in the payload."
-		)
-		.option("dlp-profile-id", {
-			type: "string",
-			array: true,
-			description: "Filter by DLP profile IDs.",
-		})
-		.option("dlp-profile-information", {
-			type: "string",
-			description:
-				'DLP profile metadata for the export. Provide as a JSON array of objects. Shape: [{"entries": [{...}], "id": string, "name": string}].',
-		})
-		.option("integration-id", {
-			type: "string",
-			array: true,
-			description: "Filter by integration IDs.",
-		})
-		.option("max-affliction-date", {
-			type: "string",
-			description: "Filter to view content flagged on or before this date.",
-		})
-		.option("min-affliction-date", {
-			type: "string",
-			description: "Filter to view content flagged on or after this date.",
-		})
-		.option("orders", {
-			type: "string",
-			description:
-				'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [({"direction": "asc" | "desc", "name": string} & {"name": "asset_name" | "dlp_profile_count" | "integration_name" | ...more})].',
-		})
-		.option("search", {
-			type: "string",
-			description: "Search term to filter content.",
-		})
-		.option("vendors", {
-			type: "string",
-			array: true,
-			description: "Filter by vendor types.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating content exports.",
-		});
+		),
+		{
+			"dlp-profile-id": {
+				type: "string",
+				array: true,
+				description: "Filter by DLP profile IDs.",
+			},
+			"dlp-profile-information": {
+				type: "string",
+				description:
+					'DLP profile metadata for the export. Provide as a JSON array of objects. Shape: [{"entries": [{...}], "id": string, "name": string}].',
+			},
+			"integration-id": {
+				type: "string",
+				array: true,
+				description: "Filter by integration IDs.",
+			},
+			"max-affliction-date": {
+				type: "string",
+				description: "Filter to view content flagged on or before this date.",
+			},
+			"min-affliction-date": {
+				type: "string",
+				description: "Filter to view content flagged on or after this date.",
+			},
+			orders: {
+				type: "string",
+				description:
+					'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [({"direction": "asc" | "desc", "name": string} & {"name": "asset_name" | "dlp_profile_count" | "integration_name" | ...more})].',
+			},
+			search: { type: "string", description: "Search term to filter content." },
+			vendors: {
+				type: "string",
+				array: true,
+				description: "Filter by vendor types.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating content exports.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

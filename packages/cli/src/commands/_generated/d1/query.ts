@@ -13,46 +13,47 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 d1 query <database-id>\n\nExecute a SQL query against a D1 database and return results as objects."
-		)
-		.positional("database-id", {
-			type: "string",
-			description: "D1 database identifier (UUID).",
-			demandOption: true,
-		})
-		.option("params", {
-			type: "string",
-			array: true,
-			description: "The params field",
-		})
-		.option("sql", {
-			type: "string",
-			description:
-				"Your SQL query. Supports multiple statements, joined by semicolons, which will be executed as a batch.",
-		})
-		.option("batch", {
-			type: "string",
-			description:
-				'The batch field. Provide as a JSON array of objects. Shape: [{"sql": string, "params"?: [string]}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A single query object or a batch query object",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 d1 query <database-id>\n\nExecute a SQL query against a D1 database and return results as objects."
+			)
+			.positional("database-id", {
+				type: "string",
+				description: "D1 database identifier (UUID).",
+				demandOption: true,
+			}),
+		{
+			params: { type: "string", array: true, description: "The params field" },
+			sql: {
+				type: "string",
+				description:
+					"Your SQL query. Supports multiple statements, joined by semicolons, which will be executed as a batch.",
+			},
+			batch: {
+				type: "string",
+				description:
+					'The batch field. Provide as a JSON array of objects. Shape: [{"sql": string, "params"?: [string]}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A single query object or a batch query object",
+			},
+		}
+	)
 		.conflicts("params", ["batch"])
 		.implies("params", ["sql"])
 		.conflicts("sql", ["batch"])

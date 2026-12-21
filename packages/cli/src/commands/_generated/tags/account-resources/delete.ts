@@ -13,6 +13,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,78 +21,82 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 tags account-resources delete\n\nRemoves all tags from a specific account or zone-level resource.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("resource-id", {
-			type: "string",
-			description: "The ID of the resource to remove tags from.",
-			demandOption: true,
-		})
-		.option("resource-type", {
-			type: "string",
-			description: "The type of the resource.",
-			choices: [
-				"access_application",
-				"access_group",
-				"access_service_token",
-				"account",
-				"account_ruleset",
-				"ai_gateway",
-				"ai_search_instance",
-				"ai_search_namespace",
-				"alerting_policy",
-				"alerting_webhook",
-				"app_library_application",
-				"cloudflared_tunnel",
-				"cws_deployment",
-				"cws_policy",
-				"cws_policy_set",
-				"cws_workload",
-				"d1_database",
-				"device",
-				"durable_object_namespace",
-				"gateway_list",
-				"gateway_rule",
-				"image",
-				"infrastructure_target",
-				"kv_namespace",
-				"load_balancer_monitor",
-				"load_balancer_pool",
-				"namespace_worker",
-				"pages_project",
-				"queue",
-				"r2_bucket",
-				"resource_share",
-				"stream_live_input",
-				"stream_video",
-				"vectorize_index",
-				"worker",
-				"worker_version",
-			],
-			demandOption: true,
-		})
-		.option("worker-id", {
-			type: "string",
-			description: "Worker identifier. Required for worker_version resources.",
-		})
-		.option("if-match", {
-			type: "string",
-			description:
-				"ETag value for optimistic concurrency control. When provided, the server will\nverify the current resource ETag matches before applying the write. Returns\n412 Precondition Failed if the resource has been modified since the ETag was\nobtained. Omit this header for unconditional writes.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		});
+		),
+		{
+			"resource-id": {
+				type: "string",
+				description: "The ID of the resource to remove tags from.",
+				demandOption: true,
+			},
+			"resource-type": {
+				type: "string",
+				description: "The type of the resource.",
+				choices: [
+					"access_application",
+					"access_group",
+					"access_service_token",
+					"account",
+					"account_ruleset",
+					"ai_gateway",
+					"ai_search_instance",
+					"ai_search_namespace",
+					"alerting_policy",
+					"alerting_webhook",
+					"app_library_application",
+					"cloudflared_tunnel",
+					"cws_deployment",
+					"cws_policy",
+					"cws_policy_set",
+					"cws_workload",
+					"d1_database",
+					"device",
+					"durable_object_namespace",
+					"gateway_list",
+					"gateway_rule",
+					"image",
+					"infrastructure_target",
+					"kv_namespace",
+					"load_balancer_monitor",
+					"load_balancer_pool",
+					"namespace_worker",
+					"pages_project",
+					"queue",
+					"r2_bucket",
+					"resource_share",
+					"stream_live_input",
+					"stream_video",
+					"vectorize_index",
+					"worker",
+					"worker_version",
+				],
+				demandOption: true,
+			},
+			"worker-id": {
+				type: "string",
+				description:
+					"Worker identifier. Required for worker_version resources.",
+			},
+			"if-match": {
+				type: "string",
+				description:
+					"ETag value for optimistic concurrency control. When provided, the server will\nverify the current resource ETag matches before applying the write. Returns\n412 Precondition Failed if the resource has been modified since the ETag was\nobtained. Omit this header for unconditional writes.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

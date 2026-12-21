@@ -639,9 +639,28 @@ server-provided read-only fields to be ignored in requests.
 
 ### File inputs
 
-Ordinary flag values preserve a leading `@` literally. JSON `--body` and
-structured JSON flags take inline JSON, including quoted JSON strings for
-operations that accept them. Raw `--body` passes the supplied text through.
+Ordinary flag values preserve a leading `@` literally. To read a value from
+a UTF-8 file instead, append `:file` to a long option name, for example
+`--body:file request.json` or `--body:file=request.json`. Relative paths are
+resolved from the working directory. Text is preserved verbatim; JSON options
+still expect JSON. For statically defined multi-value options, repeat the
+suffixed option with one path per occurrence. Runtime-schema options (such as
+model input flags for `cf ai run`) accept one file per option; put array values
+in that file as JSON. Do not mix literal and file-based values for the same
+option. Positional arguments, options that already take a file or directory
+path, and early startup flags (`--help`, `--version`, `--quiet`) do not support
+the suffix.
+Commands that forward unknown options (`cf dev` and `cf containers ssh`) do not
+interpret `:file` and forward it verbatim. The exception is `cf dev --local:file`,
+which is rejected because `cf dev` does not support `--local`.
+
+Generated and hand-written builders declare options with `commandOptions`.
+Ordinary options support `:file` automatically. Set `allowFile: false` for
+options that already take paths or must be read before command parsing.
+The helper registers hidden companions when the invocation uses the suffix.
+Yargs parses the companions and supplies aliases and defaults, so an explicit
+inline value conflicts with `:file` but a parser default does not. A
+pre-validation step loads the values before the normal coercions and checks.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept
@@ -758,10 +777,12 @@ guards in sync. The image commands use the released
 
 ### Deprecation
 
-`status: 'deprecated'` methods are **skipped entirely** at both leaf
-and group level (groups that become empty are pruned —
-forge's `cli` target). Rationale: they'll
-break at sunset; surfacing them encourages users to adopt doomed paths.
+Methods with deprecated Forge availability are omitted from the command tree
+unless their `x-fern-audiences` explicitly includes `cf-cli`.
+For a non-breaking rename, mark the old alias with `x-fern-availability: deprecated`
+and `x-fern-audiences: [cf-cli]`. The old alias is omitted from `cf cli search`;
+running it warns on stderr before continuing. Empty groups are pruned, but operation
+modules are still emitted for skipped methods.
 
 Deprecated query parameters, headers, and JSON request-body fields remain accepted
 and show yargs' `[deprecated]` marker in command help. This includes body
@@ -1123,7 +1144,7 @@ over adding switches in cf src/.
 
 | Annotation                                                                         | Status | Effect                                                                                                       |
 | ---------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| `status: 'deprecated'`                                                             | live   | Method (and possibly its group) skipped entirely                                                             |
+| `status: 'deprecated'`                                                             | live   | Skip unless explicitly targeting the CLI; warn on invocation when included                                   |
 | body schema `maxItems: N`                                                          | live   | Reject JSON array bodies larger than N, including during dry runs (see `opInfo.maxItems`)                    |
 | `x-forge-require-confirmation: 'This …'`                                           | live   | Require confirmation with the supplied message and expose `--force`; pick action labels from the HTTP method |
 | response MIME `application/octet-stream`                                           | live   | Bypass the client envelope; write response body verbatim to stdout (derived from response content type)      |

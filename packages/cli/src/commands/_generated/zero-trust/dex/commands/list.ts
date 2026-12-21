@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,54 +20,58 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dex commands list\n\nRetrieves a paginated list of commands issued to devices under the specified account, optionally filtered by time range, device, or other parameters"
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-			demandOption: true,
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+				demandOption: true,
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+				demandOption: true,
+			},
+			from: {
+				type: "string",
+				description:
+					"Start time for the query in ISO (RFC3339 - ISO 8601) format.",
+			},
+			to: {
+				type: "string",
+				description:
+					"End time for the query in ISO (RFC3339 - ISO 8601) format.",
+			},
+			"device-id": {
+				type: "string",
+				description: "Unique identifier for a device.",
+			},
+			"user-email": {
+				type: "string",
+				description: "Email tied to the device.",
+			},
+			"command-type": {
+				type: "string",
+				description: "Optionally filter executed commands by command type.",
+				choices: ["pcap", "speed-test", "warp-diag"],
+			},
+			status: {
+				type: "string",
+				description: "Optionally filter executed commands by status.",
+				choices: ["PENDING_EXEC", "PENDING_UPLOAD", "SUCCESS", "FAILED"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-			demandOption: true,
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("from", {
-			type: "string",
-			description:
-				"Start time for the query in ISO (RFC3339 - ISO 8601) format.",
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for the query in ISO (RFC3339 - ISO 8601) format.",
-		})
-		.option("device-id", {
-			type: "string",
-			description: "Unique identifier for a device.",
-		})
-		.option("user-email", {
-			type: "string",
-			description: "Email tied to the device.",
-		})
-		.option("command-type", {
-			type: "string",
-			description: "Optionally filter executed commands by command type.",
-			choices: ["pcap", "speed-test", "warp-diag"],
-		})
-		.option("status", {
-			type: "string",
-			description: "Optionally filter executed commands by status.",
-			choices: ["PENDING_EXEC", "PENDING_UPLOAD", "SUCCESS", "FAILED"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

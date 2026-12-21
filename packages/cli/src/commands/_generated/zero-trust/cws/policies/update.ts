@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,49 +21,53 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws policies update <policy-id>\n\nReplaces the policy's configuration. Omit tags or use {} to clear them."
-		)
-		.positional("policy-id", {
-			type: "string",
-			description: "ID of the policy to update",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional free-form description.",
-		})
-		.option("entrypoint", {
-			type: "string",
-			description:
-				"Non-function rule declared in rego_source. Evaluation uses data.<package_path>.<entrypoint>.",
-		})
-		.option("filter", {
-			type: "string",
-			description:
-				"Filter expression that determines whether this policy applies. Maximum 4096 UTF-8 bytes.",
-		})
-		.option("name", { type: "string", description: "Name of the policy" })
-		.option("rego-source", {
-			type: "string",
-			description:
-				'Inline Rego source with a package beginning with "policy." Maximum 16384 UTF-8 bytes.',
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws policies update <policy-id>\n\nReplaces the policy's configuration. Omit tags or use {} to clear them."
+			)
+			.positional("policy-id", {
+				type: "string",
+				description: "ID of the policy to update",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "Optional free-form description.",
+			},
+			entrypoint: {
+				type: "string",
+				description:
+					"Non-function rule declared in rego_source. Evaluation uses data.<package_path>.<entrypoint>.",
+			},
+			filter: {
+				type: "string",
+				description:
+					"Filter expression that determines whether this policy applies. Maximum 4096 UTF-8 bytes.",
+			},
+			name: { type: "string", description: "Name of the policy" },
+			"rego-source": {
+				type: "string",
+				description:
+					'Inline Rego source with a package beginning with "policy." Maximum 16384 UTF-8 bytes.',
+			},
+			tags: {
+				type: "string",
+				description:
+					'Replacement tag set. Omit or use {} to clear. Keys are limited to 256 UTF-8 bytes and values to 1024 UTF-8 bytes. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

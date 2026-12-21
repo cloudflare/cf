@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,33 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 addressing prefixes delegations create <prefix-id>\n\nCreate a new account delegation for a given IP prefix."
-		)
-		.positional("prefix-id", {
-			type: "string",
-			description: "Identifier of an IP Prefix.",
-			demandOption: true,
-		})
-		.option("cidr", {
-			type: "string",
-			description: "IP Prefix in Classless Inter-Domain Routing format.",
-		})
-		.option("delegated-account-id", {
-			type: "string",
-			description:
-				"Account identifier for the account to which prefix is being delegated.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 addressing prefixes delegations create <prefix-id>\n\nCreate a new account delegation for a given IP prefix."
+			)
+			.positional("prefix-id", {
+				type: "string",
+				description: "Identifier of an IP Prefix.",
+				demandOption: true,
+			}),
+		{
+			cidr: {
+				type: "string",
+				description: "IP Prefix in Classless Inter-Domain Routing format.",
+			},
+			"delegated-account-id": {
+				type: "string",
+				description:
+					"Account identifier for the account to which prefix is being delegated.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

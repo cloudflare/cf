@@ -20,6 +20,11 @@ import {
 } from "./lib/dotenv.js";
 import { handleError, writeJsonError } from "./lib/errors.js";
 import {
+	commandOptions,
+	configureFileOptions,
+	fileOptionToken,
+} from "./lib/file-options.js";
+import {
 	BUILTIN_OPTIONS,
 	GLOBAL_OPTIONS,
 	GLOBAL_OPTION_NAMES,
@@ -136,6 +141,10 @@ function prependAgentDiscoveryHelp(help: string): string {
 }
 
 function decorateHelp(help: string, command: string | undefined): string {
+	if (command === undefined) {
+		help +=
+			"\n\nAppend :file to a long option name to read its value from a UTF-8 file\n(e.g. --body:file request.json). String values keep trailing newlines.\nOptions already taking paths and --help, --version, and --quiet are unchanged.";
+	}
 	return prependAgentDiscoveryHelp(appendApiSchemaHelp(help, command));
 }
 
@@ -192,6 +201,14 @@ function commandPath(args = process.argv.slice(2), depth = 2): string[] {
 			break;
 		}
 		if (globalFlagTakesValue(arg, args[index + 1])) {
+			index++;
+			continue;
+		}
+		if (
+			fileOptionToken(arg) &&
+			!arg.includes("=") &&
+			!args[index + 1]?.startsWith("-")
+		) {
 			index++;
 			continue;
 		}
@@ -665,12 +682,18 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 	const orange = (s: string) => theme.brand(s);
 	const delimiter = rawArgs.indexOf("--");
 	const cfArgs = delimiter === -1 ? rawArgs : rawArgs.slice(0, delimiter);
+	const [root, subcommand] = commandPath(cfArgs);
+	const forwardsUnknownOptions =
+		root === "dev" || (root === "containers" && subcommand === "ssh");
+	const localFileWasSpecified = cfArgs.some(
+		(arg) => fileOptionToken(arg) === "local"
+	);
 	const localWasSpecified = cfArgs.some(
 		(arg) =>
 			arg === "--local" || arg === "--no-local" || arg.startsWith("--local=")
 	);
 
-	const cli = yargs(rawArgs)
+	const parser = yargs(rawArgs)
 		.scriptName("cf")
 		.parserConfiguration({ "sort-commands": true })
 		// Yargs caps help at 80 columns by default, even in wider terminals.
@@ -688,8 +711,14 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 			"Examples:": orange("Examples"),
 		})
 		.help("help", BUILTIN_OPTIONS.help.description)
-		.alias(BUILTIN_OPTIONS.help.alias, "help")
-		.options(GLOBAL_OPTIONS)
+		.alias(BUILTIN_OPTIONS.help.alias, "help");
+	if (root === "dev" && localFileWasSpecified) {
+		parser.option("local:file", { type: "string", hidden: true });
+	}
+	if (!forwardsUnknownOptions) {
+		configureFileOptions(parser, cfArgs);
+	}
+	const cli = commandOptions(parser, GLOBAL_OPTIONS)
 		// Bucket the cross-cutting flags into one block so they don't
 		// intermix with per-command options on each --help screen.
 		.group(
@@ -741,7 +770,8 @@ export function buildCli(rawArgs: string[], options: BuildCliOptions = {}) {
 			const persistTo = argv.persistTo ?? argv["persist-to"];
 			if (
 				!argv.help &&
-				((rootCommand === "dev" && localWasSpecified) ||
+				((rootCommand === "dev" &&
+					(localWasSpecified || localFileWasSpecified)) ||
 					(argv.local && HAND_WRITTEN_ROOTS.has(rootCommand)))
 			) {
 				throw new Error(`--local is not supported by cf ${rootCommand}.`);
@@ -993,7 +1023,8 @@ export async function main(): Promise<void> {
 		| { failure: CommandResolutionFailure; error: Error }
 		| undefined;
 	let helpShown: string | undefined;
-	const { cli, dispose } = buildCli(hideBin(process.argv), {
+	const rawArgs = hideBin(process.argv);
+	const { cli, dispose } = buildCli(rawArgs, {
 		onCommandResolved: (command) => {
 			resolvedCommand = command;
 		},
@@ -1006,7 +1037,6 @@ export async function main(): Promise<void> {
 		updateCheck,
 	});
 	// Help bypasses command middleware, so retain its startup decoration here.
-	const rawArgs = hideBin(process.argv);
 	const jsonErrors = isAgenticOrNonInteractive();
 	const separator = rawArgs.indexOf("--");
 	const args = separator === -1 ? rawArgs : rawArgs.slice(0, separator);
@@ -1027,7 +1057,7 @@ export async function main(): Promise<void> {
 	let jsonFailure: { error: unknown; usage?: boolean } | undefined;
 	try {
 		const parse = async () => {
-			await cli.parse(rawArgs);
+			await cli.parse();
 			await reportHelpShown(helpShown);
 		};
 		await (jsonErrors ? withJsonInterrupts(parse) : parse());

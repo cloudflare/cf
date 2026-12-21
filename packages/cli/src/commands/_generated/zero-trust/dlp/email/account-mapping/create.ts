@@ -14,6 +14,7 @@ import {
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -21,31 +22,34 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dlp email account-mapping create\n\nCreates a mapping between a Cloudflare account and an email provider for DLP email scanning integration."
-		)
-		.option("auth-requirements-allowed-microsoft-organizations", {
-			type: "string",
-			array: true,
-			description:
-				"The auth_requirements.allowed_microsoft_organizations field",
-		})
-		.option("auth-requirements-type", {
-			type: "string",
-			description: "The auth_requirements.type field",
-			choices: ["Org", "NoAuth"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Account mapping.",
-		});
+		),
+		{
+			"auth-requirements-allowed-microsoft-organizations": {
+				type: "string",
+				array: true,
+				description:
+					"The auth_requirements.allowed_microsoft_organizations field",
+			},
+			"auth-requirements-type": {
+				type: "string",
+				description: "The auth_requirements.type field",
+				choices: ["Org", "NoAuth"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Account mapping.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

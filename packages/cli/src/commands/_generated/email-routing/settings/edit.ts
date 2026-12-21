@@ -9,39 +9,43 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-routing settings edit\n\nUpdate the settings for your Email Routing zone."
-		)
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"State of your zone Email Routing settings. No-op on this endpoint - use `POST`/`DELETE /zones/{zone_id}/email/routing/dns`.",
-		})
-		.option("skip-wizard", {
-			type: "boolean",
-			description:
-				"Flag to check if the user skipped the configuration wizard.",
-		})
-		.option("support-subaddress", {
-			type: "boolean",
-			description:
-				"Whether subaddressing (plus-addressing) is honored when matching incoming mail against routing rules.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			enabled: {
+				type: "boolean",
+				description:
+					"State of your zone Email Routing settings. No-op on this endpoint - use `POST`/`DELETE /zones/{zone_id}/email/routing/dns`.",
+			},
+			"skip-wizard": {
+				type: "boolean",
+				description:
+					"Flag to check if the user skipped the configuration wizard.",
+			},
+			"support-subaddress": {
+				type: "boolean",
+				description:
+					"Whether subaddressing (plus-addressing) is honored when matching incoming mail against routing rules.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

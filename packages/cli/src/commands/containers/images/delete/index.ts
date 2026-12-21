@@ -5,6 +5,7 @@ import {
 import { configureRegistryAccess } from "../context.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
@@ -12,18 +13,21 @@ import { withTelemetry } from "#lib/telemetry/index.js";
 import { warning } from "#lib/ui/format.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.positional("image", {
+	return commandOptions(
+		yargs.positional("image", {
 			type: "string",
 			demandOption: true,
 			description: "Image and tag to delete, of the form IMAGE:TAG",
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			default: false,
-			description: "Skip the deletion confirmation prompt",
-		});
+		}),
+		{
+			force: {
+				type: "boolean",
+				alias: "f",
+				default: false,
+				description: "Skip the deletion confirmation prompt",
+			},
+		}
+	);
 }
 type Args = InferArgs<typeof builder>;
 const command: CommandModule<CommonYargsOptions, Args> = {

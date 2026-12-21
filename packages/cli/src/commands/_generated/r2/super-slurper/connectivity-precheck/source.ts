@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,60 +24,56 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 r2 super-slurper connectivity-precheck source\n\nCheck whether tokens are valid against the source bucket"
-		)
-		.option("bucket", { type: "string", description: "The bucket field" })
-		.option("endpoint", {
-			type: "string",
-			description: "Custom S3-compatible endpoint that must use https://.",
-		})
-		.option("keys", {
-			type: "string",
-			array: true,
-			description: "The keys field",
-		})
-		.option("path-prefix", {
-			type: "string",
-			description: "The pathPrefix field",
-		})
-		.option("region", { type: "string", description: "The region field" })
-		.option("secret-access-key-id", {
-			type: "string",
-			description: "The secret.accessKeyId field",
-		})
-		.option("secret-secret-access-key", {
-			type: "string",
-			description: "The secret.secretAccessKey field",
-		})
-		.option("secret-client-email", {
-			type: "string",
-			description: "The secret.clientEmail field",
-		})
-		.option("secret-private-key", {
-			type: "string",
-			description: "The secret.privateKey field",
-		})
-		.option("vendor", {
-			type: "string",
-			description: "The vendor field",
-			choices: ["s3", "gcs", "r2"],
-		})
-		.option("jurisdiction", {
-			type: "string",
-			description: "The jurisdiction field",
-			choices: ["default", "eu", "us", "fedramp"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+		),
+		{
+			bucket: { type: "string", description: "The bucket field" },
+			endpoint: {
+				type: "string",
+				description: "Custom S3-compatible endpoint that must use https://.",
+			},
+			keys: { type: "string", array: true, description: "The keys field" },
+			"path-prefix": { type: "string", description: "The pathPrefix field" },
+			region: { type: "string", description: "The region field" },
+			"secret-access-key-id": {
+				type: "string",
+				description: "The secret.accessKeyId field",
+			},
+			"secret-secret-access-key": {
+				type: "string",
+				description: "The secret.secretAccessKey field",
+			},
+			"secret-client-email": {
+				type: "string",
+				description: "The secret.clientEmail field",
+			},
+			"secret-private-key": {
+				type: "string",
+				description: "The secret.privateKey field",
+			},
+			vendor: {
+				type: "string",
+				description: "The vendor field",
+				choices: ["s3", "gcs", "r2"],
+			},
+			jurisdiction: {
+				type: "string",
+				description: "The jurisdiction field",
+				choices: ["default", "eu", "us", "fedramp"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("endpoint", [
 			"secret-client-email",
 			"secret-private-key",

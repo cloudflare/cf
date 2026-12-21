@@ -8,49 +8,53 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ssl client-certificates list\n\nList all of your Zone's API Shield mTLS Client Certificates by Status and/or using Pagination."
-		)
-		.option("status", {
-			type: "string",
-			description: "Client Certitifcate Status to filter results by.",
-			choices: [
-				"all",
-				"active",
-				"pending_reactivation",
-				"pending_revocation",
-				"revoked",
-			],
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			status: {
+				type: "string",
+				description: "Client Certitifcate Status to filter results by.",
+				choices: [
+					"all",
+					"active",
+					"pending_reactivation",
+					"pending_revocation",
+					"revoked",
+				],
+			},
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of records per page.",
+			},
+			limit: {
+				type: "number",
+				description: "Limit to the number of records returned.",
+			},
+			offset: { type: "number", description: "Offset the results." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of records per page.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("limit", {
-			type: "number",
-			description: "Limit to the number of records returned.",
-		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset the results." })
-		.coerce("offset", finiteNumber("--offset"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

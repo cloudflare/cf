@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,44 +21,47 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 addressing prefixes bgp-prefixes edit <bgp-prefix-id>\n\nUpdate the properties of a BGP Prefix, such as the on demand advertisement status (advertised or withdrawn)."
-		)
-		.positional("bgp-prefix-id", {
-			type: "string",
-			description: "Identifier of BGP Prefix.",
-			demandOption: true,
-		})
-		.option("prefix-id", {
-			type: "string",
-			description: "Identifier of an IP Prefix.",
-			demandOption: true,
-		})
-		.option("asn-prepend-count", {
-			type: "number",
-			description:
-				"Number of times to prepend the Cloudflare ASN to the BGP AS-Path attribute",
-		})
-		.coerce("asn-prepend-count", finiteNumber("--asn-prepend-count"))
-		.option("auto-advertise-withdraw", {
-			type: "boolean",
-			description:
-				"Determines if Cloudflare advertises a BYOIP BGP prefix even when there is no matching BGP prefix in the Magic routing table. When true, Cloudflare will automatically withdraw the BGP prefix when there are no matching BGP routes, and will resume advertising when there is at least one matching BGP route.",
-		})
-		.option("on-demand-advertised", {
-			type: "boolean",
-			description: "The on_demand.advertised field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 addressing prefixes bgp-prefixes edit <bgp-prefix-id>\n\nUpdate the properties of a BGP Prefix, such as the on demand advertisement status (advertised or withdrawn)."
+			)
+			.positional("bgp-prefix-id", {
+				type: "string",
+				description: "Identifier of BGP Prefix.",
+				demandOption: true,
+			}),
+		{
+			"prefix-id": {
+				type: "string",
+				description: "Identifier of an IP Prefix.",
+				demandOption: true,
+			},
+			"asn-prepend-count": {
+				type: "number",
+				description:
+					"Number of times to prepend the Cloudflare ASN to the BGP AS-Path attribute",
+			},
+			"auto-advertise-withdraw": {
+				type: "boolean",
+				description:
+					"Determines if Cloudflare advertises a BYOIP BGP prefix even when there is no matching BGP prefix in the Magic routing table. When true, Cloudflare will automatically withdraw the BGP prefix when there are no matching BGP routes, and will resume advertising when there is at least one matching BGP route.",
+			},
+			"on-demand-advertised": {
+				type: "boolean",
+				description: "The on_demand.advertised field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("asn-prepend-count", finiteNumber("--asn-prepend-count"));
 }
 
 type Args = InferArgs<typeof builder>;

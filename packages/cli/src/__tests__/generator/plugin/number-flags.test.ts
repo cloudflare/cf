@@ -5,6 +5,7 @@ import yargs, { type CommandModule } from "yargs";
 import { builderLines } from "../../../../generator/plugin/emit/builder.js";
 import { imports } from "../../../../generator/plugin/emit/handler.js";
 import * as bodyParser from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { finiteNumber } from "../../../lib/input-validation.js";
 import {
 	bodyParam,
@@ -37,6 +38,7 @@ function setup(code: string) {
 			.replace("export default command;", "command;")
 	);
 	const command = new Script(source).runInNewContext({
+		commandOptions,
 		...bodyParser,
 		finiteNumber,
 		URLSearchParams,

@@ -8,30 +8,35 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 api-security schema-validation schemas get <schema-id>\n\nGets the contents and metadata of a specific OpenAPI schema uploaded to API Security."
-		)
-		.positional("schema-id", {
-			type: "string",
-			description: "The unique identifier of the schema",
-			demandOption: true,
-		})
-		.option("omit-source", {
-			type: "boolean",
-			description:
-				"Omit the source-files of schemas and only retrieve their meta-data.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 api-security schema-validation schemas get <schema-id>\n\nGets the contents and metadata of a specific OpenAPI schema uploaded to API Security."
+			)
+			.positional("schema-id", {
+				type: "string",
+				description: "The unique identifier of the schema",
+				demandOption: true,
+			}),
+		{
+			"omit-source": {
+				type: "boolean",
+				description:
+					"Omit the source-files of schemas and only retrieve their meta-data.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

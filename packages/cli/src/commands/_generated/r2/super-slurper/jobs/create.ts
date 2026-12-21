@@ -14,99 +14,103 @@ import {
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 r2 super-slurper jobs create\n\nCreates a new R2 Super Slurper migration job to transfer objects from a source bucket (e.g. S3, GCS, R2) to R2."
-		)
-		.option("overwrite", {
-			type: "boolean",
-			description: "The overwrite field",
-			default: true,
-		})
-		.option("source-bucket", {
-			type: "string",
-			description: "The source.bucket field",
-		})
-		.option("source-endpoint", {
-			type: "string",
-			description: "Custom S3-compatible endpoint that must use https://.",
-		})
-		.option("source-keys", {
-			type: "string",
-			array: true,
-			description: "The source.keys field",
-		})
-		.option("source-path-prefix", {
-			type: "string",
-			description: "The source.pathPrefix field",
-		})
-		.option("source-region", {
-			type: "string",
-			description: "The source.region field",
-		})
-		.option("source-secret-access-key-id", {
-			type: "string",
-			description: "The source.secret.accessKeyId field",
-		})
-		.option("source-secret-secret-access-key", {
-			type: "string",
-			description: "The source.secret.secretAccessKey field",
-		})
-		.option("source-secret-client-email", {
-			type: "string",
-			description: "The source.secret.clientEmail field",
-		})
-		.option("source-secret-private-key", {
-			type: "string",
-			description: "The source.secret.privateKey field",
-		})
-		.option("source-vendor", {
-			type: "string",
-			description: "The source.vendor field",
-			choices: ["s3", "gcs", "r2"],
-		})
-		.option("source-jurisdiction", {
-			type: "string",
-			description: "The source.jurisdiction field",
-			choices: ["default", "eu", "us", "fedramp"],
-		})
-		.option("target-bucket", {
-			type: "string",
-			description: "The target.bucket field",
-		})
-		.option("target-jurisdiction", {
-			type: "string",
-			description: "The target.jurisdiction field",
-			choices: ["default", "eu", "us", "fedramp"],
-		})
-		.option("target-secret-access-key-id", {
-			type: "string",
-			description: "The target.secret.accessKeyId field",
-		})
-		.option("target-secret-secret-access-key", {
-			type: "string",
-			description: "The target.secret.secretAccessKey field",
-		})
-		.option("target-vendor", {
-			type: "string",
-			description: "The target.vendor field",
-			choices: ["r2"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+		),
+		{
+			overwrite: {
+				type: "boolean",
+				description: "The overwrite field",
+				default: true,
+			},
+			"source-bucket": {
+				type: "string",
+				description: "The source.bucket field",
+			},
+			"source-endpoint": {
+				type: "string",
+				description: "Custom S3-compatible endpoint that must use https://.",
+			},
+			"source-keys": {
+				type: "string",
+				array: true,
+				description: "The source.keys field",
+			},
+			"source-path-prefix": {
+				type: "string",
+				description: "The source.pathPrefix field",
+			},
+			"source-region": {
+				type: "string",
+				description: "The source.region field",
+			},
+			"source-secret-access-key-id": {
+				type: "string",
+				description: "The source.secret.accessKeyId field",
+			},
+			"source-secret-secret-access-key": {
+				type: "string",
+				description: "The source.secret.secretAccessKey field",
+			},
+			"source-secret-client-email": {
+				type: "string",
+				description: "The source.secret.clientEmail field",
+			},
+			"source-secret-private-key": {
+				type: "string",
+				description: "The source.secret.privateKey field",
+			},
+			"source-vendor": {
+				type: "string",
+				description: "The source.vendor field",
+				choices: ["s3", "gcs", "r2"],
+			},
+			"source-jurisdiction": {
+				type: "string",
+				description: "The source.jurisdiction field",
+				choices: ["default", "eu", "us", "fedramp"],
+			},
+			"target-bucket": {
+				type: "string",
+				description: "The target.bucket field",
+			},
+			"target-jurisdiction": {
+				type: "string",
+				description: "The target.jurisdiction field",
+				choices: ["default", "eu", "us", "fedramp"],
+			},
+			"target-secret-access-key-id": {
+				type: "string",
+				description: "The target.secret.accessKeyId field",
+			},
+			"target-secret-secret-access-key": {
+				type: "string",
+				description: "The target.secret.secretAccessKey field",
+			},
+			"target-vendor": {
+				type: "string",
+				description: "The target.vendor field",
+				choices: ["r2"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("source-endpoint", [
 			"source-secret-client-email",
 			"source-secret-private-key",

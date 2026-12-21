@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,29 +21,29 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit advanced-tcp-protection configs tcp flow protection filters create\n\nCreate a TCP Flow Protection filter for an account."
-		)
-		.option("expression", {
-			type: "string",
-			description: "The filter expression.",
-		})
-		.option("filter-mode", {
-			type: "string",
-			description:
-				"The filter's mode. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The new filter to create.",
-		});
+		),
+		{
+			expression: { type: "string", description: "The filter expression." },
+			"filter-mode": {
+				type: "string",
+				description:
+					"The filter's mode. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The new filter to create.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

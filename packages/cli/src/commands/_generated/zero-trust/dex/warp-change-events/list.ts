@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,63 +20,67 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dex warp-change-events list\n\nList WARP configuration and enablement toggle change events by device."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-			demandOption: true,
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+				demandOption: true,
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+				demandOption: true,
+			},
+			from: {
+				type: "string",
+				description:
+					"Start time for the query in ISO (RFC3339 - ISO 8601) format.",
+				demandOption: true,
+			},
+			to: {
+				type: "string",
+				description:
+					"End time for the query in ISO (RFC3339 - ISO 8601) format.",
+				demandOption: true,
+			},
+			type: {
+				type: "string",
+				description: "Filter events by type 'config' or 'toggle'.",
+				choices: ["config", "toggle"],
+			},
+			toggle: {
+				type: "string",
+				description:
+					"Filter events by type toggle value. Applicable to type='toggle' events only.",
+				choices: ["on", "off"],
+			},
+			"config-name": {
+				type: "string",
+				description:
+					"Filter events by WARP configuration name changed from or to. Applicable to type='config' events only.",
+			},
+			"account-name": {
+				type: "string",
+				description: "Filter events by account name.",
+			},
+			"sort-order": {
+				type: "string",
+				description: "Sort response by event timestamp.",
+				choices: ["ASC", "DESC"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-			demandOption: true,
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("from", {
-			type: "string",
-			description:
-				"Start time for the query in ISO (RFC3339 - ISO 8601) format.",
-			demandOption: true,
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for the query in ISO (RFC3339 - ISO 8601) format.",
-			demandOption: true,
-		})
-		.option("type", {
-			type: "string",
-			description: "Filter events by type 'config' or 'toggle'.",
-			choices: ["config", "toggle"],
-		})
-		.option("toggle", {
-			type: "string",
-			description:
-				"Filter events by type toggle value. Applicable to type='toggle' events only.",
-			choices: ["on", "off"],
-		})
-		.option("config-name", {
-			type: "string",
-			description:
-				"Filter events by WARP configuration name changed from or to. Applicable to type='config' events only.",
-		})
-		.option("account-name", {
-			type: "string",
-			description: "Filter events by account name.",
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "Sort response by event timestamp.",
-			choices: ["ASC", "DESC"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

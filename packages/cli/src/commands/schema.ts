@@ -8,6 +8,7 @@ import { CliExit } from "../lib/cli-exit.js";
 import { loadMeta } from "../lib/metadata.js";
 import { formatOutput } from "../lib/output.js";
 import type { CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 interface ParamInfo {
 	/** The wire name. */
@@ -61,18 +62,21 @@ const schema: CommandModule<object, SchemaArgs> & { describe: string } = {
 	command: "schema [command..]",
 	describe: "Show API schema details for a command",
 	builder: (yargs) =>
-		yargs
-			.positional("command", {
+		commandOptions(
+			yargs.positional("command", {
 				describe: "Command path segments (e.g., dns records create)",
 				type: "string",
 				array: true,
 				default: [] as string[],
-			})
-			.option("list", {
-				type: "boolean",
-				describe: "List all available schemas",
-				default: false,
 			}),
+			{
+				list: {
+					type: "boolean",
+					describe: "List all available schemas",
+					default: false,
+				},
+			}
+		),
 	handler: async (argv) => {
 		const schemas = loadMeta(import.meta.url, "schemas.json", isSchemaFile);
 		if (!schemas) {

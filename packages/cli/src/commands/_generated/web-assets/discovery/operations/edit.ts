@@ -9,35 +9,40 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 web-assets discovery operations edit <discovery-id>\n\nUpdates the state of a discovered web or API operation."
-		)
-		.positional("discovery-id", {
-			type: "string",
-			description: "Discovery ID of a discovered operation",
-			demandOption: true,
-		})
-		.option("state", {
-			type: "string",
-			description:
-				"Mark state of operation in API Discovery\n  * `review` - Mark operation as for review\n  * `ignored` - Mark operation as ignored",
-			choices: ["review", "ignored"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 web-assets discovery operations edit <discovery-id>\n\nUpdates the state of a discovered web or API operation."
+			)
+			.positional("discovery-id", {
+				type: "string",
+				description: "Discovery ID of a discovered operation",
+				demandOption: true,
+			}),
+		{
+			state: {
+				type: "string",
+				description:
+					"Mark state of operation in API Discovery\n  * `review` - Mark operation as for review\n  * `ignored` - Mark operation as ignored",
+				choices: ["review", "ignored"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

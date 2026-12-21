@@ -13,33 +13,36 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 network routes hostname create\n\nCreate a hostname route.")
-		.option("comment", {
-			type: "string",
-			description: "An optional description of the hostname route.",
-			default: "",
-		})
-		.option("hostname", {
-			type: "string",
-			description: "The hostname of the route.",
-		})
-		.option("tunnel-id", { type: "string", description: "UUID of the tunnel." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 network routes hostname create\n\nCreate a hostname route."
+		),
+		{
+			comment: {
+				type: "string",
+				description: "An optional description of the hostname route.",
+				default: "",
+			},
+			hostname: { type: "string", description: "The hostname of the route." },
+			"tunnel-id": { type: "string", description: "UUID of the tunnel." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

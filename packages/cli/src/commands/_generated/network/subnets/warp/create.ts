@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,42 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network subnets warp create\n\nCreate a WARP IP assignment subnet. Currently, only IPv4 subnets can be created. **Network constraints:** - The network must be within one of the following private IP ranges: - `10.0.0.0/8` (RFC 1918) - `172.16.0.0/12` (RFC 1918) - `192.168.0.0/16` (RFC 1918) - `100.64.0.0/10` (RFC 6598 - CGNAT) - The subnet must have a prefix length of `/24` or larger (e.g., `/16`, `/20`, `/24` are valid; `/25`, `/28` are not)"
-		)
-		.option("comment", {
-			type: "string",
-			description: "An optional description of the subnet.",
-			default: "",
-		})
-		.option("is-default-network", {
-			type: "boolean",
-			description:
-				"If `true`, this is the default subnet for the account. There can only be one default subnet per account.",
-			default: false,
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the subnet.",
-		})
-		.option("network", {
-			type: "string",
-			description:
-				"The private IPv4 or IPv6 range defining the subnet, in CIDR notation.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			comment: {
+				type: "string",
+				description: "An optional description of the subnet.",
+				default: "",
+			},
+			"is-default-network": {
+				type: "boolean",
+				description:
+					"If `true`, this is the default subnet for the account. There can only be one default subnet per account.",
+				default: false,
+			},
+			name: {
+				type: "string",
+				description: "A user-friendly name for the subnet.",
+			},
+			network: {
+				type: "string",
+				description:
+					"The private IPv4 or IPv6 range defining the subnet, in CIDR notation.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

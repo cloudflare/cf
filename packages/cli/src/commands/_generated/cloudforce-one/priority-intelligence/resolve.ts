@@ -14,6 +14,7 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -22,199 +23,202 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one priority-intelligence resolve\n\nReturns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. The query is compiled for `resolved.event_source`, `operational` unless `definition.event_source` is `analytics`: search only datasets of that kind. Analytics events have no tags, so their CVEs are matched in event text. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called."
-		)
-		.option("definition-additional-criteria", {
-			type: "string",
-			description:
-				'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
-		})
-		.option("definition-criterion-selections-add", {
-			type: "string",
-			array: true,
-			description: "The definition.criterion_selections.add field",
-		})
-		.option("definition-criterion-selections-remove", {
-			type: "string",
-			array: true,
-			description: "The definition.criterion_selections.remove field",
-		})
-		.option("definition-event-source", {
-			type: "string",
-			description:
-				"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
-			choices: ["operational", "analytics"],
-		})
-		.option("definition-mode", {
-			type: "string",
-			description: "The definition.mode field",
-			choices: ["managed", "custom"],
-		})
-		.option("definition-question-mode", {
-			type: "string",
-			description: "The definition.question.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-question-value", {
-			type: "string",
-			description: "The definition.question.value field",
-		})
-		.option("definition-schema-version", {
-			type: "number",
-			description: "The definition.schema_version field",
-		})
+		),
+		{
+			"definition-additional-criteria": {
+				type: "string",
+				description:
+					'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+			},
+			"definition-criterion-selections-add": {
+				type: "string",
+				array: true,
+				description: "The definition.criterion_selections.add field",
+			},
+			"definition-criterion-selections-remove": {
+				type: "string",
+				array: true,
+				description: "The definition.criterion_selections.remove field",
+			},
+			"definition-event-source": {
+				type: "string",
+				description:
+					"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+				choices: ["operational", "analytics"],
+			},
+			"definition-mode": {
+				type: "string",
+				description: "The definition.mode field",
+				choices: ["managed", "custom"],
+			},
+			"definition-question-mode": {
+				type: "string",
+				description: "The definition.question.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-question-value": {
+				type: "string",
+				description: "The definition.question.value field",
+			},
+			"definition-schema-version": {
+				type: "number",
+				description: "The definition.schema_version field",
+			},
+			"definition-selections-actor-notes": {
+				type: "string",
+				description: "The definition.selections.actor_notes field",
+			},
+			"definition-selections-actor-types-mode": {
+				type: "string",
+				description: "The definition.selections.actor_types.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-actor-types-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.actor_types.value field",
+			},
+			"definition-selections-actors-add": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.actors.add field",
+			},
+			"definition-selections-actors-remove": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.actors.remove field",
+			},
+			"definition-selections-attributed-countries": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.attributed_countries field",
+			},
+			"definition-selections-countries-mode": {
+				type: "string",
+				description: "The definition.selections.countries.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-countries-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.countries.value field",
+			},
+			"definition-selections-cves": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.cves field",
+			},
+			"definition-selections-excluded-actors": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.excluded_actors field",
+			},
+			"definition-selections-key-suppliers-mode": {
+				type: "string",
+				description: "The definition.selections.key_suppliers.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-key-suppliers-value": {
+				type: "string",
+				description:
+					'The definition.selections.key_suppliers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+			},
+			"definition-selections-malware-tools": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.malware_tools field",
+			},
+			"definition-selections-motivations-mode": {
+				type: "string",
+				description: "The definition.selections.motivations.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-motivations-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.motivations.value field",
+			},
+			"definition-selections-peers-mode": {
+				type: "string",
+				description: "The definition.selections.peers.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-peers-value": {
+				type: "string",
+				description:
+					'The definition.selections.peers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+			},
+			"definition-selections-sectors-mode": {
+				type: "string",
+				description: "The definition.selections.sectors.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-sectors-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.sectors.value field",
+			},
+			"definition-selections-targets-mode": {
+				type: "string",
+				description: "The definition.selections.targets.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-targets-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.targets.value field",
+			},
+			"definition-selections-technique-ids": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.technique_ids field",
+			},
+			"definition-selections-technologies-mode": {
+				type: "string",
+				description: "The definition.selections.technologies.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-technologies-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.technologies.value field",
+			},
+			"definition-title-mode": {
+				type: "string",
+				description: "The definition.title.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-title-value": {
+				type: "string",
+				description: "The definition.title.value field",
+			},
+			"definition-topic-id": {
+				type: "string",
+				description: "The definition.topic_id field",
+			},
+			"definition-relevance-criteria": {
+				type: "string",
+				description:
+					'The definition.relevance_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"definition-schema-version",
 			finiteNumber("--definition-schema-version")
 		)
-		.option("definition-selections-actor-notes", {
-			type: "string",
-			description: "The definition.selections.actor_notes field",
-		})
-		.option("definition-selections-actor-types-mode", {
-			type: "string",
-			description: "The definition.selections.actor_types.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-actor-types-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.actor_types.value field",
-		})
-		.option("definition-selections-actors-add", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.actors.add field",
-		})
-		.option("definition-selections-actors-remove", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.actors.remove field",
-		})
-		.option("definition-selections-attributed-countries", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.attributed_countries field",
-		})
-		.option("definition-selections-countries-mode", {
-			type: "string",
-			description: "The definition.selections.countries.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-countries-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.countries.value field",
-		})
-		.option("definition-selections-cves", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.cves field",
-		})
-		.option("definition-selections-excluded-actors", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.excluded_actors field",
-		})
-		.option("definition-selections-key-suppliers-mode", {
-			type: "string",
-			description: "The definition.selections.key_suppliers.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-key-suppliers-value", {
-			type: "string",
-			description:
-				'The definition.selections.key_suppliers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
-		})
-		.option("definition-selections-malware-tools", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.malware_tools field",
-		})
-		.option("definition-selections-motivations-mode", {
-			type: "string",
-			description: "The definition.selections.motivations.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-motivations-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.motivations.value field",
-		})
-		.option("definition-selections-peers-mode", {
-			type: "string",
-			description: "The definition.selections.peers.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-peers-value", {
-			type: "string",
-			description:
-				'The definition.selections.peers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
-		})
-		.option("definition-selections-sectors-mode", {
-			type: "string",
-			description: "The definition.selections.sectors.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-sectors-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.sectors.value field",
-		})
-		.option("definition-selections-targets-mode", {
-			type: "string",
-			description: "The definition.selections.targets.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-targets-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.targets.value field",
-		})
-		.option("definition-selections-technique-ids", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.technique_ids field",
-		})
-		.option("definition-selections-technologies-mode", {
-			type: "string",
-			description: "The definition.selections.technologies.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-technologies-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.technologies.value field",
-		})
-		.option("definition-title-mode", {
-			type: "string",
-			description: "The definition.title.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-title-value", {
-			type: "string",
-			description: "The definition.title.value field",
-		})
-		.option("definition-topic-id", {
-			type: "string",
-			description: "The definition.topic_id field",
-		})
-		.option("definition-relevance-criteria", {
-			type: "string",
-			description:
-				'The definition.relevance_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("definition-additional-criteria", [
 			"definition-relevance-criteria",
 		])

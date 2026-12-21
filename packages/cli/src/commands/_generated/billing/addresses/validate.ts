@@ -9,30 +9,34 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 billing addresses validate\n\nValidates a billing address and returns validated address suggestions. Authentication is not enforced to support pre-signup address validation flows, so credentials are accepted but not required."
-		)
-		.option("address", { type: "string", description: "Address line 1." })
-		.option("address2", { type: "string", description: "Address line 2." })
-		.option("city", { type: "string", description: "City." })
-		.option("country", { type: "string", description: "Country code." })
-		.option("state", { type: "string", description: "State or province." })
-		.option("zipcode", { type: "string", description: "Postal or zip code." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			address: { type: "string", description: "Address line 1." },
+			address2: { type: "string", description: "Address line 2." },
+			city: { type: "string", description: "City." },
+			country: { type: "string", description: "Country code." },
+			state: { type: "string", description: "State or province." },
+			zipcode: { type: "string", description: "Postal or zip code." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

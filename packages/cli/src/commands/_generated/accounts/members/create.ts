@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,42 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts members create\n\nAdd a user to the list of members for this account."
-		)
-		.option("email", {
-			type: "string",
-			description: "The contact email address of the user.",
-		})
-		.option("roles", {
-			type: "string",
-			array: true,
-			description: "Array of roles associated with this member.",
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Status of the member invitation. If not provided during creation, defaults to 'pending'.\nChanging from 'accepted' back to 'pending' will trigger a replacement of the member resource in Terraform.",
-			choices: ["accepted", "pending"],
-		})
-		.option("policies", {
-			type: "string",
-			description:
-				'Array of policies associated with this member. Provide as a JSON array of objects. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+		),
+		{
+			email: {
+				type: "string",
+				description: "The contact email address of the user.",
+			},
+			roles: {
+				type: "string",
+				array: true,
+				description: "Array of roles associated with this member.",
+			},
+			status: {
+				type: "string",
+				description:
+					"Status of the member invitation. If not provided during creation, defaults to 'pending'.\nChanging from 'accepted' back to 'pending' will trigger a replacement of the member resource in Terraform.",
+				choices: ["accepted", "pending"],
+			},
+			policies: {
+				type: "string",
+				description:
+					'Array of policies associated with this member. Provide as a JSON array of objects. Shape: [{"access": "allow" | "deny", "permission_groups": [{...}], "resource_groups": [{...}]}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("roles", ["policies"])
 		.conflicts("policies", ["roles"]);
 }

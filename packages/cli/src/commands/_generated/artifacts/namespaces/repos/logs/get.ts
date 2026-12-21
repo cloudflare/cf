@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,33 +20,37 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 artifacts namespaces repos logs get <name>\n\nReturns commit metadata walking backwards from a ref, branch, tag, or HEAD."
-		)
-		.positional("name", {
-			type: "string",
-			description: "Repository name.",
-			demandOption: true,
-		})
-		.option("namespace", {
-			type: "string",
-			description: "Artifacts namespace name.",
-			demandOption: true,
-		})
-		.option("ref", {
-			type: "string",
-			description: "Git ref, branch, tag, or commit hash. Defaults to HEAD.",
-		})
-		.option("limit", { type: "number", description: "Limit" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 artifacts namespaces repos logs get <name>\n\nReturns commit metadata walking backwards from a ref, branch, tag, or HEAD."
+			)
+			.positional("name", {
+				type: "string",
+				description: "Repository name.",
+				demandOption: true,
+			}),
+		{
+			namespace: {
+				type: "string",
+				description: "Artifacts namespace name.",
+				demandOption: true,
+			},
+			ref: {
+				type: "string",
+				description: "Git ref, branch, tag, or commit hash. Defaults to HEAD.",
+			},
+			limit: { type: "number", description: "Limit" },
+			offset: { type: "number", description: "Offset" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", { type: "number", description: "Offset" })
-		.coerce("offset", finiteNumber("--offset"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;

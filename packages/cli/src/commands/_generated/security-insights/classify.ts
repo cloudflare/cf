@@ -14,41 +14,46 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 security-insights classify <issue-id>\n\nUpdates the user classification for a Security Center insight. Valid values are 'false_positive' or 'accept_risk'. To reset, set classification to null. Cannot change directly between classification values - must reset to null first.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.positional("issue-id", {
-			type: "string",
-			description: "Issue ID",
-			demandOption: true,
-		})
-		.option("classification", {
-			type: "string",
-			description:
-				"User-defined classification for the insight. Can be 'false_positive', 'accept_risk', 'other', or null.",
-			choices: ["false_positive", "accept_risk", "other"],
-		})
-		.option("rationale", {
-			type: "string",
-			description:
-				"Rationale for the classification change. Required when classification is 'accept_risk' or 'other'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 security-insights classify <issue-id>\n\nUpdates the user classification for a Security Center insight. Valid values are 'false_positive' or 'accept_risk'. To reset, set classification to null. Cannot change directly between classification values - must reset to null first.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
+			)
+			.positional("issue-id", {
+				type: "string",
+				description: "Issue ID",
+				demandOption: true,
+			}),
+		{
+			classification: {
+				type: "string",
+				description:
+					"User-defined classification for the insight. Can be 'false_positive', 'accept_risk', 'other', or null.",
+				choices: ["false_positive", "accept_risk", "other"],
+			},
+			rationale: {
+				type: "string",
+				description:
+					"Rationale for the classification change. Required when classification is 'accept_risk' or 'other'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

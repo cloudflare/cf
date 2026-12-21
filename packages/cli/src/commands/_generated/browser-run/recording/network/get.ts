@@ -12,35 +12,40 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 browser-run recording network get <session-id>\n\nReturns network recording events for the requested target ID. Use ?format=har for a HAR JSON document."
-		)
-		.positional("session-id", {
-			type: "string",
-			description: "Session ID.",
-			demandOption: true,
-		})
-		.option("format", {
-			type: "string",
-			description: "Set to `har` to return a HAR JSON document.",
-		})
-		.option("target", {
-			type: "string",
-			description: "Target ID to include in the response.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 browser-run recording network get <session-id>\n\nReturns network recording events for the requested target ID. Use ?format=har for a HAR JSON document."
+			)
+			.positional("session-id", {
+				type: "string",
+				description: "Session ID.",
+				demandOption: true,
+			}),
+		{
+			format: {
+				type: "string",
+				description: "Set to `har` to return a HAR JSON document.",
+			},
+			target: {
+				type: "string",
+				description: "Target ID to include in the response.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

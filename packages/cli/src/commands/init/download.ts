@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -21,7 +20,7 @@ import type {
 	DeployedSubdomain,
 } from "./downloaded-config.js";
 import type { DeployedBinding, DeployedExport } from "./downloaded-exports.js";
-import type { ServiceMetadataRes } from "@cloudflare/workers-utils";
+import type { Observability } from "@cloudflare/workers-utils/config";
 import { path } from "#api";
 import listDeployments from "#operations/workers/deployments/list.js";
 import getWorker from "#operations/workers/get.js";
@@ -77,13 +76,11 @@ async function downloadReferencedDefaultEnvironments(
 	client: Client,
 	account: string,
 	worker: string,
-	environment: string,
-	bindings: DeployedBinding[],
-	script: NonNullable<ServiceMetadataRes["default_environment"]["script"]>
+	bindings: DeployedBinding[]
 ): Promise<Map<string, string>> {
 	const targets = new Set<string>();
 	const addTarget = (service: string, targetEnvironment?: string) => {
-		if (targetEnvironment && service !== worker) {
+		if (targetEnvironment) {
 			targets.add(service);
 		}
 	};
@@ -99,16 +96,11 @@ async function downloadReferencedDefaultEnvironments(
 			);
 		}
 	}
-	for (const consumer of script.tail_consumers ?? []) {
-		addTarget(consumer.service, consumer.environment);
-	}
-	const defaults = new Map([[worker, environment]]);
+	const defaults = new Map<string, string>();
 	for (const service of targets) {
-		const metadata = await requestApi<ServiceMetadataRes>(
-			client,
-			"GET",
-			path`/accounts/${account}/workers/services/${service}`
-		);
+		const metadata = await requestApi<{
+			default_environment?: { environment?: string };
+		}>(client, "GET", path`/accounts/${account}/workers/services/${service}`);
 		if (metadata.default_environment?.environment) {
 			defaults.set(service, metadata.default_environment.environment);
 		}
@@ -119,8 +111,7 @@ async function downloadReferencedDefaultEnvironments(
 async function downloadDeployedDomains(
 	client: Client,
 	account: string,
-	worker: string,
-	environment: string
+	worker: string
 ): Promise<DeployedDomain[]> {
 	const domains = new Map<string, DeployedDomain>();
 	const endpoint = path`/accounts/${account}/workers/domains/records`;
@@ -130,7 +121,7 @@ async function downloadDeployedDomains(
 			"GET",
 			endpoint,
 			{
-				query: { page, per_page: 5, service: worker, environment },
+				query: { page, per_page: 5, service: worker },
 			}
 		);
 		if (results.length === 0) {
@@ -151,36 +142,33 @@ async function downloadDeployedDomains(
 async function downloadWorker(worker: string) {
 	const client = await createCommandClient({});
 	const account = await getAccountId();
-	const service = await requestApi<ServiceMetadataRes>(
-		client,
-		"GET",
-		path`/accounts/${account}/workers/services/${worker}`
-	);
-	const { environment, script } = service.default_environment ?? {};
-	assert(
-		environment,
-		`Worker ${worker} has no default environment to download.`
-	);
+	const settings = (await client.send(getWorker, {
+		account_id: account,
+		worker_id: worker,
+	})) as {
+		name: string;
+		logpush?: boolean;
+		observability?: Observability;
+		tail_consumers?: { name: string }[];
+	};
+	if (settings.name !== worker) {
+		throw new Error(`Could not find Worker ${JSON.stringify(worker)} by name.`);
+	}
 
 	const scriptPath = path`/accounts/${account}/workers/scripts/${worker}`;
-	const [routes, domains, subdomain, schedules, version, settings] =
-		await Promise.all([
-			requestApi<DeployedRoute[]>(client, "GET", `${scriptPath}/routes`, {
-				query: { show_zonename: true },
-			}),
-			downloadDeployedDomains(client, account, worker, environment),
-			requestApi<DeployedSubdomain>(client, "GET", `${scriptPath}/subdomain`),
-			requestApi<{ schedules: { cron: string }[] }>(
-				client,
-				"GET",
-				`${scriptPath}/schedules`
-			),
-			downloadDeployedVersion(client, account, worker),
-			client.send(getWorker, {
-				account_id: account,
-				worker_id: worker,
-			}) as Promise<{ logpush?: boolean }>,
-		]);
+	const [routes, domains, subdomain, schedules, version] = await Promise.all([
+		requestApi<DeployedRoute[]>(client, "GET", `${scriptPath}/routes`, {
+			query: { show_zonename: true },
+		}),
+		downloadDeployedDomains(client, account, worker),
+		requestApi<DeployedSubdomain>(client, "GET", `${scriptPath}/subdomain`),
+		requestApi<{ schedules: { cron: string }[] }>(
+			client,
+			"GET",
+			`${scriptPath}/schedules`
+		),
+		downloadDeployedVersion(client, account, worker),
+	]);
 	const deployedBindings = version.bindings ?? [];
 	if (
 		version.assets ||
@@ -195,40 +183,31 @@ async function downloadWorker(worker: string) {
 			"cf init --from-worker cannot preserve container-backed Durable Objects."
 		);
 	}
-	if (!script) {
-		throw new Error(
-			`Worker ${worker} has no uploaded script. Deploy the Worker before downloading it.`
-		);
-	}
 	const { entrypoint, modules } = readWorkerModules(version);
-	const [{ bindings, exports }, environments] = await Promise.all([
-		downloadWorkerExports(
-			client,
-			account,
-			worker,
-			environment,
-			deployedBindings,
-			version.exports
-		),
-		downloadReferencedDefaultEnvironments(
-			client,
-			account,
-			worker,
-			environment,
-			deployedBindings,
-			script
-		),
-	]);
+	const environments = await downloadReferencedDefaultEnvironments(
+		client,
+		account,
+		worker,
+		deployedBindings
+	);
+	const { bindings, exports } = await downloadWorkerExports(
+		client,
+		account,
+		worker,
+		environments.get(worker),
+		deployedBindings,
+		version.exports
+	);
 	const cache = version.cache_options;
 	const config = renderDownloadedConfig({
 		worker,
 		entrypoint: `./src/${entrypoint}`,
 		script: {
-			...script,
-			compatibility_date:
-				version.compatibility_date ?? script.compatibility_date,
+			compatibility_date: version.compatibility_date,
 			compatibility_flags: version.compatibility_flags ?? [],
 			limits: version.limits,
+			observability: settings.observability,
+			tail_consumers: settings.tail_consumers,
 		},
 		cache: cache && {
 			enabled: cache.enabled,

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,48 +24,51 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y destinations create\n\nCreate a new Workers Observability Telemetry Destination."
-		)
-		.option("configuration-headers", {
-			type: "string",
-			description:
-				'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("configuration-logpush-dataset", {
-			type: "string",
-			description: "The configuration.logpushDataset field",
-			choices: [
-				"opentelemetry-traces",
-				"opentelemetry-logs",
-				"opentelemetry-metrics",
-			],
-		})
-		.option("configuration-type", {
-			type: "string",
-			description: "The configuration.type field",
-			choices: ["logpush"],
-		})
-		.option("configuration-url", {
-			type: "string",
-			description: "The configuration.url field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("skip-preflight-check", {
-			type: "boolean",
-			description: "The skipPreflightCheck field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"configuration-headers": {
+				type: "string",
+				description:
+					'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"configuration-logpush-dataset": {
+				type: "string",
+				description: "The configuration.logpushDataset field",
+				choices: [
+					"opentelemetry-traces",
+					"opentelemetry-logs",
+					"opentelemetry-metrics",
+				],
+			},
+			"configuration-type": {
+				type: "string",
+				description: "The configuration.type field",
+				choices: ["logpush"],
+			},
+			"configuration-url": {
+				type: "string",
+				description: "The configuration.url field",
+			},
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			"skip-preflight-check": {
+				type: "boolean",
+				description: "The skipPreflightCheck field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

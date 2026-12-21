@@ -9,46 +9,51 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 web-assets operations labels delete <operation-id>\n\nRemoves one or more labels from a web or API operation."
-		)
-		.positional("operation-id", {
-			type: "string",
-			description: "Identifier for the operation",
-			demandOption: true,
-		})
-		.option("managed", {
-			type: "string",
-			array: true,
-			description: "List of managed label names.",
-		})
-		.option("user", {
-			type: "string",
-			array: true,
-			description: "List of user label names.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 web-assets operations labels delete <operation-id>\n\nRemoves one or more labels from a web or API operation."
+			)
+			.positional("operation-id", {
+				type: "string",
+				description: "Identifier for the operation",
+				demandOption: true,
+			}),
+		{
+			managed: {
+				type: "string",
+				array: true,
+				description: "List of managed label names.",
+			},
+			user: {
+				type: "string",
+				array: true,
+				description: "List of user label names.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

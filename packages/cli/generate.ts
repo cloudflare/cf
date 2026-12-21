@@ -6,7 +6,10 @@ import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
-import { filterForCliAudience } from "./generator/cli-audience.js";
+import {
+	explicitlyTargetsCli,
+	filterForCliAudience,
+} from "./generator/cli-audience.js";
 import { assertCliCompatSource } from "./generator/cli-compat-guards.js";
 import { applyOpenApiOverlay } from "./generator/openapi-overlay.js";
 import {
@@ -130,7 +133,8 @@ function prepareAccountOrZoneOperations(openapi: ForgeOpenApiDocument): void {
 				const generatesCommand =
 					hasCommandGroup &&
 					operation["x-fern-ignore"] !== true &&
-					operation["x-fern-availability"] !== "deprecated";
+					(operation["x-fern-availability"] !== "deprecated" ||
+						explicitlyTargetsCli(operation["x-fern-audiences"]));
 				if (generatesCommand) {
 					operation.operationId ??= `generated:${method}:${path}`;
 					// These operations were hidden while Forge could not represent the

@@ -13,57 +13,62 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 r2 buckets domains custom edit <domain>\n\nEdit the configuration for a custom domain on an existing R2 bucket."
-		)
-		.positional("domain", {
-			type: "string",
-			description: "Name of the custom domain.",
-			demandOption: true,
-		})
-		.option("bucket-name", {
-			type: "string",
-			description: "Name of the bucket.",
-			demandOption: true,
-		})
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("ciphers", {
-			type: "string",
-			array: true,
-			description:
-				"An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether to enable public bucket access at the specified custom domain.",
-		})
-		.option("min-tls", {
-			type: "string",
-			description:
-				"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
-			choices: ["1.0", "1.1", "1.2", "1.3"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 r2 buckets domains custom edit <domain>\n\nEdit the configuration for a custom domain on an existing R2 bucket."
+			)
+			.positional("domain", {
+				type: "string",
+				description: "Name of the custom domain.",
+				demandOption: true,
+			}),
+		{
+			"bucket-name": {
+				type: "string",
+				description: "Name of the bucket.",
+				demandOption: true,
+			},
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			},
+			ciphers: {
+				type: "string",
+				array: true,
+				description:
+					"An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether to enable public bucket access at the specified custom domain.",
+			},
+			"min-tls": {
+				type: "string",
+				description:
+					"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to previous value.",
+				choices: ["1.0", "1.1", "1.2", "1.3"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,31 +13,36 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y issues notify <issueId>\n\nSend the issue to one ANS policy, or every matching Real-Time Issue policy when no policy ID is provided."
-		)
-		.positional("issue-id", {
-			type: "string",
-			description: "IssueId",
-			demandOption: true,
-		})
-		.option("policy-id", { type: "string", description: "The policyId field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y issues notify <issueId>\n\nSend the issue to one ANS policy, or every matching Real-Time Issue policy when no policy ID is provided."
+			)
+			.positional("issue-id", {
+				type: "string",
+				description: "IssueId",
+				demandOption: true,
+			}),
+		{
+			"policy-id": { type: "string", description: "The policyId field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

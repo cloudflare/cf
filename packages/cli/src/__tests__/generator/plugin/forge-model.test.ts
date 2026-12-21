@@ -216,17 +216,27 @@ describe("the forge model", () => {
 	it.each([
 		{ type: "string", format: "uuid" },
 		{ type: "string", format: "uuid", nullable: true },
-		{
-			anyOf: [
-				{ type: "string", format: "uuid" },
-				{ type: "array", items: { type: "string", format: "uuid" } },
-			],
-		},
 	])("keeps UUID query parameters as strings: %j", (schema) => {
 		const files = generateFiles(listing(schema));
 		const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "{}");
 		expect(schemas.schemas["things list"].queryParams[0].type).toBe("string");
 		expect(files.get("things/list.ts")).toContain('"status":{"type":"string"');
+	});
+
+	it("makes a UUID or a list of UUIDs a repeatable string flag", () => {
+		const files = generateFiles(
+			listing({
+				anyOf: [
+					{ type: "string", format: "uuid" },
+					{ type: "array", items: { type: "string", format: "uuid" } },
+				],
+			})
+		);
+		const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "{}");
+		expect(schemas.schemas["things list"].queryParams[0].type).toBe("array");
+		expect(files.get("things/list.ts")).toContain(
+			'"status":{"type":"string","array":true'
+		);
 	});
 
 	it("retains required and optional scalar intersections and their enum constraints", () => {
@@ -1432,7 +1442,8 @@ describe("the forge model", () => {
 		expect(file(anyOf, "things/list.ts")).toContain(
 			`"choices":["running","done"]`
 		);
-		expect(queryType(anyOf)).toBe("string");
+		expect(file(anyOf, "things/list.ts")).toContain('"array":true');
+		expect(queryType(anyOf)).toBe("array");
 	});
 
 	it("keeps opted-in deprecated aliases runnable but excludes them from search", () => {

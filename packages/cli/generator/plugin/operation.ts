@@ -622,8 +622,8 @@ function parameterSchema(type: Type): Type | undefined {
 		if (types.length === 1) {
 			return members[0];
 		}
-		// An `anyOf` of strings and lists of strings is a string; a `oneOf`
-		// of them has no one type.
+		// An `anyOf` of strings and lists of strings takes repeated values, so
+		// it is a list; a `oneOf` of them has no one type.
 		if (
 			!t.exclusive &&
 			types.length === 2 &&
@@ -639,7 +639,7 @@ function parameterSchema(type: Type): Type | undefined {
 				return elem !== undefined && simpleType(elem) === "string";
 			});
 			if (arrayOfStrings) {
-				return members.find((m) => simpleType(m) === "string");
+				return members.find((m) => simpleType(m) === "array");
 			}
 		}
 		return undefined;

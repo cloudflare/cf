@@ -27,11 +27,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		{
 			namespace: {
 				type: "string",
+				array: true,
 				description:
 					"Selects namespaces. Repeat the parameter to select multiple namespaces (for example, namespace=foo&namespace=bar).",
 			},
 			path: {
 				type: "string",
+				array: true,
 				description:
 					"Selects paths with exact-match semantics. Omit the parameter to return rules from all paths. Pass an empty string (path=) to return only rules with an empty or uncategorized path. Pass a value (for example, path=yara) to match that exact path. Repeat the parameter (for example, path=yara&path=expr) to OR-match multiple paths with SQL `IN (...)` semantics. The `recursive` flag affects only customer-account namespace selection.",
 			},

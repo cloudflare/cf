@@ -27742,7 +27742,7 @@
 				{
 					"name": "status",
 					"flag": "status",
-					"type": "string",
+					"type": "array",
 					"required": false
 				},
 				{
@@ -28715,13 +28715,13 @@
 				{
 					"name": "namespace",
 					"flag": "namespace",
-					"type": "string",
+					"type": "array",
 					"required": false
 				},
 				{
 					"name": "path",
 					"flag": "path",
-					"type": "string",
+					"type": "array",
 					"required": false
 				},
 				{
@@ -28788,13 +28788,13 @@
 				{
 					"name": "namespace",
 					"flag": "namespace",
-					"type": "string",
+					"type": "array",
 					"required": false
 				},
 				{
 					"name": "path",
 					"flag": "path",
-					"type": "string",
+					"type": "array",
 					"required": false
 				},
 				{
@@ -31197,7 +31197,7 @@
 				{
 					"name": "relationshipTypes",
 					"flag": "relationship-types",
-					"type": "string",
+					"type": "array",
 					"required": false
 				},
 				{

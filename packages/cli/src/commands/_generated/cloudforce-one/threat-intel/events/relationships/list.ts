@@ -43,6 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			},
 			"relationship-types": {
 				type: "string",
+				array: true,
 				description: "An optional array of relationship types to filter by.",
 			},
 			"indicator-type-ids": {

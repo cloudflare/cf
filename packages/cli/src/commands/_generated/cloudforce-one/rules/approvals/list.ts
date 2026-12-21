@@ -27,6 +27,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		{
 			status: {
 				type: "string",
+				array: true,
 				description:
 					"Selects approval statuses. Repeat the parameter to OR-match statuses (for example, status=pending&status=rejected). Use status=all alone to disable status filtering.",
 				choices: ["pending", "approved", "rejected", "cancelled", "all"],
@@ -66,6 +67,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			},
 		}
 	)
+		.coerce("status", (values: string[]) =>
+			values.flatMap((value) => value.split(","))
+		)
 		.coerce("limit", finiteNumber("--limit"))
 		.coerce("offset", finiteNumber("--offset"));
 }
@@ -82,7 +86,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "cloudforce-one rules approvals list",
 				classification: {
 					safeFlags: [
-						"status",
 						"latest-only",
 						"reviewer-scope",
 						"change-type",

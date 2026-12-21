@@ -283,6 +283,9 @@ class Walk {
 			const m = obj();
 			m["name"] = kebab(a.name);
 			m["type"] = scalar(a.type);
+			if (a.type === "array") {
+				m["array"] = true;
+			}
 			m["required"] = a.required;
 			m["description"] = a.description;
 			if (a.deprecated) {

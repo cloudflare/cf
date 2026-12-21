@@ -44,13 +44,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"If `true`, only return deleted tunnel hostnames. If `false` or omitted, exclude deleted tunnel hostnames.",
+				defaultDescription: "false",
 			},
 			"per-page": {
 				type: "number",
 				description:
 					"Number of results to display, up to 1000. The server caps larger values at 1000.",
 			},
-			page: { type: "number", description: "Page number to return." },
+			page: {
+				type: "number",
+				description: "Page number to return.",
+				defaultDescription: "1",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

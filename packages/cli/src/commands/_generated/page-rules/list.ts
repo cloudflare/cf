@@ -21,22 +21,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The field used to sort returned Page Rules.",
 				choices: ["status", "priority"],
+				defaultDescription: '"priority"',
 			},
 			direction: {
 				type: "string",
 				description: "The direction used to sort returned Page Rules.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			match: {
 				type: "string",
 				description:
 					"When set to `all`, all the search requirements must match. When set to `any`, only one of the search requirements has to match.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			status: {
 				type: "string",
 				description: "The status of the Page Rule.",
 				choices: ["active", "disabled"],
+				defaultDescription: '"disabled"',
 			},
 			"dry-run": {
 				type: "boolean",

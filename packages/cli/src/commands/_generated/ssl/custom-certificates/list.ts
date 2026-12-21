@@ -23,13 +23,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
-			"per-page": { type: "number", description: "Number of zones per page." },
+			"per-page": {
+				type: "number",
+				description: "Number of zones per page.",
+				defaultDescription: "20",
+			},
 			match: {
 				type: "string",
 				description:
 					"Whether to match all search requirements or at least one (any).",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			status: {
 				type: "string",

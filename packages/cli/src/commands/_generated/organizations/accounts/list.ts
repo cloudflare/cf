@@ -96,11 +96,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to calculate and return the exact result_info.total_size for cursor\npagination. Defaults to true. When false, total_size is omitted. page_size and\ninclude_total may change between pages; next_page_token remains the authoritative\ncontinuation signal.",
+				defaultDescription: "true",
 			},
 			"include-descendants": {
 				type: "boolean",
 				description:
 					"When true, returns the accounts attached to the organization and to every\nsub-organization below it, at any depth. Use `parent_organization_id` on each\naccount to see where it is attached. Only active sub-organizations contribute\naccounts: the accounts attached directly to a deleted sub-organization are omitted,\neven with `status=deleted`, but active sub-organizations below it are still\nincluded. Page tokens from a subtree listing (`true`) cannot be used in a direct\nlisting (`false` or omitted), or the reverse. Does not apply to\n`GET /tenants/{tenant_id}/accounts`. Defaults to false.",
+				defaultDescription: "false",
 			},
 			"page-token": {
 				type: "string",

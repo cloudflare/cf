@@ -23,6 +23,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
 			},
 			name: {
 				type: "string",
@@ -64,6 +65,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"JITTER_IDLE",
 					"JITTER_LOADED",
 				],
+				defaultDescription: '"BANDWIDTH_DOWNLOAD"',
 			},
 			reverse: {
 				type: "boolean",

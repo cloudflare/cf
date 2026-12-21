@@ -31,13 +31,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to allocate the nameservers from distinct Advanced anycast groups.",
-				default: false,
+				defaultDescription: "false",
 			},
 			"ip-set": {
 				type: "number",
 				description:
 					"Selects the account-specific IP set that supplies the nameserver addresses. Nameserver sets with the same `ip_set` and `advanced` value may reuse addresses; otherwise, they use disjoint address groups.",
-				default: 1,
+				defaultDescription: "1",
 			},
 			name: {
 				type: "string",

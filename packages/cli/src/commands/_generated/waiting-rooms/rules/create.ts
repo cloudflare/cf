@@ -38,12 +38,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: {
 				type: "string",
 				description: "The description of the rule.",
-				default: "",
+				defaultDescription: '""',
 			},
 			enabled: {
 				type: "boolean",
 				description: "When set to true, the rule is enabled.",
-				default: true,
+				defaultDescription: "true",
 			},
 			expression: {
 				type: "string",

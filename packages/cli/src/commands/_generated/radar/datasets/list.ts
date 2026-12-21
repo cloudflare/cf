@@ -21,6 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
 			},
 			offset: {
 				type: "number",
@@ -31,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Filters results by dataset type.",
 				choices: ["RANKING_BUCKET", "REPORT"],
+				defaultDescription: '"RANKING_BUCKET"',
 			},
 			date: {
 				type: "string",

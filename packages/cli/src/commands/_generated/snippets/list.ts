@@ -23,10 +23,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Specifies the current page number.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Specifies how many results to return per page.",
+				defaultDescription: "25",
 			},
 			"dry-run": {
 				type: "boolean",

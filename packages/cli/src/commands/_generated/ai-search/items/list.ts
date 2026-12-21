@@ -28,21 +28,26 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			namespace: {
 				type: "string",
 				description: "Namespace to use for this operation.",
-				default: "default",
+				demandOption: true,
 			},
 			"instance-id": {
 				type: "string",
 				description: "AI Search instance ID.",
 				demandOption: true,
 			},
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			search: { type: "string", description: "Search" },
 			"sort-by": {
 				type: "string",
 				description:
 					'Sort order for items. "status" (default) sorts items according to status priority, then last_seen_at. "modified_at" sorts items according to file modification time (most recent first), falling back to created_at.',
 				choices: ["status", "modified_at"],
+				defaultDescription: '"status"',
 			},
 			status: {
 				type: "string",

@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Direction to sort objects.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			page: { type: "number", description: "Page number." },
 			"per-page": {
@@ -39,6 +40,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Order stores by values in the given field.",
 				choices: ["name", "created", "modified"],
+				defaultDescription: '"created"',
 			},
 			search: {
 				type: "string",

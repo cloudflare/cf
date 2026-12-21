@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"A ubiquitous bundle has the highest probability of being verified everywhere, even by clients using outdated or unusual trust stores. An optimal bundle uses the shortest chain and newest intermediates. And the force bundle verifies the chain, but does not otherwise modify it.",
 				choices: ["ubiquitous", "optimal", "force"],
-				default: "ubiquitous",
+				defaultDescription: '"ubiquitous"',
 			},
 			certificate: {
 				type: "string",
@@ -42,7 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The environment to deploy the certificate to, defaults to production.",
 				choices: ["staging", "production"],
-				default: "production",
+				defaultDescription: '"production"',
 			},
 			"geo-restrictions-label": {
 				type: "string",
@@ -64,7 +64,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The type 'legacy_custom' enables support for legacy clients which do not include SNI in the TLS handshake.",
 				choices: ["legacy_custom", "sni_custom"],
-				default: "legacy_custom",
+				defaultDescription: '"legacy_custom"',
 			},
 			"dry-run": {
 				type: "boolean",

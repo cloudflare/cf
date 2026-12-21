@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"If true, filter events where the origin status is healthy. If false, filter events where the origin status is unhealthy.",
+				defaultDescription: "true",
 			},
 			"pool-id": { type: "string", description: "Pool ID" },
 			since: {
@@ -47,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"If true, filter events where the pool status is healthy. If false, filter events where the pool status is unhealthy.",
+				defaultDescription: "true",
 			},
 			"dry-run": {
 				type: "boolean",

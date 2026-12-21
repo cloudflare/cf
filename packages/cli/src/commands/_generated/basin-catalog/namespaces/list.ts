@@ -39,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Maximum number of namespaces to return per page.\nDefaults to 100, maximum 1000.",
+				defaultDescription: "100",
 			},
 			parent: {
 				type: "string",
@@ -49,11 +50,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to include namespace UUIDs in the response.\nSet to true to receive the namespace_uuids array.",
+				defaultDescription: "false",
 			},
 			"return-details": {
 				type: "boolean",
 				description:
 					"Whether to include additional metadata (timestamps).\nWhen true, response includes created_at and updated_at arrays.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

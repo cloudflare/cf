@@ -35,7 +35,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Deprecated: use `cursor` for pagination instead.",
 				deprecated: true,
 			},
-			"per-page": { type: "number", description: "Per page" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "50",
+			},
 			cursor: {
 				type: "string",
 				description:

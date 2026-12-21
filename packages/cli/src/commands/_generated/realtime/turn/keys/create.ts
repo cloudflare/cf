@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"A short description of a TURN key, not shown to end users.",
-				default: "",
+				defaultDescription: '""',
 			},
 			"dry-run": {
 				type: "boolean",

@@ -36,11 +36,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"client-default": {
 				type: "boolean",
 				description: "Indicate whether this location is the default location.",
+				defaultDescription: "false",
 			},
 			"dns64-enabled": {
 				type: "boolean",
 				description:
 					"Enable DNS64 synthesis for DNS queries matched to this location. When updating a location, omitting this field resets it to false.",
+				defaultDescription: "false",
 			},
 			"dns-destination-ips-id": {
 				type: "string",
@@ -50,6 +52,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ecs-support": {
 				type: "boolean",
 				description: "Indicate whether the location must resolve EDNS queries.",
+				defaultDescription: "false",
 			},
 			"endpoints-doh-enabled": {
 				type: "boolean",

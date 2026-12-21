@@ -23,10 +23,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Current page number, starting from 1.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of entries per page.",
+				defaultDescription: "50",
 			},
 			"event-id": {
 				type: "number",

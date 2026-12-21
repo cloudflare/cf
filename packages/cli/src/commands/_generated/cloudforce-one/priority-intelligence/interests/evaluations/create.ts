@@ -55,7 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"window-days": {
 				type: "number",
 				description: "The window_days field",
-				default: 7,
+				defaultDescription: "7",
 			},
 			"dry-run": {
 				type: "boolean",

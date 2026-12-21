@@ -34,10 +34,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			offset: {
 				type: "number",
 				description: "Number of items to skip before returning results.",
+				defaultDescription: "0",
 			},
 			limit: {
 				type: "number",
 				description: "Maximum number of items to return.",
+				defaultDescription: "25",
 			},
 			"dry-run": {
 				type: "boolean",

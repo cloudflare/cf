@@ -35,14 +35,17 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ai-context-enabled": {
 				type: "boolean",
 				description: "The ai_context_enabled field",
+				defaultDescription: "false",
 			},
 			"allowed-match-count": {
 				type: "number",
 				description: "The allowed_match_count field",
+				defaultDescription: "0",
 			},
 			"confidence-threshold": {
 				type: "string",
 				description: "The confidence_threshold field",
+				defaultDescription: '"low"',
 			},
 			"context-awareness-enabled": {
 				type: "boolean",
@@ -62,7 +65,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					'The entries field. Provide as a JSON array of objects. Shape: [{"enabled": boolean, "id": string}].',
 				deprecated: true,
 			},
-			"ocr-enabled": { type: "boolean", description: "The ocr_enabled field" },
+			"ocr-enabled": {
+				type: "boolean",
+				description: "The ocr_enabled field",
+				defaultDescription: "false",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

@@ -25,8 +25,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 browser-run devtools session list\n\nList active browser sessions."
 		),
 		{
-			limit: { type: "number", description: "Limit" },
-			offset: { type: "number", description: "Offset" },
+			limit: {
+				type: "number",
+				description: "Limit",
+				defaultDescription: "200",
+			},
+			offset: {
+				type: "number",
+				description: "Offset",
+				defaultDescription: "0",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

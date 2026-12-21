@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Maximum number of versions to return.",
+				defaultDescription: "10",
 			},
 			"dry-run": {
 				type: "boolean",

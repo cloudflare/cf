@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The proxy endpoint kind.",
 				choices: ["ip", "identity"],
-				default: "ip",
+				defaultDescription: '"ip"',
 			},
 			"dry-run": {
 				type: "boolean",

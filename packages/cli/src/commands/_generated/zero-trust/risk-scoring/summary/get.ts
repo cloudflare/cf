@@ -25,21 +25,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 zero-trust risk-scoring summary get\n\nGets the users in an account that have risk events, with the highest recorded risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account."
 		),
 		{
-			page: { type: "number", description: "Page number, starting at 1." },
+			page: {
+				type: "number",
+				description: "Page number, starting at 1.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description:
 					"Number of results per page. The server uses 100 for a larger value.",
+				defaultDescription: "25",
 			},
 			"order-by": {
 				type: "string",
 				description: "Field to sort the users by.",
 				choices: ["last_event", "event_count", "max_risk_level"],
+				defaultDescription: '"last_event"',
 			},
 			direction: {
 				type: "string",
 				description: "Sort direction.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			"dry-run": {
 				type: "boolean",

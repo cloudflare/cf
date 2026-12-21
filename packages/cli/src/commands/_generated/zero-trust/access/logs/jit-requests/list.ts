@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 zero-trust access logs jit-requests list\n\nLists account-wide Access JIT request logs reconstructed from request lifecycle events."
 		),
 		{
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "25",
 			},
 			status: {
 				type: "string",

@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 dns-firewall list\n\nList DNS Firewall clusters for an account"
 		),
 		{
-			page: { type: "number", description: "Page number of paginated results" },
+			page: {
+				type: "number",
+				description: "Page number of paginated results",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of clusters per page",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

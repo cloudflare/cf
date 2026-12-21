@@ -54,19 +54,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "Whether to actively poll the feed. Default true.",
-				default: true,
+				defaultDescription: "true",
 			},
 			"poll-interval-s": {
 				type: "number",
 				description:
 					"Polling interval in seconds (60-86400). Default 300s (5 minutes).",
-				default: 300,
+				defaultDescription: "300",
 			},
 			"tagging-enabled": {
 				type: "boolean",
 				description:
 					"When enabled, new articles from this feed are tagged automatically by AI. Changes apply to articles processed afterwards. Default false.",
-				default: false,
+				defaultDescription: "false",
 			},
 			title: {
 				type: "string",

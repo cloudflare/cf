@@ -145,6 +145,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/). `PERCENTAGE_CHANGE` requires exactly one comparison series (e.g. a `control` date range).",
 				choices: ["PERCENTAGE", "MIN0_MAX", "PERCENTAGE_CHANGE"],
+				defaultDescription: '"PERCENTAGE"',
 			},
 			format: {
 				type: "string",

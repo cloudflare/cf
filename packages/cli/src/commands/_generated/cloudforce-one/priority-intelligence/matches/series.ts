@@ -50,6 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Include matches from the 30 days before activation. Defaults to true.",
 				choices: ["true", "false"],
+				defaultDescription: '"true"',
 			},
 			"dry-run": {
 				type: "boolean",

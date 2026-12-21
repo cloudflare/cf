@@ -46,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Enable or disable automatic renewal. Defaults to `false` if omitted.\nSetting this field to `true` is an explicit opt-in authorizing\nCloudflare to charge the account's default payment method up to 30\ndays before domain expiry to renew the domain automatically.\nRenewal pricing may change over time based on registry pricing.\n",
-				default: false,
+				defaultDescription: "false",
 			},
 			"contact-extensions": {
 				type: "string",
@@ -163,7 +163,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Sets the WHOIS privacy mode for the registration. Defaults to `redaction`.\n- `off`: Disables WHOIS privacy.\n- `redaction`: Requests WHOIS redaction where the extension supports it.\n  Some extensions exclude privacy and redaction.\n",
 				choices: ["off", "redaction"],
-				default: "redaction",
+				defaultDescription: '"redaction"',
 			},
 			years: {
 				type: "number",

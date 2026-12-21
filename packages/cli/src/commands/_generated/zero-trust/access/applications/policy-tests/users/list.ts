@@ -30,10 +30,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "The UUID of the policy test.",
 				demandOption: true,
 			},
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "25",
 			},
 			status: {
 				type: "string",

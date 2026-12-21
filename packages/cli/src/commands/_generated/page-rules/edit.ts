@@ -36,11 +36,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The priority of the rule, used to define which Page Rule is processed\nover another. A higher number indicates a higher priority. For example,\nif you have a catch-all Page Rule (rule A: `/images/*`) but want a more\nspecific Page Rule to take precedence (rule B: `/images/special/*`),\nspecify a higher priority for rule B so it overrides rule A.\n",
+				defaultDescription: "1",
 			},
 			status: {
 				type: "string",
 				description: "The status of the Page Rule.",
 				choices: ["active", "disabled"],
+				defaultDescription: '"disabled"',
 			},
 			targets: {
 				type: "string",

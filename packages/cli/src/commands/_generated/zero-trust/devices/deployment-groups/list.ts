@@ -25,11 +25,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 zero-trust devices deployment-groups list\n\nLists all deployment groups for an account. Use deployment groups to assign target WARP client versions to specific devices. This endpoint is in Beta."
 		),
 		{
-			page: { type: "number", description: "The page number to return." },
+			page: {
+				type: "number",
+				description: "The page number to return.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description:
 					"The maximum number of deployment groups to return per page.",
+				defaultDescription: "50",
 			},
 			"dry-run": {
 				type: "boolean",

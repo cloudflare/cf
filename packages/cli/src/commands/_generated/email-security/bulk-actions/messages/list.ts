@@ -34,10 +34,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Current page within paginated list of results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "The number of results per page. Maximum value is 1000.",
+				defaultDescription: "20",
 			},
 			status: {
 				type: "string",

@@ -34,15 +34,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			namespace: {
 				type: "string",
 				description: "Namespace to use for this operation.",
-				default: "default",
+				demandOption: true,
 			},
 			"instance-id": {
 				type: "string",
 				description: "AI Search instance ID.",
 				demandOption: true,
 			},
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

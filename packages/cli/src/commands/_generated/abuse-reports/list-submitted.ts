@@ -28,10 +28,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page of submitted reports to return.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of submitted reports per page.",
+				defaultDescription: "100",
 			},
 			sort: {
 				type: "string",

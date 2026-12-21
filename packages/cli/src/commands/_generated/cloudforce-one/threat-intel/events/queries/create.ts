@@ -30,14 +30,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy.",
-				default: false,
+				defaultDescription: "false",
 			},
 			"alert-rollup-enabled": {
 				type: "boolean",
 				description:
 					"Deprecated and ignored: saved-query alerting and rules were removed.",
 				deprecated: true,
-				default: false,
+				defaultDescription: "false",
 			},
 			"display-json": {
 				type: "string",
@@ -54,7 +54,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Deprecated and ignored: saved-query alerting and rules were removed.",
 				deprecated: true,
-				default: false,
+				defaultDescription: "false",
 			},
 			"rule-scope": {
 				type: "string",

@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+				defaultDescription: '"default"',
 			},
 			"location-hint": {
 				type: "string",
@@ -42,7 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Storage class for newly uploaded objects, unless specified otherwise.",
 				choices: ["Standard", "InfrequentAccess"],
-				default: "Standard",
+				defaultDescription: '"Standard"',
 			},
 			"dry-run": {
 				type: "boolean",

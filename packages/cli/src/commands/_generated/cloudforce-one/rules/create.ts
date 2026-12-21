@@ -45,12 +45,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "Whether this rule is active for dice consumers.",
-				default: true,
+				defaultDescription: "true",
 			},
 			"is-public": {
 				type: "boolean",
 				description: "Whether this rule is visible to other internal accounts.",
-				default: false,
+				defaultDescription: "false",
 			},
 			meta: {
 				type: "string",
@@ -63,6 +63,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"Optional WfP deployment tags (customer rules only). Internal rules leave empty.",
+				defaultDescription: "[]",
 			},
 			path: { type: "string", description: "The path field" },
 			"dry-run": {

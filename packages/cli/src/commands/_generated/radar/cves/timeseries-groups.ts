@@ -97,6 +97,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
 				choices: ["RAW_VALUES", "PERCENTAGE"],
+				defaultDescription: '"RAW_VALUES"',
 			},
 			format: {
 				type: "string",

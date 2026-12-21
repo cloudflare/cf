@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"A short description of a Realtime SFU app, not shown to end users.",
+				defaultDescription: '""',
 			},
 			"dry-run": {
 				type: "boolean",

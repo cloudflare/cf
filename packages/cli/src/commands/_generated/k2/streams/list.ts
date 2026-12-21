@@ -30,8 +30,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Filters K2 streams by name using a case-insensitive substring.",
 			},
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "25",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

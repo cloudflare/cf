@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"include-breakout-rooms": {
 				type: "boolean",
 				description: "List all breakout rooms",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

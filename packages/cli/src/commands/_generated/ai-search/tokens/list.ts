@@ -25,10 +25,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai-search tokens list\n\nLists stored AI Search credentials in the account without exposing their secrets."
 		),
 		{
-			page: { type: "number", description: "Page number (1-indexed)." },
+			page: {
+				type: "number",
+				description: "Page number (1-indexed).",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "20",
 			},
 			search: {
 				type: "string",

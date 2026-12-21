@@ -39,7 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The type of Account to create. Use `enterprise` only with a `unit` in an Organization that is entitled to create Enterprise Accounts; otherwise the request is rejected. Standalone Accounts must be `standard`. The type cannot be changed after the Account is created.",
 				choices: ["standard", "enterprise"],
-				default: "standard",
+				defaultDescription: '"standard"',
 			},
 			"unit-id": { type: "string", description: "Tenant unit ID" },
 			"dry-run": {

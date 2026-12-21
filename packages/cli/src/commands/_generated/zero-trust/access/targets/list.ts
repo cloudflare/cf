@@ -99,10 +99,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Filter by tag key:value pairs. Multiple `tag` params are AND'd.\nFormat: `tag=key:value` (e.g., `tag=environment:production`).\nKey and value must both be non-empty; `tag=:value` and `tag=key:` return 400.",
 			},
-			page: { type: "number", description: "Current page in the response" },
+			page: {
+				type: "number",
+				description: "Current page in the response",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Max amount of entries returned per page",
+				defaultDescription: "1000",
 			},
 			order: {
 				type: "string",

@@ -63,10 +63,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Specifies the current page within paginated list of results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Sets the number of results per page of results.",
+				defaultDescription: "25",
 			},
 			"dry-run": {
 				type: "boolean",

@@ -25,20 +25,38 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai models list\n\nSearches Workers AI models by name or description."
 		),
 		{
-			"per-page": { type: "number", description: "Per page" },
-			page: { type: "number", description: "Page" },
-			task: { type: "string", description: "Filter by Task Name." },
-			author: { type: "string", description: "Filter by Author." },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "100",
+			},
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			task: {
+				type: "string",
+				description: "Filter by Task Name.",
+				defaultDescription: '""',
+			},
+			author: {
+				type: "string",
+				description: "Filter by Author.",
+				defaultDescription: '""',
+			},
 			source: { type: "number", description: "Filter by Source Id." },
 			"hide-experimental": {
 				type: "boolean",
 				description: "Filter to hide experimental models.",
+				defaultDescription: "false",
 			},
-			search: { type: "string", description: "Search." },
+			search: {
+				type: "string",
+				description: "Search.",
+				defaultDescription: '""',
+			},
 			"include-deprecated": {
 				type: "boolean",
 				description:
 					"If true, include models for up to three months after their deprecation date. Defaults to false.",
+				defaultDescription: "false",
 			},
 			format: {
 				type: "string",

@@ -46,7 +46,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			namespace: {
 				type: "string",
 				description: "Namespace to use for this operation.",
-				default: "default",
+				demandOption: true,
 			},
 			"ai-search-options-cache-cache-threshold": {
 				type: "string",
@@ -101,6 +101,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ai-search-options-retrieval-context-expansion": {
 				type: "number",
 				description: "The ai_search_options.retrieval.context_expansion field",
+				defaultDescription: "0",
 			},
 			"ai-search-options-retrieval-filters": {
 				type: "string",
@@ -136,6 +137,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"ai-search-options-retrieval-return-on-failure": {
 				type: "boolean",
 				description: "The ai_search_options.retrieval.return_on_failure field",
+				defaultDescription: "true",
 			},
 			messages: {
 				type: "string",

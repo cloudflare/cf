@@ -169,6 +169,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
 				choices: ["PERCENTAGE", "MIN0_MAX"],
+				defaultDescription: '"PERCENTAGE"',
 			},
 			"limit-per-group": {
 				type: "number",

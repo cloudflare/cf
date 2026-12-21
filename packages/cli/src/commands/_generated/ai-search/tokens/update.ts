@@ -43,6 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			legacy: {
 				type: "boolean",
 				description: "Whether the credential uses the legacy API key format.",
+				defaultDescription: "true",
 			},
 			name: {
 				type: "string",

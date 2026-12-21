@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"cache-ttl": {
 				type: "number",
 				description: "Cache TTL default is 5s. Set to 0 to disable.",
+				defaultDescription: "5",
 			},
 			browser: {
 				type: "string",
@@ -104,12 +105,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"exclude-external-links": {
 				type: "boolean",
 				description: "The excludeExternalLinks field",
-				default: false,
+				defaultDescription: "false",
 			},
 			formats: {
 				type: "string",
 				array: true,
 				description: "The formats field",
+				defaultDescription: '["content","screenshot"]',
 			},
 			"goto-options-referer": {
 				type: "string",
@@ -122,6 +124,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"goto-options-timeout": {
 				type: "number",
 				description: "The gotoOptions.timeout field",
+				defaultDescription: "30000",
 			},
 			html: {
 				type: "string",
@@ -135,6 +138,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"pdf-options-display-header-footer": {
 				type: "boolean",
 				description: "Whether to show the header and footer.",
+				defaultDescription: "false",
 			},
 			"pdf-options-footer-template": {
 				type: "string",
@@ -157,6 +161,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"a5",
 					"a6",
 				],
+				defaultDescription: '"letter"',
 			},
 			"pdf-options-header-template": {
 				type: "string",
@@ -170,6 +175,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"pdf-options-landscape": {
 				type: "boolean",
 				description: "Whether to print in landscape orientation.",
+				defaultDescription: "false",
 			},
 			"pdf-options-margin-bottom": {
 				type: "string",
@@ -195,10 +201,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Hides default white background and allows generating pdfs with transparency.",
+				defaultDescription: "false",
 			},
 			"pdf-options-outline": {
 				type: "boolean",
 				description: "Generate document outline.",
+				defaultDescription: "false",
 			},
 			"pdf-options-page-ranges": {
 				type: "string",
@@ -208,23 +216,28 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Give CSS @page size priority over other size declarations.",
+				defaultDescription: "false",
 			},
 			"pdf-options-print-background": {
 				type: "boolean",
 				description: "Set to true to print background graphics.",
+				defaultDescription: "false",
 			},
 			"pdf-options-scale": {
 				type: "number",
 				description:
 					"Scales the rendering of the web page. Amount must be between 0.1 and 2.",
+				defaultDescription: "1",
 			},
 			"pdf-options-tagged": {
 				type: "boolean",
 				description: "Generate tagged (accessible) PDF.",
+				defaultDescription: "true",
 			},
 			"pdf-options-timeout": {
 				type: "number",
 				description: "Timeout in milliseconds.",
+				defaultDescription: "30000",
 			},
 			"pdf-options-width": {
 				type: "string",
@@ -302,6 +315,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The screenshotOptions.type field",
 				choices: ["png", "jpeg", "webp"],
+				defaultDescription: '"png"',
 			},
 			"scroll-page": { type: "boolean", description: "The scrollPage field" },
 			selector: { type: "string", description: "The selector field" },
@@ -321,8 +335,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"user-agent": {
 				type: "string",
 				description: "The userAgent field",
-				default:
-					"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+				defaultDescription:
+					'"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"',
 			},
 			"viewport-device-scale-factor": {
 				type: "number",
@@ -351,7 +365,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"visible-links-only": {
 				type: "boolean",
 				description: "The visibleLinksOnly field",
-				default: false,
+				defaultDescription: "false",
 			},
 			"wait-for-selector-hidden": {
 				type: "boolean",

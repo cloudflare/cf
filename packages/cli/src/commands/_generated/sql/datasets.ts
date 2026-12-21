@@ -33,21 +33,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Include a capped set of custom attribute names and types observed during the preceding seven days, as `custom_attributes`. Requires a nonempty dataset_name. Deprecated in favor of `include_attributes`.",
+				defaultDescription: "false",
 			},
 			"include-attributes": {
 				type: "boolean",
 				description:
 					"Include a capped set of attribute names and types observed during the preceding seven days, as `attributes`. Requires a nonempty dataset_name. Replaces `include_custom_attributes`, which is deprecated.",
+				defaultDescription: "false",
 			},
 			"include-wae": {
 				type: "boolean",
 				description:
 					"Include Workers Analytics Engine datasets, which are discovered from the account's own data. Set to `false` to return only datasets described from the static catalogue, which avoids that lookup.",
+				defaultDescription: "true",
 			},
 			"include-lex": {
 				type: "boolean",
 				description:
 					"Include Log Explorer datasets, which are listed only where the account has them. Set to `false` to return only datasets described from the static catalogue, which avoids that lookup.",
+				defaultDescription: "true",
 			},
 			"dataset-name": {
 				type: "string",

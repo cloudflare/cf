@@ -26,11 +26,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of queues, starting at 1.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description:
 					"Number of queues per page. Takes precedence over the legacy perPage query parameter.",
+				defaultDescription: "100",
 			},
 			name: {
 				type: "string",

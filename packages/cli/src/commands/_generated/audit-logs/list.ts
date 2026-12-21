@@ -56,18 +56,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Changes the direction of the chronological sorting.",
 				choices: ["desc", "asc"],
+				defaultDescription: '"desc"',
 			},
 			"per-page": {
 				type: "number",
 				description: "Sets the number of results to return per page.",
+				defaultDescription: "100",
 			},
 			page: {
 				type: "number",
 				description: "Defines which page of results to return.",
+				defaultDescription: "1",
 			},
 			"hide-user-logs": {
 				type: "boolean",
 				description: "Indicates whether or not to hide user level audit logs.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

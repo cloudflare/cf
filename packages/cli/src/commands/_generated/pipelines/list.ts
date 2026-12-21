@@ -23,7 +23,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs.usage("$0 pipelines list\n\nList/Filter Pipelines in Account."),
 		{
-			page: { type: "number", description: "Page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
 			"per-page": { type: "number", description: "Per page" },
 			name: {
 				type: "string",

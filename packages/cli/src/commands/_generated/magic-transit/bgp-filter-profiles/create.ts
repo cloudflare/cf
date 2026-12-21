@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: {
 				type: "string",
 				description: "Description of the filter profile",
-				default: "",
+				defaultDescription: '""',
 			},
 			"match-action": {
 				type: "string",

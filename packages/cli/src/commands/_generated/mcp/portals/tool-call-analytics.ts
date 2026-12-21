@@ -35,13 +35,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Granularity",
 				choices: ["daily", "monthly"],
+				defaultDescription: '"daily"',
 			},
 			aggregate: {
 				type: "string",
 				description: "Aggregate",
 				choices: ["true", "false"],
+				defaultDescription: '"false"',
 			},
-			tz: { type: "string", description: "Tz" },
+			tz: { type: "string", description: "Tz", defaultDescription: '"utc"' },
 			days: {
 				type: "number",
 				description:
@@ -51,6 +53,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Response status to count; 'all' counts every status",
 				choices: ["success", "error", "cached", "all"],
+				defaultDescription: '"success"',
 			},
 			"dry-run": {
 				type: "boolean",

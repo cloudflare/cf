@@ -32,11 +32,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				demandOption: true,
 			}),
 		{
-			description: { type: "string", description: "Optional description" },
+			description: {
+				type: "string",
+				description: "Optional description",
+				defaultDescription: '""',
+			},
 			members: {
 				type: "string",
 				description:
 					'Tunnels to add to the group. Provide as a JSON array of objects. Shape: [{"id": string, "type": "gre" | "ipsec" | "cni"}].',
+				defaultDescription: "[]",
 			},
 			name: {
 				type: "string",

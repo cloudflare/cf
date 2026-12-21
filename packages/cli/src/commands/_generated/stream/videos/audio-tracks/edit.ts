@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Denotes whether the audio track will be played by default in a player.",
+				defaultDescription: "false",
 			},
 			label: {
 				type: "string",

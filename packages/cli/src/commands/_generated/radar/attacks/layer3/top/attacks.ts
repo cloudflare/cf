@@ -23,6 +23,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
 			},
 			name: {
 				type: "string",
@@ -76,11 +77,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Specifies whether the `limitPerLocation` applies to the source or target location.",
 				choices: ["ORIGIN", "TARGET"],
+				defaultDescription: '"ORIGIN"',
 			},
 			"limit-per-location": {
 				type: "number",
 				description:
 					"Limits the number of attacks per origin/target (refer to `limitDirection` parameter) location.",
+				defaultDescription: "10",
 			},
 			magnitude: {
 				type: "string",
@@ -93,6 +96,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Normalization method applied to the results. Refer to [Normalization methods](https://developers.cloudflare.com/radar/concepts/normalization/).",
 				choices: ["PERCENTAGE", "MIN_MAX"],
+				defaultDescription: '"PERCENTAGE"',
 			},
 			format: {
 				type: "string",

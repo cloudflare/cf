@@ -46,10 +46,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The display name of the SCIM Group resource.",
 			},
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "100",
 			},
 			"dry-run": {
 				type: "boolean",

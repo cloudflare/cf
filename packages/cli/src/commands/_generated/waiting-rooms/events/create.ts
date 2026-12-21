@@ -37,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"A note that you can use to add more details about the event.",
-				default: "",
+				defaultDescription: '""',
 			},
 			"disable-session-renewal": {
 				type: "boolean",
@@ -82,13 +82,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"If enabled, users in the prequeue will be shuffled randomly at the `event_start_time`. Requires that `prequeue_start_time` is not null. This is useful for situations when many users will join the event prequeue at the same time and you want to shuffle them to ensure fairness. Naturally, it makes the most sense to enable this feature when the `queueing_method` during the event respects ordering such as **fifo**, or else the shuffling may be unnecessary.",
-				default: false,
+				defaultDescription: "false",
 			},
 			suspended: {
 				type: "boolean",
 				description:
 					"Suspends or allows an event. If set to `true`, the event is ignored and traffic will be handled based on the waiting room configuration.",
-				default: false,
+				defaultDescription: "false",
 			},
 			"total-active-users": {
 				type: "number",

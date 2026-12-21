@@ -45,7 +45,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Key algorithm to use for the CSR. Defaults to rsa2048 if not specified.",
 				choices: ["rsa2048", "p256v1"],
-				default: "rsa2048",
+				defaultDescription: '"rsa2048"',
 			},
 			locality: { type: "string", description: "City or locality name." },
 			name: { type: "string", description: "Human-readable name for the CSR." },

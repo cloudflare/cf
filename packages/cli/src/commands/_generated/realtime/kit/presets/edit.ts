@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "Livestream viewer quality levels.",
+				defaultDescription: "[]",
 			},
 			"preset-config-max-screenshare-count": {
 				type: "number",

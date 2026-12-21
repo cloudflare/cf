@@ -42,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether or not to serve the security.txt file in this zone. If false, security.txt requests will pass through to the origin server.",
+				defaultDescription: "false",
 			},
 			encryption: {
 				type: "string",
@@ -69,6 +70,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Comma-separated list of natural languages that are preferred when submitting security reports. Language codes should be as defined in RFC5646.",
+				defaultDescription: '""',
 			},
 			"dry-run": {
 				type: "boolean",

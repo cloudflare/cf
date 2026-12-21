@@ -21,6 +21,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			limit: {
 				type: "number",
 				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
 			},
 			offset: {
 				type: "number",

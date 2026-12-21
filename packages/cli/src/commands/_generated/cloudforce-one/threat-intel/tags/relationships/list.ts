@@ -56,6 +56,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"page-size": {
 				type: "number",
 				description: "Page size (1–100, default 25).",
+				defaultDescription: "25",
 			},
 			"dry-run": {
 				type: "boolean",

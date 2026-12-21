@@ -50,6 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Disable chat completions endpoint for this public endpoint.",
+				defaultDescription: "false",
 			},
 			"public-endpoint-params-custom-domains": {
 				type: "string",
@@ -61,24 +62,29 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
+				defaultDescription: "true",
 			},
 			"public-endpoint-params-enabled": {
 				type: "boolean",
 				description: "The public_endpoint_params.enabled field",
+				defaultDescription: "false",
 			},
 			"public-endpoint-params-instances-allowed": {
 				type: "string",
 				array: true,
 				description:
 					"Instance IDs exposed through the namespace public endpoint. Empty means nothing is searchable. Every ID must reference an existing instance in this namespace, and the list must stay within the account's multi-instance search limit.",
+				defaultDescription: "[]",
 			},
 			"public-endpoint-params-mcp-description": {
 				type: "string",
 				description: "The public_endpoint_params.mcp.description field",
+				defaultDescription: '"Finds exactly what you\'re looking for"',
 			},
 			"public-endpoint-params-mcp-disabled": {
 				type: "boolean",
 				description: "Disable MCP endpoint for this public endpoint.",
+				defaultDescription: "false",
 			},
 			"public-endpoint-params-rate-limit-period-ms": {
 				type: "number",
@@ -96,6 +102,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"public-endpoint-params-search-endpoint-disabled": {
 				type: "boolean",
 				description: "Disable search endpoint for this public endpoint.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

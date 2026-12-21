@@ -34,10 +34,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of custom domains, starting at 1.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Number of custom domains per page.",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

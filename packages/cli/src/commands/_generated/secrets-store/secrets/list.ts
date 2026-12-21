@@ -32,6 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Direction to sort objects.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			page: { type: "number", description: "Page number." },
 			"per-page": {
@@ -47,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Order secrets by values in the given field.",
 				choices: ["name", "comment", "created", "modified", "status"],
+				defaultDescription: '"created"',
 			},
 			scopes: {
 				type: "string",

@@ -44,16 +44,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Number of indicators per cursor page, from 1 to 100. Defaults to 20.",
+				defaultDescription: "20",
 			},
 			sort: {
 				type: "string",
 				description:
 					"Sort by id. Use id for ascending or -id for descending order; defaults to id.",
+				defaultDescription: '"id"',
 			},
 			"include-total": {
 				type: "boolean",
 				description:
 					"When true on the first page, count matching indicators and return an exact total. Defaults to false; cursor pages do not recalculate totals.",
+				defaultDescription: "false",
 			},
 			cursor: {
 				type: "string",

@@ -41,11 +41,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: {
 				type: "string",
 				description: "A human-readable description of the pool.",
+				defaultDescription: '""',
 			},
 			enabled: {
 				type: "boolean",
 				description:
 					"Whether to enable (the default) or disable this pool. Disabled pools will not receive traffic and are excluded from health checks. Disabling a pool will cause any load balancers using it to failover to the next pool (if any).",
+				defaultDescription: "true",
 			},
 			"health-sources": {
 				type: "string",
@@ -68,6 +70,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The default policy to use when load shedding. A random policy randomly sheds a given percent of requests. A hash policy computes a hash over the CF-Connecting-IP address and sheds all requests originating from a percent of IPs. When mode is dynamic, only random is supported.",
 				choices: ["random", "hash"],
+				defaultDescription: '"random"',
 			},
 			"load-shedding-mode": {
 				type: "string",
@@ -105,6 +108,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The minimum number of origins that must be healthy for this pool to serve traffic. If the number of healthy origins falls below this number, the pool will be marked unhealthy and will failover to the next available pool.",
+				defaultDescription: "1",
 			},
 			monitor: {
 				type: "string",
@@ -130,11 +134,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"This field is now deprecated. It has been moved to Cloudflare's Centralized Notification service https://developers.cloudflare.com/fundamentals/notifications/. The email address to send health status notifications to. This can be an individual mailbox or a mailing list. Multiple emails can be supplied as a comma delimited list.",
+				defaultDescription: '""',
 			},
 			"notification-filter-origin-disable": {
 				type: "boolean",
 				description:
 					"If set true, disable notifications for this type of resource (pool or origin).",
+				defaultDescription: "false",
 			},
 			"notification-filter-origin-healthy": {
 				type: "boolean",
@@ -145,6 +151,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"If set true, disable notifications for this type of resource (pool or origin).",
+				defaultDescription: "false",
 			},
 			"notification-filter-pool-healthy": {
 				type: "boolean",
@@ -161,6 +168,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"least_outstanding_requests",
 					"least_connections",
 				],
+				defaultDescription: '"random"',
 			},
 			origins: {
 				type: "string",

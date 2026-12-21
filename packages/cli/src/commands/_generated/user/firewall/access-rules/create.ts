@@ -47,7 +47,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"An informative summary of the rule, typically used as a reminder or explanation.",
-				default: "",
+				defaultDescription: '""',
 			},
 			"dry-run": {
 				type: "boolean",

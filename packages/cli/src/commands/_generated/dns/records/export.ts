@@ -23,6 +23,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether to add the SOA and assigned apex NS records independently of the record filters. Set to `false` to export only matching stored records. Matching stored SOA and NS records are still exported.",
+				defaultDescription: "true",
 			},
 			name: {
 				type: "string",
@@ -105,12 +106,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether the record is receiving the performance and security benefits of Cloudflare.",
+				defaultDescription: "false",
 			},
 			match: {
 				type: "string",
 				description:
 					"Whether to match all search requirements or at least one (any). If set to `all`, acts like a logical AND between filters. If set to `any`, acts like a logical OR instead. Note that the interaction between tag filters is controlled by the `tag-match` parameter instead.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			comment: {
 				type: "string",
@@ -192,11 +195,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Whether to match all tag search requirements or at least one (any). If set to `all`, acts like a logical AND between tag filters. If set to `any`, acts like a logical OR instead. Note that the regular `match` parameter is still used to combine the resulting condition with other filters that aren't related to tags. The legacy `tag-match` parameter is an alias for this parameter.",
 				choices: ["any", "all"],
+				defaultDescription: '"all"',
 			},
 			"include-shadow-metadata": {
 				type: "boolean",
 				description:
 					"Set to `true` to enable the `shadowed_by_name` filter. This does not add shadow metadata to the BIND output.",
+				defaultDescription: "false",
 			},
 			"shadowed-by-name": {
 				type: "string",

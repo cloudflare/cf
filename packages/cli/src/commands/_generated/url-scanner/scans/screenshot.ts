@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Target device type.",
 				choices: ["desktop", "mobile", "tablet"],
+				defaultDescription: '"desktop"',
 			},
 			"dry-run": {
 				type: "boolean",

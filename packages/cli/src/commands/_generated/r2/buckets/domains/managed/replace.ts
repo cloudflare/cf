@@ -36,6 +36,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+				defaultDescription: '"default"',
 			},
 			enabled: {
 				type: "boolean",

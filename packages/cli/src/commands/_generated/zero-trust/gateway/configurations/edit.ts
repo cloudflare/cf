@@ -106,6 +106,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Specify whether to redirect users to a Cloudflare-hosted block page or a customer-provided URI.",
 				choices: ["customized_block_page", "redirect_uri"],
+				defaultDescription: '""',
 			},
 			"settings-block-page-name": {
 				type: "string",

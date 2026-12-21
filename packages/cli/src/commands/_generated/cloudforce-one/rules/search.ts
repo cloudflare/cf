@@ -47,8 +47,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Limits rules to the specified public visibility.",
 				choices: ["true", "false"],
 			},
-			limit: { type: "number", description: "Limit" },
-			offset: { type: "number", description: "Offset" },
+			limit: { type: "number", description: "Limit", defaultDescription: "50" },
+			offset: {
+				type: "number",
+				description: "Offset",
+				defaultDescription: "0",
+			},
 			query: {
 				type: "string",
 				description: "Natural-language or keyword search query.",
@@ -58,6 +62,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Retrieval strategy used for the query.",
 				choices: ["exact", "hybrid", "vector", "keyword"],
+				defaultDescription: '"hybrid"',
 			},
 			language: {
 				type: "string",

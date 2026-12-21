@@ -25,7 +25,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 artifacts namespaces list\n\nLists Artifacts namespaces for an account."
 		),
 		{
-			limit: { type: "number", description: "Limit" },
+			limit: {
+				type: "number",
+				description: "Limit",
+				defaultDescription: "100",
+			},
 			cursor: { type: "string", description: "Cursor" },
 			"dry-run": {
 				type: "boolean",

@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 ai-gateway custom-providers list\n\nLists the custom providers configured for the account, ordered by position and then name."
 		),
 		{
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			beta: { type: "boolean", description: "Beta" },
 			enable: { type: "boolean", description: "Enable" },
 			search: { type: "string", description: "Search by id, name, slug" },

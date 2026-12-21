@@ -33,10 +33,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Maximum number of results per page.",
+				defaultDescription: "100",
 			},
 			"fuzzy-email": {
 				type: "string",
@@ -47,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The sort order of returned user group members by email.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"dry-run": {
 				type: "boolean",

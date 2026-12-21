@@ -20,8 +20,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 pay-per-use pricing list-operators\n\nLists a paginated set of enabled pay-per-use operators with verified names and their prices for a zone."
 		),
 		{
-			page: { type: "number", description: "Page number." },
-			"per-page": { type: "number", description: "Results per page." },
+			page: {
+				type: "number",
+				description: "Page number.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Results per page.",
+				defaultDescription: "100",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

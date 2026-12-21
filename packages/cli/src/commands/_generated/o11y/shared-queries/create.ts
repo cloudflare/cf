@@ -57,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When true, executes the query without persisting the results. Useful for validation or previewing.",
-				default: false,
+				defaultDescription: "false",
 			},
 			granularity: {
 				type: "number",
@@ -68,13 +68,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When true, omits time-series data from the response and returns only aggregated values. Reduces response size when series are not needed.",
-				default: false,
+				defaultDescription: "false",
 			},
 			limit: {
 				type: "number",
 				description:
 					"Maximum number of events to return when view is 'events'. Also controls the number of group-by rows when view is 'calculations'.",
-				default: 50,
+				defaultDescription: "50",
 			},
 			offset: {
 				type: "string",
@@ -177,7 +177,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"requests",
 					"agents",
 				],
-				default: "calculations",
+				defaultDescription: '"calculations"',
 			},
 			"dry-run": {
 				type: "boolean",

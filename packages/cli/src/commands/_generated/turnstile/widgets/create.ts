@@ -69,7 +69,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Region where this widget can be used. This cannot be changed after creation.\n",
 				choices: ["world", "china"],
-				default: "world",
+				defaultDescription: '"world"',
 			},
 			"dry-run": {
 				type: "boolean",

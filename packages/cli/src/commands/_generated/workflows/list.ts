@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 workflows list\n\nLists all workflows configured for the account."
 		),
 		{
-			"per-page": { type: "number", description: "Per page" },
-			page: { type: "number", description: "Page" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "10",
+			},
+			page: { type: "number", description: "Page", defaultDescription: "1" },
 			search: {
 				type: "string",
 				description: "Allows filtering workflows` name.",

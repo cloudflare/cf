@@ -30,10 +30,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "The gateway ID.",
 				demandOption: true,
 			},
-			page: { type: "number", description: "The page to return, from 1." },
+			page: {
+				type: "number",
+				description: "The page to return, from 1.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "How many drafts to return per page.",
+				defaultDescription: "100",
 			},
 			"dry-run": {
 				type: "boolean",

@@ -30,18 +30,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Artifacts namespace name.",
 				demandOption: true,
 			},
-			limit: { type: "number", description: "Limit" },
+			limit: { type: "number", description: "Limit", defaultDescription: "50" },
 			cursor: { type: "string", description: "Cursor" },
 			search: { type: "string", description: "Search" },
 			sort: {
 				type: "string",
 				description: "Sort",
 				choices: ["created_at", "updated_at", "last_push_at", "name"],
+				defaultDescription: '"created_at"',
 			},
 			direction: {
 				type: "string",
 				description: "Direction",
 				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
 			},
 			"dry-run": {
 				type: "boolean",

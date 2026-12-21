@@ -55,7 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Route outbound MCP traffic through Zero Trust Secure Web Gateway.",
-				default: false,
+				defaultDescription: "false",
 			},
 			servers: {
 				type: "string",

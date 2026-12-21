@@ -24,6 +24,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Indicates whether the zone is only using Cloudflare DNS services. A\ntrue value means the zone will not receive security or performance\nbenefits.\n",
+				defaultDescription: "false",
 			},
 			"plan-id": { type: "string", description: "Identifier" },
 			type: {
@@ -37,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				array: true,
 				description:
 					"An array of domains used for custom name servers. This is only\navailable for Business and Enterprise plans.",
+				defaultDescription: "[]",
 			},
 			"dry-run": {
 				type: "boolean",

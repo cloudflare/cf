@@ -32,7 +32,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			public: {
 				type: "boolean",
 				description: "The public field",
-				default: false,
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

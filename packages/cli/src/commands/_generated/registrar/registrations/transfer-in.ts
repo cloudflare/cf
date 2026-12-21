@@ -50,7 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Enable or disable automatic renewal after transfer. Defaults to `false` if omitted.\n",
-				default: false,
+				defaultDescription: "false",
 			},
 			"contact-extensions": {
 				type: "string",

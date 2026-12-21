@@ -53,16 +53,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"lecture",
 					"code_review",
 				],
+				defaultDescription: '"general"',
 			},
 			"ai-config-summarization-text-format": {
 				type: "string",
 				description:
 					"Determines the text format of the summary, such as plain text or markdown.",
 				choices: ["plain_text", "markdown"],
+				defaultDescription: '"markdown"',
 			},
 			"ai-config-summarization-word-limit": {
 				type: "number",
 				description: "Sets the maximum number of words in the meeting summary.",
+				defaultDescription: "500",
 			},
 			"ai-config-transcription-keywords": {
 				type: "string",
@@ -91,6 +94,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Control the inclusion of offensive language in transcriptions.",
+				defaultDescription: "false",
 			},
 			"enable-sip": {
 				type: "boolean",
@@ -117,16 +121,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Audio signal pathway within an audio file that carries a specific sound source.",
 				choices: ["mono", "stereo"],
+				defaultDescription: '"stereo"',
 			},
 			"recording-config-audio-config-codec": {
 				type: "string",
 				description:
 					"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
 				choices: ["MP3", "AAC"],
+				defaultDescription: '"AAC"',
 			},
 			"recording-config-audio-config-export-file": {
 				type: "boolean",
 				description: "Controls whether to export audio file seperately",
+				defaultDescription: "true",
 			},
 			"recording-config-file-name-prefix": {
 				type: "string",
@@ -156,19 +163,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Codec using which the recording will be encoded.",
 				choices: ["H264", "VP8", "VP9"],
+				defaultDescription: '"H264"',
 			},
 			"recording-config-video-config-export-file": {
 				type: "boolean",
 				description: "Controls whether to export video file seperately",
+				defaultDescription: "true",
 			},
 			"recording-config-video-config-height": {
 				type: "number",
 				description: "Height of the recording video in pixels",
+				defaultDescription: "720",
 			},
 			"recording-config-video-config-watermark-position": {
 				type: "string",
 				description: "Position of the watermark",
 				choices: ["left top", "right top", "left bottom", "right bottom"],
+				defaultDescription: '"left top"',
 			},
 			"recording-config-video-config-watermark-url": {
 				type: "string",
@@ -177,6 +188,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"recording-config-video-config-width": {
 				type: "number",
 				description: "Width of the recording video in pixels",
+				defaultDescription: "1280",
 			},
 			"session-keep-alive-time-in-secs": {
 				type: "number",

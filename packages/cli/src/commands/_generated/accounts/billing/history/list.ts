@@ -28,11 +28,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description:
 					"Number of items per page. Values above 50 are capped at 50.",
+				defaultDescription: "50",
 			},
 			status: {
 				type: "string",

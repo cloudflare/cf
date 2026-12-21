@@ -28,16 +28,19 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Sets the maximum number of results per page.",
+				defaultDescription: "20",
 			},
 			direction: {
 				type: "string",
 				description: "Sets the direction by which results are ordered.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			order: {
 				type: "string",
 				description: "Application field by which results are ordered.",
 				choices: ["protocol", "app_id", "created_on", "modified_on", "dns"],
+				defaultDescription: '"dns"',
 			},
 			"dry-run": {
 				type: "boolean",

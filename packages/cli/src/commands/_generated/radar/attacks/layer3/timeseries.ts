@@ -88,12 +88,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Measurement units, eg. bytes.",
 				choices: ["BYTES", "BYTES_OLD"],
+				defaultDescription: '"BYTES"',
 			},
 			direction: {
 				type: "string",
 				description:
 					"Specifies whether the `location` filter applies to the source or target location.",
 				choices: ["ORIGIN", "TARGET"],
+				defaultDescription: '"ORIGIN"',
 			},
 			format: {
 				type: "string",

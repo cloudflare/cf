@@ -48,6 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "25",
 			},
 			"sort-order": {
 				type: "string",
@@ -63,12 +64,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"if true, response includes all the peer events of participants.",
+				defaultDescription: "false",
 			},
 			view: {
 				type: "string",
 				description:
 					"In breakout room sessions, the view parameter can be set to `raw` for session specific duration for participants or `consolidated` to accumulate breakout room durations.",
 				choices: ["raw", "consolidated"],
+				defaultDescription: '"raw"',
 			},
 			"dry-run": {
 				type: "boolean",

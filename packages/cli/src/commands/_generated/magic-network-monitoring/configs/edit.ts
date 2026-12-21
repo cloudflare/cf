@@ -30,6 +30,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Fallback sampling rate of flow messages being sent in packets per second. This should match the packet sampling rate configured on the router.",
+				defaultDescription: "1",
 			},
 			name: { type: "string", description: "The account name." },
 			"router-ips": {

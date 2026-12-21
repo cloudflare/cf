@@ -51,11 +51,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number. Defaults to `1` when omitted.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description:
 					"Number of objects to return per page. Defaults to `20` when omitted.",
+				defaultDescription: "20",
 			},
 			"dry-run": {
 				type: "boolean",

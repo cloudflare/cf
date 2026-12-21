@@ -35,6 +35,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"cache-ttl": {
 				type: "number",
 				description: "Cache TTL default is 5s. Set to 0 to disable.",
+				defaultDescription: "5",
 			},
 			browser: {
 				type: "string",
@@ -102,6 +103,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"goto-options-timeout": {
 				type: "number",
 				description: "The gotoOptions.timeout field",
+				defaultDescription: "30000",
 			},
 			html: {
 				type: "string",
@@ -148,6 +150,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The screenshotOptions.encoding field",
 				choices: ["binary", "base64"],
+				defaultDescription: '"binary"',
 			},
 			"screenshot-options-from-surface": {
 				type: "boolean",
@@ -173,6 +176,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The screenshotOptions.type field",
 				choices: ["png", "jpeg", "webp"],
+				defaultDescription: '"png"',
 			},
 			"scroll-page": { type: "boolean", description: "The scrollPage field" },
 			selector: { type: "string", description: "The selector field" },
@@ -192,8 +196,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"user-agent": {
 				type: "string",
 				description: "The userAgent field",
-				default:
-					"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36",
+				defaultDescription:
+					'"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"',
 			},
 			"viewport-device-scale-factor": {
 				type: "number",

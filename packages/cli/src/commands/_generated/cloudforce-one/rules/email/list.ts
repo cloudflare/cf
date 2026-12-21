@@ -25,8 +25,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 cloudforce-one rules email list\n\nReturns structured email rules."
 		),
 		{
-			limit: { type: "number", description: "Limit" },
-			offset: { type: "number", description: "Offset" },
+			limit: { type: "number", description: "Limit", defaultDescription: "50" },
+			offset: {
+				type: "number",
+				description: "Offset",
+				defaultDescription: "0",
+			},
 			search: { type: "string", description: "Search" },
 			"dry-run": {
 				type: "boolean",

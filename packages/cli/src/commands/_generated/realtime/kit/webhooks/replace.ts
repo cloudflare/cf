@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Set whether or not the webhook should be active when created",
+				defaultDescription: "true",
 			},
 			events: {
 				type: "string",

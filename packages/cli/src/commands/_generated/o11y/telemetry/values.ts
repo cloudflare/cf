@@ -39,9 +39,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+				defaultDescription: "[]",
 			},
 			key: { type: "string", description: "The key field" },
-			limit: { type: "number", description: "The limit field", default: 50 },
+			limit: {
+				type: "number",
+				description: "The limit field",
+				defaultDescription: "50",
+			},
 			"needle-is-regex": {
 				type: "boolean",
 				description:

@@ -30,7 +30,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Opaque token for cursor-based pagination. Omit for the first page. Pass the value from a previous response to fetch the next page.",
 			},
-			"per-page": { type: "number", description: "Per page" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "25",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

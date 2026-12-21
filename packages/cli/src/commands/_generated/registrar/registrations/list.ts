@@ -33,17 +33,20 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Number of items to return per page.",
+				defaultDescription: "20",
 			},
 			direction: {
 				type: "string",
 				description: "Sort direction for results. Defaults to ascending order.",
 				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
 			},
 			"sort-by": {
 				type: "string",
 				description:
 					"Column to sort results by. Defaults to registration date (`registry_created_at`) when omitted.",
 				choices: ["registry_created_at", "registry_expires_at", "name"],
+				defaultDescription: '"registry_created_at"',
 			},
 			"dry-run": {
 				type: "boolean",

@@ -324,11 +324,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Sets sorting order.",
 				choices: ["desc", "asc"],
+				defaultDescription: '"desc"',
 			},
 			limit: {
 				type: "number",
 				description:
 					"The number limits the objects to return. The cursor attribute may be used to iterate over the next batch of objects if there are more than the limit.",
+				defaultDescription: "100",
 			},
 			cursor: {
 				type: "string",

@@ -38,6 +38,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"The keyless SSL port used to communicate between Cloudflare and the client's Keyless SSL server.",
+				defaultDescription: "24008",
 			},
 			"tunnel-private-ip": {
 				type: "string",

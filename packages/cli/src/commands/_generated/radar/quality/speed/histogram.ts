@@ -57,6 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Metrics to be returned.",
 				choices: ["BANDWIDTH", "LATENCY", "JITTER"],
+				defaultDescription: '"BANDWIDTH"',
 			},
 			format: {
 				type: "string",

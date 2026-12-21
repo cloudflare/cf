@@ -41,8 +41,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Reports only this buyer, totals included.",
 			},
-			page: { type: "number", description: "Page number." },
-			"per-page": { type: "number", description: "Results per page." },
+			page: {
+				type: "number",
+				description: "Page number.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Results per page.",
+				defaultDescription: "100",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

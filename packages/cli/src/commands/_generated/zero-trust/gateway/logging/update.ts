@@ -29,33 +29,40 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Indicate whether to redact personally identifiable information from activity logging (PII fields include source IP, user email, user ID, device ID, URL, referrer, and user agent).",
+				defaultDescription: "false",
 			},
 			"settings-by-rule-type-dns-log-all": {
 				type: "boolean",
 				description: "Specify whether to log all requests to this service.",
+				defaultDescription: "false",
 			},
 			"settings-by-rule-type-dns-log-blocks": {
 				type: "boolean",
 				description:
 					"Specify whether to log only blocking requests to this service.",
+				defaultDescription: "false",
 			},
 			"settings-by-rule-type-http-log-all": {
 				type: "boolean",
 				description: "Specify whether to log all requests to this service.",
+				defaultDescription: "false",
 			},
 			"settings-by-rule-type-http-log-blocks": {
 				type: "boolean",
 				description:
 					"Specify whether to log only blocking requests to this service.",
+				defaultDescription: "false",
 			},
 			"settings-by-rule-type-l4-log-all": {
 				type: "boolean",
 				description: "Specify whether to log all requests to this service.",
+				defaultDescription: "false",
 			},
 			"settings-by-rule-type-l4-log-blocks": {
 				type: "boolean",
 				description:
 					"Specify whether to log only blocking requests to this service.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

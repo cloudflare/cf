@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"validIpsV4Ratio",
 					"validIpsV6Ratio",
 				],
+				defaultDescription: '"validPfxsRatio"',
 			},
 			asn: {
 				type: "string",

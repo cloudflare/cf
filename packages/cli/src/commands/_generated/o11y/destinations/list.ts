@@ -25,13 +25,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 o11y destinations list\n\nList your Workers Observability Telemetry Destinations."
 		),
 		{
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "PerPage" },
-			order: { type: "string", description: "Order", choices: ["asc", "desc"] },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "PerPage",
+				defaultDescription: "20",
+			},
+			order: {
+				type: "string",
+				description: "Order",
+				choices: ["asc", "desc"],
+				defaultDescription: '"desc"',
+			},
 			"order-by": {
 				type: "string",
 				description: "OrderBy",
 				choices: ["created", "updated"],
+				defaultDescription: '"updated"',
 			},
 			"dry-run": {
 				type: "boolean",

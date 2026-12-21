@@ -34,7 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Whether the Address Map is enabled or not. Cloudflare's DNS will not respond with IP addresses on an Address Map until the map is enabled.",
-				default: false,
+				defaultDescription: "false",
 			},
 			ips: { type: "string", array: true, description: "The ips field" },
 			memberships: {

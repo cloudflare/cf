@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			namespace: {
 				type: "string",
 				description: "Namespace to use for this operation.",
-				default: "default",
+				demandOption: true,
 			},
 			"ai-gateway-id": {
 				type: "string",
@@ -52,7 +52,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"A Workers AI model ID or an AI Gateway model ID compatible with the OpenAI Chat Completions API. An empty string uses the configured or default model.",
 			},
-			cache: { type: "boolean", description: "The cache field" },
+			cache: {
+				type: "boolean",
+				description: "The cache field",
+				defaultDescription: "true",
+			},
 			"cache-threshold": {
 				type: "string",
 				description: "The cache_threshold field",
@@ -62,16 +66,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 					"flexible_friend",
 					"anything_goes",
 				],
+				defaultDescription: '"close_enough"',
 			},
 			"cache-ttl": {
 				type: "number",
 				description:
 					"Cache entry TTL in seconds. Allowed values: 600 (10min), 1800 (30min), 3600 (1h), 7200 (2h), 21600 (6h), 43200 (12h), 86400 (24h), 172800 (48h), 259200 (72h), 518400 (6d).",
+				defaultDescription: "172800",
 			},
-			chunk: { type: "boolean", description: "The chunk field" },
+			chunk: {
+				type: "boolean",
+				description: "The chunk field",
+				defaultDescription: "true",
+			},
 			"chunk-overlap": {
 				type: "number",
 				description: "The chunk_overlap field",
+				defaultDescription: "10",
 			},
 			"chunk-size": { type: "number", description: "The chunk_size field" },
 			"custom-metadata": {
@@ -87,6 +98,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The fusion_method field",
 				choices: ["max", "rrf"],
+				defaultDescription: '"rrf"',
 			},
 			"index-method-keyword": {
 				type: "boolean",
@@ -100,21 +112,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Generates a per-file summary, topics, and keywords during indexing for text files and media transcripts of at least three chunks. The summary and keywords are stored as the item's context metadata (a context you set is kept), and the topics are added to chunk context headers where they fit. Best effort: a file whose summary fails is indexed without one. The model calls are billed to your account through the instance's AI Gateway. Changing this triggers a full re-index. Defaults to false.",
+				defaultDescription: "false",
 			},
 			"indexing-options-keyword-tokenizer": {
 				type: "string",
 				description:
 					"Tokenizer used for keyword search indexing. porter provides word-level tokenization with Porter stemming (good for natural language queries). trigram enables character-level substring matching (good for partial matches, code, identifiers). Changing this rebuilds the keyword index and triggers a full re-index. Defaults to porter on create; on update, omitting it keeps the current tokenizer.",
 				choices: ["porter", "trigram"],
+				defaultDescription: '"porter"',
 			},
 			"indexing-options-use-ocr": {
 				type: "boolean",
 				description:
 					"Enables OCR ingestion for PDFs and images. Changing this triggers a full re-index. Defaults to false.",
+				defaultDescription: "false",
 			},
 			"max-num-results": {
 				type: "number",
 				description: "The max_num_results field",
+				defaultDescription: "10",
 			},
 			"metadata-created-from-aisearch-wizard": {
 				type: "boolean",
@@ -143,6 +159,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Disable chat completions endpoint for this public endpoint.",
+				defaultDescription: "false",
 			},
 			"public-endpoint-params-custom-domains": {
 				type: "string",
@@ -154,18 +171,22 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When false, the instance is reachable only via a registered custom domain and the default <public_endpoint_id>.search.ai.cloudflare.com host returns 404. Requires at least one custom domain. Defaults to true. public_endpoint_params is replaced wholesale on update, so resend default_domain_enabled on every update to keep the default host off — omitting it resets to true.",
+				defaultDescription: "true",
 			},
 			"public-endpoint-params-enabled": {
 				type: "boolean",
 				description: "The public_endpoint_params.enabled field",
+				defaultDescription: "false",
 			},
 			"public-endpoint-params-mcp-description": {
 				type: "string",
 				description: "The public_endpoint_params.mcp.description field",
+				defaultDescription: '"Finds exactly what you\'re looking for"',
 			},
 			"public-endpoint-params-mcp-disabled": {
 				type: "boolean",
 				description: "Disable MCP endpoint for this public endpoint.",
+				defaultDescription: "false",
 			},
 			"public-endpoint-params-rate-limit-period-ms": {
 				type: "number",
@@ -183,8 +204,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"public-endpoint-params-search-endpoint-disabled": {
 				type: "boolean",
 				description: "Disable search endpoint for this public endpoint.",
+				defaultDescription: "false",
 			},
-			reranking: { type: "boolean", description: "The reranking field" },
+			reranking: {
+				type: "boolean",
+				description: "The reranking field",
+				defaultDescription: "false",
+			},
 			"reranking-model": {
 				type: "string",
 				description: "The reranking_model field",
@@ -208,6 +234,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"rewrite-query": {
 				type: "boolean",
 				description: "The rewrite_query field",
+				defaultDescription: "false",
 			},
 			"score-threshold": {
 				type: "number",
@@ -260,33 +287,40 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"source-params-r2-jurisdiction": {
 				type: "string",
 				description: "The source_params.r2_jurisdiction field",
+				defaultDescription: '"default"',
 			},
 			"source-params-web-crawler-discover-options-depth": {
 				type: "number",
 				description: "Maximum link-follow depth from the seed URL.",
+				defaultDescription: "5",
 			},
 			"source-params-web-crawler-discover-options-include-external-links": {
 				type: "boolean",
 				description:
 					"Follow links that point outside the source domain. Must stay `false` because discover crawls only cover the zone you own.",
+				defaultDescription: "false",
 			},
 			"source-params-web-crawler-discover-options-include-subdomains": {
 				type: "boolean",
 				description: "Follow links to subdomains of the source host.",
+				defaultDescription: "false",
 			},
 			"source-params-web-crawler-discover-options-limit": {
 				type: "number",
 				description: "Maximum number of pages to crawl (1-100000).",
+				defaultDescription: "100000",
 			},
 			"source-params-web-crawler-discover-options-max-age": {
 				type: "number",
 				description: "Maximum content age in seconds to accept (0–604800).",
+				defaultDescription: "86400",
 			},
 			"source-params-web-crawler-discover-options-source": {
 				type: "string",
 				description:
 					"Where the crawler looks for URLs: 'sitemaps' reads sitemap XML only, 'links' follows page links only, 'all' does both.",
 				choices: ["all", "sitemaps", "links"],
+				defaultDescription: '"all"',
 			},
 			"source-params-web-crawler-parse-options-browser-rendering-wait-until": {
 				type: "string",
@@ -308,6 +342,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"The source_params.web_crawler.parse_options.include_images field",
+				defaultDescription: "false",
 			},
 			"source-params-web-crawler-parse-options-specific-sitemaps": {
 				type: "string",
@@ -319,18 +354,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"The source_params.web_crawler.parse_options.use_browser_rendering field",
+				defaultDescription: "true",
 			},
 			"source-params-web-crawler-parse-type": {
 				type: "string",
 				description:
 					"How the crawler finds URLs. 'sitemap' reads XML sitemaps; 'discover' follows links recursively and requires the source to belong to a Verified zone on this account.",
 				choices: ["sitemap", "discover"],
+				defaultDescription: '"sitemap"',
 			},
 			summarization: {
 				type: "boolean",
 				description:
 					"Deprecated and ignored during indexing and search; changing it still re-indexes existing files on the next sync. Use indexing_options.file_summary instead.",
 				deprecated: true,
+				defaultDescription: "false",
 			},
 			"summarization-model": {
 				type: "string",

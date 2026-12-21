@@ -30,8 +30,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Unique identifier of the AI Gateway within the account.",
 				demandOption: true,
 			},
-			page: { type: "number", description: "Page" },
-			"per-page": { type: "number", description: "Per page" },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
 			status: {
 				type: "string",
 				description: "Status",

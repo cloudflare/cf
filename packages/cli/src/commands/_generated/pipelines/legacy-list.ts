@@ -32,10 +32,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "string",
 				description: "Specifies which page to retrieve.",
+				defaultDescription: '"1"',
 			},
 			"per-page": {
 				type: "number",
 				description: "Specifies the number of pipelines per page.",
+				defaultDescription: "25",
 			},
 			"dry-run": {
 				type: "boolean",

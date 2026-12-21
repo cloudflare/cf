@@ -33,6 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "Maximum number of publishers to return",
+				defaultDescription: "100",
 			},
 			"dry-run": {
 				type: "boolean",

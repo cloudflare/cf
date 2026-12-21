@@ -29,11 +29,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "number",
 				description:
 					"Number of results to return. Defaults to 25; values are clamped to 1–250.",
+				defaultDescription: "25",
 			},
 			offset: {
 				type: "number",
 				description:
 					"Number of results to skip. Defaults to 0; negative values are clamped to 0. Ignored when `cursor` is provided.",
+				defaultDescription: "0",
 			},
 			cursor: {
 				type: "string",

@@ -29,7 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			enabled: {
 				type: "boolean",
 				description: "Routing rule status.",
-				default: true,
+				defaultDescription: "true",
 			},
 			matchers: {
 				type: "string",
@@ -45,14 +45,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			priority: {
 				type: "number",
 				description: "Priority of the routing rule.",
-				default: 0,
+				defaultDescription: "0",
 			},
 			source: {
 				type: "string",
 				description:
 					"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
 				choices: ["api", "wrangler"],
-				default: "api",
+				defaultDescription: '"api"',
 			},
 			"dry-run": {
 				type: "boolean",

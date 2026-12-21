@@ -32,7 +32,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					'List actions patterns. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
 			},
-			enabled: { type: "boolean", description: "Routing rule status." },
+			enabled: {
+				type: "boolean",
+				description: "Routing rule status.",
+				defaultDescription: "true",
+			},
 			matchers: {
 				type: "string",
 				description:
@@ -47,12 +51,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			priority: {
 				type: "number",
 				description: "Priority of the routing rule.",
+				defaultDescription: "0",
 			},
 			source: {
 				type: "string",
 				description:
 					"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
 				choices: ["api", "wrangler"],
+				defaultDescription: '"api"',
 			},
 			"dry-run": {
 				type: "boolean",

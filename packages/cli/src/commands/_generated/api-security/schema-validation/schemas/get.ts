@@ -29,6 +29,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"Omit the source-files of schemas and only retrieve their meta-data.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

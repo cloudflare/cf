@@ -49,6 +49,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "The ranking type.",
 				choices: ["POPULAR", "TRENDING_RISE", "TRENDING_STEADY"],
+				defaultDescription: '"POPULAR"',
 			},
 			format: {
 				type: "string",

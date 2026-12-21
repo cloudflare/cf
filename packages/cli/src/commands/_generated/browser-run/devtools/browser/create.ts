@@ -29,18 +29,29 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"keep-alive": {
 				type: "number",
 				description: "Keep-alive time in milliseconds.",
+				defaultDescription: "60000",
 			},
-			lab: { type: "boolean", description: "Use experimental browser." },
+			lab: {
+				type: "boolean",
+				description: "Use experimental browser.",
+				defaultDescription: "false",
+			},
 			targets: {
 				type: "boolean",
 				description: "Include browser targets in response.",
+				defaultDescription: "false",
 			},
 			"live-view-url-expires-in-ms": {
 				type: "number",
 				description:
 					"How long the live view URL remains valid, in milliseconds (max 60 minutes). Only used when targets is true.",
+				defaultDescription: "300000",
 			},
-			recording: { type: "boolean", description: "Recording" },
+			recording: {
+				type: "boolean",
+				description: "Recording",
+				defaultDescription: "false",
+			},
 			"guardrails-allowed-domain-sets": {
 				type: "string",
 				array: true,

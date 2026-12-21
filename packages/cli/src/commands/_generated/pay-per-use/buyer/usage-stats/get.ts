@@ -42,8 +42,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"Reports only this publisher, totals included. A publisher the buyer has no usage of gives an empty result.",
 			},
-			page: { type: "number", description: "Page number." },
-			"per-page": { type: "number", description: "Results per page." },
+			page: {
+				type: "number",
+				description: "Page number.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Results per page.",
+				defaultDescription: "100",
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",

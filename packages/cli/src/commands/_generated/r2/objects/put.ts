@@ -41,6 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+				defaultDescription: '"default"',
 			},
 			"content-type": {
 				type: "string",
@@ -54,6 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description:
 					"Storage class for this object. Overrides the bucket default.",
+				defaultDescription: '"Standard"',
 			},
 			"dry-run": {
 				type: "boolean",

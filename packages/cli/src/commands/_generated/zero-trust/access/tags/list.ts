@@ -23,10 +23,15 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs.usage("$0 zero-trust access tags list\n\nList tags"),
 		{
-			page: { type: "number", description: "Page number of results." },
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
 			"per-page": {
 				type: "number",
 				description: "Number of results per page.",
+				defaultDescription: "50",
 			},
 			"dry-run": {
 				type: "boolean",

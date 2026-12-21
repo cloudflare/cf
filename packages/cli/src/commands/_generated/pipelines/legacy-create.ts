@@ -33,23 +33,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"destination-batch-max-bytes": {
 				type: "number",
 				description: "Specifies rough maximum size of files.",
-				default: 100000000,
+				defaultDescription: "100000000",
 			},
 			"destination-batch-max-duration-s": {
 				type: "number",
 				description: "Specifies duration to wait to aggregate batches files.",
-				default: 300,
+				defaultDescription: "300",
 			},
 			"destination-batch-max-rows": {
 				type: "number",
 				description: "Specifies rough maximum number of rows per file.",
-				default: 10000000,
+				defaultDescription: "10000000",
 			},
 			"destination-compression-type": {
 				type: "string",
 				description: "Specifies the desired compression algorithm and format.",
 				choices: ["none", "gzip", "deflate"],
-				default: "gzip",
+				defaultDescription: '"gzip"',
 			},
 			"destination-credentials-access-key-id": {
 				type: "string",

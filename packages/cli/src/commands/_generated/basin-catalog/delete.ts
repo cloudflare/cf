@@ -34,6 +34,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			cascade: {
 				type: "boolean",
 				description: "Remove child metadata before deleting the catalog.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

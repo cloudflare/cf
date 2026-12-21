@@ -23,10 +23,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			page: {
 				type: "number",
 				description: "Page number of paginated results.",
+				defaultDescription: "1",
 			},
 			"per-page": {
 				type: "number",
 				description: "Maximum number of results per page.",
+				defaultDescription: "20",
 			},
 			direction: {
 				type: "string",
@@ -37,6 +39,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "boolean",
 				description:
 					"When true, includes recently-expired tokens in the response.",
+				defaultDescription: "false",
 			},
 			"dry-run": {
 				type: "boolean",

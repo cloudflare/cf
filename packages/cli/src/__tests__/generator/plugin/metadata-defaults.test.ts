@@ -193,7 +193,7 @@ describe("command metadata defaults", () => {
 			expectDefault(generated, "strategy", undefined);
 			expect(generated.code).toContain("--limit is required");
 			expect(generated.code).toMatch(
-				/\.option\('strategy', \{[^\n]*"demandOption":true/
+				/^"strategy":\{[^\n]*"demandOption":true/m
 			);
 		}
 	);

@@ -42,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"detections-only": {
 				type: "boolean",
 				description: "Whether to include only detections in search results.",
+				defaultDescription: "true",
 			},
 			"final-disposition": {
 				type: "string",
@@ -108,12 +109,14 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"per-page": {
 				type: "number",
 				description: "The number of results per page. Maximum value is 1000.",
+				defaultDescription: "20",
 			},
 			page: {
 				type: "number",
 				description:
 					"Deprecated: Use cursor pagination instead. End of life: November 1, 2026.",
 				deprecated: true,
+				defaultDescription: "1",
 			},
 			"dry-run": {
 				type: "boolean",

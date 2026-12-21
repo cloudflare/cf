@@ -45,6 +45,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				array: true,
 				description: "Livestream viewer quality levels.",
+				defaultDescription: "[]",
 			},
 			"preset-config-max-screenshare-count": {
 				type: "number",
@@ -89,6 +90,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"preset-config-media-video-simulcast": {
 				type: "boolean",
 				description: "Enable simulcast for participant videos.",
+				defaultDescription: "false",
 			},
 			"preset-config-view-type": {
 				type: "string",

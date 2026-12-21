@@ -153,7 +153,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								webhook_id: argv["webhook-id"],
 							}),
-							sensitiveBodyPaths: [["signing_secret"]],
+							sensitiveBodyPaths: [["signing_secret"], ["headers", "value"]],
 						});
 						return;
 					}
@@ -190,7 +190,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							account_id: accountId,
 							webhook_id: argv["webhook-id"],
 						}),
-						sensitiveBodyPaths: [["signing_secret"]],
+						sensitiveBodyPaths: [["signing_secret"], ["headers", "value"]],
 					});
 					return;
 				}

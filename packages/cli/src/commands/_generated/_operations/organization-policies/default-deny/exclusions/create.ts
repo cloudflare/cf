@@ -1,0 +1,19 @@
+/** @generated from organization-policies.default-deny.exclusions.create */
+import { path } from "#api";
+
+export default {
+	method: "PUT",
+	path: (request: Record<string, unknown>) =>
+		path`/organizations/${request.organization_id}/policies/default-deny/exclusions/${request.excluded_account_id}`,
+	headers: ["If-Policy-Revision"],
+	errors: {
+		400: "BadRequestError",
+		401: "UnauthorizedError",
+		403: "ForbiddenError",
+		404: "NotFoundError",
+		412: "PreconditionFailedError",
+		500: "InternalServerError",
+		503: "ServiceUnavailableError",
+		504: "GatewayTimeoutError",
+	},
+} as const;

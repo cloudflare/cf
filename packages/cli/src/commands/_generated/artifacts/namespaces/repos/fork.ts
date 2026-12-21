@@ -17,6 +17,7 @@ import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
+import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -41,6 +42,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "The default_branch_only field",
 			},
 			description: { type: "string", description: "The description field" },
+			"target-name": { type: "string", description: "The name field" },
 			"read-only": { type: "boolean", description: "The read_only field" },
 			"dry-run": {
 				type: "boolean",
@@ -71,7 +73,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const resolveRequiredFields = async (): Promise<void> => {
+					if (argv["target-name"] === undefined) {
+						argv["target-name"] = await promptForRequiredField(
+							"target-name",
+							"The name field"
+						);
+					}
+				};
 				if (argv.dryRun) {
+					if (argv.body === undefined) {
+						await resolveRequiredFields();
+					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf artifacts namespaces repos fork",
@@ -90,6 +103,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								: compactBody({
 										default_branch_only: argv["default-branch-only"],
 										description: argv["description"],
+										name: argv["target-name"],
 										read_only: argv["read-only"],
 									}),
 					});
@@ -114,11 +128,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					formatOutput(result, { successLabel: `Created` });
 					return;
 				}
+				await resolveRequiredFields();
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
 					default_branch_only: argv["default-branch-only"],
 					description: argv["description"],
+					name: argv["target-name"],
 					read_only: argv["read-only"],
 				});
 				const result = await withProgress(`Creating`, async () =>

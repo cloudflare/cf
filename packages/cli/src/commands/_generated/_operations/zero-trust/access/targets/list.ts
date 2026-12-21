@@ -23,6 +23,8 @@ export default {
 		"ipv6_start",
 		"ipv6_end",
 		"tag",
+		"target_type",
+		"hostname_suffix",
 		"page",
 		"per_page",
 		"order",

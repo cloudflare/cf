@@ -34,10 +34,21 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			}),
 		{
 			alias: { type: "string", description: "The alias field" },
+			"aws-role-identity-tracking": {
+				type: "boolean",
+				description:
+					"Whether AI Gateway tells AWS who made each request. When on, AI Gateway assumes the role a second time with the request's identity as source identity and session tags, so CloudTrail and cost reports show each user. This needs the trust policy to let the role assume itself. When off, every request uses the session named in `role_session_name`. Defaults to on.",
+			},
 			"aws-role-role-arn": {
 				type: "string",
 				description:
 					"ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe.",
+			},
+			"aws-role-source-identity": {
+				type: "string",
+				description:
+					"The source identity and session name that AI Gateway sends AWS when the Cloudflare Access principal is a user: the user's ID (`uuid`) or email address (`email`). When the principal is a service token, AI Gateway sends its common name (the Client ID) instead. A value longer than 64 characters is cut to 64. A user value with characters that AWS does not accept is replaced by the user's ID. Defaults to `uuid`.",
+				choices: ["uuid", "email"],
 			},
 			"aws-role-sts-region": {
 				type: "string",
@@ -91,7 +102,9 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 					aws_role: {
 						type: "object",
 						properties: {
+							identity_tracking: { type: "boolean" },
 							role_arn: { type: "string" },
+							source_identity: { enum: ["uuid", "email"] },
 							sts_region: { type: "string" },
 						},
 						required: ["role_arn", "sts_region"],
@@ -122,7 +135,15 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 		],
 		flags: [
 			{ path: ["alias"], name: "--alias" },
+			{
+				path: ["aws_role", "identity_tracking"],
+				name: "--aws-role-identity-tracking",
+			},
 			{ path: ["aws_role", "role_arn"], name: "--aws-role-role-arn" },
+			{
+				path: ["aws_role", "source_identity"],
+				name: "--aws-role-source-identity",
+			},
 			{ path: ["aws_role", "sts_region"], name: "--aws-role-sts-region" },
 			{ path: ["default_config"], name: "--default-config" },
 			{ path: ["provider_slug"], name: "--provider-slug" },
@@ -143,7 +164,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "ai-gateway gateways providers create",
 				classification: {
-					safeFlags: ["default-config", "dry-run"],
+					safeFlags: [
+						"aws-role-identity-tracking",
+						"aws-role-source-identity",
+						"default-config",
+						"dry-run",
+					],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -165,7 +191,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										compactBody({
 											alias: argv["alias"],
 											aws_role: {
+												identity_tracking: argv["aws-role-identity-tracking"],
 												role_arn: argv["aws-role-role-arn"],
+												source_identity: argv["aws-role-source-identity"],
 												sts_region: argv["aws-role-sts-region"],
 											},
 											default_config: argv["default-config"],
@@ -204,7 +232,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					alias: argv["alias"],
 					aws_role: {
+						identity_tracking: argv["aws-role-identity-tracking"],
 						role_arn: argv["aws-role-role-arn"],
+						source_identity: argv["aws-role-source-identity"],
 						sts_region: argv["aws-role-sts-region"],
 					},
 					default_config: argv["default-config"],

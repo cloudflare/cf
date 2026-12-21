@@ -55,7 +55,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			body: {
 				type: "string",
 				description:
-					"Raw JSON request body (bypasses individual flags). Settings for one risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. When you supply only one, the server derives the other. ",
+					"Raw JSON request body (bypasses individual flags). Settings for one risk behavior. Supply risk_level, points, or both. When you supply both and points fall outside the range of risk_level, the server replaces points with the default for risk_level. When you supply only one, the server derives the other. ",
 			},
 		}
 	).coerce("points", finiteNumber("--points"));

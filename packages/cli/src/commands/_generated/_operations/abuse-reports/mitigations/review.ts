@@ -7,6 +7,7 @@ export default {
 		path`/accounts/${request.account_id}/abuse-reports/${request.report_id}/mitigations/appeal`,
 	body: "json",
 	errors: {
+		400: "BadRequestError",
 		401: "UnauthorizedError",
 		403: "ForbiddenError",
 		409: "ConflictError",

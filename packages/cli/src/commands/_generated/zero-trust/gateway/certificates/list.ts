@@ -24,6 +24,18 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"$0 zero-trust gateway certificates list\n\nList all Zero Trust certificates for an account."
 		),
 		{
+			"key-type": {
+				type: "string",
+				description:
+					"Return only certificates whose `key_type` matches this value. Certificates without a key type never match.",
+				choices: ["rsa", "ecdsa", "mldsa"],
+			},
+			"key-type-ne": {
+				type: "string",
+				description:
+					"Return only certificates whose `key_type` does not match this value. Certificates without a key type are included.",
+				choices: ["rsa", "ecdsa", "mldsa"],
+			},
 			"dry-run": {
 				type: "boolean",
 				description: "Validate and show what would happen without executing",
@@ -44,11 +56,15 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "zero-trust gateway certificates list",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["key-type", "key-type-ne", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const queryParams: Record<string, unknown> = {
+					key_type: argv["key-type"],
+					key_type_ne: argv["key-type-ne"],
+				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
@@ -58,6 +74,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/gateway/certificates`,
 						pathParams: {},
+						query: queryParams,
 						bodyKind: "none",
 					});
 					return;
@@ -67,7 +84,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				argv.accountId = accountId;
 
 				const result = await withProgress(`Loading`, async () =>
-					client.send(operation, { account_id: accountId })
+					client.send(operation, { account_id: accountId, ...queryParams })
 				);
 				formatOutput(result, { successLabel: `Loaded` });
 			}

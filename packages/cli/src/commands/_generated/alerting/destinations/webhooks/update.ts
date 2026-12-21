@@ -11,7 +11,7 @@ import {
 	getAccountId,
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
-import { compactBody, parseBody } from "#lib/body-parser.js";
+import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
@@ -24,7 +24,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 	return commandOptions(
 		yargs
 			.usage(
-				"$0 alerting destinations webhooks update <webhook-id>\n\nUpdate a webhook destination. Only `name` can be updated. `url` and `secret` are immutable; to change them, delete the webhook and create a new one."
+				"$0 alerting destinations webhooks update <webhook-id>\n\nUpdate a webhook destination. Only `name` and `headers` can be updated. `url` and `secret` are immutable; to change them, delete the webhook and create a new one."
 			)
 			.positional("webhook-id", {
 				type: "string",
@@ -32,6 +32,11 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				demandOption: true,
 			}),
 		{
+			headers: {
+				type: "string",
+				description:
+					'Custom HTTP headers for a `generic` webhook. Omit to keep the current headers. A list replaces them. An empty list removes them all. A secret header sent without `value` keeps its stored value. Provide as a JSON array of objects. Shape: [{"name": string, "secret"?: boolean, "value"?: string}]. ? marks optional keys.',
+			},
 			name: {
 				type: "string",
 				description:
@@ -91,6 +96,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							argv.body !== undefined
 								? parseBody(argv.body)
 								: compactBody({
+										headers: parseObjectArray(argv["headers"], "headers"),
 										name: argv["name"],
 									}),
 					});
@@ -118,6 +124,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				// Assemble request body from individual flags
 				const bodyData = compactBody({
+					headers: parseObjectArray(argv["headers"], "headers"),
 					name: argv["name"],
 				});
 				const result = await withProgress(`Updating`, async () =>

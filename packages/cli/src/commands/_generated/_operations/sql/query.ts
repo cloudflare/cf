@@ -1,7 +1,10 @@
 /** @generated from sql.query */
+import { path } from "#api";
+
 export default {
 	method: "POST",
-	path: () => "/analytics/sql",
+	path: (request: Record<string, unknown>) =>
+		path`/accounts/${request.account_id}/analytics/sql`,
 	body: "json",
 	errors: {
 		400: "BadRequestError",

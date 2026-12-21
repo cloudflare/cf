@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,43 +20,43 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust access user-populations users list\n\nLists SCIM users in a user population."
-		)
-		.option("user-population-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("filter", {
-			type: "string",
-			description: "A SCIM filter expression.",
-		})
-		.option("start-index", {
-			type: "number",
-			description: "The 1-based index of the first result to return.",
-		})
+		),
+		{
+			"user-population-id": {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			},
+			filter: { type: "string", description: "A SCIM filter expression." },
+			"start-index": {
+				type: "number",
+				description: "The 1-based index of the first result to return.",
+			},
+			count: {
+				type: "number",
+				description: "The maximum number of results to return.",
+			},
+			attributes: {
+				type: "string",
+				description: "Comma-separated SCIM attributes to return.",
+			},
+			"excluded-attributes": {
+				type: "string",
+				description:
+					"Comma-separated SCIM attributes to exclude from the response.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("start-index", finiteNumber("--start-index"))
-		.option("count", {
-			type: "number",
-			description: "The maximum number of results to return.",
-		})
-		.coerce("count", finiteNumber("--count"))
-		.option("attributes", {
-			type: "string",
-			description: "Comma-separated SCIM attributes to return.",
-		})
-		.option("excluded-attributes", {
-			type: "string",
-			description:
-				"Comma-separated SCIM attributes to exclude from the response.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("count", finiteNumber("--count"));
 }
 
 type Args = InferArgs<typeof builder>;

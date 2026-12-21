@@ -12,31 +12,36 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 d1 time-travel get-bookmark <database-id>\n\nRetrieve the current bookmark, or the nearest bookmark at or before a provided timestamp. Bookmarks can be used with the restore endpoint to revert the database to a previous point in time."
-		)
-		.positional("database-id", {
-			type: "string",
-			description: "D1 database identifier (UUID).",
-			demandOption: true,
-		})
-		.option("timestamp", {
-			type: "string",
-			description:
-				"An optional ISO 8601 timestamp. If provided, returns the nearest available bookmark at or before this timestamp. If omitted, returns the current bookmark.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 d1 time-travel get-bookmark <database-id>\n\nRetrieve the current bookmark, or the nearest bookmark at or before a provided timestamp. Bookmarks can be used with the restore endpoint to revert the database to a previous point in time."
+			)
+			.positional("database-id", {
+				type: "string",
+				description: "D1 database identifier (UUID).",
+				demandOption: true,
+			}),
+		{
+			timestamp: {
+				type: "string",
+				description:
+					"An optional ISO 8601 timestamp. If provided, returns the nearest available bookmark at or before this timestamp. If omitted, returns the current bookmark.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

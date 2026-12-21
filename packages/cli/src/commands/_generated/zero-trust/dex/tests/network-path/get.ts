@@ -12,47 +12,52 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dex tests network-path get <test-id>\n\nGet a breakdown of metrics by hop for individual traceroute test runs."
-		)
-		.positional("test-id", {
-			type: "string",
-			description: "Unique identifier for a specific test.",
-			demandOption: true,
-		})
-		.option("device-id", {
-			type: "string",
-			description: "Device to filter traceroute result runs to.",
-			demandOption: true,
-		})
-		.option("from", {
-			type: "string",
-			description: "Start time for aggregate metrics in ISO ms.",
-			demandOption: true,
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for aggregate metrics in ISO ms.",
-			demandOption: true,
-		})
-		.option("interval", {
-			type: "string",
-			description: "Time interval for aggregate time slots.",
-			choices: ["minute", "hour"],
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dex tests network-path get <test-id>\n\nGet a breakdown of metrics by hop for individual traceroute test runs."
+			)
+			.positional("test-id", {
+				type: "string",
+				description: "Unique identifier for a specific test.",
+				demandOption: true,
+			}),
+		{
+			"device-id": {
+				type: "string",
+				description: "Device to filter traceroute result runs to.",
+				demandOption: true,
+			},
+			from: {
+				type: "string",
+				description: "Start time for aggregate metrics in ISO ms.",
+				demandOption: true,
+			},
+			to: {
+				type: "string",
+				description: "End time for aggregate metrics in ISO ms.",
+				demandOption: true,
+			},
+			interval: {
+				type: "string",
+				description: "Time interval for aggregate time slots.",
+				choices: ["minute", "hour"],
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

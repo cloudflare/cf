@@ -7,28 +7,35 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 zaraz workflow update\n\nUpdates Zaraz workflow for a zone.")
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Send the workflow name as plain text (\`realtime\` or \`preview\`), without JSON quotes.",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 zaraz workflow update\n\nUpdates Zaraz workflow for a zone."
+		),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Send the workflow name as plain text (`realtime` or `preview`), without JSON quotes.",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,51 +20,54 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust identity-providers scim users list\n\nLists SCIM User resources synced to Cloudflare via the System for Cross-domain Identity Management (SCIM)."
-		)
-		.option("identity-provider-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("cf-resource-id", {
-			type: "string",
-			array: true,
-			description:
-				'The unique Cloudflare-generated Id of the SCIM User resource; also known as the "Id".\nPass once for a single lookup (`?cf_resource_id=A`) or repeat the parameter\n(`?cf_resource_id=A&cf_resource_id=B`) to look up multiple users in one request,\nup to 50 values. Mutually exclusive with `idp_resource_id`, `username`, `email`,\n`name`, `search_contains`, and `search_starts_with`.',
-		})
-		.option("idp-resource-id", {
-			type: "string",
-			array: true,
-			description:
-				'The IdP-generated Id of the SCIM User resource; also known as the "external Id".\nPass once for a single lookup (`?idp_resource_id=A`) or repeat the parameter\n(`?idp_resource_id=A&idp_resource_id=B`) to look up multiple users in one request,\nup to 50 values. Mutually exclusive with `cf_resource_id`, `username`, `email`,\n`name`, `search_contains`, and `search_starts_with`.',
-		})
-		.option("username", {
-			type: "string",
-			description: "The username of the SCIM User resource.",
-		})
-		.option("email", {
-			type: "string",
-			description: "The email address of the SCIM User resource.",
-		})
-		.option("name", {
-			type: "string",
-			description: "The name of the SCIM User resource.",
-		})
-		.option("page", { type: "number", description: "Page number of results." })
+		),
+		{
+			"identity-provider-id": {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			},
+			"cf-resource-id": {
+				type: "string",
+				array: true,
+				description:
+					'The unique Cloudflare-generated Id of the SCIM User resource; also known as the "Id".\nPass once for a single lookup (`?cf_resource_id=A`) or repeat the parameter\n(`?cf_resource_id=A&cf_resource_id=B`) to look up multiple users in one request,\nup to 50 values. Mutually exclusive with `idp_resource_id`, `username`, `email`,\n`name`, `search_contains`, and `search_starts_with`.',
+			},
+			"idp-resource-id": {
+				type: "string",
+				array: true,
+				description:
+					'The IdP-generated Id of the SCIM User resource; also known as the "external Id".\nPass once for a single lookup (`?idp_resource_id=A`) or repeat the parameter\n(`?idp_resource_id=A&idp_resource_id=B`) to look up multiple users in one request,\nup to 50 values. Mutually exclusive with `cf_resource_id`, `username`, `email`,\n`name`, `search_contains`, and `search_starts_with`.',
+			},
+			username: {
+				type: "string",
+				description: "The username of the SCIM User resource.",
+			},
+			email: {
+				type: "string",
+				description: "The email address of the SCIM User resource.",
+			},
+			name: {
+				type: "string",
+				description: "The name of the SCIM User resource.",
+			},
+			page: { type: "number", description: "Page number of results." },
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

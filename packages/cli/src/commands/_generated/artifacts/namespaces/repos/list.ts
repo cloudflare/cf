@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,34 +20,36 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 artifacts namespaces repos list\n\nLists repositories in a namespace."
-		)
-		.option("namespace", {
-			type: "string",
-			description: "Artifacts namespace name.",
-			demandOption: true,
-		})
-		.option("limit", { type: "number", description: "Limit" })
-		.coerce("limit", finiteNumber("--limit"))
-		.option("cursor", { type: "string", description: "Cursor" })
-		.option("search", { type: "string", description: "Search" })
-		.option("sort", {
-			type: "string",
-			description: "Sort",
-			choices: ["created_at", "updated_at", "last_push_at", "name"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			namespace: {
+				type: "string",
+				description: "Artifacts namespace name.",
+				demandOption: true,
+			},
+			limit: { type: "number", description: "Limit" },
+			cursor: { type: "string", description: "Cursor" },
+			search: { type: "string", description: "Search" },
+			sort: {
+				type: "string",
+				description: "Sort",
+				choices: ["created_at", "updated_at", "last_push_at", "name"],
+			},
+			direction: {
+				type: "string",
+				description: "Direction",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

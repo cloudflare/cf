@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,101 +22,101 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust gateway locations create\n\nCreate a new Zero Trust Gateway location."
-		)
-		.option("client-default", {
-			type: "boolean",
-			description: "Indicate whether this location is the default location.",
-			default: false,
-		})
-		.option("dns64-enabled", {
-			type: "boolean",
-			description:
-				"Enable DNS64 synthesis for DNS queries matched to this location. When updating a location, omitting this field resets it to false.",
-			default: false,
-		})
-		.option("dns-destination-ips-id", {
-			type: "string",
-			description:
-				"Specify the identifier of the pair of IPv4 addresses assigned to this location. When creating a location, if this field is absent or set to null, the pair of shared IPv4 addresses (0e4a32c6-6fb8-4858-9296-98f51631e8e6) is auto-assigned. When updating a location, if this field is absent or set to null, the pre-assigned pair remains unchanged.",
-		})
-		.option("ecs-support", {
-			type: "boolean",
-			description: "Indicate whether the location must resolve EDNS queries.",
-			default: false,
-		})
-		.option("endpoints-doh-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the DOH endpoint is enabled for this location.",
-		})
-		.option("endpoints-doh-networks", {
-			type: "string",
-			description:
-				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("endpoints-doh-require-token", {
-			type: "boolean",
-			description:
-				"Specify whether the DOH endpoint requires user identity authentication.",
-		})
-		.option("endpoints-dot-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the DOT endpoint is enabled for this location.",
-		})
-		.option("endpoints-dot-networks", {
-			type: "string",
-			description:
-				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("endpoints-ipv4-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the IPv4 endpoint is enabled for this location.",
-		})
-		.option("endpoints-ipv6-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the IPV6 endpoint is enabled for this location.",
-		})
-		.option("endpoints-ipv6-networks", {
-			type: "string",
-			description:
-				'Specify the list of allowed source IPv6 network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("max-ttl-mode", {
-			type: "string",
-			description:
-				"`inherit` uses the account `max_ttl_secs`. `override` uses this location's `ttl_secs`. `disabled` leaves returned TTLs unchanged.",
-			choices: ["inherit", "override", "disabled"],
-		})
-		.option("max-ttl-ttl-secs", {
-			type: "number",
-			description:
-				"Location-specific cap on DNS response TTLs, in seconds. Required when `mode` is `override`. Must be omitted when `mode` is `inherit` or `disabled`.",
-		})
+		),
+		{
+			"client-default": {
+				type: "boolean",
+				description: "Indicate whether this location is the default location.",
+				default: false,
+			},
+			"dns64-enabled": {
+				type: "boolean",
+				description:
+					"Enable DNS64 synthesis for DNS queries matched to this location. When updating a location, omitting this field resets it to false.",
+				default: false,
+			},
+			"dns-destination-ips-id": {
+				type: "string",
+				description:
+					"Specify the identifier of the pair of IPv4 addresses assigned to this location. When creating a location, if this field is absent or set to null, the pair of shared IPv4 addresses (0e4a32c6-6fb8-4858-9296-98f51631e8e6) is auto-assigned. When updating a location, if this field is absent or set to null, the pre-assigned pair remains unchanged.",
+			},
+			"ecs-support": {
+				type: "boolean",
+				description: "Indicate whether the location must resolve EDNS queries.",
+				default: false,
+			},
+			"endpoints-doh-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the DOH endpoint is enabled for this location.",
+			},
+			"endpoints-doh-networks": {
+				type: "string",
+				description:
+					'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"endpoints-doh-require-token": {
+				type: "boolean",
+				description:
+					"Specify whether the DOH endpoint requires user identity authentication.",
+			},
+			"endpoints-dot-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the DOT endpoint is enabled for this location.",
+			},
+			"endpoints-dot-networks": {
+				type: "string",
+				description:
+					'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"endpoints-ipv4-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the IPv4 endpoint is enabled for this location.",
+			},
+			"endpoints-ipv6-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the IPV6 endpoint is enabled for this location.",
+			},
+			"endpoints-ipv6-networks": {
+				type: "string",
+				description:
+					'Specify the list of allowed source IPv6 network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"max-ttl-mode": {
+				type: "string",
+				description:
+					"`inherit` uses the account `max_ttl_secs`. `override` uses this location's `ttl_secs`. `disabled` leaves returned TTLs unchanged.",
+				choices: ["inherit", "override", "disabled"],
+			},
+			"max-ttl-ttl-secs": {
+				type: "number",
+				description:
+					"Location-specific cap on DNS response TTLs, in seconds. Required when `mode` is `override`. Must be omitted when `mode` is `inherit` or `disabled`.",
+			},
+			name: { type: "string", description: "Specify the location name." },
+			networks: {
+				type: "string",
+				description:
+					'Specify the list of network ranges from which requests at this location originate. The list takes effect only if it is non-empty and the IPv4 endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("max-ttl-ttl-secs", finiteNumber("--max-ttl-ttl-secs"))
-		.option("name", {
-			type: "string",
-			description: "Specify the location name.",
-		})
-		.option("networks", {
-			type: "string",
-			description:
-				'Specify the list of network ranges from which requests at this location originate. The list takes effect only if it is non-empty and the IPv4 endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["max-ttl-mode", "max-ttl-ttl-secs"].some(
 				(k) => argv[k] !== undefined

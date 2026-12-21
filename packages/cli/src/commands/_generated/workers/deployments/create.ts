@@ -15,6 +15,7 @@ import {
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -23,55 +24,58 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 workers deployments create\n\nDeployments configure how [Worker Versions](https://developers.cloudflare.com/api/operations/worker-versions-list-versions) are deployed to traffic. A deployment can consist of multiple versions of a Worker."
-		)
-		.option("worker", {
-			type: "string",
-			alias: ["script-name", "worker-id"],
-			description: "Name of the script.",
-		})
-		.option("bypass-deployment-checks", {
-			type: "boolean",
-			description:
-				"If set to true, the deployment will be created even if normally blocked by something such rolling back to an older version when a secret has changed.",
-		})
-		.option("durable-objects-code-update-mode", {
-			type: "string",
-			description:
-				"How to apply Durable Object code updates. `immediate` resets active objects and applies the new code right away. `deferred` lets active objects keep running their current code until they hibernate or the maximum delay passes.",
-			choices: ["immediate", "deferred"],
-		})
-		.option("durable-objects-code-update-max-delay", {
-			type: "number",
-			description:
-				"Maximum number of seconds, up to 86400, that an active Durable Object can keep running its current code before it resets and adopts the new code. Only valid with `deferred`. When omitted, the default maximum delay applies.",
-		})
+		),
+		{
+			worker: {
+				type: "string",
+				alias: ["script-name", "worker-id"],
+				description: "Name of the script.",
+			},
+			"bypass-deployment-checks": {
+				type: "boolean",
+				description:
+					"If set to true, the deployment will be created even if normally blocked by something such rolling back to an older version when a secret has changed.",
+			},
+			"durable-objects-code-update-mode": {
+				type: "string",
+				description:
+					"How to apply Durable Object code updates. `immediate` resets active objects and applies the new code right away. `deferred` lets active objects keep running their current code until they hibernate or the maximum delay passes.",
+				choices: ["immediate", "deferred"],
+			},
+			"durable-objects-code-update-max-delay": {
+				type: "number",
+				description:
+					"Maximum number of seconds, up to 86400, that an active Durable Object can keep running its current code before it resets and adopts the new code. Only valid with `deferred`. When omitted, the default maximum delay applies.",
+			},
+			strategy: {
+				type: "string",
+				description:
+					"Strategy for routing traffic across the listed versions. `percentage` splits traffic according to each version's `percentage`.",
+				choices: ["percentage"],
+			},
+			versions: {
+				type: "string",
+				description:
+					'Worker versions included in this deployment. Each object must contain a `version_id` UUID and a `percentage`; percentages across all objects must total 100. In the `cf` CLI, pass the entire array as one JSON value to `--versions`, either inline, for example `--versions \'[{"version_id":"023e105f-2a42-4f8b-a1c1-73f6a2a30c0f","percentage":100}]\'`, or from a JSON file with `--versions @versions.json`. Provide as a JSON array of objects. Shape: [{"percentage": number, "version_id": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"durable-objects-code-update-max-delay",
 			finiteNumber("--durable-objects-code-update-max-delay")
 		)
-		.option("strategy", {
-			type: "string",
-			description:
-				"Strategy for routing traffic across the listed versions. `percentage` splits traffic according to each version's `percentage`.",
-			choices: ["percentage"],
-		})
-		.option("versions", {
-			type: "string",
-			description:
-				'Worker versions included in this deployment. Each object must contain a `version_id` UUID and a `percentage`; percentages across all objects must total 100. In the `cf` CLI, pass the entire array as one JSON value to `--versions`, either inline, for example `--versions \'[{"version_id":"023e105f-2a42-4f8b-a1c1-73f6a2a30c0f","percentage":100}]\'`, or from a JSON file with `--versions @versions.json`. Provide as a JSON array of objects. Shape: [{"percentage": number, "version_id": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"durable-objects-code-update-mode",

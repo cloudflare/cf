@@ -8,42 +8,47 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 custom-hostnames certificate-pack certificates delete <certificate-id>\n\nDelete a single custom certificate from a certificate pack that contains two bundled certificates. Deletion is subject to the following constraints. You cannot delete a certificate if it is the only remaining certificate in the pack. At least one certificate must remain in the pack."
-		)
-		.positional("certificate-id", {
-			type: "string",
-			description: "Custom hostname identifier tag.",
-			demandOption: true,
-		})
-		.option("custom-hostname-id", {
-			type: "string",
-			description: "Custom hostname identifier tag.",
-			demandOption: true,
-		})
-		.option("certificate-pack-id", {
-			type: "string",
-			description: "Custom hostname identifier tag.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 custom-hostnames certificate-pack certificates delete <certificate-id>\n\nDelete a single custom certificate from a certificate pack that contains two bundled certificates. Deletion is subject to the following constraints. You cannot delete a certificate if it is the only remaining certificate in the pack. At least one certificate must remain in the pack."
+			)
+			.positional("certificate-id", {
+				type: "string",
+				description: "Custom hostname identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"custom-hostname-id": {
+				type: "string",
+				description: "Custom hostname identifier tag.",
+				demandOption: true,
+			},
+			"certificate-pack-id": {
+				type: "string",
+				description: "Custom hostname identifier tag.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

@@ -8,45 +8,43 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 user billing history list\n\nAccesses your billing history object."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": { type: "number", description: "Number of items per page." },
+			order: {
+				type: "string",
+				description: "Field to order billing history by.",
+				choices: ["type", "occurred_at", "action"],
+			},
+			"occurred-at": {
+				type: "string",
+				description: "When the billing item was created.",
+			},
+			type: { type: "string", description: "The billing item type." },
+			action: { type: "string", description: "The billing item action." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Field to order billing history by.",
-			choices: ["type", "occurred_at", "action"],
-		})
-		.option("occurred-at", {
-			type: "string",
-			description: "When the billing item was created.",
-		})
-		.option("type", { type: "string", description: "The billing item type." })
-		.option("action", {
-			type: "string",
-			description: "The billing item action.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,207 +21,212 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit meetings create <app-id>\n\nCreate a meeting for the given App ID."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("ai-config-summarization-summary-type", {
-			type: "string",
-			description:
-				"Defines the style of the summary, such as general, team meeting, or sales call.",
-			choices: [
-				"general",
-				"team_meeting",
-				"sales_call",
-				"client_check_in",
-				"interview",
-				"daily_standup",
-				"one_on_one_meeting",
-				"lecture",
-				"code_review",
-			],
-		})
-		.option("ai-config-summarization-text-format", {
-			type: "string",
-			description:
-				"Determines the text format of the summary, such as plain text or markdown.",
-			choices: ["plain_text", "markdown"],
-		})
-		.option("ai-config-summarization-word-limit", {
-			type: "number",
-			description: "Sets the maximum number of words in the meeting summary.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit meetings create <app-id>\n\nCreate a meeting for the given App ID."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"ai-config-summarization-summary-type": {
+				type: "string",
+				description:
+					"Defines the style of the summary, such as general, team meeting, or sales call.",
+				choices: [
+					"general",
+					"team_meeting",
+					"sales_call",
+					"client_check_in",
+					"interview",
+					"daily_standup",
+					"one_on_one_meeting",
+					"lecture",
+					"code_review",
+				],
+			},
+			"ai-config-summarization-text-format": {
+				type: "string",
+				description:
+					"Determines the text format of the summary, such as plain text or markdown.",
+				choices: ["plain_text", "markdown"],
+			},
+			"ai-config-summarization-word-limit": {
+				type: "number",
+				description: "Sets the maximum number of words in the meeting summary.",
+			},
+			"ai-config-transcription-keywords": {
+				type: "string",
+				array: true,
+				description:
+					"Adds specific terms to improve accurate detection during transcription.",
+			},
+			"ai-config-transcription-language": {
+				type: "string",
+				description:
+					"Specifies the language code for transcription to ensure accurate results. If omitted, the language is auto-detected for post-meeting (Whisper) transcription.",
+				choices: [
+					"en-US",
+					"en-IN",
+					"de",
+					"hi",
+					"sv",
+					"ru",
+					"pl",
+					"el",
+					"fr",
+					"nl",
+				],
+			},
+			"ai-config-transcription-profanity-filter": {
+				type: "boolean",
+				description:
+					"Control the inclusion of offensive language in transcriptions.",
+			},
+			"enable-sip": {
+				type: "boolean",
+				description:
+					"Lets phones and SIP systems dial in to the meeting. The response includes the SIP URI and credentials in `sip`. Ignored when replacing a meeting with `PUT`.",
+				default: false,
+			},
+			"live-stream-on-start": {
+				type: "boolean",
+				description:
+					"Specifies if the meeting should start getting livestreamed on start.",
+				default: false,
+			},
+			"persist-chat": {
+				type: "boolean",
+				description:
+					"If a meeting is set to persist_chat, meeting chat would remain for a week within the meeting space.",
+				default: false,
+			},
+			"record-on-start": {
+				type: "boolean",
+				description:
+					"Specifies if the meeting should start getting recorded as soon as someone joins the meeting.",
+				default: false,
+			},
+			"recording-config-audio-config-channel": {
+				type: "string",
+				description:
+					"Audio signal pathway within an audio file that carries a specific sound source.",
+				choices: ["mono", "stereo"],
+			},
+			"recording-config-audio-config-codec": {
+				type: "string",
+				description:
+					"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
+				choices: ["MP3", "AAC"],
+			},
+			"recording-config-audio-config-export-file": {
+				type: "boolean",
+				description: "Controls whether to export audio file seperately",
+			},
+			"recording-config-file-name-prefix": {
+				type: "string",
+				description:
+					"Adds a prefix to the beginning of the file name of the recording.",
+			},
+			"recording-config-live-streaming-config-rtmp-url": {
+				type: "string",
+				description: "RTMP URL to stream to",
+			},
+			"recording-config-max-seconds": {
+				type: "number",
+				description:
+					"Specifies the maximum duration for recording in seconds, ranging from a minimum of 60 seconds to a maximum of 24 hours.",
+			},
+			"recording-config-realtimekit-bucket-config-enabled": {
+				type: "boolean",
+				description:
+					"Controls whether recordings are uploaded to RealtimeKit's bucket. If set to false, `download_url`, `audio_download_url`, `download_url_expiry` won't be generated for a recording.",
+			},
+			"recording-config-storage-config-type": {
+				type: "string",
+				description: "The recording_config.storage_config.type field",
+				choices: ["gcs", "aws", "azure", "digitalocean", "sftp", "cloudflare"],
+			},
+			"recording-config-video-config-codec": {
+				type: "string",
+				description: "Codec using which the recording will be encoded.",
+				choices: ["H264", "VP8", "VP9"],
+			},
+			"recording-config-video-config-export-file": {
+				type: "boolean",
+				description: "Controls whether to export video file seperately",
+			},
+			"recording-config-video-config-height": {
+				type: "number",
+				description: "Height of the recording video in pixels",
+			},
+			"recording-config-video-config-watermark-position": {
+				type: "string",
+				description: "Position of the watermark",
+				choices: ["left top", "right top", "left bottom", "right bottom"],
+			},
+			"recording-config-video-config-watermark-url": {
+				type: "string",
+				description: "URL of the watermark image",
+			},
+			"recording-config-video-config-width": {
+				type: "number",
+				description: "Width of the recording video in pixels",
+			},
+			"session-keep-alive-time-in-secs": {
+				type: "number",
+				description:
+					"Time in seconds, for which a session remains active, after the last participant has left the meeting.",
+				default: 60,
+			},
+			"summarize-on-end": {
+				type: "boolean",
+				description:
+					"Automatically generate summary of meetings using transcripts. Requires Transcriptions to be enabled, and can be retrieved via Webhooks or summary API.",
+				default: false,
+			},
+			title: { type: "string", description: "Title of the meeting" },
+			"transcribe-on-end": {
+				type: "boolean",
+				description:
+					"Automatically generate transcripts when the meeting ends.",
+				default: false,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Create meeting body",
+			},
+		}
+	)
 		.coerce(
 			"ai-config-summarization-word-limit",
 			finiteNumber("--ai-config-summarization-word-limit")
 		)
-		.option("ai-config-transcription-keywords", {
-			type: "string",
-			array: true,
-			description:
-				"Adds specific terms to improve accurate detection during transcription.",
-		})
-		.option("ai-config-transcription-language", {
-			type: "string",
-			description:
-				"Specifies the language code for transcription to ensure accurate results. If omitted, the language is auto-detected for post-meeting (Whisper) transcription.",
-			choices: [
-				"en-US",
-				"en-IN",
-				"de",
-				"hi",
-				"sv",
-				"ru",
-				"pl",
-				"el",
-				"fr",
-				"nl",
-			],
-		})
-		.option("ai-config-transcription-profanity-filter", {
-			type: "boolean",
-			description:
-				"Control the inclusion of offensive language in transcriptions.",
-		})
-		.option("enable-sip", {
-			type: "boolean",
-			description:
-				"Lets phones and SIP systems dial in to the meeting. The response includes the SIP URI and credentials in `sip`. Ignored when replacing a meeting with `PUT`.",
-			default: false,
-		})
-		.option("live-stream-on-start", {
-			type: "boolean",
-			description:
-				"Specifies if the meeting should start getting livestreamed on start.",
-			default: false,
-		})
-		.option("persist-chat", {
-			type: "boolean",
-			description:
-				"If a meeting is set to persist_chat, meeting chat would remain for a week within the meeting space.",
-			default: false,
-		})
-		.option("record-on-start", {
-			type: "boolean",
-			description:
-				"Specifies if the meeting should start getting recorded as soon as someone joins the meeting.",
-			default: false,
-		})
-		.option("recording-config-audio-config-channel", {
-			type: "string",
-			description:
-				"Audio signal pathway within an audio file that carries a specific sound source.",
-			choices: ["mono", "stereo"],
-		})
-		.option("recording-config-audio-config-codec", {
-			type: "string",
-			description:
-				"Codec using which the recording will be encoded. If VP8/VP9 is selected for videoConfig, changing audioConfig is not allowed. In this case, the codec in the audioConfig is automatically set to vorbis.",
-			choices: ["MP3", "AAC"],
-		})
-		.option("recording-config-audio-config-export-file", {
-			type: "boolean",
-			description: "Controls whether to export audio file seperately",
-		})
-		.option("recording-config-file-name-prefix", {
-			type: "string",
-			description:
-				"Adds a prefix to the beginning of the file name of the recording.",
-		})
-		.option("recording-config-live-streaming-config-rtmp-url", {
-			type: "string",
-			description: "RTMP URL to stream to",
-		})
-		.option("recording-config-max-seconds", {
-			type: "number",
-			description:
-				"Specifies the maximum duration for recording in seconds, ranging from a minimum of 60 seconds to a maximum of 24 hours.",
-		})
 		.coerce(
 			"recording-config-max-seconds",
 			finiteNumber("--recording-config-max-seconds")
 		)
-		.option("recording-config-realtimekit-bucket-config-enabled", {
-			type: "boolean",
-			description:
-				"Controls whether recordings are uploaded to RealtimeKit's bucket. If set to false, `download_url`, `audio_download_url`, `download_url_expiry` won't be generated for a recording.",
-		})
-		.option("recording-config-storage-config-type", {
-			type: "string",
-			description: "The recording_config.storage_config.type field",
-			choices: ["gcs", "aws", "azure", "digitalocean", "sftp", "cloudflare"],
-		})
-		.option("recording-config-video-config-codec", {
-			type: "string",
-			description: "Codec using which the recording will be encoded.",
-			choices: ["H264", "VP8", "VP9"],
-		})
-		.option("recording-config-video-config-export-file", {
-			type: "boolean",
-			description: "Controls whether to export video file seperately",
-		})
-		.option("recording-config-video-config-height", {
-			type: "number",
-			description: "Height of the recording video in pixels",
-		})
 		.coerce(
 			"recording-config-video-config-height",
 			finiteNumber("--recording-config-video-config-height")
 		)
-		.option("recording-config-video-config-watermark-position", {
-			type: "string",
-			description: "Position of the watermark",
-			choices: ["left top", "right top", "left bottom", "right bottom"],
-		})
-		.option("recording-config-video-config-watermark-url", {
-			type: "string",
-			description: "URL of the watermark image",
-		})
-		.option("recording-config-video-config-width", {
-			type: "number",
-			description: "Width of the recording video in pixels",
-		})
 		.coerce(
 			"recording-config-video-config-width",
 			finiteNumber("--recording-config-video-config-width")
 		)
-		.option("session-keep-alive-time-in-secs", {
-			type: "number",
-			description:
-				"Time in seconds, for which a session remains active, after the last participant has left the meeting.",
-			default: 60,
-		})
 		.coerce(
 			"session-keep-alive-time-in-secs",
 			finiteNumber("--session-keep-alive-time-in-secs")
-		)
-		.option("summarize-on-end", {
-			type: "boolean",
-			description:
-				"Automatically generate summary of meetings using transcripts. Requires Transcriptions to be enabled, and can be retrieved via Webhooks or summary API.",
-			default: false,
-		})
-		.option("title", { type: "string", description: "Title of the meeting" })
-		.option("transcribe-on-end", {
-			type: "boolean",
-			description: "Automatically generate transcripts when the meeting ends.",
-			default: false,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Create meeting body",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

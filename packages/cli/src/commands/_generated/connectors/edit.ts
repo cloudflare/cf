@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,61 +21,62 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 connectors edit <connector-id>\n\nEdits properties of a Magic WAN Connector. May be used to re-provision a license key."
-		)
-		.positional("connector-id", {
-			type: "string",
-			description: "Connector ID",
-			demandOption: true,
-		})
-		.option("activated", {
-			type: "boolean",
-			description: "The activated field",
-		})
-		.option("interrupt-window-days-of-week", {
-			type: "string",
-			array: true,
-			description:
-				"Allowed days of the week for upgrades. Default is all days.",
-		})
-		.option("interrupt-window-duration-hours", {
-			type: "number",
-			description: "The interrupt_window_duration_hours field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 connectors edit <connector-id>\n\nEdits properties of a Magic WAN Connector. May be used to re-provision a license key."
+			)
+			.positional("connector-id", {
+				type: "string",
+				description: "Connector ID",
+				demandOption: true,
+			}),
+		{
+			activated: { type: "boolean", description: "The activated field" },
+			"interrupt-window-days-of-week": {
+				type: "string",
+				array: true,
+				description:
+					"Allowed days of the week for upgrades. Default is all days.",
+			},
+			"interrupt-window-duration-hours": {
+				type: "number",
+				description: "The interrupt_window_duration_hours field",
+			},
+			"interrupt-window-embargo-dates": {
+				type: "string",
+				array: true,
+				description: "List of dates (YYYY-MM-DD) when upgrades are blocked.",
+			},
+			"interrupt-window-hour-of-day": {
+				type: "number",
+				description: "The interrupt_window_hour_of_day field",
+			},
+			notes: { type: "string", description: "The notes field" },
+			timezone: { type: "string", description: "The timezone field" },
+			"provision-license": {
+				type: "boolean",
+				description: "When true, regenerate license key for the connector.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"interrupt-window-duration-hours",
 			finiteNumber("--interrupt-window-duration-hours")
 		)
-		.option("interrupt-window-embargo-dates", {
-			type: "string",
-			array: true,
-			description: "List of dates (YYYY-MM-DD) when upgrades are blocked.",
-		})
-		.option("interrupt-window-hour-of-day", {
-			type: "number",
-			description: "The interrupt_window_hour_of_day field",
-		})
 		.coerce(
 			"interrupt-window-hour-of-day",
 			finiteNumber("--interrupt-window-hour-of-day")
-		)
-		.option("notes", { type: "string", description: "The notes field" })
-		.option("timezone", { type: "string", description: "The timezone field" })
-		.option("provision-license", {
-			type: "boolean",
-			description: "When true, regenerate license key for the connector.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

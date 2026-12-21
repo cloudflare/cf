@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -19,33 +20,31 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust access infrastructure ssh-ca delete <certificate-id>\n\nDeletes an SSH Certificate Authority."
-		)
-		.positional("certificate-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		});
+	return commandOptions(
+		yargs.usage(
+			"$0 zero-trust access infrastructure ssh-ca delete\n\nDeletes the account's SSH Certificate Authority (CA). Succeeds, with an empty `id`, if the account has none."
+		),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "delete <certificate-id>",
-	describe: "Delete an SSH Certificate Authority (CA)",
+	command: "delete",
+	describe: "Delete the SSH Certificate Authority (CA)",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
@@ -65,10 +64,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/gateway_ca/${argv["certificate-id"] == null ? "<certificate-id>" : encodeURIComponent(String(argv["certificate-id"]))}`,
-						pathParams: {
-							"certificate-id": String(argv["certificate-id"] ?? ""),
-						},
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/gateway_ca`,
+						pathParams: {},
 						bodyKind: "none",
 					});
 					return;
@@ -77,15 +74,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
 				argv.accountId = accountId;
 
-				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This deletes the account's SSH CA. SSH targets that trust it stop accepting Access for Infrastructure connections until a new CA is created and its public key is deployed to them.`,
+					}))
+				) {
 					return;
 				}
 
 				const result = await withProgress(`Deleting`, async () =>
-					client.send(operation, {
-						account_id: accountId,
-						certificate_id: argv["certificate-id"],
-					})
+					client.send(operation, { account_id: accountId })
 				);
 				formatOutput(result, { successLabel: `Deleted` });
 			}

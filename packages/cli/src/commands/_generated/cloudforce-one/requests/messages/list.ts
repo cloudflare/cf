@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,29 +20,32 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one requests messages list\n\nRetrieves the published, non-deleted messages visible to the agent for an RFI request, with pagination."
-		)
-		.option("project-type", {
-			type: "string",
-			description: "Project type",
-			demandOption: true,
-		})
-		.option("request-id", {
-			type: "string",
-			description: "Request ID",
-			demandOption: true,
-		})
-		.option("page", { type: "number", description: "Page" })
+		),
+		{
+			"project-type": {
+				type: "string",
+				description: "Project type",
+				demandOption: true,
+			},
+			"request-id": {
+				type: "string",
+				description: "Request ID",
+				demandOption: true,
+			},
+			page: { type: "number", description: "Page" },
+			"per-page": { type: "number", description: "Per page" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

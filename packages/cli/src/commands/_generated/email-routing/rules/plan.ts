@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-routing rules plan\n\nComputes the Email Routing rule changes that would be needed to reconcile a Wrangler-managed desired ruleset. This endpoint is read-only and does not create, update, or delete rules."
-		)
-		.option("catch-all-rules", {
-			type: "string",
-			description:
-				'Desired catch-all Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects. Shape: [{"rule": {...}, "target": string}].',
-		})
-		.option("owner-worker-tag", {
-			type: "string",
-			description:
-				"Public tag (script_tag) of the Worker that owns this rule. Required when\n`source` is `wrangler`.\n",
-		})
-		.option("rules", {
-			type: "string",
-			description:
-				'Desired normal Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects. Shape: [{"actions": [{...}], "matchers": [{...}], "enabled"?: true | false}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"catch-all-rules": {
+				type: "string",
+				description:
+					'Desired catch-all Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects. Shape: [{"rule": {...}, "target": string}].',
+			},
+			"owner-worker-tag": {
+				type: "string",
+				description:
+					"Public tag (script_tag) of the Worker that owns this rule. Required when\n`source` is `wrangler`.\n",
+			},
+			rules: {
+				type: "string",
+				description:
+					'Desired normal Email Routing rules managed by the deploying Worker. Provide as a JSON array of objects. Shape: [{"actions": [{...}], "matchers": [{...}], "enabled"?: true | false}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

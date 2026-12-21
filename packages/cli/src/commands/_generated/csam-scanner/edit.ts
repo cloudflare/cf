@@ -9,49 +9,53 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 csam-scanner edit\n\nUpdate the CSAM Scanner configuration for a zone. Allows enabling or disabling CSAM scanning, updating the notification email, and configuring scanning sources. This is a partial update: fields omitted from `value` keep their current setting, and `sources` is merged per source (`null` clears all sources). Send an empty `email` to clear the notification address. When a new email is provided, email verification is triggered automatically. The `enabled` field is a toggle; the server may adjust it based on whether the notification email is verified. Returns 403 if the zone or account is locked by Trust & Safety."
-		)
-		.option("id", {
-			type: "string",
-			description: "The feature identifier.",
-			choices: ["csam_scanner"],
-		})
-		.option("value-email", {
-			type: "string",
-			description:
-				"Notification email address for CSAM scan results. When changed,\nemail verification is triggered automatically.\n",
-		})
-		.option("value-enabled", {
-			type: "boolean",
-			description: "Whether CSAM scanning is enabled for this zone.",
-		})
-		.option("value-resend-email", {
-			type: "boolean",
-			description:
-				"Set to true to trigger re-sending the email verification.\nWrite-only; never appears in responses (omitted when false).\n",
-		})
-		.option("value-sources", {
-			type: "string",
-			description:
-				'Map of scanning sources and their enabled state. Provide as a JSON object. Shape: {"<key>": boolean}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating CSAM Scanner configuration. ",
-		});
+		),
+		{
+			id: {
+				type: "string",
+				description: "The feature identifier.",
+				choices: ["csam_scanner"],
+			},
+			"value-email": {
+				type: "string",
+				description:
+					"Notification email address for CSAM scan results. When changed,\nemail verification is triggered automatically.\n",
+			},
+			"value-enabled": {
+				type: "boolean",
+				description: "Whether CSAM scanning is enabled for this zone.",
+			},
+			"value-resend-email": {
+				type: "boolean",
+				description:
+					"Set to true to trigger re-sending the email verification.\nWrite-only; never appears in responses (omitted when false).\n",
+			},
+			"value-sources": {
+				type: "string",
+				description:
+					'Map of scanning sources and their enabled state. Provide as a JSON object. Shape: {"<key>": boolean}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating CSAM Scanner configuration. ",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

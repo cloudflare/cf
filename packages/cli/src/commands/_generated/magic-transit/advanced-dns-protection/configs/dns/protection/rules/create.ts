@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,55 +21,58 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit advanced-dns-protection configs dns protection rules create\n\nCreate a DNS Protection rule for an account."
-		)
-		.option("block-any-queries", {
-			type: "boolean",
-			description:
-				"Whether to block DNS ANY queries. Optional. Defaults to true.",
-		})
-		.option("burst-sensitivity", {
-			type: "string",
-			description:
-				"The burst sensitivity. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("protection-mode", {
-			type: "string",
-			description:
-				"The mode for DNS Protection. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the DNS Protection rule. Value is relative to the 'scope' setting. For 'global' scope, name should be 'global'. For either the 'region' or 'datacenter' scope, name should be the actual name of the region or datacenter, e.g., 'wnam' or 'lax'.",
-		})
-		.option("profile-sensitivity", {
-			type: "string",
-			description:
-				"The profile sensitivity. Recommended setting is 'low'. Must be one of 'low', 'medium', 'high', or 'very_high'.",
-		})
-		.option("rate-sensitivity", {
-			type: "string",
-			description:
-				"The rate sensitivity. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("scope", {
-			type: "string",
-			description:
-				"The scope for the DNS Protection rule. Must be one of 'global', 'region', or 'datacenter'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The new DNS Protection rule to add.",
-		});
+		),
+		{
+			"block-any-queries": {
+				type: "boolean",
+				description:
+					"Whether to block DNS ANY queries. Optional. Defaults to true.",
+			},
+			"burst-sensitivity": {
+				type: "string",
+				description:
+					"The burst sensitivity. Must be one of 'low', 'medium', 'high'.",
+			},
+			"protection-mode": {
+				type: "string",
+				description:
+					"The mode for DNS Protection. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the DNS Protection rule. Value is relative to the 'scope' setting. For 'global' scope, name should be 'global'. For either the 'region' or 'datacenter' scope, name should be the actual name of the region or datacenter, e.g., 'wnam' or 'lax'.",
+			},
+			"profile-sensitivity": {
+				type: "string",
+				description:
+					"The profile sensitivity. Recommended setting is 'low'. Must be one of 'low', 'medium', 'high', or 'very_high'.",
+			},
+			"rate-sensitivity": {
+				type: "string",
+				description:
+					"The rate sensitivity. Must be one of 'low', 'medium', 'high'.",
+			},
+			scope: {
+				type: "string",
+				description:
+					"The scope for the DNS Protection rule. Must be one of 'global', 'region', or 'datacenter'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The new DNS Protection rule to add.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

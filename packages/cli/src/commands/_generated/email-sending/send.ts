@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -25,85 +26,88 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-sending send\n\nSend an email for the specified account using the structured builder. Provide the sender, recipients, subject, and at least one of text or html; attachments are optional."
-		)
-		.option("attachments", {
-			type: "string",
-			description:
-				'File attachments and inline images. Provide as a JSON array of objects. Shape: [({"content": string, "content_id": string, "disposition": "inline", "filename": string, "type": string} | {"content": string, "disposition": "attachment", "filename": string, "type": string})].',
-		})
-		.option("bcc-address", {
-			type: "string",
-			description: "Email address (e.g., 'user@example.com').",
-		})
-		.option("bcc-name", {
-			type: "string",
-			description:
-				"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
-		})
-		.option("cc-address", {
-			type: "string",
-			description: "Email address (e.g., 'user@example.com').",
-		})
-		.option("cc-name", {
-			type: "string",
-			description:
-				"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
-		})
-		.option("from-address", {
-			type: "string",
-			description: "Email address (e.g., 'user@example.com').",
-		})
-		.option("from-name", {
-			type: "string",
-			description:
-				"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
-		})
-		.option("headers", {
-			type: "string",
-			description:
-				'Custom email headers as key-value pairs. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("html", {
-			type: "string",
-			description:
-				"HTML body of the email. Provide at least one of text or html (non-empty).",
-		})
-		.option("reply-to-address", {
-			type: "string",
-			description: "Email address (e.g., 'user@example.com').",
-		})
-		.option("reply-to-name", {
-			type: "string",
-			description:
-				"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
-		})
-		.option("subject", { type: "string", description: "Email subject line." })
-		.option("text", {
-			type: "string",
-			description:
-				"Plain text body of the email. Provide at least one of text or html (non-empty).",
-		})
-		.option("to-address", {
-			type: "string",
-			description: "Email address (e.g., 'user@example.com').",
-		})
-		.option("to-name", {
-			type: "string",
-			description:
-				"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+		),
+		{
+			attachments: {
+				type: "string",
+				description:
+					'File attachments and inline images. Provide as a JSON array of objects. Shape: [({"content": string, "content_id": string, "disposition": "inline", "filename": string, "type": string} | {"content": string, "disposition": "attachment", "filename": string, "type": string})].',
+			},
+			"bcc-address": {
+				type: "string",
+				description: "Email address (e.g., 'user@example.com').",
+			},
+			"bcc-name": {
+				type: "string",
+				description:
+					"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
+			},
+			"cc-address": {
+				type: "string",
+				description: "Email address (e.g., 'user@example.com').",
+			},
+			"cc-name": {
+				type: "string",
+				description:
+					"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
+			},
+			"from-address": {
+				type: "string",
+				description: "Email address (e.g., 'user@example.com').",
+			},
+			"from-name": {
+				type: "string",
+				description:
+					"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
+			},
+			headers: {
+				type: "string",
+				description:
+					'Custom email headers as key-value pairs. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			html: {
+				type: "string",
+				description:
+					"HTML body of the email. Provide at least one of text or html (non-empty).",
+			},
+			"reply-to-address": {
+				type: "string",
+				description: "Email address (e.g., 'user@example.com').",
+			},
+			"reply-to-name": {
+				type: "string",
+				description:
+					"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
+			},
+			subject: { type: "string", description: "Email subject line." },
+			text: {
+				type: "string",
+				description:
+					"Plain text body of the email. Provide at least one of text or html (non-empty).",
+			},
+			"to-address": {
+				type: "string",
+				description: "Email address (e.g., 'user@example.com').",
+			},
+			"to-name": {
+				type: "string",
+				description:
+					"Display name for the email address (e.g., 'John Doe'). Optional; set to null or leave it unset to send the address on its own.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.implies("bcc-name", ["bcc-address"])
 		.implies("cc-name", ["cc-address"])
 		.implies("from-name", ["from-address"])

@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,31 +21,34 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb findings tune-severity <finding-id>\n\nUpdate the severity of a Finding. This will update the `severity_override` field on the Finding payload with the new severity value."
-		)
-		.positional("finding-id", {
-			type: "string",
-			description:
-				"The \`id\` of a finding, as returned in each item of the List posture findings response. It is a base64-encoded identifier.",
-			demandOption: true,
-		})
-		.option("new-severity", {
-			type: "number",
-			description: "The numeric severity value to apply to the finding.",
-		})
-		.coerce("new-severity", finiteNumber("--new-severity"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating a finding's severity.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb findings tune-severity <finding-id>\n\nUpdate the severity of a Finding. This will update the `severity_override` field on the Finding payload with the new severity value."
+			)
+			.positional("finding-id", {
+				type: "string",
+				description:
+					"The \`id\` of a finding, as returned in each item of the List posture findings response. It is a base64-encoded identifier.",
+				demandOption: true,
+			}),
+		{
+			"new-severity": {
+				type: "number",
+				description: "The numeric severity value to apply to the finding.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating a finding's severity.",
+			},
+		}
+	).coerce("new-severity", finiteNumber("--new-severity"));
 }
 
 type Args = InferArgs<typeof builder>;

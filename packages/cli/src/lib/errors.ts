@@ -29,6 +29,13 @@ function isMissingCredentialsError(error: Error): boolean {
 	);
 }
 
+const errorsWithoutPermissionHint = new WeakSet<Error>();
+
+/** Keep the original error and its diagnostics when a command rules out a permissions issue. */
+export function omitPermissionHint(error: Error): void {
+	errorsWithoutPermissionHint.add(error);
+}
+
 function errorHint(error: unknown): string | undefined {
 	const status =
 		error instanceof ApiError
@@ -39,7 +46,11 @@ function errorHint(error: unknown): string | undefined {
 	if (status === 401) {
 		return "Try running: cf auth login";
 	}
-	if (status === 403) {
+	if (
+		status === 403 &&
+		error instanceof Error &&
+		!errorsWithoutPermissionHint.has(error)
+	) {
 		return "Check your API token permissions";
 	}
 	if (error instanceof Error && isMissingCredentialsError(error)) {

@@ -13,33 +13,37 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 rum site-info create\n\nCreates a new Web Analytics site.")
-		.option("auto-install", {
-			type: "boolean",
-			description:
-				"If enabled, the JavaScript snippet is automatically injected for orange-clouded sites.",
-		})
-		.option("host", {
-			type: "string",
-			description: "The hostname to use for gray-clouded sites.",
-		})
-		.option("zone-tag", { type: "string", description: "The zone identifier." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs.usage("$0 rum site-info create\n\nCreates a new Web Analytics site."),
+		{
+			"auto-install": {
+				type: "boolean",
+				description:
+					"If enabled, the JavaScript snippet is automatically injected for orange-clouded sites.",
+			},
+			host: {
+				type: "string",
+				description: "The hostname to use for gray-clouded sites.",
+			},
+			"zone-tag": { type: "string", description: "The zone identifier." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

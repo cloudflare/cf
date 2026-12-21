@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,55 +21,58 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events queries create\n\nSaves an event query under a unique `name`. `query_json` holds the query parameters as a JSON string."
-		)
-		.option("alert-enabled", {
-			type: "boolean",
-			description:
-				"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy.",
-			default: false,
-		})
-		.option("alert-rollup-enabled", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			default: false,
-		})
-		.option("display-json", {
-			type: "string",
-			description:
-				'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes).',
-		})
-		.option("name", {
-			type: "string",
-			description: "Unique name for the saved query",
-		})
-		.option("query-json", {
-			type: "string",
-			description: "JSON string containing the query parameters",
-		})
-		.option("rule-enabled", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			default: false,
-		})
-		.option("rule-scope", {
-			type: "string",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"alert-enabled": {
+				type: "boolean",
+				description:
+					"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy.",
+				default: false,
+			},
+			"alert-rollup-enabled": {
+				type: "boolean",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+				default: false,
+			},
+			"display-json": {
+				type: "string",
+				description:
+					'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes).',
+			},
+			name: { type: "string", description: "Unique name for the saved query" },
+			"query-json": {
+				type: "string",
+				description: "JSON string containing the query parameters",
+			},
+			"rule-enabled": {
+				type: "boolean",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+				default: false,
+			},
+			"rule-scope": {
+				type: "string",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

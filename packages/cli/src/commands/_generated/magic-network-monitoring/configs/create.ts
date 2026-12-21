@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,37 +22,39 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-network-monitoring configs create\n\nCreate a new network monitoring configuration."
-		)
-		.option("default-sampling", {
-			type: "number",
-			description:
-				"Fallback sampling rate of flow messages being sent in packets per second. This should match the packet sampling rate configured on the router.",
-			default: 1,
-		})
-		.coerce("default-sampling", finiteNumber("--default-sampling"))
-		.option("name", { type: "string", description: "The account name." })
-		.option("router-ips", {
-			type: "string",
-			array: true,
-			description: "The router_ips field",
-		})
-		.option("warp-devices", {
-			type: "string",
-			description:
-				'The warp_devices field. Provide as a JSON array of objects. Shape: [{"id": string, "name": string, "router_ip": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"default-sampling": {
+				type: "number",
+				description:
+					"Fallback sampling rate of flow messages being sent in packets per second. This should match the packet sampling rate configured on the router.",
+				default: 1,
+			},
+			name: { type: "string", description: "The account name." },
+			"router-ips": {
+				type: "string",
+				array: true,
+				description: "The router_ips field",
+			},
+			"warp-devices": {
+				type: "string",
+				description:
+					'The warp_devices field. Provide as a JSON array of objects. Shape: [{"id": string, "name": string, "router_ip": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("default-sampling", finiteNumber("--default-sampling"));
 }
 
 type Args = InferArgs<typeof builder>;

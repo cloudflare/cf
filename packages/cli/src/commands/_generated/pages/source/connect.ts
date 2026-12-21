@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,95 +24,100 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pages source connect <project-name>\n\nConnect a GitHub or GitLab repository to a Cloudflare Pages project to enable Git-based deployments."
-		)
-		.positional("project-name", {
-			type: "string",
-			description:
-				"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
-			demandOption: true,
-		})
-		.option("source-config-deployments-enabled", {
-			type: "boolean",
-			description:
-				"Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
-		})
-		.option("source-config-owner", {
-			type: "string",
-			description: "The owner of the repository.",
-		})
-		.option("source-config-owner-id", {
-			type: "string",
-			description: "The owner ID of the repository.",
-		})
-		.option("source-config-path-excludes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of paths that should be excluded from triggering a preview deployment. Wildcard syntax (`*`) is supported.",
-		})
-		.option("source-config-path-includes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of paths that should be watched to trigger a preview deployment. Wildcard syntax (`*`) is supported.",
-		})
-		.option("source-config-pr-comments-enabled", {
-			type: "boolean",
-			description: "Whether to enable PR comments.",
-		})
-		.option("source-config-preview-branch-excludes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of branches that should not trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
-		})
-		.option("source-config-preview-branch-includes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of branches that should trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
-		})
-		.option("source-config-preview-deployment-setting", {
-			type: "string",
-			description:
-				"Controls whether commits to preview branches trigger a preview deployment.",
-			choices: ["all", "none", "custom"],
-		})
-		.option("source-config-production-branch", {
-			type: "string",
-			description: "The production branch of the repository.",
-		})
-		.option("source-config-production-deployments-enabled", {
-			type: "boolean",
-			description:
-				"Whether to trigger a production deployment on commits to the production branch.",
-		})
-		.option("source-config-repo-id", {
-			type: "string",
-			description: "The ID of the repository.",
-		})
-		.option("source-config-repo-name", {
-			type: "string",
-			description: "The name of the repository.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The source control management provider.",
-			choices: ["github", "gitlab"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Repository and deployment settings for connecting a Git repository to a Pages project.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pages source connect <project-name>\n\nConnect a GitHub or GitLab repository to a Cloudflare Pages project to enable Git-based deployments."
+			)
+			.positional("project-name", {
+				type: "string",
+				description:
+					"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
+				demandOption: true,
+			}),
+		{
+			"source-config-deployments-enabled": {
+				type: "boolean",
+				description:
+					"Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+				deprecated: true,
+			},
+			"source-config-owner": {
+				type: "string",
+				description: "The owner of the repository.",
+			},
+			"source-config-owner-id": {
+				type: "string",
+				description: "The owner ID of the repository.",
+			},
+			"source-config-path-excludes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of paths that should be excluded from triggering a preview deployment. Wildcard syntax (`*`) is supported.",
+			},
+			"source-config-path-includes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of paths that should be watched to trigger a preview deployment. Wildcard syntax (`*`) is supported.",
+			},
+			"source-config-pr-comments-enabled": {
+				type: "boolean",
+				description: "Whether to enable PR comments.",
+			},
+			"source-config-preview-branch-excludes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of branches that should not trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
+			},
+			"source-config-preview-branch-includes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of branches that should trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
+			},
+			"source-config-preview-deployment-setting": {
+				type: "string",
+				description:
+					"Controls whether commits to preview branches trigger a preview deployment.",
+				choices: ["all", "none", "custom"],
+			},
+			"source-config-production-branch": {
+				type: "string",
+				description: "The production branch of the repository.",
+			},
+			"source-config-production-deployments-enabled": {
+				type: "boolean",
+				description:
+					"Whether to trigger a production deployment on commits to the production branch.",
+			},
+			"source-config-repo-id": {
+				type: "string",
+				description: "The ID of the repository.",
+			},
+			"source-config-repo-name": {
+				type: "string",
+				description: "The name of the repository.",
+			},
+			type: {
+				type: "string",
+				description: "The source control management provider.",
+				choices: ["github", "gitlab"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Repository and deployment settings for connecting a Git repository to a Pages project.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

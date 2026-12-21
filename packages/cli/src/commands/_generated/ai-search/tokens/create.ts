@@ -17,6 +17,7 @@ import {
 	parseBody,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -24,37 +25,41 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-search tokens create <name>\n\nCreate a stored Cloudflare credential for an AI Search instance to access its data source."
-		)
-		.positional("name", {
-			type: "string",
-			description: "Human-readable name for the credential.",
-			demandOption: true,
-		})
-		.option("api-token-id", {
-			type: "string",
-			description: "Cloudflare API token ID.",
-		})
-		.option("api-token", {
-			type: "string",
-			description: "Cloudflare API token value.",
-		})
-		.option("legacy", {
-			type: "boolean",
-			description: "Whether the credential uses the legacy API key format.",
-			default: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-search tokens create <name>\n\nCreate a stored Cloudflare credential for an AI Search instance to access its data source."
+			)
+			.positional("name", {
+				type: "string",
+				description: "Human-readable name for the credential.",
+				demandOption: true,
+			}),
+		{
+			"api-token-id": {
+				type: "string",
+				description: "Cloudflare API token ID.",
+			},
+			"api-token": {
+				type: "string",
+				description: "Cloudflare API token value.",
+			},
+			legacy: {
+				type: "boolean",
+				description: "Whether the credential uses the legacy API key format.",
+				default: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

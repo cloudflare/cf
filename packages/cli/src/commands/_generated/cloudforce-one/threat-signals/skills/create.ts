@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-signals skills create\n\nCreates an active Custom Skill for the account. Free Threat Signals accounts cannot create Custom Skills. When the account is at its active Custom Skill limit (`cfone.threat.threat_signals_skills`), returns 403 with `errors[0].reason` `threat_signals_skill_limit`, and `errors[0].custom_skill_limit` and `errors[0].custom_skill_count` give the limit and current count. Managed Default Skills do not count."
-		)
-		.option("name", {
-			type: "string",
-			description: "Custom Skill name (1–100 characters).",
-		})
-		.option("output-schema", {
-			type: "string",
-			description: "JSON Schema serialized as a string (max 4096 characters).",
-		})
-		.option("prompt", {
-			type: "string",
-			description:
-				"AI prompt (1–4000 characters) defining the skill's instructions.",
-		})
-		.option("type", {
-			type: "string",
-			description:
-				'Optional label; does not affect execution. Defaults to "summary".',
-			choices: ["summary", "tags"],
-			default: "summary",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			name: {
+				type: "string",
+				description: "Custom Skill name (1–100 characters).",
+			},
+			"output-schema": {
+				type: "string",
+				description:
+					"JSON Schema serialized as a string (max 4096 characters).",
+			},
+			prompt: {
+				type: "string",
+				description:
+					"AI prompt (1–4000 characters) defining the skill's instructions.",
+			},
+			type: {
+				type: "string",
+				description:
+					'Optional label; does not affect execution. Defaults to "summary".',
+				choices: ["summary", "tags"],
+				default: "summary",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

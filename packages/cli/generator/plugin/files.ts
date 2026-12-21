@@ -7,6 +7,7 @@
  */
 import {
 	type Arg,
+	bodyPath,
 	derive,
 	downgradeOptionalParents,
 	isZonePathParam,
@@ -83,9 +84,7 @@ function hasLiveContent(group: Group): boolean {
 
 /** Reports whether `items` have a method the CLI calls, at any depth. */
 function hasLiveItems(items: readonly Item[]): boolean {
-	return items.some((item) =>
-		item.kind === "group" ? hasLiveContent(item) : !item.deprecated
-	);
+	return items.some((item) => item.kind === "method" || hasLiveContent(item));
 }
 
 export function summary(method: Method): string {
@@ -271,6 +270,9 @@ class Walk {
 			m["type"] = scalar(a.type);
 			m["required"] = a.required && !a.isWorkerName;
 			m["description"] = a.description;
+			if (a.deprecated) {
+				m["deprecated"] = true;
+			}
 			if (a.choices !== undefined && a.choices.length > 0) {
 				m["enum"] = a.choices;
 			}
@@ -282,6 +284,9 @@ class Walk {
 			m["type"] = scalar(a.type);
 			m["required"] = a.required;
 			m["description"] = a.description;
+			if (a.deprecated) {
+				m["deprecated"] = true;
+			}
 			if (a.isWorkerName) {
 				m["alias"] = WORKER_ALIASES;
 			}
@@ -394,6 +399,9 @@ class Walk {
 			["apiPath", op.path],
 			["operationId", method.operationId],
 			["hideCommand", hide],
+			...(method.deprecated
+				? [["search", obj([["exclude", true]])] as const]
+				: []),
 		]);
 	}
 
@@ -476,7 +484,6 @@ class Walk {
 		);
 		const handlerLines = handler(ctx);
 		const importSet = imports(ctx);
-		const builder = builderLines(ctx);
 		const usage = leafUsage(
 			method,
 			resource,
@@ -484,16 +491,41 @@ class Walk {
 			command,
 			ctx.hasAccountOrZoneScope
 		);
-		const builderBody = `return yargs\n      .usage(${quote(usage)})\n${builder.join("\n")};`;
+		const builder = builderLines(ctx, `yargs.usage(${quote(usage)})`);
+		const builderBody = `return ${builder.join("\n")};`;
+		const bodyUnions = op.bodyUnions?.map((union) =>
+			"alternatives" in union
+				? {
+						...union,
+						flags: ctx.derived.args.flatMap((arg) => {
+							const path = bodyPath(arg);
+							return path
+								? [
+										{
+											path,
+											name: arg.positional ? `<${arg.name}>` : `--${arg.name}`,
+										},
+									]
+								: [];
+						}),
+					}
+				: union
+		);
 		const declarations =
 			"type Args = InferArgs<typeof builder>;\n" +
-			((op.bodyUnions?.length ?? 0) > 0 && ctx.derived.hasBodyParams
-				? `const bodyUnions: Parameters<typeof validateBodyUnions>[1] = ${stringify(op.bodyUnions ?? [])};\n`
+			(bodyUnions?.length && ctx.derived.hasBodyParams
+				? `const bodyUnions: Parameters<typeof validateBodyUnions>[1] = ${stringify(bodyUnions)};\n`
 				: "");
 		const telemetryPath =
 			group !== undefined && group !== ""
 				? `${resource} ${group.replaceAll("/", " ")} ${method.name}`
 				: `${resource} ${method.name}`;
+		if (method.deprecated) {
+			importSet.from("#lib/ui/log.js", ["log"]);
+			handlerLines.unshift(
+				`      log.warn(${quote(`cf ${telemetryPath} is deprecated.`)});`
+			);
+		}
 		const safeFlags = telemetrySafeFlags(
 			ctx.derived.args,
 			ctx.isDelete,
@@ -604,13 +636,10 @@ export default command;
 		const leaves: string[] = [];
 		const subgroups: string[] = [];
 		const leafNames = group.items
-			.filter((i): i is Method => i.kind === "method" && !i.deprecated)
+			.filter((i): i is Method => i.kind === "method")
 			.map((m) => m.name);
 		for (const item of group.items) {
 			if (item.kind === "method") {
-				if (item.deprecated) {
-					continue;
-				}
 				this.leaf(
 					item,
 					resource,
@@ -856,13 +885,10 @@ function walkCommand(w: Walk, command: Command, index: boolean): void {
 	const direct: string[] = [];
 	const groups: string[] = [];
 	const directNames = command.items
-		.filter((i): i is Method => i.kind === "method" && !i.deprecated)
+		.filter((i): i is Method => i.kind === "method")
 		.map((m) => m.name);
 	for (const item of command.items) {
 		if (item.kind === "method") {
-			if (item.deprecated) {
-				continue;
-			}
 			w.leaf(
 				item,
 				command.name,

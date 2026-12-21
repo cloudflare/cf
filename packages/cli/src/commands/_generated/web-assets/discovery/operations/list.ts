@@ -8,79 +8,84 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 web-assets discovery operations list\n\nReturns the latest web and API operations discovered from zone traffic."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of results per page.",
+			},
+			host: {
+				type: "string",
+				array: true,
+				description: "Filter results to only include the specified hosts.",
+			},
+			method: {
+				type: "string",
+				array: true,
+				description:
+					"Filter results to only include the specified HTTP methods.",
+			},
+			endpoint: {
+				type: "string",
+				description:
+					"Filter results to only include endpoints containing this pattern.",
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			order: {
+				type: "string",
+				description: "Field to order by",
+				choices: [
+					"host",
+					"method",
+					"endpoint",
+					"traffic_stats.requests",
+					"traffic_stats.last_updated",
+				],
+			},
+			diff: {
+				type: "boolean",
+				description:
+					"When `true`, only return API Discovery results that are not saved into API Shield Endpoint Management",
+			},
+			origin: {
+				type: "string",
+				description:
+					"Filter results to only include discovery results sourced from a particular discovery engine\n  * `ML` - Discovered operations that were sourced using ML API Discovery\n  * `SessionIdentifier` - Discovered operations that were sourced using Session Identifier API Discovery",
+				choices: ["ML", "SessionIdentifier", "LabelDiscovery"],
+			},
+			state: {
+				type: "string",
+				description:
+					"Filter results to only include discovery results in a particular state. States are as follows\n  * `review` - Discovered operations that are not saved into API Shield Endpoint Management\n  * `saved` - Discovered operations that are already saved into API Shield Endpoint Management\n  * `ignored` - Discovered operations that have been marked as ignored",
+				choices: ["review", "saved", "ignored"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("host", {
-			type: "string",
-			array: true,
-			description: "Filter results to only include the specified hosts.",
-		})
-		.option("method", {
-			type: "string",
-			array: true,
-			description: "Filter results to only include the specified HTTP methods.",
-		})
-		.option("endpoint", {
-			type: "string",
-			description:
-				"Filter results to only include endpoints containing this pattern.",
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("order", {
-			type: "string",
-			description: "Field to order by",
-			choices: [
-				"host",
-				"method",
-				"endpoint",
-				"traffic_stats.requests",
-				"traffic_stats.last_updated",
-			],
-		})
-		.option("diff", {
-			type: "boolean",
-			description:
-				"When `true`, only return API Discovery results that are not saved into API Shield Endpoint Management",
-		})
-		.option("origin", {
-			type: "string",
-			description:
-				"Filter results to only include discovery results sourced from a particular discovery engine\n  * `ML` - Discovered operations that were sourced using ML API Discovery\n  * `SessionIdentifier` - Discovered operations that were sourced using Session Identifier API Discovery",
-			choices: ["ML", "SessionIdentifier", "LabelDiscovery"],
-		})
-		.option("state", {
-			type: "string",
-			description:
-				"Filter results to only include discovery results in a particular state. States are as follows\n  * `review` - Discovered operations that are not saved into API Shield Endpoint Management\n  * `saved` - Discovered operations that are already saved into API Shield Endpoint Management\n  * `ignored` - Discovered operations that have been marked as ignored",
-			choices: ["review", "saved", "ignored"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

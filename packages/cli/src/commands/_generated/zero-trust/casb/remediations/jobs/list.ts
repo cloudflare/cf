@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,77 +20,78 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb remediations jobs list\n\nList all remediation jobs tied to a specific Cloudflare Account. Note that `cursor` and `page` are mutually exclusive."
-		)
-		.option("cursor", {
-			type: "string",
-			description: "A cursor for pagination.",
-		})
-		.option("page", {
-			type: "number",
-			description: "A page number within the paginated result set.",
-		})
+		),
+		{
+			cursor: { type: "string", description: "A cursor for pagination." },
+			page: {
+				type: "number",
+				description: "A page number within the paginated result set.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results to return per page.",
+			},
+			search: { type: "string", description: "A search term." },
+			"min-updated-at": {
+				type: "string",
+				description:
+					"Filter to view remediations updated on or after the min updated datetime. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			"max-updated-at": {
+				type: "string",
+				description:
+					"Filter to view remediations updated on or before the max updated datetime. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			status: {
+				type: "string",
+				description: "Filter to view remediations with the given status.",
+				choices: ["pending", "processing", "completed", "failed", "validating"],
+			},
+			"triggered-by-actor": {
+				type: "string",
+				array: true,
+				description:
+					"Filter remediations by what kind of actor triggered them. Supports multiple comma-separated values.",
+				choices: ["user", "account_token"],
+			},
+			"integration-id": {
+				type: "string",
+				description: "Filter by an integration ID",
+			},
+			order: {
+				type: "string",
+				description:
+					"An optional param to sort the results by the given field.",
+				choices: [
+					"created_at",
+					"affliction_date",
+					"integration_name",
+					"status",
+					"last_updated_at",
+					"asset_name",
+					"finding_type_name",
+				],
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results to return per page.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", { type: "string", description: "A search term." })
-		.option("min-updated-at", {
-			type: "string",
-			description:
-				"Filter to view remediations updated on or after the min updated datetime. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("max-updated-at", {
-			type: "string",
-			description:
-				"Filter to view remediations updated on or before the max updated datetime. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter to view remediations with the given status.",
-			choices: ["pending", "processing", "completed", "failed", "validating"],
-		})
-		.option("triggered-by-actor", {
-			type: "string",
-			array: true,
-			description:
-				"Filter remediations by what kind of actor triggered them. Supports multiple comma-separated values.",
-			choices: ["user", "account_token"],
-		})
 		.coerce("triggered-by-actor", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("integration-id", {
-			type: "string",
-			description: "Filter by an integration ID",
-		})
-		.option("order", {
-			type: "string",
-			description: "An optional param to sort the results by the given field.",
-			choices: [
-				"created_at",
-				"affliction_date",
-				"integration_name",
-				"status",
-				"last_updated_at",
-				"asset_name",
-				"finding_type_name",
-			],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

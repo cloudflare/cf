@@ -8,202 +8,206 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar as112 timeseries\n\nRetrieves the AS112 DNS queries over time."
-		)
-		.option("agg-interval", {
-			type: "string",
-			description:
-				"Aggregation interval of the results (e.g., in 15 minutes or 1 hour intervals). Refer to [Aggregation intervals](https://developers.cloudflare.com/radar/concepts/aggregation-intervals/). When omitted, the interval is auto-selected from the requested date range; finer intervals are only available for shorter ranges. If the requested interval is too granular for the date range, the request is rejected.",
-			choices: ["15m", "1h", "1d", "1w"],
-		})
-		.option("name", {
-			type: "string",
-			array: true,
-			description: "Array of names used to label the series in the response.",
-		})
-		.option("date-range", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters).",
-		})
-		.option("date-start", {
-			type: "string",
-			array: true,
-			description:
-				"Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("date-end", {
-			type: "string",
-			array: true,
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("location", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by location. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude locations from results. For example, `-US,PT` excludes results from the US, but includes results from PT.",
-		})
-		.option("continent", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by continent. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude continents from results. For example, `-EU,NA` excludes results from EU, but includes results from NA.",
-		})
-		.option("query-type", {
-			type: "string",
-			array: true,
-			description: "Filters results by DNS query type.",
-			choices: [
-				"A",
-				"AAAA",
-				"A6",
-				"AFSDB",
-				"ANY",
-				"APL",
-				"ATMA",
-				"AXFR",
-				"CAA",
-				"CDNSKEY",
-				"CDS",
-				"CERT",
-				"CNAME",
-				"CSYNC",
-				"DHCID",
-				"DLV",
-				"DNAME",
-				"DNSKEY",
-				"DOA",
-				"DS",
-				"EID",
-				"EUI48",
-				"EUI64",
-				"GPOS",
-				"GID",
-				"HINFO",
-				"HIP",
-				"HTTPS",
-				"IPSECKEY",
-				"ISDN",
-				"IXFR",
-				"KEY",
-				"KX",
-				"L32",
-				"L64",
-				"LOC",
-				"LP",
-				"MAILA",
-				"MAILB",
-				"MB",
-				"MD",
-				"MF",
-				"MG",
-				"MINFO",
-				"MR",
-				"MX",
-				"NAPTR",
-				"NB",
-				"NBSTAT",
-				"NID",
-				"NIMLOC",
-				"NINFO",
-				"NS",
-				"NSAP",
-				"NSEC",
-				"NSEC3",
-				"NSEC3PARAM",
-				"NULL",
-				"NXT",
-				"OPENPGPKEY",
-				"OPT",
-				"PTR",
-				"PX",
-				"RKEY",
-				"RP",
-				"RRSIG",
-				"RT",
-				"SIG",
-				"SINK",
-				"SMIMEA",
-				"SOA",
-				"SPF",
-				"SRV",
-				"SSHFP",
-				"SVCB",
-				"TA",
-				"TALINK",
-				"TKEY",
-				"TLSA",
-				"TSIG",
-				"TXT",
-				"UINFO",
-				"UID",
-				"UNSPEC",
-				"URI",
-				"WKS",
-				"X25",
-				"ZONEMD",
-			],
-		})
+		),
+		{
+			"agg-interval": {
+				type: "string",
+				description:
+					"Aggregation interval of the results (e.g., in 15 minutes or 1 hour intervals). Refer to [Aggregation intervals](https://developers.cloudflare.com/radar/concepts/aggregation-intervals/). When omitted, the interval is auto-selected from the requested date range; finer intervals are only available for shorter ranges. If the requested interval is too granular for the date range, the request is rejected.",
+				choices: ["15m", "1h", "1d", "1w"],
+			},
+			name: {
+				type: "string",
+				array: true,
+				description: "Array of names used to label the series in the response.",
+			},
+			"date-range": {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters).",
+			},
+			"date-start": {
+				type: "string",
+				array: true,
+				description:
+					"Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			"date-end": {
+				type: "string",
+				array: true,
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			location: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by location. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude locations from results. For example, `-US,PT` excludes results from the US, but includes results from PT.",
+			},
+			continent: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by continent. Specify a comma-separated list of alpha-2 codes. Prefix with `-` to exclude continents from results. For example, `-EU,NA` excludes results from EU, but includes results from NA.",
+			},
+			"query-type": {
+				type: "string",
+				array: true,
+				description: "Filters results by DNS query type.",
+				choices: [
+					"A",
+					"AAAA",
+					"A6",
+					"AFSDB",
+					"ANY",
+					"APL",
+					"ATMA",
+					"AXFR",
+					"CAA",
+					"CDNSKEY",
+					"CDS",
+					"CERT",
+					"CNAME",
+					"CSYNC",
+					"DHCID",
+					"DLV",
+					"DNAME",
+					"DNSKEY",
+					"DOA",
+					"DS",
+					"EID",
+					"EUI48",
+					"EUI64",
+					"GPOS",
+					"GID",
+					"HINFO",
+					"HIP",
+					"HTTPS",
+					"IPSECKEY",
+					"ISDN",
+					"IXFR",
+					"KEY",
+					"KX",
+					"L32",
+					"L64",
+					"LOC",
+					"LP",
+					"MAILA",
+					"MAILB",
+					"MB",
+					"MD",
+					"MF",
+					"MG",
+					"MINFO",
+					"MR",
+					"MX",
+					"NAPTR",
+					"NB",
+					"NBSTAT",
+					"NID",
+					"NIMLOC",
+					"NINFO",
+					"NS",
+					"NSAP",
+					"NSEC",
+					"NSEC3",
+					"NSEC3PARAM",
+					"NULL",
+					"NXT",
+					"OPENPGPKEY",
+					"OPT",
+					"PTR",
+					"PX",
+					"RKEY",
+					"RP",
+					"RRSIG",
+					"RT",
+					"SIG",
+					"SINK",
+					"SMIMEA",
+					"SOA",
+					"SPF",
+					"SRV",
+					"SSHFP",
+					"SVCB",
+					"TA",
+					"TALINK",
+					"TKEY",
+					"TLSA",
+					"TSIG",
+					"TXT",
+					"UINFO",
+					"UID",
+					"UNSPEC",
+					"URI",
+					"WKS",
+					"X25",
+					"ZONEMD",
+				],
+			},
+			protocol: {
+				type: "string",
+				array: true,
+				description: "Filters results by DNS transport protocol.",
+				choices: ["UDP", "TCP", "HTTPS", "TLS"],
+			},
+			"response-code": {
+				type: "string",
+				array: true,
+				description: "Filters results by DNS response code.",
+				choices: [
+					"NOERROR",
+					"FORMERR",
+					"SERVFAIL",
+					"NXDOMAIN",
+					"NOTIMP",
+					"REFUSED",
+					"YXDOMAIN",
+					"YXRRSET",
+					"NXRRSET",
+					"NOTAUTH",
+					"NOTZONE",
+					"BADSIG",
+					"BADKEY",
+					"BADTIME",
+					"BADMODE",
+					"BADNAME",
+					"BADALG",
+					"BADTRUNC",
+					"BADCOOKIE",
+				],
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("query-type", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("protocol", {
-			type: "string",
-			array: true,
-			description: "Filters results by DNS transport protocol.",
-			choices: ["UDP", "TCP", "HTTPS", "TLS"],
-		})
 		.coerce("protocol", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("response-code", {
-			type: "string",
-			array: true,
-			description: "Filters results by DNS response code.",
-			choices: [
-				"NOERROR",
-				"FORMERR",
-				"SERVFAIL",
-				"NXDOMAIN",
-				"NOTIMP",
-				"REFUSED",
-				"YXDOMAIN",
-				"YXRRSET",
-				"NXRRSET",
-				"NOTAUTH",
-				"NOTZONE",
-				"BADSIG",
-				"BADKEY",
-				"BADTIME",
-				"BADMODE",
-				"BADNAME",
-				"BADALG",
-				"BADTRUNC",
-				"BADCOOKIE",
-			],
-		})
 		.coerce("response-code", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

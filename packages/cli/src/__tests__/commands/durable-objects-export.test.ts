@@ -13,12 +13,17 @@ import { runCf } from "../helpers/run-cf.js";
  * `cf durable-objects export` is hand-written: it finds the namespace from
  * the Worker and class, and turns the API's zip of a database and its WAL
  * into one SQLite file. The fixture is a real export of a table `t` holding
- * 1, 2 and 3, all three rows still in the WAL.
+ * 1, 2 and 3, all three rows still in the WAL. The second fixture is the same
+ * with a BOOKMARK.txt entry appended, as complete exports now carry.
  */
 
 const FIXTURE = fileURLToPath(
 	new URL("fixtures/do-export.zip", import.meta.url)
 );
+const BOOKMARKED = fileURLToPath(
+	new URL("fixtures/do-export-bookmark.zip", import.meta.url)
+);
+const BOOKMARK = "0000000a-0000001c-0000513a-6c9e3d5b0f2a4c18b7d0e9a1f3c5b7d9";
 
 const NAMESPACES = [
 	{ id: "ns-room", script: "chat", class: "Room", use_sqlite: true },
@@ -91,7 +96,7 @@ describe("cf durable-objects export", () => {
 						{ status: 404 }
 					);
 				}
-				return new HttpResponse(readFileSync(FIXTURE), {
+				return new HttpResponse(readFileSync(BOOKMARKED), {
 					headers: { "content-type": "application/octet-stream" },
 				});
 			})
@@ -104,6 +109,7 @@ describe("cf durable-objects export", () => {
 	it("folds the WAL into a standalone database", async () => {
 		expect(await unpackExport(FIXTURE, "out.sqlite")).toEqual({
 			incomplete: false,
+			bookmark: null,
 		});
 		expect(existsSync("out.sqlite-wal")).toBe(false);
 		expect(rows("out.sqlite")).toEqual({
@@ -111,6 +117,14 @@ describe("cf durable-objects export", () => {
 			integrity: "ok",
 			journal: "delete",
 		});
+	});
+
+	it("reads the bookmark of the exported state", async () => {
+		expect(await unpackExport(BOOKMARKED, "out.sqlite")).toEqual({
+			incomplete: false,
+			bookmark: BOOKMARK,
+		});
+		expect(rows("out.sqlite").ids).toEqual([1, 2, 3]);
 	});
 
 	it("rejects a truncated download", async () => {
@@ -155,6 +169,7 @@ describe("cf durable-objects export", () => {
 		expect(rows("lobby.sqlite").ids).toEqual([1, 2, 3]);
 		expect(existsSync("lobby.sqlite.download.zip")).toBe(false);
 		expect(output.stdout()).toContain("lobby.sqlite");
+		expect(output.stdout()).toContain(`"bookmark": "${BOOKMARK}"`);
 	});
 
 	it("exports an object by ID", async () => {
@@ -203,6 +218,43 @@ describe("cf durable-objects export", () => {
 		expect(exports).toEqual([
 			"ns-room?durable_object_name=lobby&jurisdiction=us",
 		]);
+	});
+
+	it("exports at a bookmark or a time", async () => {
+		const room = ["--worker", "chat", "--class", "Room"];
+		await run(...room, "--name", "lobby", "--bookmark", BOOKMARK);
+		await run(...room, "--id", "abc", "--timestamp", "1700000000");
+		await run(
+			"--namespace-id",
+			"ns-b",
+			"--name",
+			"lobby",
+			"--timestamp",
+			"2023-11-14T23:13:20+01:00"
+		);
+		const time = "timestamp=2023-11-14T22%3A13%3A20.000Z";
+		expect(exports).toEqual([
+			`ns-room?durable_object_name=lobby&jurisdiction=none&bookmark=${BOOKMARK}`,
+			`ns-room?durable_object_id=abc&${time}`,
+			`ns-b?durable_object_name=lobby&jurisdiction=none&${time}`,
+		]);
+	});
+
+	it("refuses a malformed bookmark or time before any request", async () => {
+		const ns = ["--namespace-id", "ns-b", "--name", "lobby"];
+		await expect(run(...ns, "--bookmark", "abc")).rejects.toThrow(
+			/^Invalid bookmark 'abc'\./
+		);
+		await expect(
+			run(...ns, "--bookmark", BOOKMARK.toUpperCase())
+		).rejects.toThrow(/Invalid bookmark/);
+		await expect(run(...ns, "--timestamp", "2023-11-14")).rejects.toThrow(
+			/^Invalid timestamp '2023-11-14'\./
+		);
+		await expect(run(...ns, "--timestamp", "soon")).rejects.toThrow(
+			/Invalid timestamp/
+		);
+		expect(exports).toEqual([]);
 	});
 
 	it("keeps a name from escaping the current directory", async () => {
@@ -296,7 +348,7 @@ describe("cf durable-objects export", () => {
 		expect(exports).toEqual([]);
 	});
 
-	it("refuses --jurisdiction with --id", async () => {
+	it("refuses conflicting options", async () => {
 		await expect(
 			run(
 				"--worker",
@@ -307,6 +359,18 @@ describe("cf durable-objects export", () => {
 				"abc",
 				"--jurisdiction",
 				"eu"
+			)
+		).rejects.toThrow(/mutually exclusive/);
+		await expect(
+			run(
+				"--namespace-id",
+				"ns-b",
+				"--name",
+				"x",
+				"--bookmark",
+				BOOKMARK,
+				"--timestamp",
+				"1"
 			)
 		).rejects.toThrow(/mutually exclusive/);
 		expect(exports).toEqual([]);
@@ -320,11 +384,16 @@ describe("cf durable-objects export", () => {
 			"Room",
 			"--name",
 			"lobby",
+			"--timestamp",
+			"1700000000",
 			"--dry-run"
 		);
 		expect(exitCode).toBe(0);
 		expect(exports).toEqual([]);
 		expect(existsSync("lobby.sqlite")).toBe(false);
 		expect(output.stdout()).toContain("<namespace of chat Room>");
+		expect(output.stdout()).toContain(
+			`"timestamp": "2023-11-14T22:13:20.000Z"`
+		);
 	});
 });

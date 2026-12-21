@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -25,40 +26,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 resource-sharing create\n\nCreates a share that makes a resource available to specific accounts in the caller's organization, or to the whole organization."
-		)
-		.option("excluded-recipients", {
-			type: "string",
-			description:
-				'Accounts to exclude from an organization-targeted share. Only allowed when `recipients` contains no account entries. The share owner cannot be excluded. Duplicate entries are ignored. Provide as a JSON array of objects. Shape: [{"account_id": string}].',
-		})
-		.option("name", { type: "string", description: "The name of the share." })
-		.option("recipients", {
-			type: "string",
-			description:
-				'The recipients field. Provide as a JSON array of objects. Shape: [{"account_id"?: string, "organization_id"?: string, "recipient_account_id"?: string}]. ? marks optional keys.',
-		})
-		.option("resources", {
-			type: "string",
-			description:
-				'The resources field. Provide as a JSON array of objects. Shape: [{"meta": {...}, "resource_account_id": string, "resource_id": string, "resource_type": "custom-ruleset" | "gateway-policy" | "gateway-destination-ip" | ...more}].',
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"excluded-recipients": {
+				type: "string",
+				description:
+					'Accounts to exclude from an organization-targeted share. Only allowed when `recipients` contains no account entries. The share owner cannot be excluded. Duplicate entries are ignored. Provide as a JSON array of objects. Shape: [{"account_id": string}].',
+			},
+			name: { type: "string", description: "The name of the share." },
+			recipients: {
+				type: "string",
+				description:
+					'The recipients field. Provide as a JSON array of objects. Shape: [{"account_id"?: string, "organization_id"?: string, "recipient_account_id"?: string}]. ? marks optional keys.',
+			},
+			resources: {
+				type: "string",
+				description:
+					'The resources field. Provide as a JSON array of objects. Shape: [{"meta": {...}, "resource_account_id": string, "resource_id": string, "resource_type": "custom-ruleset" | "gateway-policy" | "gateway-destination-ip" | ...more}].',
+			},
+			tags: {
+				type: "string",
+				description:
+					'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

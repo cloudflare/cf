@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,47 +25,50 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 images variants create\n\nCreate a CF Images variant that allows you to resize images for different use cases."
-		)
-		.option("id", { type: "string", description: "The id field" })
-		.option("never-require-signed-urls", {
-			type: "boolean",
-			description:
-				"Indicates whether the variant can access an image without a signature, regardless of image access control.",
-			default: false,
-		})
-		.option("options-fit", {
-			type: "string",
-			description:
-				"The fit property describes how the width and height dimensions should be interpreted.",
-			choices: ["scale-down", "contain", "cover", "crop", "pad"],
-		})
-		.option("options-height", {
-			type: "number",
-			description: "Maximum height in image pixels.",
-		})
+		),
+		{
+			id: { type: "string", description: "The id field" },
+			"never-require-signed-urls": {
+				type: "boolean",
+				description:
+					"Indicates whether the variant can access an image without a signature, regardless of image access control.",
+				default: false,
+			},
+			"options-fit": {
+				type: "string",
+				description:
+					"The fit property describes how the width and height dimensions should be interpreted.",
+				choices: ["scale-down", "contain", "cover", "crop", "pad"],
+			},
+			"options-height": {
+				type: "number",
+				description: "Maximum height in image pixels.",
+			},
+			"options-metadata": {
+				type: "string",
+				description: "What EXIF data should be preserved in the output image.",
+				choices: ["keep", "copyright", "none"],
+			},
+			"options-width": {
+				type: "number",
+				description: "Maximum width in image pixels.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("options-height", finiteNumber("--options-height"))
-		.option("options-metadata", {
-			type: "string",
-			description: "What EXIF data should be preserved in the output image.",
-			choices: ["keep", "copyright", "none"],
-		})
-		.option("options-width", {
-			type: "number",
-			description: "Maximum width in image pixels.",
-		})
-		.coerce("options-width", finiteNumber("--options-width"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("options-width", finiteNumber("--options-width"));
 }
 
 type Args = InferArgs<typeof builder>;

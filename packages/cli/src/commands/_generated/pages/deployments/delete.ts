@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -19,38 +20,42 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pages deployments delete <deployment-id>\n\nRemove a deployment from a Cloudflare Pages project."
-		)
-		.positional("deployment-id", {
-			type: "string",
-			description:
-				"UUID of the Pages deployment, as returned by deployment list or create operations.",
-			demandOption: true,
-		})
-		.option("project-name", {
-			type: "string",
-			description:
-				"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
-			demandOption: true,
-		})
-		.option("allow-aliased", {
-			type: "boolean",
-			description:
-				"Allow deletion when a non-production deployment has an active alias.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pages deployments delete <deployment-id>\n\nRemove a deployment from a Cloudflare Pages project."
+			)
+			.positional("deployment-id", {
+				type: "string",
+				description:
+					"UUID of the Pages deployment, as returned by deployment list or create operations.",
+				demandOption: true,
+			}),
+		{
+			"project-name": {
+				type: "string",
+				description:
+					"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
+				demandOption: true,
+			},
+			"allow-aliased": {
+				type: "boolean",
+				description:
+					"Allow deletion when a non-production deployment has an active alias.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

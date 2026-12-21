@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,50 +20,51 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network virtual-networks list\n\nLists and filters virtual networks in an account."
-		)
-		.option("page", {
-			type: "number",
-			description:
-				"Page number of paginated results, starting at 1. Defaults to 1.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description:
+					"Page number of paginated results, starting at 1. Defaults to 1.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Number of virtual networks per page, up to 1000. Defaults to 1000.",
+			},
+			id: { type: "string", description: "UUID of the virtual network." },
+			name: {
+				type: "string",
+				description: "A user-friendly name for the virtual network.",
+			},
+			"is-default": {
+				type: "boolean",
+				description:
+					"If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included.",
+				deprecated: true,
+			},
+			"is-default-network": {
+				type: "boolean",
+				description:
+					"If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included.",
+			},
+			"is-deleted": {
+				type: "boolean",
+				description:
+					"If `true`, only include deleted virtual networks. If `false`, exclude deleted virtual networks. If empty, all virtual networks will be included.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of virtual networks per page, up to 1000. Defaults to 1000.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("id", {
-			type: "string",
-			description: "UUID of the virtual network.",
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the virtual network.",
-		})
-		.option("is-default", {
-			type: "boolean",
-			description:
-				"If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included.",
-		})
-		.option("is-default-network", {
-			type: "boolean",
-			description:
-				"If `true`, only include the default virtual network. If `false`, exclude the default virtual network. If empty, all virtual networks will be included.",
-		})
-		.option("is-deleted", {
-			type: "boolean",
-			description:
-				"If `true`, only include deleted virtual networks. If `false`, exclude deleted virtual networks. If empty, all virtual networks will be included.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

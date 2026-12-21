@@ -1324,8 +1324,8 @@
 			"name": "export",
 			"fullPath": ["durable-objects", "export"],
 			"category": "read",
-			"description": "Download a SQLite-backed Durable Object's database as a single SQLite file. The object is not woken; the file reflects its last write to durable storage. Name the object as your code does: the Worker, the class, and the name passed to getByName(). Use --id for objects created with newUniqueId().",
-			"usage": "cf durable-objects export --worker <worker> --class <class> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]\ncf durable-objects export --namespace-id <namespace-id> (--name <name> [--jurisdiction <j>] | --id <id>) [--output <file>]",
+			"description": "Download a SQLite-backed Durable Object's database as a single SQLite file. By default, export the latest state in cold storage, which can lag recent writes. Pass --bookmark or --timestamp for an earlier state. Exporting does not wake the object. The output includes the bookmark of the exported state. Name the object as your code does: the Worker, the class, and the name passed to getByName(). Use --id for objects created with newUniqueId().",
+			"usage": "cf durable-objects export --worker <worker> --class <class> (--name <name> [--jurisdiction <j>] | --id <id>) [--bookmark <bookmark> | --timestamp <time>] [--output <file>]\ncf durable-objects export --namespace-id <namespace-id> (--name <name> [--jurisdiction <j>] | --id <id>) [--bookmark <bookmark> | --timestamp <time>] [--output <file>]",
 			"arguments": [],
 			"options": [
 				{
@@ -1365,6 +1365,18 @@
 					"description": "The namespace ID, instead of the Worker and class, when they are ambiguous."
 				},
 				{
+					"name": "bookmark",
+					"type": "string",
+					"required": false,
+					"description": "Export the database at a bookmark from ctx.storage.getCurrentBookmark() or ctx.storage.getBookmarkForTime()."
+				},
+				{
+					"name": "timestamp",
+					"type": "string",
+					"required": false,
+					"description": "Export the database at a Unix timestamp in seconds or an RFC 3339 time, such as 2026-12-07T08:00:00Z."
+				},
+				{
 					"name": "output",
 					"type": "string",
 					"required": false,
@@ -1398,10 +1410,16 @@
 					"position": 0,
 					"type": "string",
 					"required": false,
-					"description": "Directory to initialize; created when missing (prompts when omitted; use . for the current directory)"
+					"description": "Directory to initialize; created when missing. Use . for the current directory. If omitted, defaults to the Worker name with --from-worker; otherwise prompts."
 				}
 			],
 			"options": [
+				{
+					"name": "from-worker",
+					"type": "string",
+					"required": false,
+					"description": "Download an existing Worker by name without deploying"
+				},
 				{
 					"name": "install",
 					"type": "boolean",
@@ -2231,9 +2249,23 @@
 			"fullPath": ["workers", "types"],
 			"category": "action",
 			"description": "Generate TypeScript declarations for a Worker defined in cloudflare.config.ts.",
-			"usage": "cf workers types [--include-runtime <boolean>]",
+			"usage": "cf workers types [--config <path>] [--output <path>] [--include-runtime <boolean>]",
 			"arguments": [],
 			"options": [
+				{
+					"name": "config",
+					"alias": "c",
+					"type": "string",
+					"required": false,
+					"description": "Path to the Cloudflare configuration file"
+				},
+				{
+					"name": "output",
+					"alias": "o",
+					"type": "string",
+					"required": false,
+					"description": "Output file path for generated types (default: .cloudflare/types/index.d.ts next to the config file)"
+				},
 				{
 					"name": "include-runtime",
 					"type": "boolean",

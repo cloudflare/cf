@@ -13,432 +13,438 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 alerting policies update <policy-id>\n\nUpdate a Notification policy."
-		)
-		.positional("policy-id", {
-			type: "string",
-			description: "The unique identifier of a notification policy",
-			demandOption: true,
-		})
-		.option("alert-interval", {
-			type: "string",
-			description:
-				"Optional specification of how often to re-alert from the same incident, not support on all alert types.",
-		})
-		.option("alert-type", {
-			type: "string",
-			description:
-				"Refers to which event will trigger a Notification dispatch. You can use the endpoint to get available alert types which then will give you a list of possible values. This enum lists every alert type, not the ones a given account can create, since some types depend on entitlements or account type. To get the alert types an account can create, call `GET /accounts/{account_id}/alerting/v3/available_alerts`.",
-			choices: [
-				"abuse_report_alert",
-				"access_custom_certificate_expiration_type",
-				"advanced_ddos_attack_l4_alert",
-				"advanced_ddos_attack_l7_alert",
-				"advanced_http_alert_error",
-				"attack_lifecycle",
-				"bgp_advertisement_change",
-				"bgp_hijack_notification",
-				"billing_budget_alert",
-				"billing_usage_alert",
-				"block_notification_block_removed",
-				"block_notification_new_block",
-				"block_notification_review_rejected",
-				"bot_traffic_basic_alert",
-				"brand_protection_alert",
-				"brand_protection_digest",
-				"casb_weekly_digest",
-				"clickhouse_alert_fw_anomaly",
-				"clickhouse_alert_fw_ent_anomaly",
-				"closed_port_scan_alert",
-				"cloudforce_one_request_notification",
-				"cmd_managed_defense_notification",
-				"cni_maintenance_notification",
-				"containers_security_alert",
-				"custom_analytics",
-				"custom_bot_detection_alert",
-				"custom_ssl_certificate_event_type",
-				"dedicated_ssl_certificate_event_type",
-				"device_connectivity_anomaly_alert",
-				"dex_device_connectivity_alert",
-				"dex_synthetic_test_availability_alert",
-				"dex_synthetic_test_latency_alert",
-				"dos_attack_l4",
-				"dos_attack_l7",
-				"executive_communications",
-				"expiring_service_token_alert",
-				"failing_logpush_job_disabled_alert",
-				"fbm_auto_advertisement",
-				"fbm_dosd_attack",
-				"fbm_volumetric_attack",
-				"health_check_status_notification",
-				"hostname_aop_custom_certificate_expiration_type",
-				"http_alert_edge_error",
-				"http_alert_origin_error",
-				"image_notification",
-				"image_resizing_notification",
-				"incident_alert",
-				"leaked_service_token_alert",
-				"load_balancing_health_alert",
-				"load_balancing_pool_enablement_alert",
-				"log_explorer_ingest_rate_limit",
-				"log_explorer_scheduled_query_results_alert",
-				"logo_match_alert",
-				"magic_endpoint_healthcheck_alert",
-				"magic_tunnel_health_check_event",
-				"magic_wan_tunnel_health",
-				"maintenance_event_notification",
-				"mtls_certificate_store_certificate_expiration_type",
-				"open_port_scan_alert",
-				"pages_event_alert",
-				"radar_notification",
-				"real_origin_monitoring",
-				"scriptmonitor_alert_new_code_change_detections",
-				"scriptmonitor_alert_new_hosts",
-				"scriptmonitor_alert_new_malicious_hosts",
-				"scriptmonitor_alert_new_malicious_scripts",
-				"scriptmonitor_alert_new_malicious_url",
-				"scriptmonitor_alert_new_max_length_resource_url",
-				"scriptmonitor_alert_new_resources",
-				"secondary_dns_all_primaries_failing",
-				"secondary_dns_primaries_failing",
-				"secondary_dns_warning",
-				"secondary_dns_zone_successfully_updated",
-				"secondary_dns_zone_validation_warning",
-				"security_insights_alert",
-				"sentinel_alert",
-				"stakeout_credential_leak_alert",
-				"stakeout_saved_query_daily_digest_alert",
-				"stakeout_saved_query_immediate_alert",
-				"stream_live_notifications",
-				"synthetic_test_latency_alert",
-				"synthetic_test_low_availability_alert",
-				"traffic_anomalies_alert",
-				"tunnel_health_event",
-				"tunnel_update_event",
-				"universal_ssl_event_type",
-				"web_analytics_metrics_update",
-				"workers_for_platforms_security_alert",
-				"workers_observability_alert",
-				"workers_observability_real_time_issue",
-				"zone_aop_custom_certificate_expiration_type",
-			],
-		})
-		.option("description", {
-			type: "string",
-			description: "Optional description for the Notification policy.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether or not the Notification policy is enabled.",
-		})
-		.option("filters-actions", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-affected-asns", {
-			type: "string",
-			array: true,
-			description: "Used for configuring radar_notification",
-		})
-		.option("filters-affected-components", {
-			type: "string",
-			array: true,
-			description: "Used for configuring incident_alert",
-		})
-		.option("filters-affected-locations", {
-			type: "string",
-			array: true,
-			description: "Used for configuring radar_notification",
-		})
-		.option("filters-airport-code", {
-			type: "string",
-			array: true,
-			description: "Used for configuring maintenance_event_notification",
-		})
-		.option("filters-alert-trigger-preferences", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-alert-trigger-preferences-long-window", {
-			type: "string",
-			array: true,
-			description:
-				"Usage depends on specific alert type. Takes at most one value, a duration such as `4h`. custom_analytics requires it when alert_trigger_preferences is slo, zscore_spike, zscore_drop or zscore_spike_and_drop. There it must be at most 24h, and for the z-score types at least six times alert_trigger_preferences_short_window.",
-		})
-		.option("filters-alert-trigger-preferences-minimum-threshold", {
-			type: "string",
-			array: true,
-			description:
-				"Usage depends on specific alert type. Takes at most one value, a number as a string.",
-		})
-		.option("filters-alert-trigger-preferences-operator", {
-			type: "string",
-			array: true,
-			description:
-				"Used for configuring custom_analytics, which requires it. Takes exactly one value, the operator that compares the result with alert_trigger_preferences_value. It must be `<` unless alert_trigger_preferences is threshold.",
-		})
-		.option("filters-alert-trigger-preferences-short-window", {
-			type: "string",
-			array: true,
-			description:
-				"Usage depends on specific alert type. Takes at most one value, a duration such as `5m`. custom_analytics requires it, and it must be at least 1m there. queues_lag_alert requires it, at least 5m.",
-		})
-		.option("filters-alert-trigger-preferences-value", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-check-id", {
-			type: "string",
-			array: true,
-			description:
-				"Used for configuring magic_endpoint_healthcheck_alert. Takes one or more health check IDs, each a UUID. That alert type requires check_id together with alert_trigger_preferences set to slo, a numeric alert_trigger_preferences_value, and selectors set to failures.",
-		})
-		.option("filters-enabled", {
-			type: "string",
-			array: true,
-			description: "Used for configuring load_balancing_pool_enablement_alert",
-		})
-		.option("filters-environment", {
-			type: "string",
-			array: true,
-			description: "Used for configuring pages_event_alert",
-		})
-		.option("filters-event", {
-			type: "string",
-			array: true,
-			description: "Used for configuring pages_event_alert",
-		})
-		.option("filters-event-source", {
-			type: "string",
-			array: true,
-			description: "Used for configuring load_balancing_health_alert",
-		})
-		.option("filters-event-type", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-execution-interval", {
-			type: "string",
-			array: true,
-			description:
-				"Used for configuring custom_analytics when source is sql_api. Other sources reject it. Takes at most one value, how often the query runs, as a duration in whole seconds such as `5m`. It can't be shorter than the minimum for the query, which is 1m, or 10m for Log Explorer datasets. If it's omitted, the API sets it to that minimum.",
-		})
-		.option("filters-group-by", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-health-check-id", {
-			type: "string",
-			array: true,
-			description: "Used for configuring health_check_status_notification",
-		})
-		.option("filters-incident-impact", {
-			type: "string",
-			array: true,
-			description: "Used for configuring incident_alert",
-		})
-		.option("filters-input-id", {
-			type: "string",
-			array: true,
-			description: "Used for configuring stream_live_notifications",
-		})
-		.option("filters-insight-class", {
-			type: "string",
-			array: true,
-			description: "Used for configuring security_insights_alert",
-		})
-		.option("filters-limit", {
-			type: "string",
-			array: true,
-			description: "Used for configuring billing_usage_alert",
-		})
-		.option("filters-logo-tag", {
-			type: "string",
-			array: true,
-			description: "Used for configuring logo_match_alert",
-		})
-		.option("filters-megabits-per-second", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l4_alert",
-		})
-		.option("filters-new-health", {
-			type: "string",
-			array: true,
-			description: "Used for configuring load_balancing_health_alert",
-		})
-		.option("filters-new-status", {
-			type: "string",
-			array: true,
-			description: "Used for configuring tunnel_health_event",
-		})
-		.option("filters-packets-per-second", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l4_alert",
-		})
-		.option("filters-pool-id", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-pop-names", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-product", {
-			type: "string",
-			array: true,
-			description: "Used for configuring billing_usage_alert",
-		})
-		.option("filters-project-id", {
-			type: "string",
-			array: true,
-			description: "Used for configuring pages_event_alert",
-		})
-		.option("filters-protocol", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l4_alert",
-		})
-		.option("filters-query-id", {
-			type: "string",
-			array: true,
-			description:
-				"Used for configuring stakeout_saved_query_daily_digest_alert and stakeout_saved_query_immediate_alert, which require it. Takes exactly one value, the saved query ID.",
-		})
-		.option("filters-query-tag", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-requests-per-second", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l7_alert",
-		})
-		.option("filters-selectors", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-services", {
-			type: "string",
-			array: true,
-			description: "Used for configuring clickhouse_alert_fw_ent_anomaly",
-		})
-		.option("filters-slo", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-source", {
-			type: "string",
-			array: true,
-			description:
-				"Used for configuring custom_analytics, which requires it. Takes exactly one value, the dataset the alert queries.",
-		})
-		.option("filters-status", {
-			type: "string",
-			array: true,
-			description: "Used for configuring health_check_status_notification",
-		})
-		.option("filters-target-hostname", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l7_alert",
-		})
-		.option("filters-target-ip", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l4_alert",
-		})
-		.option("filters-target-zone-name", {
-			type: "string",
-			array: true,
-			description: "Used for configuring advanced_ddos_attack_l7_alert",
-		})
-		.option("filters-token-id", {
-			type: "string",
-			array: true,
-			description:
-				"Access service token IDs to include for expiring_service_token_alert. Omit this property to include all current and future service tokens.",
-		})
-		.option("filters-total-spend-dollars", {
-			type: "string",
-			array: true,
-			description:
-				"Used for configuring billing_budget_alert. Takes exactly one value, the budget threshold in US dollars, as a string greater than zero.",
-		})
-		.option("filters-traffic-exclusions", {
-			type: "string",
-			array: true,
-			description: "Used for configuring traffic_anomalies_alert",
-		})
-		.option("filters-tunnel-id", {
-			type: "string",
-			array: true,
-			description: "Used for configuring tunnel_health_event",
-		})
-		.option("filters-tunnel-name", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-type", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-where", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("filters-zones", {
-			type: "string",
-			array: true,
-			description: "Usage depends on specific alert type",
-		})
-		.option("mechanisms-email", {
-			type: "string",
-			description:
-				'The mechanisms.email field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
-		})
-		.option("mechanisms-pagerduty", {
-			type: "string",
-			description:
-				'The mechanisms.pagerduty field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
-		})
-		.option("mechanisms-webhooks", {
-			type: "string",
-			description:
-				'The mechanisms.webhooks field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
-		})
-		.option("name", { type: "string", description: "Name of the policy." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 alerting policies update <policy-id>\n\nUpdate a Notification policy."
+			)
+			.positional("policy-id", {
+				type: "string",
+				description: "The unique identifier of a notification policy",
+				demandOption: true,
+			}),
+		{
+			"alert-interval": {
+				type: "string",
+				description:
+					"Optional specification of how often to re-alert from the same incident, not support on all alert types.",
+			},
+			"alert-type": {
+				type: "string",
+				description:
+					"Refers to which event will trigger a Notification dispatch. You can use the endpoint to get available alert types which then will give you a list of possible values. This enum lists every alert type, not the ones a given account can create, since some types depend on entitlements or account type. To get the alert types an account can create, call `GET /accounts/{account_id}/alerting/v3/available_alerts`.",
+				choices: [
+					"abuse_report_alert",
+					"access_custom_certificate_expiration_type",
+					"advanced_ddos_attack_l4_alert",
+					"advanced_ddos_attack_l7_alert",
+					"advanced_http_alert_error",
+					"attack_lifecycle",
+					"bgp_advertisement_change",
+					"bgp_hijack_notification",
+					"billing_budget_alert",
+					"billing_usage_alert",
+					"block_notification_block_removed",
+					"block_notification_new_block",
+					"block_notification_review_rejected",
+					"bot_traffic_basic_alert",
+					"brand_protection_alert",
+					"brand_protection_digest",
+					"casb_weekly_digest",
+					"clickhouse_alert_fw_anomaly",
+					"clickhouse_alert_fw_ent_anomaly",
+					"closed_port_scan_alert",
+					"cloudforce_one_request_notification",
+					"cmd_managed_defense_notification",
+					"cni_maintenance_notification",
+					"containers_security_alert",
+					"custom_analytics",
+					"custom_bot_detection_alert",
+					"custom_ssl_certificate_event_type",
+					"dedicated_ssl_certificate_event_type",
+					"device_connectivity_anomaly_alert",
+					"dex_device_connectivity_alert",
+					"dex_synthetic_test_availability_alert",
+					"dex_synthetic_test_latency_alert",
+					"dos_attack_l4",
+					"dos_attack_l7",
+					"executive_communications",
+					"expiring_service_token_alert",
+					"failing_logpush_job_disabled_alert",
+					"fbm_auto_advertisement",
+					"fbm_dosd_attack",
+					"fbm_volumetric_attack",
+					"health_check_status_notification",
+					"hostname_aop_custom_certificate_expiration_type",
+					"http_alert_edge_error",
+					"http_alert_origin_error",
+					"image_notification",
+					"image_resizing_notification",
+					"incident_alert",
+					"leaked_service_token_alert",
+					"load_balancing_health_alert",
+					"load_balancing_pool_enablement_alert",
+					"log_explorer_ingest_rate_limit",
+					"log_explorer_scheduled_query_results_alert",
+					"logo_match_alert",
+					"magic_endpoint_healthcheck_alert",
+					"magic_tunnel_health_check_event",
+					"magic_wan_tunnel_health",
+					"maintenance_event_notification",
+					"mtls_certificate_store_certificate_expiration_type",
+					"open_port_scan_alert",
+					"pages_event_alert",
+					"radar_notification",
+					"real_origin_monitoring",
+					"scriptmonitor_alert_new_code_change_detections",
+					"scriptmonitor_alert_new_hosts",
+					"scriptmonitor_alert_new_malicious_hosts",
+					"scriptmonitor_alert_new_malicious_scripts",
+					"scriptmonitor_alert_new_malicious_url",
+					"scriptmonitor_alert_new_max_length_resource_url",
+					"scriptmonitor_alert_new_resources",
+					"secondary_dns_all_primaries_failing",
+					"secondary_dns_primaries_failing",
+					"secondary_dns_warning",
+					"secondary_dns_zone_successfully_updated",
+					"secondary_dns_zone_validation_warning",
+					"security_insights_alert",
+					"sentinel_alert",
+					"stakeout_credential_leak_alert",
+					"stakeout_saved_query_daily_digest_alert",
+					"stakeout_saved_query_immediate_alert",
+					"stream_live_notifications",
+					"synthetic_test_latency_alert",
+					"synthetic_test_low_availability_alert",
+					"traffic_anomalies_alert",
+					"tunnel_health_event",
+					"tunnel_update_event",
+					"universal_ssl_event_type",
+					"web_analytics_metrics_update",
+					"workers_for_platforms_security_alert",
+					"workers_observability_alert",
+					"workers_observability_real_time_issue",
+					"zone_aop_custom_certificate_expiration_type",
+				],
+			},
+			description: {
+				type: "string",
+				description: "Optional description for the Notification policy.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Whether or not the Notification policy is enabled.",
+			},
+			"filters-actions": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-affected-asns": {
+				type: "string",
+				array: true,
+				description: "Used for configuring radar_notification",
+			},
+			"filters-affected-components": {
+				type: "string",
+				array: true,
+				description: "Used for configuring incident_alert",
+			},
+			"filters-affected-locations": {
+				type: "string",
+				array: true,
+				description: "Used for configuring radar_notification",
+			},
+			"filters-airport-code": {
+				type: "string",
+				array: true,
+				description: "Used for configuring maintenance_event_notification",
+			},
+			"filters-alert-trigger-preferences": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-alert-trigger-preferences-long-window": {
+				type: "string",
+				array: true,
+				description:
+					"Usage depends on specific alert type. Takes at most one value, a duration such as `4h`. custom_analytics requires it when alert_trigger_preferences is slo, zscore_spike, zscore_drop or zscore_spike_and_drop. There it must be at most 24h, and for the z-score types at least six times alert_trigger_preferences_short_window.",
+			},
+			"filters-alert-trigger-preferences-minimum-threshold": {
+				type: "string",
+				array: true,
+				description:
+					"Usage depends on specific alert type. Takes at most one value, a number as a string.",
+			},
+			"filters-alert-trigger-preferences-operator": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring custom_analytics, which requires it. Takes exactly one value, the operator that compares the result with alert_trigger_preferences_value. It must be `<` unless alert_trigger_preferences is threshold.",
+			},
+			"filters-alert-trigger-preferences-short-window": {
+				type: "string",
+				array: true,
+				description:
+					"Usage depends on specific alert type. Takes at most one value, a duration such as `5m`. custom_analytics requires it, and it must be at least 1m there. queues_lag_alert requires it, at least 5m.",
+			},
+			"filters-alert-trigger-preferences-value": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-check-id": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring magic_endpoint_healthcheck_alert. Takes one or more health check IDs, each a UUID. That alert type requires check_id together with alert_trigger_preferences set to slo, a numeric alert_trigger_preferences_value, and selectors set to failures.",
+			},
+			"filters-enabled": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring load_balancing_pool_enablement_alert",
+			},
+			"filters-environment": {
+				type: "string",
+				array: true,
+				description: "Used for configuring pages_event_alert",
+			},
+			"filters-event": {
+				type: "string",
+				array: true,
+				description: "Used for configuring pages_event_alert",
+			},
+			"filters-event-source": {
+				type: "string",
+				array: true,
+				description: "Used for configuring load_balancing_health_alert",
+			},
+			"filters-event-type": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-execution-interval": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring custom_analytics when source is sql_api. Other sources reject it. Takes at most one value, how often the query runs, as a duration in whole seconds such as `5m`. It can't be shorter than the minimum for the query, which is 1m, or 10m for Log Explorer datasets. If it's omitted, the API sets it to that minimum.",
+			},
+			"filters-group-by": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-health-check-id": {
+				type: "string",
+				array: true,
+				description: "Used for configuring health_check_status_notification",
+			},
+			"filters-incident-impact": {
+				type: "string",
+				array: true,
+				description: "Used for configuring incident_alert",
+			},
+			"filters-input-id": {
+				type: "string",
+				array: true,
+				description: "Used for configuring stream_live_notifications",
+			},
+			"filters-insight-class": {
+				type: "string",
+				array: true,
+				description: "Used for configuring security_insights_alert",
+			},
+			"filters-limit": {
+				type: "string",
+				array: true,
+				description: "Used for configuring billing_usage_alert",
+			},
+			"filters-logo-tag": {
+				type: "string",
+				array: true,
+				description: "Used for configuring logo_match_alert",
+			},
+			"filters-megabits-per-second": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l4_alert",
+			},
+			"filters-new-health": {
+				type: "string",
+				array: true,
+				description: "Used for configuring load_balancing_health_alert",
+			},
+			"filters-new-status": {
+				type: "string",
+				array: true,
+				description: "Used for configuring tunnel_health_event",
+			},
+			"filters-packets-per-second": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l4_alert",
+			},
+			"filters-pool-id": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-pop-names": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-product": {
+				type: "string",
+				array: true,
+				description: "Used for configuring billing_usage_alert",
+			},
+			"filters-project-id": {
+				type: "string",
+				array: true,
+				description: "Used for configuring pages_event_alert",
+			},
+			"filters-protocol": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l4_alert",
+			},
+			"filters-query-id": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring stakeout_saved_query_daily_digest_alert and stakeout_saved_query_immediate_alert, which require it. Takes exactly one value, the saved query ID.",
+			},
+			"filters-query-tag": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-requests-per-second": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l7_alert",
+			},
+			"filters-selectors": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-services": {
+				type: "string",
+				array: true,
+				description: "Used for configuring clickhouse_alert_fw_ent_anomaly",
+			},
+			"filters-slo": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-source": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring custom_analytics, which requires it. Takes exactly one value, the dataset the alert queries.",
+			},
+			"filters-status": {
+				type: "string",
+				array: true,
+				description: "Used for configuring health_check_status_notification",
+			},
+			"filters-target-hostname": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l7_alert",
+			},
+			"filters-target-ip": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l4_alert",
+			},
+			"filters-target-zone-name": {
+				type: "string",
+				array: true,
+				description: "Used for configuring advanced_ddos_attack_l7_alert",
+			},
+			"filters-token-id": {
+				type: "string",
+				array: true,
+				description:
+					"Access service token IDs to include for expiring_service_token_alert. Omit this property to include all current and future service tokens.",
+			},
+			"filters-total-spend-dollars": {
+				type: "string",
+				array: true,
+				description:
+					"Used for configuring billing_budget_alert. Takes exactly one value, the budget threshold in US dollars, as a string greater than zero.",
+			},
+			"filters-traffic-exclusions": {
+				type: "string",
+				array: true,
+				description: "Used for configuring traffic_anomalies_alert",
+			},
+			"filters-tunnel-id": {
+				type: "string",
+				array: true,
+				description: "Used for configuring tunnel_health_event",
+			},
+			"filters-tunnel-name": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-type": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-where": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"filters-zones": {
+				type: "string",
+				array: true,
+				description: "Usage depends on specific alert type",
+			},
+			"mechanisms-email": {
+				type: "string",
+				description:
+					'The mechanisms.email field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
+			},
+			"mechanisms-pagerduty": {
+				type: "string",
+				description:
+					'The mechanisms.pagerduty field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
+			},
+			"mechanisms-webhooks": {
+				type: "string",
+				description:
+					'The mechanisms.webhooks field. Provide as a JSON array of objects. Shape: [{"id"?: string}]. ? marks optional keys.',
+			},
+			name: { type: "string", description: "Name of the policy." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

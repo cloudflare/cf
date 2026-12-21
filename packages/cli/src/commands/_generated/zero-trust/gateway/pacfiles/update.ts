@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,33 +21,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust gateway pacfiles update <pacfile-id>\n\nUpdate a configured Zero Trust Gateway PAC file."
-		)
-		.positional("pacfile-id", {
-			type: "string",
-			description: "Pacfile ID",
-			demandOption: true,
-		})
-		.option("contents", {
-			type: "string",
-			description: "Actual contents of the PAC file",
-		})
-		.option("description", {
-			type: "string",
-			description: "Detailed description of the PAC file.",
-		})
-		.option("name", { type: "string", description: "Name of the PAC file." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust gateway pacfiles update <pacfile-id>\n\nUpdate a configured Zero Trust Gateway PAC file."
+			)
+			.positional("pacfile-id", {
+				type: "string",
+				description: "Pacfile ID",
+				demandOption: true,
+			}),
+		{
+			contents: {
+				type: "string",
+				description: "Actual contents of the PAC file",
+			},
+			description: {
+				type: "string",
+				description: "Detailed description of the PAC file.",
+			},
+			name: { type: "string", description: "Name of the PAC file." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

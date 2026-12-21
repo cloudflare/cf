@@ -13,39 +13,45 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust gateway proxy-endpoints edit <proxy-endpoint-id>\n\nUpdate a configured Zero Trust Gateway proxy endpoint."
-		)
-		.positional("proxy-endpoint-id", {
-			type: "string",
-			description: "Proxy endpoint ID",
-			demandOption: true,
-		})
-		.option("ips", {
-			type: "string",
-			array: true,
-			description: "Specify the list of CIDRs to restrict ingress connections.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Specify the name of the proxy endpoint.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust gateway proxy-endpoints edit <proxy-endpoint-id>\n\nUpdate a configured Zero Trust Gateway proxy endpoint."
+			)
+			.positional("proxy-endpoint-id", {
+				type: "string",
+				description: "Proxy endpoint ID",
+				demandOption: true,
+			}),
+		{
+			ips: {
+				type: "string",
+				array: true,
+				description:
+					"Specify the list of CIDRs to restrict ingress connections.",
+			},
+			name: {
+				type: "string",
+				description: "Specify the name of the proxy endpoint.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

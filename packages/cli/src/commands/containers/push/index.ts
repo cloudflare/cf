@@ -15,20 +15,23 @@ import type { Argv, CommandModule } from "yargs";
 import { getAuthToken } from "#lib/auth-token.js";
 import { getAccountId, getComplianceRegion } from "#lib/context.js";
 import { createDeployContext } from "#lib/deploy-context.js";
+import { commandOptions } from "#lib/file-options.js";
 import { withTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.option("tag", {
+	return commandOptions(yargs, {
+		tag: {
 			alias: "t",
 			type: "string",
 			demandOption: true,
 			description: "Tag of the local image to push",
-		})
-		.option("path-to-docker", {
+		},
+		"path-to-docker": {
 			type: "string",
 			description: "Path to the Docker binary if it is not on PATH",
-		});
+			allowFile: false,
+		},
+	});
 }
 
 type Args = InferArgs<typeof builder>;

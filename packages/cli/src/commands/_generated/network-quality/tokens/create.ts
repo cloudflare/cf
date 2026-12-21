@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,34 +22,33 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network-quality tokens create\n\nIssues an authorization token for a Network Quality Test client."
-		)
-		.option("bytes", {
-			type: "number",
-			description:
-				"Customer-defined byte budget signed into the token for downstream enforcement and billing",
-		})
-		.coerce("bytes", finiteNumber("--bytes"))
-		.option("eyeball-id", {
-			type: "string",
-			description: "The eyeball_id field",
-		})
-		.option("source-ips", {
-			type: "string",
-			array: true,
-			description: "The source_ips field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			bytes: {
+				type: "number",
+				description:
+					"Customer-defined byte budget signed into the token for downstream enforcement and billing",
+			},
+			"eyeball-id": { type: "string", description: "The eyeball_id field" },
+			"source-ips": {
+				type: "string",
+				array: true,
+				description: "The source_ips field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("bytes", finiteNumber("--bytes"));
 }
 
 type Args = InferArgs<typeof builder>;

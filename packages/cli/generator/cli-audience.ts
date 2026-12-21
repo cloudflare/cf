@@ -1,19 +1,12 @@
-import type { ForgeOpenApiDocument } from "./openapi.js";
+import {
+	HTTP_METHODS,
+	isRecord,
+	type ForgeOpenApiDocument,
+} from "./openapi.js";
 
-const CLI_AUDIENCE = "cf-cli";
-const HTTP_METHODS = [
-	"get",
-	"put",
-	"post",
-	"delete",
-	"options",
-	"head",
-	"patch",
-	"trace",
-] as const;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value);
+export function explicitlyTargetsCli(audiences: unknown): boolean {
+	const values = Array.isArray(audiences) ? audiences : [audiences];
+	return values.includes("cf-cli");
 }
 
 /**
@@ -24,18 +17,11 @@ export function includesCliAudience(
 	operation: Record<string, unknown>
 ): boolean {
 	const audiences = operation["x-fern-audiences"];
-	if (audiences === undefined || audiences === null) {
-		return true;
-	}
-	if (typeof audiences === "string") {
-		return audiences === CLI_AUDIENCE;
-	}
-	if (Array.isArray(audiences)) {
-		return audiences.some(
-			(audience) => typeof audience === "string" && audience === CLI_AUDIENCE
-		);
-	}
-	return false;
+	return (
+		audiences === undefined ||
+		audiences === null ||
+		explicitlyTargetsCli(audiences)
+	);
 }
 
 /**

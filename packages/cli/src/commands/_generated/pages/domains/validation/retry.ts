@@ -12,33 +12,38 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pages domains validation retry <domain-name>\n\nRetry validation for a custom domain attached to a Cloudflare Pages project."
-		)
-		.positional("domain-name", {
-			type: "string",
-			description:
-				"Fully qualified domain name for the Pages project, such as \`example.com\`.",
-			demandOption: true,
-		})
-		.option("project-name", {
-			type: "string",
-			description:
-				"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pages domains validation retry <domain-name>\n\nRetry validation for a custom domain attached to a Cloudflare Pages project."
+			)
+			.positional("domain-name", {
+				type: "string",
+				description:
+					"Fully qualified domain name for the Pages project, such as \`example.com\`.",
+				demandOption: true,
+			}),
+		{
+			"project-name": {
+				type: "string",
+				description:
+					"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

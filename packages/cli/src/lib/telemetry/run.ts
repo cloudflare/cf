@@ -69,9 +69,14 @@ export async function runWithTelemetry<T, Args>(
 		return fn();
 	}
 
-	const base =
+	const { fileBackedArgs, ...base } =
 		meta.recordArgs === false
-			? { sanitizedArgs: {}, argsUsed: [], argsCombination: "" }
+			? {
+					sanitizedArgs: {},
+					argsUsed: [],
+					argsCombination: "",
+					fileBackedArgs: [],
+				}
 			: sanitizeArgs(
 					argv,
 					process.argv.slice(2),
@@ -79,6 +84,7 @@ export async function runWithTelemetry<T, Args>(
 				);
 	const commandProperties = { ...base, command: meta.command };
 	dispatcher.sendCommandEvent("cf command started", commandProperties);
+	const fileProperties = fileBackedArgs.length === 0 ? {} : { fileBackedArgs };
 	const searchProperties =
 		meta.searchQuery === undefined
 			? {}
@@ -95,6 +101,7 @@ export async function runWithTelemetry<T, Args>(
 		dispatcher.sendCommandEvent("cf command finished", {
 			...commandProperties,
 			...searchProperties,
+			...fileProperties,
 			outcome: "success",
 			durationMs: Date.now() - startedAt,
 		});
@@ -104,6 +111,7 @@ export async function runWithTelemetry<T, Args>(
 		dispatcher.sendCommandEvent("cf command finished", {
 			...commandProperties,
 			...searchProperties,
+			...fileProperties,
 			outcome,
 			durationMs: Date.now() - startedAt,
 			...(outcome === "error" ? sanitizeError(error) : {}),

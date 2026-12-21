@@ -9,50 +9,56 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ssl keyless-certificates edit <keyless-certificate-id>\n\nThis will update attributes of a Keyless SSL. Consists of one or more of the following: host,name,port."
-		)
-		.positional("keyless-certificate-id", {
-			type: "string",
-			description: "Keyless certificate identifier tag.",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Whether or not the Keyless SSL is on or off.",
-		})
-		.option("host", { type: "string", description: "The keyless SSL name." })
-		.option("name", { type: "string", description: "The keyless SSL name." })
-		.option("port", {
-			type: "number",
-			description:
-				"The keyless SSL port used to communicate between Cloudflare and the client's Keyless SSL server.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ssl keyless-certificates edit <keyless-certificate-id>\n\nThis will update attributes of a Keyless SSL. Consists of one or more of the following: host,name,port."
+			)
+			.positional("keyless-certificate-id", {
+				type: "string",
+				description: "Keyless certificate identifier tag.",
+				demandOption: true,
+			}),
+		{
+			enabled: {
+				type: "boolean",
+				description: "Whether or not the Keyless SSL is on or off.",
+				deprecated: true,
+			},
+			host: { type: "string", description: "The keyless SSL name." },
+			name: { type: "string", description: "The keyless SSL name." },
+			port: {
+				type: "number",
+				description:
+					"The keyless SSL port used to communicate between Cloudflare and the client's Keyless SSL server.",
+			},
+			"tunnel-private-ip": {
+				type: "string",
+				description: "Private IP of the Key Server Host.",
+			},
+			"tunnel-vnet-id": {
+				type: "string",
+				description: "Cloudflare Tunnel Virtual Network ID.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("port", finiteNumber("--port"))
-		.option("tunnel-private-ip", {
-			type: "string",
-			description: "Private IP of the Key Server Host.",
-		})
-		.option("tunnel-vnet-id", {
-			type: "string",
-			description: "Cloudflare Tunnel Virtual Network ID.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["tunnel-private-ip", "tunnel-vnet-id"].some(
 				(k) => argv[k] !== undefined

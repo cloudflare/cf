@@ -13,110 +13,115 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 r2 buckets sippy enable <bucket-name>\n\nConfigures and enables Sippy on-demand migration for an R2 bucket. When a requested object is missing from R2, Sippy serves it from the configured source storage provider and copies it to R2."
-		)
-		.positional("bucket-name", {
-			type: "string",
-			description: "Name of the bucket.",
-			demandOption: true,
-		})
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("destination-access-key-id", {
-			type: "string",
-			description:
-				'ID of a Cloudflare API token.\nThis is the value labelled "Access Key ID" when creating an API.\ntoken from the [R2 dashboard](https://dash.cloudflare.com/?to=/:account/r2/api-tokens).\n\nSippy will use this token when writing objects to R2, so it is\nbest to scope this token to the bucket you\'re enabling Sippy for.',
-		})
-		.option("destination-provider", {
-			type: "string",
-			description: "The destination.provider field",
-			choices: ["r2"],
-		})
-		.option("destination-secret-access-key", {
-			type: "string",
-			description:
-				'Value of a Cloudflare API token.\nThis is the value labelled "Secret Access Key" when creating an API.\ntoken from the [R2 dashboard](https://dash.cloudflare.com/?to=/:account/r2/api-tokens).\n\nSippy will use this token when writing objects to R2, so it is\nbest to scope this token to the bucket you\'re enabling Sippy for.',
-		})
-		.option("source-access-key-id", {
-			type: "string",
-			description:
-				"Access Key ID of an IAM credential (ideally scoped to a single S3 bucket).",
-		})
-		.option("source-bucket", {
-			type: "string",
-			description:
-				"Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters.",
-		})
-		.option("source-provider", {
-			type: "string",
-			description: "The source.provider field",
-			choices: ["aws", "gcs", "s3", "azure"],
-		})
-		.option("source-region", {
-			type: "string",
-			description:
-				"AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`).",
-		})
-		.option("source-secret-access-key", {
-			type: "string",
-			description:
-				"Secret Access Key of an IAM credential (ideally scoped to a single S3 bucket).",
-		})
-		.option("source-client-email", {
-			type: "string",
-			description:
-				"Client email of an IAM credential (ideally scoped to a single GCS bucket).",
-		})
-		.option("source-private-key", {
-			type: "string",
-			description:
-				"Private Key of an IAM credential (ideally scoped to a single GCS bucket).",
-		})
-		.option("source-bucket-url", {
-			type: "string",
-			description:
-				"URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n",
-		})
-		.option("source-account-key", {
-			type: "string",
-			description:
-				"Access key for the Azure Storage account. Mutually exclusive with sasToken.",
-		})
-		.option("source-account-name", {
-			type: "string",
-			description:
-				"Name of the Azure Storage account. 3-24 lowercase letters and digits.",
-		})
-		.option("source-container", {
-			type: "string",
-			description:
-				"Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`.",
-		})
-		.option("source-sas-token", {
-			type: "string",
-			description:
-				"Shared Access Signature token for the Azure Storage account. Mutually exclusive with accountKey.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 r2 buckets sippy enable <bucket-name>\n\nConfigures and enables Sippy on-demand migration for an R2 bucket. When a requested object is missing from R2, Sippy serves it from the configured source storage provider and copies it to R2."
+			)
+			.positional("bucket-name", {
+				type: "string",
+				description: "Name of the bucket.",
+				demandOption: true,
+			}),
+		{
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+			},
+			"destination-access-key-id": {
+				type: "string",
+				description:
+					'ID of a Cloudflare API token.\nThis is the value labelled "Access Key ID" when creating an API.\ntoken from the [R2 dashboard](https://dash.cloudflare.com/?to=/:account/r2/api-tokens).\n\nSippy will use this token when writing objects to R2, so it is\nbest to scope this token to the bucket you\'re enabling Sippy for.',
+			},
+			"destination-provider": {
+				type: "string",
+				description: "The destination.provider field",
+				choices: ["r2"],
+			},
+			"destination-secret-access-key": {
+				type: "string",
+				description:
+					'Value of a Cloudflare API token.\nThis is the value labelled "Secret Access Key" when creating an API.\ntoken from the [R2 dashboard](https://dash.cloudflare.com/?to=/:account/r2/api-tokens).\n\nSippy will use this token when writing objects to R2, so it is\nbest to scope this token to the bucket you\'re enabling Sippy for.',
+			},
+			"source-access-key-id": {
+				type: "string",
+				description:
+					"Access Key ID of an IAM credential (ideally scoped to a single S3 bucket).",
+			},
+			"source-bucket": {
+				type: "string",
+				description:
+					"Variant descriptions:\n- Name of the AWS S3 bucket. 3-255 characters of letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods.\n- Name of the GCS bucket. Lowercase letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, with no adjacent periods; at least 3 and at most 63 characters, or 222 characters for dot-separated names with labels of at most 63 characters.",
+			},
+			"source-provider": {
+				type: "string",
+				description: "The source.provider field",
+				choices: ["aws", "gcs", "s3", "azure"],
+			},
+			"source-region": {
+				type: "string",
+				description:
+					"AWS region containing the source S3 bucket, in AWS region format (for example `us-east-1`).",
+			},
+			"source-secret-access-key": {
+				type: "string",
+				description:
+					"Secret Access Key of an IAM credential (ideally scoped to a single S3 bucket).",
+			},
+			"source-client-email": {
+				type: "string",
+				description:
+					"Client email of an IAM credential (ideally scoped to a single GCS bucket).",
+			},
+			"source-private-key": {
+				type: "string",
+				description:
+					"Private Key of an IAM credential (ideally scoped to a single GCS bucket).",
+			},
+			"source-bucket-url": {
+				type: "string",
+				description:
+					"URL to the S3-compatible API of the bucket.\nMust be an `https://` URL. It must not contain credentials, a\nquery string or a fragment, and its hostname must not be an R2\nor Cloudflare-internal host, `localhost`, a\n`.local`/`.localdomain`/`.internal`/`.arpa` name, a\nsingle-label name, or a\nprivate, loopback, link-local or reserved IP address literal.\nA URL containing `cloudflarestorage.com` anywhere is also\nrejected. Hostnames are not resolved during validation.\nRedirects from the source are only followed to URLs that meet\nthe same rules.\n",
+			},
+			"source-account-key": {
+				type: "string",
+				description:
+					"Access key for the Azure Storage account. Mutually exclusive with sasToken.",
+			},
+			"source-account-name": {
+				type: "string",
+				description:
+					"Name of the Azure Storage account. 3-24 lowercase letters and digits.",
+			},
+			"source-container": {
+				type: "string",
+				description:
+					"Name of the Azure Blob Storage container. 3-63 lowercase letters, digits and single hyphens, starting and ending with a letter or digit, or one of `$root`, `$web`, `$logs`.",
+			},
+			"source-sas-token": {
+				type: "string",
+				description:
+					"Shared Access Signature token for the Azure Storage account. Mutually exclusive with accountKey.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

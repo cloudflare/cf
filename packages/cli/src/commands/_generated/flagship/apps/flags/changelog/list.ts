@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,34 +20,33 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 flagship apps flags changelog list\n\nReturns the audit history for a flag, newest first. Each entry includes the event type and full flag state after the change; `update` entries include a field-level diff. Capped at 200 entries per flag."
-		)
-		.option("app-id", {
-			type: "string",
-			description: "Flagship app ID returned when the app was created.",
-			demandOption: true,
-		})
-		.option("flag-key", {
-			type: "string",
-			description: "Case-sensitive key identifying the flag within the app.",
-			demandOption: true,
-		})
-		.option("limit", {
-			type: "number",
-			description: "Max items to return (1–200).",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("cursor", {
-			type: "string",
-			description: "Pagination cursor from a previous response.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"app-id": {
+				type: "string",
+				description: "Flagship app ID returned when the app was created.",
+				demandOption: true,
+			},
+			"flag-key": {
+				type: "string",
+				description: "Case-sensitive key identifying the flag within the app.",
+				demandOption: true,
+			},
+			limit: { type: "number", description: "Max items to return (1–200)." },
+			cursor: {
+				type: "string",
+				description: "Pagination cursor from a previous response.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -1,3 +1,5 @@
+import { fileOptionToken } from "../file-options.js";
+import { wasFileOptionLoaded } from "./lifecycle.js";
 import type { CommonYargsOptions } from "../cli-types.js";
 
 export const REDACTED = "<REDACTED>";
@@ -39,6 +41,7 @@ function toCamel(flag: string): string {
 export interface PassedFlags {
 	/** Canonical names of long flags and recognised short flags. */
 	flags: string[];
+	fileBackedFlags: Set<string>;
 	/** Unrecognised short-flag letters. Only ever counted, never sent. */
 	unknownShortFlags: string[];
 }
@@ -53,10 +56,20 @@ export function readPassedFlags(
 	shortFlagAliases: Readonly<Record<string, ShortFlagAlias>>
 ): PassedFlags {
 	const flags: string[] = [];
+	const fileBackedFlags = new Set<string>();
 	const unknownShortFlags: string[] = [];
 	for (const token of rawArgv) {
 		if (token === "--") {
 			break;
+		}
+		const fileFlag = fileOptionToken(token);
+		if (fileFlag !== undefined) {
+			const canonical =
+				shortFlagAliases[fileFlag]?.canonical ??
+				fileFlag.replace(/[A-Z]/g, (char) => `-${char.toLowerCase()}`);
+			flags.push(canonical);
+			fileBackedFlags.add(canonical);
+			continue;
 		}
 		if (token.startsWith("--")) {
 			const name = token.slice(2).split("=")[0] ?? "";
@@ -86,13 +99,14 @@ export function readPassedFlags(
 			}
 		}
 	}
-	return { flags, unknownShortFlags };
+	return { flags, fileBackedFlags, unknownShortFlags };
 }
 
 export interface SanitizedArgs {
 	sanitizedArgs: Record<string, unknown>;
 	argsUsed: string[];
 	argsCombination: string;
+	fileBackedArgs: string[];
 }
 
 export function sanitizeArgs<Args extends Record<string, unknown>>(
@@ -113,10 +127,13 @@ export function sanitizeArgs<Args extends Record<string, unknown>>(
 	const used = new Set<string>();
 	const sanitizedArgs: Record<string, unknown> = {};
 
-	for (const flag of readPassedFlags(rawArgv, shortFlagAliases).flags) {
+	const { flags, fileBackedFlags } = readPassedFlags(rawArgv, shortFlagAliases);
+	for (const flag of flags) {
 		used.add(flag);
-		const value = argv[flag] ?? argv[toCamel(flag)];
-		sanitizedArgs[flag] = safe.has(flag) ? value : REDACTED;
+		sanitizedArgs[flag] =
+			safe.has(flag) && !fileBackedFlags.has(flag)
+				? (argv[flag] ?? argv[toCamel(flag)])
+				: REDACTED;
 	}
 
 	const argsUsed = [...used].sort();
@@ -124,5 +141,8 @@ export function sanitizeArgs<Args extends Record<string, unknown>>(
 		sanitizedArgs,
 		argsUsed,
 		argsCombination: argsUsed.join(", "),
+		fileBackedArgs: argsUsed.filter(
+			(flag) => fileBackedFlags.has(flag) && wasFileOptionLoaded(flag)
+		),
 	};
 }

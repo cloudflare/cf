@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,37 +20,37 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 realtime kit meetings participants list\n\nReturns all participants detail for the given meeting ID."
-		)
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("meeting-id", {
-			type: "string",
-			description:
-				"ID of the meeting. Fetch the meeting ID using the create a meeting API.",
-			demandOption: true,
-		})
-		.option("page-no", {
-			type: "number",
-			description:
-				"The page number from which you want your page search results to be displayed.",
-		})
+		),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"meeting-id": {
+				type: "string",
+				description:
+					"ID of the meeting. Fetch the meeting ID using the create a meeting API.",
+				demandOption: true,
+			},
+			"page-no": {
+				type: "number",
+				description:
+					"The page number from which you want your page search results to be displayed.",
+			},
+			"per-page": { type: "number", description: "Number of results per page" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page-no", finiteNumber("--page-no"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;

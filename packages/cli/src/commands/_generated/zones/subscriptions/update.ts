@@ -9,70 +9,75 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zones subscriptions update\n\nUpdates zone subscriptions, either plan or add-ons. Updating to the `free` rate plan downgrades the zone to the Free plan, after which the zone has no zone subscription."
-		)
-		.option("app-install-id", {
-			type: "string",
-			description: "app install id.",
-		})
-		.option("component-values", {
-			type: "string",
-			description:
-				'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
-		})
-		.option("frequency", {
-			type: "string",
-			description: "How often the subscription is renewed automatically.",
-			choices: ["weekly", "monthly", "quarterly", "yearly"],
-		})
-		.option("rate-plan-currency", {
-			type: "string",
-			description: "The currency applied to the rate plan subscription.",
-		})
-		.option("rate-plan-externally-managed", {
-			type: "boolean",
-			description:
-				"Whether this rate plan is managed externally from Cloudflare.",
-		})
-		.option("rate-plan-id", {
-			type: "string",
-			description: "The ID of the rate plan.",
-		})
-		.option("rate-plan-is-contract", {
-			type: "boolean",
-			description:
-				"Whether a rate plan is enterprise-based (or newly adopted term contract).",
-		})
-		.option("rate-plan-public-name", {
-			type: "string",
-			description: "The full name of the rate plan.",
-		})
-		.option("rate-plan-scope", {
-			type: "string",
-			description: "The scope that this rate plan applies to.",
-		})
-		.option("rate-plan-sets", {
-			type: "string",
-			array: true,
-			description:
-				"The list of sets this rate plan applies to. Returns array of strings.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"app-install-id": {
+				type: "string",
+				description: "app install id.",
+				deprecated: true,
+			},
+			"component-values": {
+				type: "string",
+				description:
+					'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
+			},
+			frequency: {
+				type: "string",
+				description: "How often the subscription is renewed automatically.",
+				choices: ["weekly", "monthly", "quarterly", "yearly"],
+			},
+			"rate-plan-currency": {
+				type: "string",
+				description: "The currency applied to the rate plan subscription.",
+			},
+			"rate-plan-externally-managed": {
+				type: "boolean",
+				description:
+					"Whether this rate plan is managed externally from Cloudflare.",
+			},
+			"rate-plan-id": {
+				type: "string",
+				description: "The ID of the rate plan.",
+			},
+			"rate-plan-is-contract": {
+				type: "boolean",
+				description:
+					"Whether a rate plan is enterprise-based (or newly adopted term contract).",
+			},
+			"rate-plan-public-name": {
+				type: "string",
+				description: "The full name of the rate plan.",
+			},
+			"rate-plan-scope": {
+				type: "string",
+				description: "The scope that this rate plan applies to.",
+			},
+			"rate-plan-sets": {
+				type: "string",
+				array: true,
+				description:
+					"The list of sets this rate plan applies to. Returns array of strings.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

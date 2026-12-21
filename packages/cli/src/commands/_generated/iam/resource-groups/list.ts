@@ -12,29 +12,33 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 iam resource-groups list\n\nList all the resource groups for an account."
-		)
-		.option("id", {
-			type: "string",
-			description: "ID of the resource group to be fetched.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Name of the resource group to be fetched.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			id: {
+				type: "string",
+				description: "ID of the resource group to be fetched.",
+			},
+			name: {
+				type: "string",
+				description: "Name of the resource group to be fetched.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

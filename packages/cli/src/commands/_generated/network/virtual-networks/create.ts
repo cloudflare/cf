@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,39 +21,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network virtual-networks create\n\nAdds a new virtual network to an account."
-		)
-		.option("comment", {
-			type: "string",
-			description: "Optional remark describing the virtual network.",
-			default: "",
-		})
-		.option("is-default", {
-			type: "boolean",
-			description:
-				"If `true`, this virtual network is the default for the account.",
-		})
-		.option("is-default-network", {
-			type: "boolean",
-			description:
-				"If `true`, this virtual network is the default for the account.",
-			default: false,
-		})
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the virtual network.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			comment: {
+				type: "string",
+				description: "Optional remark describing the virtual network.",
+				default: "",
+			},
+			"is-default": {
+				type: "boolean",
+				description:
+					"If `true`, this virtual network is the default for the account.",
+				deprecated: true,
+			},
+			"is-default-network": {
+				type: "boolean",
+				description:
+					"If `true`, this virtual network is the default for the account.",
+				default: false,
+			},
+			name: {
+				type: "string",
+				description: "A user-friendly name for the virtual network.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

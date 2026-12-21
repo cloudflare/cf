@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,101 +22,105 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit gre-tunnels update <gre-tunnel-id>\n\nUpdates a specific GRE tunnel. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes."
-		)
-		.positional("gre-tunnel-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("x-magic-new-hc-target", {
-			type: "string",
-			description:
-				"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
-		})
-		.option("automatic-return-routing", {
-			type: "boolean",
-			description:
-				"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
-		})
-		.option("cloudflare-gre-endpoint", {
-			type: "string",
-			description:
-				"The IP address assigned to the Cloudflare side of the GRE tunnel.",
-		})
-		.option("customer-gre-endpoint", {
-			type: "string",
-			description:
-				"The IP address assigned to the customer side of the GRE tunnel.",
-		})
-		.option("description", {
-			type: "string",
-			description: "An optional description of the GRE tunnel.",
-		})
-		.option("health-check-enabled", {
-			type: "boolean",
-			description: "Determines whether to run healthchecks for a tunnel.",
-		})
-		.option("health-check-rate", {
-			type: "string",
-			description:
-				"How frequent the health check is run. The default value is `mid`.",
-			choices: ["low", "mid", "high"],
-		})
-		.option("health-check-target-saved", {
-			type: "string",
-			description:
-				"The saved health check target. Setting the value to the empty string indicates that the calculated default value will be used.",
-		})
-		.option("health-check-type", {
-			type: "string",
-			description:
-				"The type of healthcheck to run, reply or request. The default value is `reply`.",
-			choices: ["reply", "request"],
-		})
-		.option("health-check-direction", {
-			type: "string",
-			description:
-				"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
-			choices: ["unidirectional", "bidirectional"],
-		})
-		.option("interface-address", {
-			type: "string",
-			description:
-				"A 31-bit prefix (/31 in CIDR notation) supporting two hosts, one for each side of the tunnel. Select the subnet from the following private IP space: 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, 192.168.0.0–192.168.255.255.",
-		})
-		.option("interface-address6", {
-			type: "string",
-			description:
-				"A 127 bit IPV6 prefix from within the virtual_subnet6 prefix space with the address being the first IP of the subnet and not same as the address of virtual_subnet6. Eg if virtual_subnet6 is 2606:54c1:7:0:a9fe:12d2::/127 , interface_address6 could be 2606:54c1:7:0:a9fe:12d2:1:200/127",
-		})
-		.option("mtu", {
-			type: "number",
-			description:
-				"Maximum Transmission Unit (MTU) in bytes for the GRE tunnel. The minimum value is 576.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit gre-tunnels update <gre-tunnel-id>\n\nUpdates a specific GRE tunnel. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes."
+			)
+			.positional("gre-tunnel-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"x-magic-new-hc-target": {
+				type: "string",
+				description:
+					"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
+			},
+			"automatic-return-routing": {
+				type: "boolean",
+				description:
+					"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
+			},
+			"cloudflare-gre-endpoint": {
+				type: "string",
+				description:
+					"The IP address assigned to the Cloudflare side of the GRE tunnel.",
+			},
+			"customer-gre-endpoint": {
+				type: "string",
+				description:
+					"The IP address assigned to the customer side of the GRE tunnel.",
+			},
+			description: {
+				type: "string",
+				description: "An optional description of the GRE tunnel.",
+			},
+			"health-check-enabled": {
+				type: "boolean",
+				description: "Determines whether to run healthchecks for a tunnel.",
+			},
+			"health-check-rate": {
+				type: "string",
+				description:
+					"How frequent the health check is run. The default value is `mid`.",
+				choices: ["low", "mid", "high"],
+			},
+			"health-check-target-saved": {
+				type: "string",
+				description:
+					"The saved health check target. Setting the value to the empty string indicates that the calculated default value will be used.",
+			},
+			"health-check-type": {
+				type: "string",
+				description:
+					"The type of healthcheck to run, reply or request. The default value is `reply`.",
+				choices: ["reply", "request"],
+			},
+			"health-check-direction": {
+				type: "string",
+				description:
+					"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
+				choices: ["unidirectional", "bidirectional"],
+			},
+			"interface-address": {
+				type: "string",
+				description:
+					"A 31-bit prefix (/31 in CIDR notation) supporting two hosts, one for each side of the tunnel. Select the subnet from the following private IP space: 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, 192.168.0.0–192.168.255.255.",
+			},
+			"interface-address6": {
+				type: "string",
+				description:
+					"A 127 bit IPV6 prefix from within the virtual_subnet6 prefix space with the address being the first IP of the subnet and not same as the address of virtual_subnet6. Eg if virtual_subnet6 is 2606:54c1:7:0:a9fe:12d2::/127 , interface_address6 could be 2606:54c1:7:0:a9fe:12d2:1:200/127",
+			},
+			mtu: {
+				type: "number",
+				description:
+					"Maximum Transmission Unit (MTU) in bytes for the GRE tunnel. The minimum value is 576.",
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the tunnel. The name cannot contain spaces or special characters, must be 15 characters or less, and cannot share a name with another GRE tunnel.",
+			},
+			ttl: {
+				type: "number",
+				description: "Time To Live (TTL) in number of hops of the GRE tunnel.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("mtu", finiteNumber("--mtu"))
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the tunnel. The name cannot contain spaces or special characters, must be 15 characters or less, and cannot share a name with another GRE tunnel.",
-		})
-		.option("ttl", {
-			type: "number",
-			description: "Time To Live (TTL) in number of hops of the GRE tunnel.",
-		})
-		.coerce("ttl", finiteNumber("--ttl"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("ttl", finiteNumber("--ttl"));
 }
 
 type Args = InferArgs<typeof builder>;

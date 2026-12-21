@@ -9,48 +9,53 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 custom-hostnames certificate-pack certificates update <certificate-id>\n\nReplace a single custom certificate within a certificate pack that contains two bundled certificates. The replacement must adhere to the following constraints. You can only replace an RSA certificate with another RSA certificate or an ECDSA certificate with another ECDSA certificate."
-		)
-		.positional("certificate-id", {
-			type: "string",
-			description: "Custom hostname identifier tag.",
-			demandOption: true,
-		})
-		.option("custom-hostname-id", {
-			type: "string",
-			description: "Custom hostname identifier tag.",
-			demandOption: true,
-		})
-		.option("certificate-pack-id", {
-			type: "string",
-			description: "Custom hostname identifier tag.",
-			demandOption: true,
-		})
-		.option("custom-certificate", {
-			type: "string",
-			description: "If a custom uploaded certificate is used.",
-		})
-		.option("custom-key", {
-			type: "string",
-			description: "The key for a custom uploaded certificate.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 custom-hostnames certificate-pack certificates update <certificate-id>\n\nReplace a single custom certificate within a certificate pack that contains two bundled certificates. The replacement must adhere to the following constraints. You can only replace an RSA certificate with another RSA certificate or an ECDSA certificate with another ECDSA certificate."
+			)
+			.positional("certificate-id", {
+				type: "string",
+				description: "Custom hostname identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"custom-hostname-id": {
+				type: "string",
+				description: "Custom hostname identifier tag.",
+				demandOption: true,
+			},
+			"certificate-pack-id": {
+				type: "string",
+				description: "Custom hostname identifier tag.",
+				demandOption: true,
+			},
+			"custom-certificate": {
+				type: "string",
+				description: "If a custom uploaded certificate is used.",
+			},
+			"custom-key": {
+				type: "string",
+				description: "The key for a custom uploaded certificate.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

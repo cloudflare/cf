@@ -2,7 +2,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { assertCliCompatSource } from "../../../generator/cli-compat-guards.js";
 import { applyOpenApiOverlay } from "../../../generator/openapi-overlay.js";
-import type { ForgeOpenApiDocument } from "../../../generator/openapi.js";
+import type {
+	ForgeOpenApiDocument,
+	HttpMethod,
+} from "../../../generator/openapi.js";
 
 const PRECURSOR = "/zones/{zone_id}/precursor";
 const PROFILE =
@@ -89,8 +92,11 @@ function document(): ForgeOpenApiDocument {
 	};
 }
 
-const overrides = (doc: ForgeOpenApiDocument, path: string, method: string) =>
-	doc.paths?.[path]?.[method]?.["x-forge-params"];
+const overrides = (
+	doc: ForgeOpenApiDocument,
+	path: string,
+	method: HttpMethod
+) => doc.paths?.[path]?.[method]?.["x-forge-params"];
 
 function setProfileBody(doc: ForgeOpenApiDocument, schema: object): void {
 	const op = doc.paths?.[PROFILE]?.put;

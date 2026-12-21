@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,61 +24,61 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one rules email create\n\nCreate a structured email rule."
-		)
-		.option("condition-conditions", {
-			type: "string",
-			description:
-				'The condition.conditions field. Provide as a JSON array of objects. Shape: [({"field": string, "operator": "==" | "!=" | ">" | ...more, "type": "scalar", "value": (string | number | boolean)} | {"conditions": [{...}], "field": string, "type": "array", "quantifier"?: "any" | "all"} | ...more)]. ? marks optional keys.',
-		})
-		.option("condition-operator", {
-			type: "string",
-			description: "The condition.operator field",
-			choices: ["and", "or"],
-		})
-		.option("condition-type", {
-			type: "string",
-			description: "The condition.type field",
-			choices: ["group"],
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "The enabled field",
-			default: true,
-		})
-		.option("meta", {
-			type: "string",
-			description:
-				'The meta field. Provide as a JSON array of objects. Shape: [{"key": string, "value": (string | number | boolean)}].',
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("status", {
-			type: "string",
-			description:
-				"Disposition for matching email. This emits status metadata with the selected value.",
-			choices: ["silent", "blocking"],
-			default: "silent",
-		})
-		.option("strings", {
-			type: "string",
-			description:
-				'The strings field. Provide as a JSON array of objects. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"condition-conditions": {
+				type: "string",
+				description:
+					'The condition.conditions field. Provide as a JSON array of objects. Shape: [({"field": string, "operator": "==" | "!=" | ">" | ...more, "type": "scalar", "value": (string | number | boolean)} | {"conditions": [{...}], "field": string, "type": "array", "quantifier"?: "any" | "all"} | ...more)]. ? marks optional keys.',
+			},
+			"condition-operator": {
+				type: "string",
+				description: "The condition.operator field",
+				choices: ["and", "or"],
+			},
+			"condition-type": {
+				type: "string",
+				description: "The condition.type field",
+				choices: ["group"],
+			},
+			description: { type: "string", description: "The description field" },
+			enabled: {
+				type: "boolean",
+				description: "The enabled field",
+				default: true,
+			},
+			meta: {
+				type: "string",
+				description:
+					'The meta field. Provide as a JSON array of objects. Shape: [{"key": string, "value": (string | number | boolean)}].',
+			},
+			name: { type: "string", description: "The name field" },
+			status: {
+				type: "string",
+				description:
+					"Disposition for matching email. This emits status metadata with the selected value.",
+				choices: ["silent", "blocking"],
+				default: "silent",
+			},
+			strings: {
+				type: "string",
+				description:
+					'The strings field. Provide as a JSON array of objects. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

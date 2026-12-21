@@ -13,31 +13,35 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust risk-scoring behaviours update\n\nUpdates the configuration of one or more risk behaviors for an account. The server skips an unknown behavior, and a behavior that the account does not have the gates or entitlements for. The response contains all behaviors for the account."
-		)
-		.option("behaviors", {
-			type: "string",
-			description:
-				'Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object. Shape: {"<key>": {...}}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Settings for one or more risk behaviors, keyed by behavior ID.",
-		});
+		),
+		{
+			behaviors: {
+				type: "string",
+				description:
+					'Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object. Shape: {"<key>": {...}}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Settings for one or more risk behaviors, keyed by behavior ID.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

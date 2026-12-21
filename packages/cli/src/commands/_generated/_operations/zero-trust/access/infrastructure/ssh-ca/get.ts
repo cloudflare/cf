@@ -1,4 +1,4 @@
-/** @generated from zero-trust.access.infrastructure.ssh-ca.list */
+/** @generated from zero-trust.access.infrastructure.ssh-ca.get */
 import { path } from "#api";
 
 export default {

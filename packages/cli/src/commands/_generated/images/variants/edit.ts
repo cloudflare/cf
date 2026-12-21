@@ -13,6 +13,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,50 +22,54 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 images variants edit <variant-id>\n\nUpdate a CF Images variant. This will purge the cache for all images associated with the variant."
-		)
-		.positional("variant-id", {
-			type: "string",
-			description: "Variant ID",
-			demandOption: true,
-		})
-		.option("never-require-signed-urls", {
-			type: "boolean",
-			description:
-				"Indicates whether the variant can access an image without a signature, regardless of image access control.",
-		})
-		.option("options-fit", {
-			type: "string",
-			description:
-				"The fit property describes how the width and height dimensions should be interpreted.",
-			choices: ["scale-down", "contain", "cover", "crop", "pad"],
-		})
-		.option("options-height", {
-			type: "number",
-			description: "Maximum height in image pixels.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 images variants edit <variant-id>\n\nUpdate a CF Images variant. This will purge the cache for all images associated with the variant."
+			)
+			.positional("variant-id", {
+				type: "string",
+				description: "Variant ID",
+				demandOption: true,
+			}),
+		{
+			"never-require-signed-urls": {
+				type: "boolean",
+				description:
+					"Indicates whether the variant can access an image without a signature, regardless of image access control.",
+			},
+			"options-fit": {
+				type: "string",
+				description:
+					"The fit property describes how the width and height dimensions should be interpreted.",
+				choices: ["scale-down", "contain", "cover", "crop", "pad"],
+			},
+			"options-height": {
+				type: "number",
+				description: "Maximum height in image pixels.",
+			},
+			"options-metadata": {
+				type: "string",
+				description: "What EXIF data should be preserved in the output image.",
+				choices: ["keep", "copyright", "none"],
+			},
+			"options-width": {
+				type: "number",
+				description: "Maximum width in image pixels.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("options-height", finiteNumber("--options-height"))
-		.option("options-metadata", {
-			type: "string",
-			description: "What EXIF data should be preserved in the output image.",
-			choices: ["keep", "copyright", "none"],
-		})
-		.option("options-width", {
-			type: "number",
-			description: "Maximum width in image pixels.",
-		})
-		.coerce("options-width", finiteNumber("--options-width"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("options-width", finiteNumber("--options-width"));
 }
 
 type Args = InferArgs<typeof builder>;

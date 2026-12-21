@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -18,40 +19,43 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 web-assets operations create\n\nCreates one web or API operation. The host, method, and path are normalized; an existing matching operation is returned instead of duplicated."
-		)
-		.option("endpoint", {
-			type: "string",
-			description:
-				"The endpoint which can contain path parameter templates in curly braces, each will be replaced from left to right with {varN}, starting with {var1}, during insertion. This will further be Cloudflare-normalized upon insertion. See: https://developers.cloudflare.com/rules/normalization/how-it-works/.",
-		})
-		.option("host", { type: "string", description: "RFC3986-compliant host." })
-		.option("method", {
-			type: "string",
-			description: "The HTTP method used to access the endpoint.",
-			choices: [
-				"GET",
-				"POST",
-				"HEAD",
-				"OPTIONS",
-				"PUT",
-				"DELETE",
-				"CONNECT",
-				"PATCH",
-				"TRACE",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			endpoint: {
+				type: "string",
+				description:
+					"The endpoint which can contain path parameter templates in curly braces, each will be replaced from left to right with {varN}, starting with {var1}, during insertion. This will further be Cloudflare-normalized upon insertion. See: https://developers.cloudflare.com/rules/normalization/how-it-works/.",
+			},
+			host: { type: "string", description: "RFC3986-compliant host." },
+			method: {
+				type: "string",
+				description: "The HTTP method used to access the endpoint.",
+				choices: [
+					"GET",
+					"POST",
+					"HEAD",
+					"OPTIONS",
+					"PUT",
+					"DELETE",
+					"CONNECT",
+					"PATCH",
+					"TRACE",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

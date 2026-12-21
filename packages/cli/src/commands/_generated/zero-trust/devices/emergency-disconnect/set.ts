@@ -13,35 +13,39 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust devices emergency-disconnect set\n\nSets the Global WARP disconnect state."
-		)
-		.option("disconnect", {
-			type: "boolean",
-			description:
-				"Disconnects all devices on the account using Global WARP override.",
-		})
-		.option("justification", {
-			type: "string",
-			description:
-				"Reasoning for setting the Global WARP override state. This will be surfaced in the audit log.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			disconnect: {
+				type: "boolean",
+				description:
+					"Disconnects all devices on the account using Global WARP override.",
+			},
+			justification: {
+				type: "string",
+				description:
+					"Reasoning for setting the Global WARP override state. This will be surfaced in the audit log.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

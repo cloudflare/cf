@@ -3,6 +3,7 @@ import { Script } from "node:vm";
 import { describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { jsonShape } from "../../../../generator/plugin/json-shape.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 import type { ObjectType, Type } from "@cloudflare/forge/plugin";
@@ -127,7 +128,9 @@ describe("JSON parameter shapes", () => {
 	const source = stripTypeScriptTypes(files.get("things/create.ts") ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
-	const command = new Script(source).runInNewContext() as CommandModule;
+	const command = new Script(source).runInNewContext({
+		commandOptions,
+	}) as CommandModule;
 	const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "") as {
 		schemas: Record<
 			string,
@@ -223,6 +226,8 @@ describe("bounded JSON shape rendering", () => {
 				readOnly: false,
 				sensitive: false,
 				default: undefined,
+				extensions: [],
+				extension: () => undefined,
 				type: { kind: "scalar", scalar: "string" },
 			})),
 			extra: undefined,

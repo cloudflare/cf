@@ -12,6 +12,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,88 +20,91 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb findings instances list\n\nLists all security finding instances for a given security finding."
-		)
-		.option("finding-id", {
-			type: "string",
-			description:
-				"The `id` of a finding, as returned in each item of the List posture findings response.\nIt is a base64-encoded identifier.",
-			demandOption: true,
-		})
-		.option("archived", { type: "boolean", description: "Archived" })
-		.option("cursor", {
-			type: "string",
-			description:
-				"A cursor for pagination. Obtained from the `result_info.cursor` field of a previous response.",
-		})
-		.option("direction", {
-			type: "string",
-			description: "Direction to order results.",
-			choices: ["asc", "desc"],
-		})
-		.option("max-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("min-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("order", {
-			type: "string",
-			description:
-				"Which field to use when ordering the Finding's instances.\nWhen ordering by 'remediation.status', only the most recent non-stale remediation job is considered. Stale jobs (created before the instance's affliction_date) are treated as having no status for ordering purposes.",
-			choices: ["affliction_date", "asset.name", "remediation.status"],
-		})
-		.option("page", {
-			type: "number",
-			description: "A page number within the paginated result set.",
-		})
+		),
+		{
+			"finding-id": {
+				type: "string",
+				description:
+					"The `id` of a finding, as returned in each item of the List posture findings response.\nIt is a base64-encoded identifier.",
+				demandOption: true,
+			},
+			archived: { type: "boolean", description: "Archived" },
+			cursor: {
+				type: "string",
+				description:
+					"A cursor for pagination. Obtained from the `result_info.cursor` field of a previous response.",
+			},
+			direction: {
+				type: "string",
+				description: "Direction to order results.",
+				choices: ["asc", "desc"],
+			},
+			"max-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			"min-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			order: {
+				type: "string",
+				description:
+					"Which field to use when ordering the Finding's instances.\nWhen ordering by 'remediation.status', only the most recent non-stale remediation job is considered. Stale jobs (created before the instance's affliction_date) are treated as having no status for ordering purposes.",
+				choices: ["affliction_date", "asset.name", "remediation.status"],
+			},
+			page: {
+				type: "number",
+				description: "A page number within the paginated result set.",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results to return per page.",
+			},
+			search: { type: "string", description: "A search term." },
+			"remediation-statuses": {
+				type: "string",
+				array: true,
+				description:
+					"Filter finding instances by most recent remediation job status. Supports multiple comma-separated values.\nUse 'none' to filter instances with no remediation jobs or instances where the most recent job is stale.\nNote: Stale jobs (created before the instance's affliction_date) are ignored for filtering purposes, but are still included in the 'remediations' array with stale=true.",
+				choices: [
+					"none",
+					"pending",
+					"processing",
+					"validating",
+					"completed",
+					"failed",
+				],
+			},
+			"finding-instance-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Filter finding instances by an array of finding instance IDs. Supports multiple comma-separated values.",
+			},
+			"asset-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Filter finding instances by an array of asset IDs. Supports multiple comma-separated values.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results to return per page.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("search", { type: "string", description: "A search term." })
-		.option("remediation-statuses", {
-			type: "string",
-			array: true,
-			description:
-				"Filter finding instances by most recent remediation job status. Supports multiple comma-separated values.\nUse 'none' to filter instances with no remediation jobs or instances where the most recent job is stale.\nNote: Stale jobs (created before the instance's affliction_date) are ignored for filtering purposes, but are still included in the 'remediations' array with stale=true.",
-			choices: [
-				"none",
-				"pending",
-				"processing",
-				"validating",
-				"completed",
-				"failed",
-			],
-		})
 		.coerce("remediation-statuses", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("finding-instance-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Filter finding instances by an array of finding instance IDs. Supports multiple comma-separated values.",
-		})
-		.option("asset-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Filter finding instances by an array of asset IDs. Supports multiple comma-separated values.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;

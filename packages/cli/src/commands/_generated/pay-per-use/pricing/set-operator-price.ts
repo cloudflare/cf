@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -16,36 +17,39 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pay-per-use pricing set-operator-price <operator-id>\n\nProposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, and an enabled publisher zone."
-		)
-		.positional("operator-id", {
-			type: "string",
-			description: "Stable pay-per-use operator identifier.",
-			demandOption: true,
-		})
-		.option("action", {
-			type: "string",
-			description: "The action field",
-			choices: ["propose", "withdraw", "accept_default", "resume"],
-		})
-		.option("price-usd-microcents", {
-			type: "number",
-			description:
-				"Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999.",
-		})
-		.coerce("price-usd-microcents", finiteNumber("--price-usd-microcents"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Pay-per-use publisher price action",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pay-per-use pricing set-operator-price <operator-id>\n\nProposes a required price, withdraws a pending proposal, accepts an operator's default pay-per-use price, or resumes an accepted price before its scheduled expiry. Propose, accept_default, and resume require an enabled operator with a verified name, and an enabled publisher zone."
+			)
+			.positional("operator-id", {
+				type: "string",
+				description: "Stable pay-per-use operator identifier.",
+				demandOption: true,
+			}),
+		{
+			action: {
+				type: "string",
+				description: "The action field",
+				choices: ["propose", "withdraw", "accept_default", "resume"],
+			},
+			"price-usd-microcents": {
+				type: "number",
+				description:
+					"Price of one use in microcents. Must be a multiple of 100 ($0.000001) between $0.001 and $9,999.999.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Pay-per-use publisher price action",
+			},
+		}
+	).coerce("price-usd-microcents", finiteNumber("--price-usd-microcents"));
 }
 
 type Args = InferArgs<typeof builder>;

@@ -9,55 +9,59 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 firewall ua-rules create\n\nCreates a new User Agent Blocking rule in a zone."
-		)
-		.option("configuration-target", {
-			type: "string",
-			description:
-				"The configuration target. You must set the target to `ua` when specifying a user agent in the rule.",
-			choices: ["ua"],
-		})
-		.option("configuration-value", {
-			type: "string",
-			description: "the user agent to exactly match",
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"An informative summary of the rule. This value is sanitized and any tags will be removed.",
-		})
-		.option("access-rule-mode", {
-			type: "string",
-			description: "The action to apply to a matched request.",
-			choices: [
-				"block",
-				"challenge",
-				"whitelist",
-				"js_challenge",
-				"managed_challenge",
-			],
-		})
-		.option("paused", {
-			type: "boolean",
-			description: "When true, indicates that the rule is currently paused.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"configuration-target": {
+				type: "string",
+				description:
+					"The configuration target. You must set the target to `ua` when specifying a user agent in the rule.",
+				choices: ["ua"],
+			},
+			"configuration-value": {
+				type: "string",
+				description: "the user agent to exactly match",
+			},
+			description: {
+				type: "string",
+				description:
+					"An informative summary of the rule. This value is sanitized and any tags will be removed.",
+			},
+			"access-rule-mode": {
+				type: "string",
+				description: "The action to apply to a matched request.",
+				choices: [
+					"block",
+					"challenge",
+					"whitelist",
+					"js_challenge",
+					"managed_challenge",
+				],
+			},
+			paused: {
+				type: "boolean",
+				description: "When true, indicates that the rule is currently paused.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;

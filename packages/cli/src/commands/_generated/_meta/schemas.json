@@ -6670,6 +6670,12 @@
 					"description": "Maximum number of retry attempts for failed requests (1-5)"
 				},
 				{
+					"name": "secret-name-format",
+					"type": "string",
+					"required": false,
+					"description": "The naming scheme of the Secrets Store secrets this gateway reads. `id`: names start with the gateway's `id` and `_`, for example `my-gateway_openai_default`. `internal_id`: names start with `cf-aig-`, the gateway's internal ID and `-`, for example `cf-aig-59bbdef5-49fc-4cc1-a2bc-ea6c027dc7b9-openai-default`, and a custom provider's keys are named by its `id`. Set on create only. Without it, a new gateway gets the account's default. `internal_id` is not available to every account yet."
+				},
+				{
 					"name": "spend-limits-enabled",
 					"type": "boolean",
 					"required": false,
@@ -6849,20 +6855,32 @@
 				{
 					"name": "alias",
 					"type": "string",
-					"required": true,
+					"required": false,
 					"description": "The alias field"
+				},
+				{
+					"name": "aws-role-role-arn",
+					"type": "string",
+					"required": false,
+					"description": "ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe."
+				},
+				{
+					"name": "aws-role-sts-region",
+					"type": "string",
+					"required": false,
+					"description": "AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region."
 				},
 				{
 					"name": "default-config",
 					"type": "boolean",
-					"required": true,
+					"required": false,
 					"description": "The default_config field"
 				},
 				{
 					"name": "provider-slug",
 					"type": "string",
-					"required": true,
-					"description": "The provider_slug field"
+					"required": false,
+					"description": "The provider the key is for, such as `openai`. On a gateway whose `secret_name_format` is `internal_id`, a custom provider's keys are stored under its `id`, not `custom-<slug>`."
 				},
 				{
 					"name": "rate-limit",
@@ -6880,7 +6898,7 @@
 					"name": "secret",
 					"type": "string",
 					"required": false,
-					"description": "Provider API key to store in the Secrets Store configured on the gateway."
+					"description": "Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name."
 				},
 				{
 					"name": "secret-id",
@@ -8285,6 +8303,107 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
+		"ai-gateway policies simulate": {
+			"operationId": "ai-gateway.policies.simulate",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policies/simulate",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "draft-ids",
+					"type": "array",
+					"required": false,
+					"description": "Drafts to apply over the live policies, as committing them would. Leave out to test only the live policies.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "identity-cf-common-name",
+					"type": "string",
+					"required": false,
+					"description": "The common name of an Access service token, read as `cf.common_name`."
+				},
+				{
+					"name": "identity-cf-country",
+					"type": "string",
+					"required": false,
+					"description": "The two-letter country code of the request, read as `cf.country`."
+				},
+				{
+					"name": "identity-cf-custom",
+					"type": "string",
+					"required": false,
+					"description": "Custom claims of the Access JWT, read as `cf.custom`. Values are strings, numbers, booleans or lists of strings. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean | ...more)}."
+				},
+				{
+					"name": "identity-cf-script-name",
+					"type": "string",
+					"required": false,
+					"description": "The Worker that called the AI binding, read as `cf.script_name`. Set only for requests from a Worker."
+				},
+				{
+					"name": "identity-cf-user-email",
+					"type": "string",
+					"required": false,
+					"description": "The user's email. Empty for a service token, and by default."
+				},
+				{
+					"name": "identity-cf-user-groups",
+					"type": "array",
+					"required": false,
+					"description": "The user's identity provider groups. The gateway lists both each group's name and its ID, so pass the ones your policies name.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "identity-cf-user-id",
+					"type": "string",
+					"required": false,
+					"description": "The Access user ID, the `sub` claim of the Access JWT."
+				},
+				{
+					"name": "identity-metadata",
+					"type": "string",
+					"required": false,
+					"description": "The `cf-aig-metadata` header of the request, read as `metadata`. Values are strings, numbers or booleans. As at the gateway, keys that start with `cf.` are ignored, and only the first 10 keys count. Provide as a JSON object. Shape: {\"<key>\": (string | number | boolean)}."
+				},
+				{
+					"name": "model",
+					"type": "string",
+					"required": true,
+					"description": "The model the test request asks for, as its full ID with the provider, such as `openai/gpt-5.5`. Policies match this ID. The gateway works it out from each request, but simulate takes it as given, so don't pass a short name such as `gpt-5.5`."
+				},
+				{
+					"name": "provider",
+					"type": "string",
+					"required": true,
+					"description": "The provider the test request goes to, such as `openai`."
+				},
+				{
+					"name": "spent",
+					"type": "string",
+					"required": false,
+					"description": "Spend so far in USD, keyed by policy name, for each spend cap's budget. Budgets left out have spent nothing. Give policies unique names to set their spend apart. Provide as a JSON object. Shape: {\"<key>\": number}."
+				}
+			]
+		},
 		"ai-gateway policies usage get": {
 			"operationId": "ai-gateway.policies.usage.get",
 			"httpMethod": "GET",
@@ -8325,6 +8444,376 @@
 			],
 			"hasRequestBody": false,
 			"requestBodyFields": []
+		},
+		"ai-gateway policy-drafts commit": {
+			"operationId": "ai-gateway.policy-drafts.commit",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/commit",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "ids",
+					"type": "array",
+					"required": false,
+					"description": "The drafts to commit. Leave out to commit every draft.",
+					"items": {
+						"type": "string"
+					}
+				}
+			]
+		},
+		"ai-gateway policy-drafts create": {
+			"operationId": "ai-gateway.policy-drafts.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": true,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period."
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "array",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it."
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`."
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": true,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": true,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether the policy applies to requests. Defaults to true."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "array",
+					"required": false,
+					"description": "The models to match. Omit to match every model.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "resource-providers",
+					"type": "array",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one.",
+					"items": {
+						"type": "string"
+					}
+				}
+			]
+		},
+		"ai-gateway policy-drafts delete": {
+			"operationId": "ai-gateway.policy-drafts.delete",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/{id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policy-drafts delete-all": {
+			"operationId": "ai-gateway.policy-drafts.delete-all",
+			"httpMethod": "DELETE",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policy-drafts get": {
+			"operationId": "ai-gateway.policy-drafts.get",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/{id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policy-drafts list": {
+			"operationId": "ai-gateway.policy-drafts.list",
+			"httpMethod": "GET",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [
+				{
+					"name": "page",
+					"flag": "page",
+					"type": "number",
+					"required": false
+				},
+				{
+					"name": "per_page",
+					"flag": "per-page",
+					"type": "number",
+					"required": false
+				}
+			],
+			"hasRequestBody": false,
+			"requestBodyFields": []
+		},
+		"ai-gateway policy-drafts update": {
+			"operationId": "ai-gateway.policy-drafts.update",
+			"httpMethod": "PUT",
+			"path": "/accounts/{account_id}/ai-gateway/gateways/{gateway_id}/policy_drafts/{id}",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "gateway_id",
+					"flag": "gateway-id",
+					"type": "string",
+					"required": true
+				},
+				{
+					"name": "id",
+					"flag": "id",
+					"positional": true,
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "action-type",
+					"type": "string",
+					"required": true,
+					"description": "Variant descriptions:\n- `no-limit`: Allow matching requests with no limit.\n- `block`: Block matching requests.\n- `limit`: Limit spend over a time window or a calendar period."
+				},
+				{
+					"name": "action-except",
+					"type": "boolean",
+					"required": false,
+					"description": "When true, block requests that do not match `resource` instead."
+				},
+				{
+					"name": "action-alerts",
+					"type": "array",
+					"required": false,
+					"description": "Up to 5 alerts. Only for `named-interval`. Provide as a JSON array of objects. Shape: [{\"percentage\": number}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "action-amount",
+					"type": "number",
+					"required": false,
+					"description": "The spend limit in USD."
+				},
+				{
+					"name": "action-period",
+					"type": "string",
+					"required": false,
+					"description": "A UTC calendar period. Required for `named-interval`, and only for it."
+				},
+				{
+					"name": "action-technique",
+					"type": "string",
+					"required": false,
+					"description": "How the limit resets: `sliding` covers the last `window` seconds, `fixed` resets every `window` seconds, and `named-interval` resets at the start of each `period`."
+				},
+				{
+					"name": "action-window",
+					"type": "number",
+					"required": false,
+					"description": "The window length in seconds. Required for `fixed` and `sliding`, and only for them."
+				},
+				{
+					"name": "actor",
+					"type": "string",
+					"required": true,
+					"description": "Who the policy applies to: a template whose `{…}` parts are CEL, such as `{cf.user.email}`. Each value gets its own spend limit."
+				},
+				{
+					"name": "condition",
+					"type": "string",
+					"required": true,
+					"description": "A CEL expression over `cf` and `metadata`; the policy applies when it is true."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Whether the policy applies to requests."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"required": true,
+					"description": "A label for the policy."
+				},
+				{
+					"name": "resource-models",
+					"type": "array",
+					"required": false,
+					"description": "The models to match. Omit to match every model.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "resource-providers",
+					"type": "array",
+					"required": false,
+					"description": "The providers to match. Omit to match every provider. With `models`, list exactly one.",
+					"items": {
+						"type": "string"
+					}
+				}
+			]
 		},
 		"ai-search chat-completions": {
 			"operationId": "ai-search.chat-completions",
@@ -17421,12 +17910,6 @@
 					"description": "Action to apply to one supported personal AI agent."
 				},
 				{
-					"name": "ai-bots-migration-opt-out",
-					"type": "boolean",
-					"required": false,
-					"description": "Temporary migration flag tracking zones opted out of AI bots managed-rule updates."
-				},
-				{
 					"name": "ai-bots-protection",
 					"type": "string",
 					"required": false,
@@ -18124,7 +18607,326 @@
 				}
 			],
 			"hasRequestBody": true,
-			"requestBodyFields": []
+			"requestBodyFields": [
+				{
+					"name": "action-timeout",
+					"type": "number",
+					"required": false,
+					"description": "The maximum duration allowed for the browser action to complete after the page has loaded (such as taking screenshots, extracting content, or generating PDFs). If this time limit is exceeded, the action stops and returns a timeout error."
+				},
+				{
+					"name": "add-script-tag",
+					"type": "array",
+					"required": false,
+					"description": "Adds a script element into the page with the desired URL or content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"id\"?: string, \"type\"?: string, \"url\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "add-style-tag",
+					"type": "array",
+					"required": false,
+					"description": "Adds a `<link rel=\"stylesheet\">` tag into the page with the desired URL or a `<style type=\"text/css\">` tag with the content. Provide as a JSON array of objects. Shape: [{\"content\"?: string, \"url\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "allow-request-pattern",
+					"type": "array",
+					"required": false,
+					"description": "Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "allow-resource-types",
+					"type": "array",
+					"required": false,
+					"description": "Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "authenticate-password",
+					"type": "string",
+					"required": false,
+					"description": "The authenticate.password field"
+				},
+				{
+					"name": "authenticate-username",
+					"type": "string",
+					"required": false,
+					"description": "The authenticate.username field"
+				},
+				{
+					"name": "best-attempt",
+					"type": "boolean",
+					"required": false,
+					"description": "Attempt to proceed when 'awaited' events fail or timeout."
+				},
+				{
+					"name": "browser",
+					"type": "string",
+					"required": false,
+					"description": "Rendering backend for this crawl. Set to `kitesurf` to render pages with Kitesurf (beta). Only valid when `render` is `true`."
+				},
+				{
+					"name": "content-use",
+					"type": "string",
+					"required": false,
+					"description": "Intended content use level to respect the `use` Content-Signal directive in robots.txt. Levels (least to most permissive): 'reference', 'full'. A URL is disallowed when the publisher's declared `use` level is lower than this intent. Learn more: https://contentsignals.org/. Default: 'full'."
+				},
+				{
+					"name": "cookies",
+					"type": "array",
+					"required": false,
+					"description": "Check [options](https://pptr.dev/api/puppeteer.page.setcookie). Provide as a JSON array of objects. Shape: [{\"name\": string, \"value\": string, \"domain\"?: string, \"expires\"?: number, \"httpOnly\"?: boolean, ...more}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "crawl-purposes",
+					"type": "array",
+					"required": false,
+					"description": "List of crawl purposes to respect Content-Signal directives in robots.txt. Allowed values: 'search', 'ai-input', 'ai-train'. Learn more: https://contentsignals.org/. Default: ['search', 'ai-input', 'ai-train'].",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "depth",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of levels deep the crawler will traverse from the starting URL."
+				},
+				{
+					"name": "emulate-media-type",
+					"type": "string",
+					"required": false,
+					"description": "The emulateMediaType field"
+				},
+				{
+					"name": "formats",
+					"type": "array",
+					"required": false,
+					"description": "Formats to return. Default is `html`.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "goto-options-referer",
+					"type": "string",
+					"required": false,
+					"description": "The gotoOptions.referer field"
+				},
+				{
+					"name": "goto-options-referrer-policy",
+					"type": "string",
+					"required": false,
+					"description": "The gotoOptions.referrerPolicy field"
+				},
+				{
+					"name": "goto-options-timeout",
+					"type": "number",
+					"required": false,
+					"description": "The gotoOptions.timeout field"
+				},
+				{
+					"name": "json-options-custom-ai",
+					"type": "array",
+					"required": false,
+					"description": "Optional list of custom AI models to use for the request. The models will be tried in the order provided, and in case a model returns an error, the next one will be used as fallback. Provide as a JSON array of objects. Shape: [{\"model\": string, \"authorization\"?: string}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "json-options-prompt",
+					"type": "string",
+					"required": false,
+					"description": "The jsonOptions.prompt field"
+				},
+				{
+					"name": "json-options-response-format-json-schema",
+					"type": "string",
+					"required": false,
+					"description": "Schema for the response format. More information here: https://developers.cloudflare.com/workers-ai/json-mode/. Provide as a JSON object. Shape: {\"<key>\": unknown}."
+				},
+				{
+					"name": "json-options-response-format-type",
+					"type": "string",
+					"required": false,
+					"description": "The jsonOptions.response_format.type field"
+				},
+				{
+					"name": "limit",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of URLs to crawl."
+				},
+				{
+					"name": "max-age",
+					"type": "number",
+					"required": false,
+					"description": "Maximum age of a resource that can be returned from cache in seconds. Default is 1 day."
+				},
+				{
+					"name": "modified-since",
+					"type": "number",
+					"required": false,
+					"description": "Unix timestamp (seconds since epoch) indicating to only crawl pages that were modified since this time. For sitemap URLs with a lastmod field, this is compared directly. For other URLs, the crawler will use If-Modified-Since header when fetching. URLs without modification information (no lastmod in sitemap and no Last-Modified header support) will be crawled. Note: This works in conjunction with maxAge - both filters must pass for a cached resource to be used. Must be within the last year and not in the future."
+				},
+				{
+					"name": "options-exclude-patterns",
+					"type": "array",
+					"required": false,
+					"description": "Exclude links matching the provided wildcard patterns in the crawl job. Example: 'https://example.com/privacy/**'.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "options-include-external-links",
+					"type": "boolean",
+					"required": false,
+					"description": "Include external links in the crawl job. If set to true, includeSubdomains is ignored."
+				},
+				{
+					"name": "options-include-patterns",
+					"type": "array",
+					"required": false,
+					"description": "Include only links matching the provided wildcard patterns in the crawl job. Include patterns are evaluated before exclude patterns. URLs that match any of the specified include patterns will be included in the crawl job. Example: 'https://example.com/blog/**'.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "options-include-subdomains",
+					"type": "boolean",
+					"required": false,
+					"description": "Include links to subdomains in the crawl job. This option is ignored if includeExternalLinks is true."
+				},
+				{
+					"name": "reject-request-pattern",
+					"type": "array",
+					"required": false,
+					"description": "Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "reject-resource-types",
+					"type": "array",
+					"required": false,
+					"description": "Block undesired requests that match the provided resource types, eg. 'image' or 'script'.",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "render",
+					"type": "boolean",
+					"required": false,
+					"description": "Whether to render the page or fetch static content. True by default."
+				},
+				{
+					"name": "set-extra-httpheaders",
+					"type": "string",
+					"required": false,
+					"description": "The setExtraHTTPHeaders field. Provide as a JSON object. Shape: {\"<key>\": string}."
+				},
+				{
+					"name": "set-java-script-enabled",
+					"type": "boolean",
+					"required": false,
+					"description": "The setJavaScriptEnabled field"
+				},
+				{
+					"name": "source",
+					"type": "string",
+					"required": false,
+					"description": "Source of links to crawl. 'sitemaps' - only crawl URLs from sitemaps, 'links' - only crawl URLs scraped from pages, 'all' - crawl both sitemap and scraped links (default)."
+				},
+				{
+					"name": "url",
+					"type": "string",
+					"required": false,
+					"description": "URL to navigate to, eg. `https://example.com`."
+				},
+				{
+					"name": "viewport-device-scale-factor",
+					"type": "number",
+					"required": false,
+					"description": "The viewport.deviceScaleFactor field"
+				},
+				{
+					"name": "viewport-has-touch",
+					"type": "boolean",
+					"required": false,
+					"description": "The viewport.hasTouch field"
+				},
+				{
+					"name": "viewport-height",
+					"type": "number",
+					"required": false,
+					"description": "The viewport.height field"
+				},
+				{
+					"name": "viewport-is-landscape",
+					"type": "boolean",
+					"required": false,
+					"description": "The viewport.isLandscape field"
+				},
+				{
+					"name": "viewport-is-mobile",
+					"type": "boolean",
+					"required": false,
+					"description": "The viewport.isMobile field"
+				},
+				{
+					"name": "viewport-width",
+					"type": "number",
+					"required": false,
+					"description": "The viewport.width field"
+				},
+				{
+					"name": "wait-for-selector-hidden",
+					"type": "boolean",
+					"required": false,
+					"description": "The waitForSelector.hidden field"
+				},
+				{
+					"name": "wait-for-selector-selector",
+					"type": "string",
+					"required": false,
+					"description": "The waitForSelector.selector field"
+				},
+				{
+					"name": "wait-for-selector-timeout",
+					"type": "number",
+					"required": false,
+					"description": "The waitForSelector.timeout field"
+				},
+				{
+					"name": "wait-for-selector-visible",
+					"type": "boolean",
+					"required": false,
+					"description": "The waitForSelector.visible field"
+				},
+				{
+					"name": "wait-for-timeout",
+					"type": "number",
+					"required": false,
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
+				}
+			]
 		},
 		"browser-run crawl delete": {
 			"operationId": "browser-run.crawl.delete",
@@ -25222,7 +26024,110 @@
 			],
 			"queryParams": [],
 			"hasRequestBody": true,
-			"requestBodyFields": []
+			"requestBodyFields": [
+				{
+					"name": "organization-additional-context",
+					"type": "string",
+					"required": false,
+					"description": "The organization.additional_context field"
+				},
+				{
+					"name": "organization-facts-brands",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.brands field",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "organization-facts-domains",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.domains field",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "organization-facts-key-suppliers",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.key_suppliers field. Provide as a JSON array of objects. Shape: [{\"name\": string, \"domains\"?: [string]}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "organization-facts-operating-countries",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.operating_countries field",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "organization-facts-organization-name",
+					"type": "string",
+					"required": false,
+					"description": "The organization.facts.organization_name field"
+				},
+				{
+					"name": "organization-facts-peers",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.peers field. Provide as a JSON array of objects. Shape: [{\"name\": string, \"domains\"?: [string]}]. ? marks optional keys.",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
+					"name": "organization-facts-protected-targets",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.protected_targets field",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "organization-facts-sectors",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.sectors field",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "organization-facts-technologies",
+					"type": "array",
+					"required": false,
+					"description": "The organization.facts.technologies field",
+					"items": {
+						"type": "string"
+					}
+				},
+				{
+					"name": "organization-schema-version",
+					"type": "number",
+					"required": false,
+					"description": "The organization.schema_version field"
+				},
+				{
+					"name": "revision",
+					"type": "number",
+					"required": false,
+					"description": "The `revision` the change is based on; 0 when the account has no profile yet."
+				},
+				{
+					"name": "organization-profile",
+					"type": "string",
+					"required": false,
+					"description": "Who the organization is: its name, brands, domains, sector, regions, key systems and suppliers. Shared by all of the account's PIRs to judge how relevant intelligence is to the organization."
+				}
+			]
 		},
 		"cloudforce-one priority-intelligence quota create": {
 			"operationId": "cloudforce-one.priority-intelligence.quota.create",
@@ -57508,7 +58413,86 @@
 			],
 			"queryParams": [],
 			"hasRequestBody": true,
-			"requestBodyFields": []
+			"requestBodyFields": [
+				{
+					"name": "filter-v1-destination-address",
+					"type": "string",
+					"required": false,
+					"description": "The destination IP address of the packet."
+				},
+				{
+					"name": "filter-v1-destination-port",
+					"type": "number",
+					"required": false,
+					"description": "The destination port of the packet."
+				},
+				{
+					"name": "filter-v1-protocol",
+					"type": "number",
+					"required": false,
+					"description": "The protocol number of the packet."
+				},
+				{
+					"name": "filter-v1-source-address",
+					"type": "string",
+					"required": false,
+					"description": "The source IP address of the packet."
+				},
+				{
+					"name": "filter-v1-source-port",
+					"type": "number",
+					"required": false,
+					"description": "The source port of the packet."
+				},
+				{
+					"name": "offset-time",
+					"type": "string",
+					"required": false,
+					"description": "The RFC 3339 offset timestamp from which to query backwards for packets. Must be within the last 24h. When this field is empty, defaults to time of request."
+				},
+				{
+					"name": "packet-limit",
+					"type": "number",
+					"required": false,
+					"description": "The limit of packets contained in a packet capture."
+				},
+				{
+					"name": "system",
+					"type": "string",
+					"required": false,
+					"description": "The system used to collect packet captures."
+				},
+				{
+					"name": "time-limit",
+					"type": "number",
+					"required": false,
+					"description": "The packet capture duration in seconds."
+				},
+				{
+					"name": "type",
+					"type": "string",
+					"required": false,
+					"description": "The type of packet capture. `Simple` captures sampled packets, and `full` captures entire payloads and non-sampled packets."
+				},
+				{
+					"name": "byte-limit",
+					"type": "number",
+					"required": false,
+					"description": "The maximum number of bytes to capture. This field only applies to `full` packet captures."
+				},
+				{
+					"name": "colo-name",
+					"type": "string",
+					"required": false,
+					"description": "The name of the data center used for the packet capture. This can be a specific colo (ord02) or a multi-colo name (ORD). This field only applies to `full` packet captures."
+				},
+				{
+					"name": "destination-conf",
+					"type": "string",
+					"required": false,
+					"description": "The full URI for the bucket. This field only applies to `full` packet captures."
+				}
+			]
 		},
 		"magic-transit pcaps download get": {
 			"operationId": "magic-transit.pcaps.download.get",
@@ -65427,6 +66411,12 @@
 					"required": false
 				},
 				{
+					"name": "include_descendants",
+					"flag": "include-descendants",
+					"type": "boolean",
+					"required": false
+				},
+				{
 					"name": "page_token",
 					"flag": "page-token",
 					"type": "string",
@@ -70574,6 +71564,12 @@
 					"name": "per_page",
 					"flag": "per-page",
 					"type": "number",
+					"required": false
+				},
+				{
+					"name": "name",
+					"flag": "name",
+					"type": "array",
 					"required": false
 				}
 			],
@@ -105363,6 +106359,28 @@
 				}
 			]
 		},
+		"wallets activation create": {
+			"operationId": "wallets.activation.create",
+			"httpMethod": "POST",
+			"path": "/accounts/{account_id}/wallets/activation",
+			"pathParams": [
+				{
+					"name": "account_id",
+					"type": "string",
+					"required": true
+				}
+			],
+			"queryParams": [],
+			"hasRequestBody": true,
+			"requestBodyFields": [
+				{
+					"name": "accepted-terms-of-service",
+					"type": "boolean",
+					"required": true,
+					"description": "Confirms acceptance of the wallets terms of service."
+				}
+			]
+		},
 		"web-assets discovery get": {
 			"operationId": "web-assets.discovery.get",
 			"httpMethod": "GET",
@@ -110377,17 +111395,10 @@
 		"zero-trust access infrastructure ssh-ca delete": {
 			"operationId": "zero-trust.access.infrastructure.ssh-ca.delete",
 			"httpMethod": "DELETE",
-			"path": "/accounts/{account_id}/access/gateway_ca/{certificate_id}",
+			"path": "/accounts/{account_id}/access/gateway_ca",
 			"pathParams": [
 				{
 					"name": "account_id",
-					"type": "string",
-					"required": true
-				},
-				{
-					"name": "certificate_id",
-					"flag": "certificate-id",
-					"positional": true,
 					"type": "string",
 					"required": true
 				}
@@ -110396,8 +111407,8 @@
 			"hasRequestBody": false,
 			"requestBodyFields": []
 		},
-		"zero-trust access infrastructure ssh-ca list": {
-			"operationId": "zero-trust.access.infrastructure.ssh-ca.list",
+		"zero-trust access infrastructure ssh-ca get": {
+			"operationId": "zero-trust.access.infrastructure.ssh-ca.get",
 			"httpMethod": "GET",
 			"path": "/accounts/{account_id}/access/gateway_ca",
 			"pathParams": [
@@ -119030,10 +120041,19 @@
 					}
 				},
 				{
+					"name": "input-system-extensions",
+					"type": "array",
+					"required": false,
+					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
 					"name": "input-update-window-days",
 					"type": "number",
 					"required": false,
-					"description": "Number of days that the antivirus should be updated within."
+					"description": "Number of days that the antivirus should be updated within. Windows only."
 				},
 				{
 					"name": "input-compliance-status",
@@ -119433,10 +120453,19 @@
 					}
 				},
 				{
+					"name": "input-system-extensions",
+					"type": "array",
+					"required": false,
+					"description": "System extensions that count as antivirus software. The check passes if any listed system extension is activated and enabled. macOS only, and required when the rule matches the `mac` platform. Provide as a JSON array of objects. Shape: [{\"bundle_id\": string, \"team_id\": string}].",
+					"items": {
+						"type": "object"
+					}
+				},
+				{
 					"name": "input-update-window-days",
 					"type": "number",
 					"required": false,
-					"description": "Number of days that the antivirus should be updated within."
+					"description": "Number of days that the antivirus should be updated within. Windows only."
 				},
 				{
 					"name": "input-compliance-status",

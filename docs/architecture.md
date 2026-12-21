@@ -451,7 +451,10 @@ For a single client-rendered Angular CLI application, autoconfig selects
 `angular.json` (default `dist/<project>/browser`). Setup enables single-page
 application routing without editing the Angular workspace. This requires a
 root `index.html`. Autoconfig skips this setup for localized or server-rendered
-builds, multi-project workspaces, and projects with an existing Worker.
+builds, multi-project workspaces, and projects with an existing Wrangler Worker.
+When autoconfig selects a static-only build command, `cf dev` and `cf build`
+reject a Worker entrypoint or Containers in `cloudflare.config.ts` before
+running the framework command.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum

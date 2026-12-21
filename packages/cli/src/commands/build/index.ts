@@ -11,6 +11,7 @@ import {
 import { CliExit } from "../../lib/cli-exit.js";
 import { log } from "../../lib/ui/log.js";
 import {
+	assertStaticSiteCommandSupported,
 	isAssetsOnlyProject,
 	writeStaticAssetsBuildOutput,
 } from "../deploy/static-assets.js";
@@ -49,8 +50,10 @@ export async function runBuild(
 		// configuration the build needs has not been written yet.
 		return "setup-needed";
 	}
+	const isPreview = ctx.isPreview ?? false;
 	if (details) {
 		assertProjectCommandsAvailable(details);
+		await assertStaticSiteCommandSupported(details, { isPreview, mode });
 	}
 	const buildCommand = configuration?.buildCommand ?? details?.buildCommand;
 	const env: Record<string, string> = {
@@ -95,11 +98,11 @@ export async function runBuild(
 
 	// A static site's build writes plain files, which cf deploys as an assets-only Worker. A
 	// project with server-side code, such as its own Worker, builds its Build Output itself.
-	const isPreview = ctx.isPreview ?? false;
 	if (
 		details?.staticSite &&
 		details.outputDir &&
-		(await isAssetsOnlyProject(cwd, { isPreview, mode }))
+		(details.staticSite.buildCommand ||
+			(await isAssetsOnlyProject(cwd, { isPreview, mode })))
 	) {
 		await writeStaticAssetsBuildOutput(details.outputDir, {
 			isPreview,

@@ -729,7 +729,7 @@ describe("cf dev", () => {
 			).toBe("next");
 		});
 
-		it("sets up a new Angular app, serves it with ng and builds only its browser assets", async () => {
+		async function seedAngularApp() {
 			const angularJson = JSON.stringify({
 				projects: {
 					store: {
@@ -765,7 +765,27 @@ describe("cf dev", () => {
 				`),
 			});
 			makeExecutable("node_modules/.bin/ng", { npmBin: true });
+			return angularJson;
+		}
 
+		it.each(["dev", "build"])(
+			"rejects an Angular app with a Worker entrypoint before %s delegation",
+			async (command) => {
+				await seedAngularApp();
+				await seed({
+					"cloudflare.config.ts": `export default {
+						worker: { name: "store", compatibilityDate: "2026-01-01", entrypoint: "src/index.ts" }
+					};`,
+				});
+				await expect(runCf([command])).rejects.toThrow(
+					/Worker entrypoint.*Wrangler/
+				);
+				expect(existsSync("ng-args.json")).toBe(false);
+			}
+		);
+
+		it("sets up a new Angular app, serves it with ng and builds only its browser assets", async () => {
+			const angularJson = await seedAngularApp();
 			expect(await runCf(["dev", "--port", "4314"])).toEqual({ exitCode: 0 });
 			expect(JSON.parse(readFileSync("ng-args.json", "utf8"))).toEqual([
 				"serve",

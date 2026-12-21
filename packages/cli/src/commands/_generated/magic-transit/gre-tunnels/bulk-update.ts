@@ -73,6 +73,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/gre_tunnels`,
 						pathParams: {},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
 					});

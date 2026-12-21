@@ -56,6 +56,8 @@ export interface ParameterInfo {
 	description?: string;
 	enumValues?: string[];
 	default?: Value;
+	/** A header whose value is a secret: `x-forge-sensitive`. */
+	sensitive?: boolean;
 }
 
 /** A body property that becomes a flag. */
@@ -249,7 +251,10 @@ export function resolve(method: Method): OperationInfo {
 	}
 	// The client sends its own values for these on every request.
 	const headerParams = (
-		method.headers?.fields.map((f) => parameter(f, false)) ?? []
+		method.headers?.fields.map((f) => ({
+			...parameter(f, false),
+			sensitive: f.sensitive,
+		})) ?? []
 	).filter((p) => !isRuntimeHeader(p.name));
 
 	const raw = method.body;

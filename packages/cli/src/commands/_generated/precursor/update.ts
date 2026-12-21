@@ -87,6 +87,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

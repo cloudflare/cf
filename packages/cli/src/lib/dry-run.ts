@@ -40,6 +40,12 @@ export interface DryRunOutput {
 	 */
 	query?: Record<string, unknown>;
 	/**
+	 * Request headers the command sends from its own flags, such as
+	 * `If-Match`. Omitted when none are set. Credentials and headers the
+	 * runtime adds to every request are never listed.
+	 */
+	headers?: Record<string, string>;
+	/**
 	 * How the request body will be encoded on the wire.
 	 *
 	 * - `json` (default): the `body` map is JSON-serialised as a single
@@ -57,6 +63,8 @@ export interface DryRunOutput {
 
 type DryRunInput = DryRunOutput & {
 	sensitiveBodyPaths?: readonly (readonly string[])[];
+	/** Names of `headers` whose values are secrets. */
+	sensitiveHeaders?: readonly string[];
 	/** `--local`: preview the local explorer request instead of the API URL. */
 	local?: boolean;
 	/** `--persist-to`, if the user supplied one. */
@@ -92,6 +100,19 @@ export function redactDryRunBody(
 	return redacted;
 }
 
+export function redactDryRunHeaders(
+	headers: Record<string, string>,
+	names: readonly string[]
+): Record<string, string> {
+	const secret = new Set(names.map((name) => name.toLowerCase()));
+	return Object.fromEntries(
+		Object.entries(headers).map(([name, value]) => [
+			name,
+			secret.has(name.toLowerCase()) ? "<redacted>" : value,
+		])
+	);
+}
+
 /**
  * Format and print dry-run output as JSON (with syntax highlighting on TTYs).
  *
@@ -100,13 +121,20 @@ export function redactDryRunBody(
  */
 export async function formatDryRun({
 	sensitiveBodyPaths,
+	sensitiveHeaders,
 	local,
 	persistTo,
 	...output
 }: DryRunInput): Promise<void> {
-	const shown = sensitiveBodyPaths?.length
+	let shown: DryRunOutput = sensitiveBodyPaths?.length
 		? { ...output, body: redactDryRunBody(output.body, sensitiveBodyPaths) }
 		: output;
+	if (shown.headers && sensitiveHeaders?.length) {
+		shown = {
+			...shown,
+			headers: redactDryRunHeaders(shown.headers, sensitiveHeaders),
+		};
+	}
 	if (!local) {
 		formatOutput(shown);
 		return;

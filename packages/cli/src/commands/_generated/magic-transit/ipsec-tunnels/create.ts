@@ -234,6 +234,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/ipsec_tunnels`,
 						pathParams: {},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

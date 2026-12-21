@@ -83,6 +83,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/registrar-sandbox/registrations/${argv["domain-name"] == null ? "<domain-name>" : encodeURIComponent(String(argv["domain-name"]))}`,
 						pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

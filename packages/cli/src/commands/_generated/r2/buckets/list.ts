@@ -108,6 +108,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets`,
 						pathParams: {},
 						query: queryParams,
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

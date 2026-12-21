@@ -68,6 +68,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/ipsec_tunnels`,
 						pathParams: {},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

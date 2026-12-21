@@ -72,6 +72,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/event_notifications/r2/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/configuration`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

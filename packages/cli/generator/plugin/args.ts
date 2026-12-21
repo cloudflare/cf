@@ -826,6 +826,7 @@ function headerParams(
 		if (!a.required) {
 			a.default = hp.default;
 		}
+		a.secret = hp.sensitive === true;
 		out.push(a);
 	}
 }

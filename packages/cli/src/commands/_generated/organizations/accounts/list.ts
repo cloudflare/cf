@@ -184,6 +184,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"organization-id": String(argv["organization-id"] ?? ""),
 						},
 						query: queryParams,
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

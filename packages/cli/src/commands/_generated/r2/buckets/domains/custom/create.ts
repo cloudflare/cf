@@ -126,6 +126,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/domains/custom`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

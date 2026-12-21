@@ -96,6 +96,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"script-name": String(argv["script-name"] ?? ""),
 							tag: String(argv["tag"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

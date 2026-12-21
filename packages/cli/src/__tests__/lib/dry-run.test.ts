@@ -51,4 +51,22 @@ describe("dry-run redaction", () => {
 		expect(log.mock.lastCall?.[0]).not.toContain("hunter2-secret");
 		expect(log.mock.lastCall?.[0]).not.toContain("sensitiveBodyPaths");
 	});
+
+	it("shows request headers and hides sensitive ones", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		await formatDryRun({
+			command: "cf example update",
+			method: "PUT",
+			url: "https://api.cloudflare.com/client/v4/things/1",
+			pathParams: {},
+			headers: { "If-Match": "7", "X-Secret-Key": "hunter2-secret" },
+			sensitiveHeaders: ["x-secret-key"],
+		});
+		const shown = JSON.parse(String(log.mock.lastCall?.[0]));
+		expect(shown.headers).toEqual({
+			"If-Match": "7",
+			"X-Secret-Key": "<redacted>",
+		});
+		expect(log.mock.lastCall?.[0]).not.toContain("sensitiveHeaders");
+	});
 });

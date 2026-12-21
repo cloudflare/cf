@@ -116,6 +116,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"project-type": String(argv["project-type"] ?? ""),
 							"request-id": String(argv["request-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

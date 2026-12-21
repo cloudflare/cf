@@ -90,6 +90,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"bucket-name": String(argv["bucket-name"] ?? ""),
 							"object-key": String(argv["object-key"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

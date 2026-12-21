@@ -387,6 +387,15 @@ export function dryRun(ctx: Ctx): string[] {
 	if (ctx.hasParams) {
 		lines.push("          query: queryParams,");
 	}
+	if (ctx.hasHeaders) {
+		lines.push(`          headers: ${HEADERS_GUARDED},`);
+		const sensitiveHeaders = headerArgs(d).flatMap((a) =>
+			a.secret && a.origin.in === "header" ? [a.origin.name] : []
+		);
+		if (sensitiveHeaders.length > 0) {
+			lines.push(`          sensitiveHeaders: ${stringify(sensitiveHeaders)},`);
+		}
+	}
 	lines.push(`          bodyKind: ${bodyKind},`);
 	if (d.hasBody) {
 		if (multipartOnly) {

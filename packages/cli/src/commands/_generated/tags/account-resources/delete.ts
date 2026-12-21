@@ -144,6 +144,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"account-or-zone-id": String(accountOrZoneId),
 						},
 						query: queryParams,
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

@@ -487,6 +487,26 @@ describe("passthrough body assembly", () => {
 		expect(preview).not.toContain('if_match: argv["if-match"]');
 	});
 
+	it("previews header flags and names the sensitive ones", () => {
+		const ctx = context(
+			method("update", "example-update"),
+			"example",
+			operation("put", "/things/{thing_id}", {
+				pathParams: [param("thing_id")],
+				headerParams: [
+					param("If-Match"),
+					param("X-Secret-Key", undefined, { sensitive: true }),
+				],
+			})
+		);
+		const preview = dryRun(ctx).join("\n");
+
+		expect(preview).toContain(
+			"headers: Object.keys(headers).length > 0 ? headers : undefined"
+		);
+		expect(preview).toContain('sensitiveHeaders: ["X-Secret-Key"]');
+	});
+
 	it("sends an assembled body even when no flag set a field", () => {
 		// A renamed path parameter keeps the command off the typed call.
 		const ctx = context(

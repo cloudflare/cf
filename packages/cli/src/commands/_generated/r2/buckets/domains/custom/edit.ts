@@ -103,6 +103,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"bucket-name": String(argv["bucket-name"] ?? ""),
 							domain: String(argv["domain"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

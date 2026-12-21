@@ -137,6 +137,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"request-id": String(argv["request-id"] ?? ""),
 							"message-id": String(argv["message-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

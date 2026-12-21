@@ -82,6 +82,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"bucket-name": String(argv["bucket-name"] ?? ""),
 							"job-id": String(argv["job-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

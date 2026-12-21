@@ -76,6 +76,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						pathParams: {
 							"cf-interconnect-id": String(argv["cf-interconnect-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

@@ -100,6 +100,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"bucket-name": String(argv["bucket-name"] ?? ""),
 							"queue-id": String(argv["queue-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "json",
 						body:
 							argv.body !== undefined

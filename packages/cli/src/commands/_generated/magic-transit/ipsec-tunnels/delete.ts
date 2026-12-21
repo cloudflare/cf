@@ -84,6 +84,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						pathParams: {
 							"ipsec-tunnel-id": String(argv["ipsec-tunnel-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

@@ -76,6 +76,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						pathParams: {
 							"gre-tunnel-id": String(argv["gre-tunnel-id"] ?? ""),
 						},
+						headers: Object.keys(headers).length > 0 ? headers : undefined,
 						bodyKind: "none",
 					});
 					return;

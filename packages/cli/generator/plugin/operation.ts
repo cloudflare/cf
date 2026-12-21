@@ -672,6 +672,23 @@ function parameterSchema(type: Type): Type | undefined {
 /** The values of the parameter's enum or item enum, as strings. */
 function parameterEnum(type: Type): string[] | undefined {
 	const t = unwrapNull(deref(type));
+	if (t.kind === "union") {
+		const schema = parameterSchema(type);
+		const members = nonNullMembers(t);
+		if (
+			schema !== undefined &&
+			unwrapNull(deref(schema)).kind === "array" &&
+			members.some((m) => unwrapNull(deref(m)).kind !== "array")
+		) {
+			// A value or a list takes a value either allows, so only values
+			// both constrain can be choices.
+			const values = members.map(parameterEnum);
+			if (values.some((v) => v === undefined)) {
+				return undefined;
+			}
+			return [...new Set(values.flatMap((v) => v ?? []))];
+		}
+	}
 	let resolved: Type | undefined;
 	if (t.kind === "intersection") {
 		resolved = t.members

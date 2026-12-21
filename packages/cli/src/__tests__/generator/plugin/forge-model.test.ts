@@ -1444,6 +1444,13 @@ describe("the forge model", () => {
 		);
 		expect(file(anyOf, "things/list.ts")).toContain('"array":true');
 		expect(queryType(anyOf)).toBe("array");
+
+		// A single value the list's items don't allow still passes.
+		const looseValue = listing({
+			anyOf: [{ type: "string" }, { type: "array", items: values }],
+		});
+		expect(file(looseValue, "things/list.ts")).toContain('"array":true');
+		expect(file(looseValue, "things/list.ts")).not.toContain("choices");
 	});
 
 	it("keeps opted-in deprecated aliases runnable but excludes them from search", () => {

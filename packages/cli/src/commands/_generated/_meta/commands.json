@@ -26059,6 +26059,7 @@
 				{
 					"name": "crawl-purposes",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "List of crawl purposes to respect Content-Signal directives in robots.txt. Allowed values: 'search', 'ai-input', 'ai-train'. Learn more: https://contentsignals.org/. Default: ['search', 'ai-input', 'ai-train'].",
 					"default": ["search", "ai-input", "ai-train"]
@@ -26066,6 +26067,7 @@
 				{
 					"name": "formats",
 					"type": "string",
+					"array": true,
 					"required": true,
 					"description": "Formats to return for every URL."
 				},
@@ -26097,12 +26099,14 @@
 				{
 					"name": "options-allow-request-pattern",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Only allow requests that match the provided regex patterns, eg. '/^.*\\.(css)'. Reject rules are applied first."
 				},
 				{
 					"name": "options-allow-resource-types",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Only allow requests that match the provided resource types, eg. 'image' or 'script'. Reject rules are applied first."
 				},
@@ -26331,12 +26335,14 @@
 				{
 					"name": "options-reject-request-pattern",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Block undesired requests that match the provided regex patterns, eg. '/^.*\\.(css)'."
 				},
 				{
 					"name": "options-reject-resource-types",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Block undesired requests that match the provided resource types, eg. 'image' or 'script'."
 				},
@@ -27472,12 +27478,14 @@
 				{
 					"name": "guardrails-denied-domain-sets",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Max 4 entries, same format as allowedDomainSets. Every hostname they list is blocked, as if it were in deniedDomains."
 				},
 				{
 					"name": "guardrails-denied-domains",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Hostname patterns to block, max 50, same syntax as allowedDomains. Takes precedence over allowedDomains and allowedDomainSets. On its own, every other hostname stays allowed, and WebRTC UDP traffic is not blocked: only allowedDomains turns off non-proxied UDP. An entry may not also appear in allowedDomains."
 				},
@@ -89584,6 +89592,7 @@
 				{
 					"name": "tag",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "The resource's tags as \"key:value\", repeated for each tag, up to 10. Without them, tag overrides don't match."
 				},
@@ -92387,6 +92396,7 @@
 				{
 					"name": "initial-excluded-account-ids",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Whole-Account exclusions committed atomically on first enable."
 				},
@@ -92702,6 +92712,7 @@
 				{
 					"name": "initial-excluded-account-ids",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Whole-Account exclusions committed atomically on first enable."
 				},
@@ -162206,6 +162217,7 @@
 				{
 					"name": "asset-ids",
 					"type": "string",
+					"array": true,
 					"required": true,
 					"description": "The assets to act on. At most 500 per request. Duplicates are ignored."
 				},
@@ -170196,6 +170208,7 @@
 				{
 					"name": "os",
 					"type": "string",
+					"array": true,
 					"required": false,
 					"description": "Filter by device operating system, e.g. `windows`, `mac`, `linux`, `android`, `ios` or `chromeos`. Repeat to match any of several."
 				},

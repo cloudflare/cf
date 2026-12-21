@@ -37,6 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			},
 			tag: {
 				type: "string",
+				array: true,
 				description:
 					"The resource's tags as \"key:value\", repeated for each tag, up to 10. Without them, tag overrides don't match.",
 			},

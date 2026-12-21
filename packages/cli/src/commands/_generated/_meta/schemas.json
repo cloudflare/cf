@@ -66716,7 +66716,7 @@
 				{
 					"name": "tag",
 					"flag": "tag",
-					"type": "string",
+					"type": "array",
 					"required": false
 				}
 			],

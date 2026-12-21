@@ -19,7 +19,7 @@
 		"@cloudflare/oxlint-config": "0.2.0",
 		"@types/node": "26.6.12",
 		"tinyexec": "1.5.1",
-		"tsrs": "0.18.0-ts7.1.0-dev.20260929",
+		"tsrs": "7.1.0",
 		"vite-plus": "catalog:"
 	},
 	"engines": {

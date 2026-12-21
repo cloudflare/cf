@@ -184,147 +184,163 @@ describe("cf previews deploy Containers", () => {
 		});
 	});
 
-	it("pushes a local Build Output Container image before applying it", async () => {
-		vi.stubEnv("WRANGLER_DOCKER_BIN", await seedDockerMock());
-		let application: Record<string, unknown> | undefined;
-		msw.use(
-			http.get(
-				"*/accounts/:accountId/workers/workers/:workerName/previews/:previewName",
-				() =>
-					HttpResponse.json(
-						createFetchResult({
-							id: "preview-id",
-							name: "feature",
-							slug: "feature",
-							worker_name: "test-worker",
-							created_on: "2026-09-23T00:00:00Z",
-							updated_on: "2026-09-23T00:00:00Z",
-						})
-					)
-			),
-			http.get(
-				"*/accounts/:accountId/workers/workers/:workerName/previews/:previewId/deployments/latest",
-				() =>
-					HttpResponse.json(createFetchResult({ id: "previous-deployment-id" }))
-			),
-			http.post(
-				"*/accounts/:accountId/workers/workers/:workerName/previews/:previewId/deployments",
-				() =>
-					HttpResponse.json(
-						createFetchResult({
-							id: "deployment-id",
-							preview_id: "preview-id",
-							preview_name: "feature",
-							created_on: "2026-09-23T00:00:00Z",
-							env: {
-								CONTAINER: {
-									type: "durable_object_namespace",
-									class_name: "ContainerDO",
-									namespace_id: "preview-namespace-id",
+	it.each([
+		{ constraints: undefined, registry: "registry.cloudflare.com" },
+		{
+			constraints: { jurisdiction: "eu" },
+			registry: "eu.registry.cloudflare.com",
+		},
+	])(
+		"pushes a local Build Output Container image to $registry before applying it",
+		async ({ constraints, registry }) => {
+			vi.stubEnv("WRANGLER_DOCKER_BIN", await seedDockerMock());
+			let application: Record<string, unknown> | undefined;
+			msw.use(
+				http.get(
+					"*/accounts/:accountId/workers/workers/:workerName/previews/:previewName",
+					() =>
+						HttpResponse.json(
+							createFetchResult({
+								id: "preview-id",
+								name: "feature",
+								slug: "feature",
+								worker_name: "test-worker",
+								created_on: "2026-09-23T00:00:00Z",
+								updated_on: "2026-09-23T00:00:00Z",
+							})
+						)
+				),
+				http.get(
+					"*/accounts/:accountId/workers/workers/:workerName/previews/:previewId/deployments/latest",
+					() =>
+						HttpResponse.json(
+							createFetchResult({ id: "previous-deployment-id" })
+						)
+				),
+				http.post(
+					"*/accounts/:accountId/workers/workers/:workerName/previews/:previewId/deployments",
+					() =>
+						HttpResponse.json(
+							createFetchResult({
+								id: "deployment-id",
+								preview_id: "preview-id",
+								preview_name: "feature",
+								created_on: "2026-09-23T00:00:00Z",
+								env: {
+									CONTAINER: {
+										type: "durable_object_namespace",
+										class_name: "ContainerDO",
+										namespace_id: "preview-namespace-id",
+									},
 								},
-							},
+							})
+						)
+				),
+				http.get("*/accounts/:accountId/containers/applications", () =>
+					HttpResponse.json(createFetchResult([]))
+				),
+				http.get("*/accounts/:accountId/containers/me", () =>
+					HttpResponse.json(
+						createFetchResult({
+							external_account_id: ACCOUNT_ID,
+							limits: { disk_mb_per_deployment: 2000 },
 						})
 					)
-			),
-			http.get("*/accounts/:accountId/containers/applications", () =>
-				HttpResponse.json(createFetchResult([]))
-			),
-			http.get("*/accounts/:accountId/containers/me", () =>
-				HttpResponse.json(
-					createFetchResult({
-						external_account_id: ACCOUNT_ID,
-						limits: { disk_mb_per_deployment: 2000 },
-					})
+				),
+				http.post("*/registries/:domain/credentials", () =>
+					HttpResponse.json(
+						createFetchResult({
+							account_id: ACCOUNT_ID,
+							registry_host: "registry.cloudflare.com",
+							username: "v1",
+							password: "test-password",
+						})
+					)
+				),
+				http.post(
+					"*/accounts/:accountId/containers/applications",
+					async ({ request }) => {
+						application = (await request.json()) as Record<string, unknown>;
+						return HttpResponse.json(createFetchResult(application));
+					}
 				)
-			),
-			http.post("*/registries/:domain/credentials", () =>
-				HttpResponse.json(
-					createFetchResult({
-						account_id: ACCOUNT_ID,
-						registry_host: "registry.cloudflare.com",
-						username: "v1",
-						password: "test-password",
-					})
-				)
-			),
-			http.post(
-				"*/accounts/:accountId/containers/applications",
-				async ({ request }) => {
-					application = (await request.json()) as Record<string, unknown>;
-					return HttpResponse.json(createFetchResult(application));
-				}
-			)
-		);
+			);
 
-		await seed({
-			".cloudflare/output/v1/config.json": buildOutputRootConfig({
-				buildContext: { isPreview: true },
-			}),
-			".cloudflare/output/v1/workers/default/worker.config.json": workerConfig({
-				exports: {
-					ContainerDO: {
-						type: "durable-object",
-						storage: "sqlite",
-						container: "api-container",
-					},
-				},
-			}),
-			".cloudflare/output/v1/workers/default/bundle/index.js":
-				"export class ContainerDO {}; export default {};",
-			".cloudflare/output/v1/containers/api/container.config.json":
-				JSON.stringify({
-					name: "api-container",
-					image: { localReference: "api-container:built-by-wrangler" },
-					maxInstances: 2,
+			await seed({
+				".cloudflare/output/v1/config.json": buildOutputRootConfig({
+					buildContext: { isPreview: true },
 				}),
-		});
+				".cloudflare/output/v1/workers/default/worker.config.json":
+					workerConfig({
+						exports: {
+							ContainerDO: {
+								type: "durable-object",
+								storage: "sqlite",
+								container: "api-container",
+							},
+						},
+					}),
+				".cloudflare/output/v1/workers/default/bundle/index.js":
+					"export class ContainerDO {}; export default {};",
+				".cloudflare/output/v1/containers/api/container.config.json":
+					JSON.stringify({
+						name: "api-container",
+						image: { localReference: "api-container:built-by-wrangler" },
+						maxInstances: 2,
+						constraints,
+					}),
+			});
 
-		const originalLogLevel = getLogLevel();
-		const {
-			result: { exitCode },
-			stdoutWrites,
-		} = await runCapturingStdout(() =>
-			runCf(["previews", "deploy", "--preview-name", "feature", "--prebuilt"])
-		);
+			const originalLogLevel = getLogLevel();
+			const {
+				result: { exitCode },
+				stdoutWrites,
+			} = await runCapturingStdout(() =>
+				runCf(["previews", "deploy", "--preview-name", "feature", "--prebuilt"])
+			);
 
-		expect(exitCode).toBe(0);
-		expect(stdoutWrites).toBe("");
-		expect(getLogLevel()).toBe(originalLogLevel);
-		expect(JSON.parse(std.out)).toMatchObject({
-			type: "preview",
-			preview_id: "preview-id",
-			deployment_id: "deployment-id",
-		});
-		expect(readDockerCommands()).toEqual(
-			expect.arrayContaining([
-				"image inspect api-container:built-by-wrangler --format {{ json .RepoDigests }}",
-				`tag api-container:built-by-wrangler registry.cloudflare.com/${ACCOUNT_ID}/api-container:built-by-wrangler`,
-				`push registry.cloudflare.com/${ACCOUNT_ID}/api-container:built-by-wrangler`,
-			])
-		);
-		expect(readDockerCommands()).not.toContain(
-			"image rm api-container:built-by-wrangler"
-		);
-		expect(application).toMatchObject({
-			configuration: {
-				image: `registry.cloudflare.com/${ACCOUNT_ID}/api-container@sha256:${"d".repeat(64)}`,
-			},
-			durable_objects: { namespace_id: "preview-namespace-id" },
-		});
+			expect(exitCode).toBe(0);
+			expect(stdoutWrites).toBe("");
+			expect(getLogLevel()).toBe(originalLogLevel);
+			expect(JSON.parse(std.out)).toMatchObject({
+				type: "preview",
+				preview_id: "preview-id",
+				deployment_id: "deployment-id",
+			});
+			expect(readDockerCommands()).toEqual(
+				expect.arrayContaining([
+					"image inspect api-container:built-by-wrangler --format {{ json .RepoDigests }}",
+					`tag api-container:built-by-wrangler ${registry}/${ACCOUNT_ID}/api-container:built-by-wrangler`,
+					`push ${registry}/${ACCOUNT_ID}/api-container:built-by-wrangler`,
+				])
+			);
+			expect(readDockerCommands()).not.toContain(
+				"image rm api-container:built-by-wrangler"
+			);
+			expect(application).toMatchObject({
+				configuration: {
+					image: `${registry}/${ACCOUNT_ID}/api-container@sha256:${"d".repeat(64)}`,
+				},
+				durable_objects: { namespace_id: "preview-namespace-id" },
+			});
 
-		msw.use(
-			http.post("*/accounts/:accountId/containers/applications", () =>
-				HttpResponse.json(
-					{ success: false, errors: [{ code: 1000, message: "Apply failed" }] },
-					{ status: 500 }
+			msw.use(
+				http.post("*/accounts/:accountId/containers/applications", () =>
+					HttpResponse.json(
+						{
+							success: false,
+							errors: [{ code: 1000, message: "Apply failed" }],
+						},
+						{ status: 500 }
+					)
 				)
-			)
-		);
-		await expect(
-			runCf(["previews", "deploy", "--preview-name", "feature", "--prebuilt"])
-		).rejects.toThrow();
-		expect(getLogLevel()).toBe(originalLogLevel);
-	});
+			);
+			await expect(
+				runCf(["previews", "deploy", "--preview-name", "feature", "--prebuilt"])
+			).rejects.toThrow();
+			expect(getLogLevel()).toBe(originalLogLevel);
+		}
+	);
 
 	it("checks Container access before creating a Preview", async () => {
 		let previewWrites = 0;

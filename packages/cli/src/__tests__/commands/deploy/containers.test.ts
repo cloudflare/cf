@@ -322,4 +322,41 @@ describe("Build Output Containers", () => {
 			},
 		]);
 	});
+
+	it("maps Durable Object-managed image jurisdictions only when set", () => {
+		const result = createContainerDeployConfig(
+			outputContainers({
+				name: "session",
+				schedulingPolicy: "durable-object",
+				images: {
+					base: {
+						reference: "eu.registry.cloudflare.com/account-id/base@sha256:abc",
+						jurisdictions: ["eu"],
+					},
+					app: {
+						localReference: "session-app:local-build",
+						jurisdictions: ["retail", "fedramp"],
+					},
+					sidecar: { localReference: "session-sidecar:local-build" },
+				},
+			}),
+			{
+				...config,
+				exports: durableObjectExports({ SessionDO: "session" }),
+			} as Config,
+			{ accountId: "account-id" }
+		);
+
+		expect(result.source?.[0]?.images).toStrictEqual({
+			base: {
+				image: "eu.registry.cloudflare.com/account-id/base@sha256:abc",
+				jurisdictions: ["eu"],
+			},
+			app: {
+				dockerfile: "session-app:local-build",
+				jurisdictions: ["retail", "fedramp"],
+			},
+			sidecar: { dockerfile: "session-sidecar:local-build" },
+		});
+	});
 });

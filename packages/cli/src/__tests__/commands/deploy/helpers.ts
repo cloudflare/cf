@@ -607,6 +607,18 @@ export function mockExistingWorker(opts?: {
 					})
 				),
 			{ once: true }
+		),
+		// deploy-helpers reads the CI match tag from the Worker's `id`
+		http.get(
+			"*/accounts/:accountId/workers/workers/:scriptName",
+			() =>
+				HttpResponse.json(
+					createFetchResult({
+						id: "existing-tag",
+						subdomain: { enabled: false, previews_enabled: false },
+					})
+				),
+			{ once: true }
 		)
 	);
 }

@@ -1120,12 +1120,14 @@ describe("cf deploy", () => {
 
 				expect(exitCode).toBe(0);
 				expect(upload.scriptName).toBe("dashboard-worker");
-				const serviceLookups = requests.filter((request) =>
-					request.includes("/workers/services/")
+				const workerLookups = requests.filter((request) =>
+					/^GET .*\/workers\/(services|workers)\/[^/]+$/.test(request)
 				);
-				expect(serviceLookups.length).toBeGreaterThan(0);
-				for (const lookup of serviceLookups) {
-					expect(lookup).toMatch(/\/workers\/services\/dashboard-worker$/);
+				expect(workerLookups.length).toBeGreaterThan(0);
+				for (const lookup of workerLookups) {
+					expect(lookup).toMatch(
+						/\/workers\/(services|workers)\/dashboard-worker$/
+					);
 				}
 				expect(process.env.WRANGLER_CI_MATCH_TAG).toBe(
 					tagVariable === "WRANGLER_CI_MATCH_TAG" ? "existing-tag" : undefined

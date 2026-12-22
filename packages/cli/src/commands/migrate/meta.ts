@@ -28,7 +28,7 @@ export default [
 				name: "force",
 				type: "boolean",
 				required: false,
-				description: "Run even if the Git worktree is not clean",
+				description: "Skip confirmation (useful in scripts and CI)",
 				default: false,
 			},
 		],

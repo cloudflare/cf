@@ -76,6 +76,7 @@ describe("cf migrate", () => {
 		expect(mocks.configureProject).toHaveBeenCalledWith(details, {
 			dryRun: false,
 			output: "stderr",
+			skipConfirmations: false,
 		});
 		expect(std.err).toContain("Updated 1 file(s):");
 		expect(std.err).toContain("cloudflare.config.ts");
@@ -108,6 +109,7 @@ describe("cf migrate", () => {
 		expect(mocks.configureProject).toHaveBeenCalledWith(details, {
 			dryRun: true,
 			output: "stderr",
+			skipConfirmations: true,
 		});
 		expect(std.out).toBe("");
 		expect(std.err).toContain(

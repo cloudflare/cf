@@ -100,7 +100,7 @@ export async function analyzeProject(
  */
 export async function configureProject(
 	details: AutoConfigDetails,
-	options: ProjectPreparationOptions = {}
+	options: ProjectPreparationOptions & { skipConfirmations?: boolean } = {}
 ): Promise<AutoConfigSummary> {
 	return runAutoConfig(details, {
 		target: "cf",
@@ -110,6 +110,7 @@ export async function configureProject(
 			nodeModulesPaths: details.nodeModulesPaths,
 		}),
 		dryRun: options.dryRun,
+		skipConfirmations: options.skipConfirmations,
 		runBuild: false,
 	});
 }

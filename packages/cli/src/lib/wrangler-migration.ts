@@ -18,7 +18,7 @@ type MigrationOutput = "stderr" | "silent";
 
 interface RunWranglerMigrationOptions {
 	dryRun?: boolean;
-	/** Whether to migrate even if the Git worktree is not clean */
+	/** Whether to skip setup's questions */
 	force?: boolean;
 	output?: MigrationOutput;
 	/** The directory the reported paths are relative to, when it isn't the current one */
@@ -210,6 +210,7 @@ export async function runWranglerMigration(
 	const { wranglerMigration: result } = await configureProject(details, {
 		dryRun,
 		output,
+		skipConfirmations: options.force,
 	});
 	if (!result) {
 		throw new Error("Project setup didn't migrate the Wrangler config.");

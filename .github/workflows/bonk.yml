@@ -11,13 +11,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  roboreview:
+  # Every check on whether Roboreview may run lives in this job. The roboreview
+  # job only starts when all of them pass.
+  authorize:
     # Triggered only by a comment that starts with 🤖, from a trusted repository contributor.
     # The Bonk action independently verifies the actor has write permission.
     if: |
       github.event.sender.type != 'Bot' &&
       startsWith(github.event.comment.body, '🤖') &&
       contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      allowed: ${{ steps.source.outputs.allowed }}
+    steps:
+      # Roboreview runs on issues and on pull requests from branches in this
+      # repository. If the pull request's source can't be confirmed, the
+      # roboreview job is skipped.
+      - name: Check where the pull request comes from
+        id: source
+        run: |
+          if [ -z "$PR_NUMBER" ]; then
+            echo "The comment is on an issue"
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head_repo=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq '.head.repo.full_name // ""') || head_repo=""
+          if [ "$head_repo" = "$REPO" ]; then
+            echo "Pull request #${PR_NUMBER} comes from ${REPO}"
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping: pull request #${PR_NUMBER} comes from ${head_repo:-a repository that could not be confirmed}"
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
+
+  roboreview:
+    needs: authorize
+    if: needs.authorize.outputs.allowed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

@@ -5,6 +5,6 @@
 	"type": "module",
 	"dependencies": {
 		"cf": "workspace:*",
-		"wrangler": "4.176.1"
+		"wrangler": "4.177.0"
 	}
 }

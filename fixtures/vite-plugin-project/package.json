@@ -6,11 +6,11 @@
 		"dev": "vp dev"
 	},
 	"devDependencies": {
-		"@cloudflare/vite-plugin": "2.2.1",
+		"@cloudflare/vite-plugin": "2.2.3",
 		"@cloudflare/workers-types": "5.20261217.1",
 		"cf": "workspace:*",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
-		"wrangler": "4.176.1"
+		"wrangler": "4.177.0"
 	}
 }

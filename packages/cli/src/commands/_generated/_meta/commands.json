@@ -137007,6 +137007,18 @@
 					"description": "The uploaded root CA certificate. Responses return the certificates as Cloudflare stores them, re-encoded as PEM, not byte for byte as uploaded. Each certificate block ends with a newline, base64 lines are wrapped at 64 characters, text between blocks is dropped, and a chain may be reordered. Compare certificates by their decoded content rather than as strings."
 				},
 				{
+					"name": "geo-key-policy-region",
+					"type": "string",
+					"required": false,
+					"description": "Region to restrict the private key to. Use a `region_key` returned by the [List Zero Trust regions endpoint](/api/resources/zero_trust/subresources/regions/methods/list/)."
+				},
+				{
+					"name": "geo-key-policy-use-case",
+					"type": "string",
+					"required": false,
+					"description": "Use-case identifier for the key-wrapping policy. Use `gateway` for a Gateway inspection CA."
+				},
+				{
 					"name": "name",
 					"type": "string",
 					"required": false,
@@ -137016,7 +137028,7 @@
 					"name": "private-key",
 					"type": "string",
 					"required": false,
-					"description": "The private key for the certificate. This field is only needed for specific use cases such as using a custom certificate with Zero Trust's block page."
+					"description": "The private key for the certificate. Required for leaf certificates (`ca: false`) and whenever `geo_key_policy` is provided. Also needed for specific use cases such as using a custom certificate with Zero Trust's block page."
 				},
 				{
 					"name": "dry-run",

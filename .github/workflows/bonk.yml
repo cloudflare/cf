@@ -12,11 +12,11 @@ concurrency:
 
 jobs:
   roboreview:
-    # Triggered only by a 🤖 emoji from a trusted repository contributor.
+    # Triggered only by a comment that starts with 🤖, from a trusted repository contributor.
     # The Bonk action independently verifies the actor has write permission.
     if: |
       github.event.sender.type != 'Bot' &&
-      contains(github.event.comment.body, '🤖') &&
+      startsWith(github.event.comment.body, '🤖') &&
       contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -66,6 +66,7 @@ jobs:
           model: "cloudflare-ai-gateway/openai/gpt-5.6-terra"
           mentions: "🤖"
           variant: "high"
+          forks: "false"
           permissions: write
           agent: roboreview
           # Temporary: the gateway-token fix is only in OpenCode's dev channel.

@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		),
 		{
 			"x-magic-new-hc-target": {
-				type: "string",
+				type: "boolean",
 				description:
 					"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
 			},
@@ -182,6 +182,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "magic-transit gre-tunnels create",
 				classification: {
 					safeFlags: [
+						"x-magic-new-hc-target",
 						"automatic-return-routing",
 						"health-check-enabled",
 						"health-check-rate",

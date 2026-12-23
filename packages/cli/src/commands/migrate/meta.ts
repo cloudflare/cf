@@ -28,7 +28,7 @@ export default [
 				name: "force",
 				type: "boolean",
 				required: false,
-				description: "Skip confirmation (useful in scripts and CI)",
+				description: "Skip setup's questions and use the detected settings",
 				default: false,
 			},
 		],

@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		force: {
 			type: "boolean",
 			default: false,
-			description: `Skip confirmation (useful in scripts and CI)`,
+			description: `Skip setup's questions and use the detected settings`,
 		},
 	});
 }

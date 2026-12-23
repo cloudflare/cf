@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			}),
 		{
 			"x-magic-new-hc-target": {
-				type: "string",
+				type: "boolean",
 				description:
 					"If true, the health check target in the response body will be presented using the new object format. Defaults to false.",
 			},
@@ -55,7 +55,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "magic-transit cf-interconnects get",
 				classification: {
-					safeFlags: ["dry-run"],
+					safeFlags: ["x-magic-new-hc-target", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,

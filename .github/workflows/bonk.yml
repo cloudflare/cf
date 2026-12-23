@@ -119,8 +119,5 @@ jobs:
           forks: "false"
           permissions: write
           agent: roboreview
-          # Temporary: the gateway-token fix is only in OpenCode's dev channel.
-          # Swap back to a stable pin once it lands in a release.
-          opencode_dev: true
-          opencode_version: "latest"
+          opencode_version: "1.19.6"
           prompt: ${{ steps.prompt.outputs.value }}

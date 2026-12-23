@@ -39,13 +39,18 @@ export async function getAuthToken(
 	if (cfToken) {
 		return cfToken;
 	}
+	const activeProfile = getActiveProfile();
 	if (isOAuthLoggedIn()) {
+		// `cf auth login` only re-authenticates the default profile.
+		const reloginCommand =
+			activeProfile === "default"
+				? "cf auth login"
+				: `cf auth create ${activeProfile}`;
 		throw new Error(
-			"Could not refresh your stored OAuth token. Check your connection and retry, or run 'cf auth login' to authenticate again."
+			`Could not refresh your stored OAuth token. Check your connection and retry, or run '${reloginCommand}' to authenticate again.`
 		);
 	}
 
-	const activeProfile = getActiveProfile();
 	if (activeProfile !== "default") {
 		const store = getProfileStore();
 		if (!store.configs.exists(activeProfile)) {

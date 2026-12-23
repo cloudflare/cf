@@ -29,6 +29,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CommandsMetadata } from "./command-meta.js";
 
+export interface ApiTokenPermissions {
+	anyOf: string[];
+}
+
 export type {
 	ArgumentMeta,
 	CommandMeta,

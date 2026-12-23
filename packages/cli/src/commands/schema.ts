@@ -5,7 +5,7 @@ import { CliExit } from "../lib/cli-exit.js";
  * Outputs API schema details for agent introspection.
  * Always outputs JSON (this command is for agents).
  */
-import { loadMeta } from "../lib/metadata.js";
+import { loadMeta, type ApiTokenPermissions } from "../lib/metadata.js";
 import { formatOutput } from "../lib/output.js";
 import type { CommandModule } from "yargs";
 import { commandOptions } from "#lib/file-options.js";
@@ -22,6 +22,7 @@ interface ParamInfo {
 
 interface SchemaInfo {
 	operationId: string;
+	permissions?: ApiTokenPermissions;
 	httpMethod: string;
 	path: string;
 	pathParams: ParamInfo[];

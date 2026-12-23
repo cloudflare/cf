@@ -186,7 +186,10 @@ describe("help formatting", () => {
 
 			chalk.level = 0;
 			expect(appendApiSchemaHelp("Help", "kv namespaces create")).toBe(
-				"Help\n\nTo inspect the exact API request, run cf schema kv namespaces create"
+				"Help\n\nAPI token permission: Workers KV Storage Write\n\nTo inspect the exact API request, run cf schema kv namespaces create"
+			);
+			expect(appendApiSchemaHelp("Help", "accounts list")).not.toContain(
+				"API token permission"
 			);
 		} finally {
 			chalk.level = previousLevel;

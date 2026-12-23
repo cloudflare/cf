@@ -14,9 +14,11 @@ jobs:
   # Every check on whether Roboreview may run lives in this job. The roboreview
   # job only starts when all of them pass.
   authorize:
-    # Only comments that start with 🤖 count, so comments that merely include
-    # the emoji don't start a run.
-    if: github.event.sender.type != 'Bot' && startsWith(github.event.comment.body, '🤖')
+    # Only comments that are 🤖 alone, or start with 🤖 and a space, count.
+    # Comments that merely include the emoji don't start a run.
+    if: >-
+      github.event.sender.type != 'Bot' &&
+      (startsWith(github.event.comment.body, '🤖 ') || github.event.comment.body == '🤖')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

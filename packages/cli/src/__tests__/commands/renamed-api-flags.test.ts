@@ -109,7 +109,7 @@ describe("API fields with distinct CLI flag names", () => {
 			).resolves.toEqual({ exitCode: 0 });
 			if (dryRun) {
 				expect(JSON.parse(output.stdout())).toMatchObject({
-					url: "https://api.cloudflare.com/client/v4/accounts/test-account/shares/example-share/excluded-recipients",
+					url: `${TEST_BASE_URL}/accounts/test-account/shares/example-share/excluded-recipients`,
 					bodyKind: "json",
 					body: excludedBody,
 				});
@@ -140,7 +140,7 @@ describe("API fields with distinct CLI flag names", () => {
 		).resolves.toEqual({ exitCode: 0 });
 		expect(JSON.parse(output.stdout())).toMatchObject({
 			method: "POST",
-			url: "https://api.cloudflare.com/client/v4/accounts/test-account/shares/example-share/excluded-recipients",
+			url: `${TEST_BASE_URL}/accounts/test-account/shares/example-share/excluded-recipients`,
 			bodyKind: "json",
 			body: excludedBody,
 		});

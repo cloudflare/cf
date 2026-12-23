@@ -1,7 +1,7 @@
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { derive } from "../../../../generator/plugin/args.js";
 import { compactBody, parseBody } from "../../../lib/body-parser.js";
@@ -13,6 +13,7 @@ import {
 	method,
 	operation,
 } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 import type { Method } from "../../../../generator/plugin/commands.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -202,12 +203,14 @@ describe("emitted nested overrides and metadata", () => {
 			const source = stripTypeScriptTypes(files.get("things/create.ts") ?? "")
 				.replace(/^import[\s\S]*?;\n/gm, "")
 				.replace("export default command;", "command;");
-			const formatDryRun = vi.fn();
+			const { formatDryRun, prepare, globals } = previewStubs();
 			const command = new Script(source).runInNewContext({
 				commandOptions,
 				compactBody,
 				parseBody,
-				formatDryRun,
+				...globals,
+				operation: {},
+				createCommandClient: async () => ({ prepare }),
 				runWithTelemetry: (
 					_info: unknown,
 					_argv: unknown,

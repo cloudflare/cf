@@ -118,7 +118,7 @@ describe(":file options", () => {
 			file("54\n", "number.txt"),
 		]);
 		expect(JSON.parse(output.stdout())).toMatchObject({
-			query: { per_page: 54 },
+			query: { per_page: "54" },
 		});
 	});
 
@@ -187,7 +187,7 @@ describe(":file options", () => {
 			file("secondary", "secondary.txt"),
 		]);
 		expect(JSON.parse(output.stdout())).toMatchObject({
-			query: { type: ["full", "partial", "secondary"] },
+			query: { type: "full,partial,secondary" },
 		});
 	});
 

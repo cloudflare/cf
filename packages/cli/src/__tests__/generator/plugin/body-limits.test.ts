@@ -11,6 +11,7 @@ import {
 	param,
 	wire,
 } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 	runInTempDir();
@@ -42,9 +43,9 @@ describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 		const send = vi.fn(async () => undefined);
 		const requestApi = vi.fn(async () => undefined);
 		const fetchRawBytes = vi.fn(async () => Buffer.from("result"));
-		const formatDryRun = vi.fn();
+		const { formatDryRun, prepare, globals } = previewStubs();
 		const confirmDelete = vi.fn(async () => true);
-		const createCommandClient = vi.fn(async () => ({ send }));
+		const createCommandClient = vi.fn(async () => ({ send, prepare }));
 		const source = stripTypeScriptTypes(
 			`(async (argv) => {\n${handler(ctx).join("\n")}\n})`
 		);
@@ -59,7 +60,7 @@ describe.each([false, true])("array body limits (headers: %s)", (headers) => {
 			withProgress: async (_label: string, task: () => Promise<unknown>) =>
 				task(),
 			formatOutput: () => {},
-			formatDryRun,
+			...globals,
 		}) as (argv: Record<string, unknown>) => Promise<void>;
 		return {
 			ctx,

@@ -7,7 +7,6 @@ import {
 	ACCOUNT_OR_ZONE_HELP,
 	bodyObject,
 	bodyPrompts,
-	dryRun,
 	handler,
 	variantPromptBlock,
 } from "../../../../generator/plugin/emit/handler.js";
@@ -206,28 +205,6 @@ describe("telemetry", () => {
 	it("includes generator-owned boolean flags", () => {
 		expect(telemetrySafeFlags([], true, false)).toEqual(["dry-run", "force"]);
 		expect(telemetrySafeFlags([], false, true)).toEqual(["dry-run", "text"]);
-	});
-});
-
-describe("dry run with mixed content", () => {
-	it("previews the file selected by the live handler before a JSON body", () => {
-		const op = operation("patch", "/uploads", {
-			hasRequestBody: true,
-			requestContentTypes: ["application/json", "application/merge-patch+json"],
-		});
-		const ctx = context(method("upload", "uploads-upload"), "uploads", op);
-		const d = ctx.derived;
-		expect(d.args).toEqual([]);
-		expect([d.isMutating, d.hasBody, d.hasBodyParams, d.hasFileUpload]).toEqual(
-			[true, true, false, true]
-		);
-		const output = dryRun(ctx).join("\n");
-		expect(output).toContain(
-			"bodyKind: argv.file !== undefined ? 'octet-stream' : 'json'"
-		);
-		expect(output).toContain(
-			"body: argv.file !== undefined\n            ? { file: argv.file }\n            : argv.body !== undefined\n            ? parseBody(argv.body)"
-		);
 	});
 });
 
@@ -475,7 +452,6 @@ describe("passthrough body assembly", () => {
 			})
 		);
 		const output = handler(ctx).join("\n");
-		const preview = dryRun(ctx).join("\n");
 
 		expect(output).toContain(
 			"headers['If-Match'] = String(argv[\"if-match\"])"
@@ -484,7 +460,6 @@ describe("passthrough body assembly", () => {
 		expect(output).toContain('setNestedValue(bodyData, ["name"]');
 		expect(output).not.toContain('bodyData["if_match"]');
 		expect(output).not.toContain('bodyData["validate"]');
-		expect(preview).not.toContain('if_match: argv["if-match"]');
 	});
 
 	it("sends an assembled body even when no flag set a field", () => {
@@ -641,12 +616,6 @@ describe("Fern names", () => {
 		expect(h).not.toContain("client.send(");
 		expect(h).toContain(
 			`/queues/\${encodeURIComponent(String(argv["queue"]))}/consumers/\${encodeURIComponent(String(argv["consumer"]))}`
-		);
-		expect(h).toContain(
-			`/queues/\${argv["queue"] == null ? '<queue>' : encodeURIComponent(String(argv["queue"]))}`
-		);
-		expect(h).toContain(
-			`/consumers/\${argv["consumer"] == null ? '<consumer>' : encodeURIComponent(String(argv["consumer"]))}`
 		);
 		expect(h).toContain(`"queue": String(argv["queue"] ?? '')`);
 		expect(h).toContain(`"consumer": String(argv["consumer"] ?? '')`);

@@ -11,6 +11,7 @@ import { validateBodyUnions } from "../../../lib/body-unions.js";
 import { commandOptions } from "../../../lib/file-options.js";
 import { finiteNumber } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 type Json = Record<string, unknown>;
 const id = "b07a1f7c-1b34-4fba-9c57-f8033b913973";
@@ -81,7 +82,7 @@ function command(code: string) {
 	const send = vi.fn(
 		async (_operation: unknown, _request: { body: unknown }) => undefined
 	);
-	const preview = vi.fn((_detail: { body: unknown }) => {});
+	const { formatDryRun: preview, prepare, globals } = previewStubs();
 	const source = stripTypeScriptTypes(
 		code
 			.slice(code.indexOf("function builder"))
@@ -94,10 +95,9 @@ function command(code: string) {
 		setNestedValue,
 		validateBodyUnions,
 		finiteNumber,
-		resolveAccountIdSilent: async () => undefined,
-		formatDryRun: preview,
+		...globals,
 		operation: {},
-		createCommandClient: async () => ({ send }),
+		createCommandClient: async () => ({ send, prepare }),
 		requestApi: async (
 			_client: unknown,
 			_method: string,

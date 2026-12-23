@@ -6,17 +6,20 @@ import yargs, { type CommandModule } from "yargs";
 import { queryString } from "../../../api/fetch.js";
 import { commandOptions } from "../../../lib/file-options.js";
 import {
+	formFile,
 	readFileForFlag,
 	readMultipartFile,
 } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 function setup(files: Map<string, string>, name = "update") {
 	const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
 	const send = vi.fn(async () => undefined);
-	const client = { send };
+	const { formatDryRun, prepare, globals } = previewStubs();
+	const client = { send, prepare };
 	const createCommandClient = vi.fn(async () => client);
 	const requestApi = vi.fn(
 		async (
@@ -27,7 +30,6 @@ function setup(files: Map<string, string>, name = "update") {
 		) => undefined
 	);
 	const formatOutput = vi.fn();
-	const formatDryRun = vi.fn();
 	const command = new Script(source).runInNewContext({
 		Blob,
 		FormData,
@@ -36,13 +38,13 @@ function setup(files: Map<string, string>, name = "update") {
 		operation: {},
 		createCommandClient,
 		getAccountId: async () => "account",
-		resolveAccountIdSilent: async () => "account",
 		requestApi,
 		commandOptions,
+		formFile,
 		readFileForFlag,
 		readMultipartFile,
 		formatOutput,
-		formatDryRun,
+		...globals,
 		withProgress: async (_label: string, task: () => Promise<unknown>) =>
 			task(),
 		runWithTelemetry: (
@@ -182,10 +184,11 @@ describe.each(["text/plain", "application/octet-stream"])(
 		});
 
 		it("previews a --file body during a dry run", async () => {
+			await seed({ "body.txt": "preview" });
 			const { run, requestApi, formatDryRun } = setup(files);
 			await run(["--dry-run", "--file", "body.txt"]);
 			expect(formatDryRun).toHaveBeenCalledExactlyOnceWith(
-				expect.objectContaining({ body: { file: "body.txt" } })
+				expect.objectContaining({ body: Buffer.from("preview") })
 			);
 			expect(requestApi).not.toHaveBeenCalled();
 		});

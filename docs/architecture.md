@@ -935,7 +935,8 @@ when missing, including on a TTY; they do not trigger interactive prompts.
 Generated dry runs resolve required inputs through the same prompts and
 sensitive-field stdin ingestion as execution, and reject missing required
 body input. Explicit flags or `--body` take precedence over implicit stdin.
-Previews redact sensitive values and return before authentication or API
+Previews show the request the command would send, redact sensitive
+values, and return before authentication or API
 requests. Normal executions authenticate and resolve their account/zone
 before prompting for required fields or consuming their stdin values.
 

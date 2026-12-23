@@ -1,5 +1,45 @@
 # cf
 
+## 1.4.0
+
+### Minor Changes
+
+- 3082341: Skip setup's questions with `cf migrate --force`
+
+  `cf migrate --force` now skips setup's questions and uses the detected settings, as `--force` skips confirmation in other cf commands. Without a terminal, setup already goes ahead without asking.
+
+- 2e56008: Update the generated command surface for Cloudflare API schemas revision
+  `194ec6f335455631b89ae8d33a1ceb991831076b`.
+- 98a9ce3: Update the generated command surface for Cloudflare API schemas revision
+  `241f92d3ed9cfab80bed436be22a18e8d86aadec`.
+- ab2e041: Update the generated command surface for Cloudflare API schemas revision
+  `2a4b5bfc26573c7951063cb8da89dc706d8ca395`.
+
+### Patch Changes
+
+- a221629: Make `--dry-run` show the request a generated command actually sends
+
+  A generated command's `--dry-run` output now matches the request the command sends without it. For example, `cf kv keys put --body hello --dry-run` now shows `hello` in the `value` field the command sends it in, not in a `body` field. Fields the command always adds are included, query values are shown as sent, and `CLOUDFLARE_API_BASE_URL` and `CLOUDFLARE_ZONE_ID` apply as they do for the real command.
+
+  A dry run also fails where the real command would, such as when an upload file can't be read or no zone is given. An uploaded file shows as its path and size, such as `"<pics/photo.png (48213 bytes)>"`, so it can't be mistaken for text sent as written.
+
+- 3082341: Migrate a Wrangler config during project setup
+
+  `cf migrate` now migrates a Wrangler config as part of project setup, and no longer stops when the Git worktree has uncommitted changes. A framework's entry point replaces a Wrangler `main` that points at build output cf no longer produces, such as Nitro's `.output/server/index.mjs`.
+
+- 2cb916f: Suggest `cf auth create <profile>` when a named profile's OAuth token can't be refreshed
+
+  The error previously told every user to run `cf auth login`, which only re-authenticates the `default` profile. With a named profile active, it now names the command that re-authenticates that profile.
+
+- e87903d: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.22.0` → `0.23.0`
+  - `@cloudflare/deploy-helpers`: `0.38.0` → `0.38.1`
+
+- 4a91142: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/deploy-helpers`: `0.37.1` → `0.38.0`
+
 ## 1.3.0
 
 ### Minor Changes

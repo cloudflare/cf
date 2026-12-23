@@ -105,7 +105,7 @@ function allowSharedBashConstants(script: string): string {
 export function getLoadInstructions(
 	shell: Shell,
 	path: string,
-	executable: Executable = "cf"
+	executable: Executable = getExecutableName()
 ): LoadInstructions {
 	switch (shell) {
 		case "fish": {

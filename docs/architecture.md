@@ -1053,6 +1053,13 @@ reuses the cached OAuth catalogue only for human output; lookup failures show a
 compact explanation. Stored OAuth scopes and expiry never describe an active
 environment API token. Exit-code behavior is unchanged.
 
+`cf auth scopes --available` compares the requestable IDs in workers-auth's
+`DefaultScopeKeys` with the active OAuth profile's recorded grants. Only a
+positional product filter needs the category catalogue; `--filter` alone works
+offline. The interactive table shows Yes, No or Unknown. Agents, CI and pipes
+get JSON rows with `scope` and `granted` (`true`, `false` or `null`). An API
+token, no login or missing scope data means unknown, not denied.
+
 `cf auth login` enables OS keyring storage when no saved storage preference or
 `CLOUDFLARE_AUTH_USE_KEYRING` override exists. It uses workers-auth's platform
 backend to write, read, and delete a random key in an isolated probe entry before

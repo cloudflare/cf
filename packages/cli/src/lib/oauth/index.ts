@@ -186,7 +186,9 @@ export function assertValidScopeKeys(scopes?: string[]): void {
 	}
 	const invalidScopes = scopes.filter((scope) => !validateScopeKeys([scope]));
 	if (invalidScopes.length > 0) {
-		throw new Error(`Invalid cf OAuth scope(s): ${invalidScopes.join(", ")}.`);
+		throw new Error(
+			`Invalid cf OAuth scope(s): ${invalidScopes.join(", ")}. Run cf auth scopes --available to list the scopes cf can request.`
+		);
 	}
 }
 

@@ -42,6 +42,7 @@ export async function runBuild(
 ): Promise<"built" | "setup-needed"> {
 	const output = options.output ?? "stderr";
 	const cwd = process.cwd();
+	terminalStatus.report({ state: "working", message: "Detecting project" });
 	const { details, configuration, setupNeeded } = await prepareProject(cwd, {
 		...options,
 		dryRun,
@@ -113,6 +114,7 @@ export async function runBuild(
 		});
 	}
 
+	terminalStatus.report({ state: "working", message: "Reading build output" });
 	const { workers, rootConfig } = await readBuildOutput(cwd).catch(
 		(error: unknown) => {
 			if (

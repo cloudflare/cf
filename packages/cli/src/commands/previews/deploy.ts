@@ -111,6 +111,7 @@ export async function runPreviewDeploy(
 		);
 	}
 
+	terminalStatus.report({ state: "working", message: "Reading build output" });
 	return withBuildOutputDotEnv((output) =>
 		deployPreviewBuildOutput(argv, previewName, output)
 	);
@@ -135,6 +136,7 @@ async function deployPreviewBuildOutput(
 		output.rootConfig
 	);
 
+	terminalStatus.report({ state: "working", message: "Resolving account" });
 	const { authToken, accountId } = await resolveBuildOutputAuth({
 		accountId: output.rootConfig.settings?.accountId,
 		complianceRegion,

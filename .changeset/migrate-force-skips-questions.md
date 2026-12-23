@@ -1,5 +1,5 @@
 ---
-"cf": patch
+"cf": minor
 ---
 
 Skip setup's questions with `cf migrate --force`

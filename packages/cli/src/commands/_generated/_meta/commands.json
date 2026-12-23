@@ -99303,8 +99303,9 @@
 					"name": "source-type",
 					"type": "string",
 					"required": false,
-					"description": "Type of source",
+					"description": "Variant descriptions:\n- `images`, `kv`, `r2`, `superSlurper`, `vectorize`, `workersAi.model`, `workersBuilds.worker`, `workers.script`, `workflows.workflow`: Type of source",
 					"enum": [
+						"browserRun",
 						"images",
 						"kv",
 						"r2",

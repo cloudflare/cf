@@ -11,13 +11,63 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  roboreview:
-    # Triggered only by a comment that starts with 🤖, from a trusted repository contributor.
-    # The Bonk action independently verifies the actor has write permission.
-    if: |
+  # Every check on whether Roboreview may run lives in this job. The roboreview
+  # job only starts when all of them pass.
+  authorize:
+    # Only comments that are 🤖 alone, or start with 🤖 and a space, count.
+    # Comments that merely include the emoji don't start a run.
+    if: >-
       github.event.sender.type != 'Bot' &&
-      startsWith(github.event.comment.body, '🤖') &&
-      contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association)
+      (startsWith(github.event.comment.body, '🤖 ') || github.event.comment.body == '🤖')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      # Roboreview runs for people with write access to this repository, on
+      # issues and on pull requests from branches in this repository. If either
+      # can't be confirmed, the roboreview job is skipped.
+      - name: Check the comment author and where the pull request comes from
+        id: check
+        run: |
+          permission=$(gh api "repos/${REPO}/collaborators/${COMMENT_AUTHOR}/permission" --jq '.permission') || permission=""
+          if [ "$permission" != "admin" ] && [ "$permission" != "write" ]; then
+            echo "Skipping: ${COMMENT_AUTHOR} does not have write access to ${REPO} (has: ${permission:-unknown})"
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "${COMMENT_AUTHOR} has ${permission} access to ${REPO}"
+
+          # An empty PR_NUMBER means the comment is on an issue, not a pull
+          # request. Issues run from the default branch, so there's no pull
+          # request source to check.
+          if [ -z "$PR_NUMBER" ]; then
+            echo "The comment is on an issue"
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head_repo=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq '.head.repo.full_name // ""') || head_repo=""
+          if [ "$head_repo" = "$REPO" ]; then
+            echo "Pull request #${PR_NUMBER} comes from ${REPO}"
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping: pull request #${PR_NUMBER} comes from ${head_repo:-a repository that could not be confirmed}"
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
+
+  roboreview:
+    needs: authorize
+    # Re-running only this job would reuse authorize's result from an earlier
+    # attempt, so it only starts when authorize ran in this attempt.
+    if: needs.authorize.outputs.allowed == 'true' && needs.authorize.outputs.attempt == github.run_attempt
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -69,8 +119,5 @@ jobs:
           forks: "false"
           permissions: write
           agent: roboreview
-          # Temporary: the gateway-token fix is only in OpenCode's dev channel.
-          # Swap back to a stable pin once it lands in a release.
-          opencode_dev: true
-          opencode_version: "latest"
+          opencode_version: "1.19.6"
           prompt: ${{ steps.prompt.outputs.value }}

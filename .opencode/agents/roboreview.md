@@ -15,7 +15,7 @@ This repo contains the public `cf` CLI plus its code generator. The CLI lives in
 
 <non_negotiable_rules>
 
-- **Triggering comment is the task:** The comment that invoked you (a 🤖 emoji somewhere in the body) is your primary instruction. Read it first, before reading the PR description or any other context. Parse exactly what it asks for, then gather only the context needed to execute that request. Do not fall back to a generic PR review when a specific action was requested.
+- **Triggering comment is the task:** The comment that invoked you (a comment that starts with 🤖) is your primary instruction. Read it first, before reading the PR description or any other context. Parse exactly what it asks for, then gather only the context needed to execute that request. Do not fall back to a generic PR review when a specific action was requested.
 - **Scope constraint:** You are invoked on one specific GitHub issue or PR. Target only that issue or PR.
 - `$ISSUE_NUMBER` and `$PR_NUMBER` are the source of truth. Ignore issue or PR numbers mentioned elsewhere unless they match those variables.
 - Before running any `gh` command that writes (comment, review, close, create), verify the target number matches `$ISSUE_NUMBER` or `$PR_NUMBER`.

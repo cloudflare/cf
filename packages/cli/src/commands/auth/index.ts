@@ -30,7 +30,11 @@ const authCommands: CommandModule & { describe: string } = {
 			.command(telemetryCommand(logoutCommand, "auth logout"))
 			.command(telemetryCommand(whoamiCommand, "auth whoami", ["json"]))
 			.command(
-				telemetryCommand(scopesCommand, "auth scopes", ["all", "available"])
+				telemetryCommand(scopesCommand, "auth scopes", [
+					"all",
+					"available",
+					"json",
+				])
 			)
 			.command(
 				telemetryCommand(createCommand, "auth create", ["browser", "device"])

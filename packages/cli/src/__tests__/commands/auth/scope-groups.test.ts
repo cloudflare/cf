@@ -56,15 +56,16 @@ const scopes: CatalogueScope[] = [
 const catalogue: ScopeCatalogue = new Map(scopes.map((s) => [s.id, s]));
 
 describe("scope groups", () => {
-	it("aligns exact IDs with granted, ungranted and unknown states", () => {
+	it("distinguishes requestable scopes from the current login's grants", () => {
 		const table = formatAvailableScopes([
 			{ scope: "workers:read", granted: true },
 			{ scope: "workers_deployments:read", granted: false },
-			{ scope: "workers-scripts.read", granted: null },
 		]);
-		expect(table).toMatch(
-			/OAuth scope +Granted\nworkers:read +Yes\nworkers_deployments:read +No\nworkers-scripts.read +Unknown/
-		);
+		expect(table).toMatchInlineSnapshot(`
+			"OAuth scope cf can request  Current login
+			workers:read                Granted
+			workers_deployments:read    Not granted"
+		`);
 		expect(formatAvailableScopes([])).toContain("No available scopes match.");
 	});
 

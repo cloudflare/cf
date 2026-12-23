@@ -51,10 +51,14 @@ interface ScopesArgs extends Pick<
 	all?: boolean;
 	available?: boolean;
 	filter?: string;
+	json?: boolean;
 }
 
-function printAvailable(rows: ReturnType<typeof availableScopes>): void {
-	if (isNonInteractiveOrCI(process.stdout) || detectAgentContext().isAgentic) {
+function printAvailable(
+	rows: ReturnType<typeof availableScopes>,
+	json = isNonInteractiveOrCI(process.stdout) || detectAgentContext().isAgentic
+): void {
+	if (json) {
 		formatOutput(rows, { highlight: false });
 	} else {
 		console.log(formatAvailableScopes(rows));
@@ -88,6 +92,11 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 					type: "string",
 					description: "Show scopes whose ID contains this term",
 				},
+				json: {
+					type: "boolean",
+					description:
+						"With --available, show JSON (default for CI, non-interactive runs and agents; use --no-json for a table)",
+				},
 			}
 		) as Argv<ScopesArgs>;
 	},
@@ -98,6 +107,11 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 				"--temporary-account and --event-code are not supported by cf auth scopes."
 			);
 		}
+		if (argv.json !== undefined && !argv.available) {
+			throw new Error(
+				`${argv.json ? "--json" : "--no-json"} requires --available for cf auth scopes.`
+			);
+		}
 
 		const hasToken =
 			getAuthFromEnv({ allowGlobalAuthKey: false }) !== undefined;
@@ -105,8 +119,13 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 		const scopes =
 			credentials?.oauth_token === undefined ? undefined : credentials.scopes;
 		if (hasToken) {
+			const tokenVariable = process.env.CLOUDFLARE_API_TOKEN
+				? "CLOUDFLARE_API_TOKEN"
+				: "CF_API_TOKEN";
 			log.warn(
-				`${theme.code("CLOUDFLARE_API_TOKEN")} is set, so its own permissions apply rather than OAuth scopes.`
+				argv.available
+					? `Using ${theme.code(tokenVariable)}. OAuth grants do not apply.`
+					: `${theme.code("CLOUDFLARE_API_TOKEN")} is set, so its own permissions apply rather than OAuth scopes.`
 			);
 		} else if (credentials?.oauth_token === undefined) {
 			log.info(
@@ -126,10 +145,10 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 				const { createCommandClient } = await import("../../lib/auth.js");
 				return createCommandClient(argv);
 			});
-		const { product, filter } = argv;
+		const { product, filter, json } = argv;
 		if (argv.available) {
 			if (product === undefined) {
-				return printAvailable(availableScopes(scopes, filter));
+				return printAvailable(availableScopes(scopes, filter), json);
 			}
 			const catalogue = await getCatalogue().catch((cause: unknown) => {
 				throw new Error(
@@ -138,7 +157,8 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 				);
 			});
 			return printAvailable(
-				availableScopes(scopes, filter, { product, catalogue })
+				availableScopes(scopes, filter, { product, catalogue }),
+				json
 			);
 		}
 		if (!scopes) {

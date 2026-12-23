@@ -74,14 +74,68 @@ describe("cf auth scopes", () => {
 		expect(catalogueRequests).toBe(0);
 	});
 
+	it("forces a table for agents with --no-json", async () => {
+		await runCf(
+			[...available, "--filter", "user-api-tokens", "--no-json"],
+			agentEnv
+		);
+		expect(std.out).toMatchInlineSnapshot(`
+			"OAuth scope cf can request  Current login
+			user-api-tokens.write       Not granted"
+		`);
+		expect(catalogueRequests).toBe(0);
+	});
+
+	it("supports explicit JSON when filtering by product", async () => {
+		await runCf([...available, "dns", "--filter", "dns.read", "--json"], env);
+		expect(JSON.parse(std.out)).toEqual([{ scope: "dns.read", granted: true }]);
+	});
+
+	it.each(["--json", "--no-json"])(
+		"requires --available for %s",
+		async (flag) => {
+			await expect(runCf(["auth", "scopes", flag], env)).rejects.toThrow(
+				`${flag} requires --available`
+			);
+			expect(catalogueRequests).toBe(0);
+		}
+	);
+
 	it("does not infer grants from an overridden OAuth profile", async () => {
 		await runCf([...available, "--filter", "dns.read"], {
 			...agentEnv,
 			CLOUDFLARE_API_TOKEN: "test-token",
 		});
 		expect(JSON.parse(std.out)).toEqual([{ scope: "dns.read", granted: null }]);
-		expect(std.err).toContain("CLOUDFLARE_API_TOKEN is set");
+		expect(std.err).toContain(
+			"Using CLOUDFLARE_API_TOKEN. OAuth grants do not apply."
+		);
 		expect(catalogueRequests).toBe(0);
+	});
+
+	it("explains the active API token once instead of repeating unknown grants", async () => {
+		await runCf([...available, "--filter", "workers-scripts.", "--no-json"], {
+			...env,
+			CF_API_TOKEN: "test-token",
+		});
+		expect(std.err).toContain("Using CF_API_TOKEN. OAuth grants do not apply.");
+		expect(std.out).toMatchInlineSnapshot(`
+			"OAuth scope cf can request
+			workers-scripts.bind
+			workers-scripts.read
+			workers-scripts.write"
+		`);
+	});
+
+	it("omits the login column only when the grant is unknown, not empty", async () => {
+		const args = [...available, "--filter", "dns.read", "--no-json"];
+		writeScopes();
+		await runCf(args, env);
+		expect(std.getAndClearOut()).toBe("OAuth scope cf can request\ndns.read");
+		expect(std.err).toContain("This login didn't record its scopes.");
+		writeScopes([]);
+		await runCf(args, env);
+		expect(std.out).toMatch(/dns\.read +Not granted/);
 	});
 
 	it("distinguishes missing scope information from a known empty grant", async () => {

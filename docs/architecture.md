@@ -1056,9 +1056,12 @@ environment API token. Exit-code behavior is unchanged.
 `cf auth scopes --available` compares the requestable IDs in workers-auth's
 `DefaultScopeKeys` with the active OAuth profile's recorded grants. Only a
 positional product filter needs the category catalogue; `--filter` alone works
-offline. The interactive table shows Yes, No or Unknown. Agents, CI and pipes
-get JSON rows with `scope` and `granted` (`true`, `false` or `null`). An API
-token, no login or missing scope data means unknown, not denied.
+offline. The interactive table shows `Granted` or `Not granted` under `Current
+login`. With an API token, no login or missing scope data, cf omits that column
+and explains why once on stderr. Agents, CI and pipes get JSON rows with `scope`
+and `granted` (`true`, `false` or `null` when unknown). As with `cf auth whoami`,
+`--json` forces JSON and `--no-json` forces the table. These overrides require
+`--available`; the granted-only view remains text.
 
 `cf auth login` enables OS keyring storage when no saved storage preference or
 `CLOUDFLARE_AUTH_USE_KEYRING` override exists. It uses workers-auth's platform

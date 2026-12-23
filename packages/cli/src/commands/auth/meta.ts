@@ -141,6 +141,13 @@ export default [
 				description: "Show scopes whose ID contains this term",
 			},
 			{
+				name: "json",
+				type: "boolean",
+				required: false,
+				description:
+					"With --available, show JSON (default for CI, non-interactive runs and agents; use --no-json for a table)",
+			},
+			{
 				name: "dry-run",
 				type: "boolean",
 				required: false,

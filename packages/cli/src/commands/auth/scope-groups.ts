@@ -159,16 +159,21 @@ export function formatAvailableScopes(rows: AvailableScope[]): string {
 	if (!rows.length) {
 		return theme.muted("No available scopes match.");
 	}
-	const heading = "OAuth scope";
+	const heading = "OAuth scope cf can request";
 	const width = Math.max(
 		heading.length,
 		...rows.map(({ scope }) => scope.length)
 	);
+	const title = rows.some(({ granted }) => granted !== null)
+		? `${heading.padEnd(width)}  Current login`
+		: heading;
 	return [
-		theme.bold(theme.info(`${heading.padEnd(width)}  Granted`)),
+		theme.bold(theme.info(title)),
 		...rows.map(({ scope, granted }) => {
-			const label = granted === null ? "Unknown" : granted ? "Yes" : "No";
-			return `${scope.padEnd(width)}  ${granted ? label : theme.muted(label)}`;
+			if (granted === null) {
+				return scope;
+			}
+			return `${scope.padEnd(width)}  ${granted ? "Granted" : theme.muted("Not granted")}`;
 		}),
 	].join("\n");
 }

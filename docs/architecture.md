@@ -484,7 +484,9 @@ application's `node_modules/.bin` through its validated workspace root, and reta
 the inherited PATH. This supports hoisted workspace toolchains without adding
 unrelated parent installations. The shared build
 path supplies `CLOUDFLARE_PREVIEW_BUILD` for Preview deployments. Delegate discovery
-is reserved for the Wrangler implementation. Binding defaults
+is reserved for the Wrangler implementation. It reads the declaration from the
+nearest `package.json` at or above the application, without going past the
+repository root. Binding defaults
 remain unchanged. To explicitly disable remote bindings, configure
 `cloudflare({ remoteBindings: false })` in the Vite configuration; the internal
 Vite delegate's `--local` flag is no longer available.

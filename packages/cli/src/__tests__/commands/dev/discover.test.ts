@@ -19,6 +19,7 @@ import { discoverImpls } from "../../../commands/dev/discover.js";
  *   - npm: declared but not installed → binary === null
  *   - npm: not declared → no result
  *   - npm: installed in a listed ancestor node_modules (workspace root)
+ *   - npm: declared by the enclosing package of a directory with no manifest
  *   - No manifest: returns empty array
  */
 describe("discoverImpls", () => {
@@ -140,6 +141,65 @@ describe("discoverImpls", () => {
 			).toMatchObject({
 				installedVersion: "4.170.0",
 				binary: resolve("apps/worker/node_modules/wrangler/bin/cf-wrangler.js"),
+			});
+		});
+
+		it("reads the enclosing package when the directory has no manifest", async () => {
+			await seed({
+				"package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.163.0" },
+				}),
+				"node_modules/wrangler/package.json": JSON.stringify({
+					name: "wrangler",
+					version: "4.163.0",
+				}),
+				"node_modules/wrangler/bin/cf-wrangler.js": "#!/usr/bin/env node\n",
+				"workers/api/wrangler.jsonc": "{}",
+			});
+			expect(discoverImpls(resolve("workers/api"))).toEqual([
+				expect.objectContaining({
+					installed: true,
+					binary: resolve("node_modules/wrangler/bin/cf-wrangler.js"),
+					manifestPath: resolve("package.json"),
+				}),
+			]);
+		});
+
+		it("does not read past the nearest package", async () => {
+			await seed({
+				"package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.163.0" },
+				}),
+				"child/package.json": JSON.stringify({ name: "child" }),
+				"child/src/index.ts": "",
+			});
+			expect(discoverImpls(resolve("child/src"))).toEqual([]);
+		});
+
+		it.each(["directory", "file"])(
+			"does not read past a repository root (.git %s)",
+			async (kind) => {
+				await seed({
+					"package.json": JSON.stringify({
+						devDependencies: { wrangler: "^4.163.0" },
+					}),
+					[kind === "directory" ? "repo/.git/HEAD" : "repo/.git"]: "",
+					"repo/worker/index.ts": "",
+				});
+				expect(discoverImpls(resolve("repo/worker"))).toEqual([]);
+			}
+		);
+
+		it("reads a package at the repository root", async () => {
+			await seed({
+				".git/HEAD": "",
+				"package.json": JSON.stringify({
+					devDependencies: { wrangler: "^4.163.0" },
+				}),
+				"worker/index.ts": "",
+			});
+			expect(discoverImpls(resolve("worker"))[0]).toMatchObject({
+				manifestPath: resolve("package.json"),
 			});
 		});
 

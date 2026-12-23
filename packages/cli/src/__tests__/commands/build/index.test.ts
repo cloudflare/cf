@@ -337,6 +337,28 @@ describe("cf build", () => {
 		expect(existsSync("argv.out")).toBe(false);
 	});
 
+	it("uses the enclosing package's wrangler from a subdirectory without a package.json", async () => {
+		await seed({
+			"package.json": JSON.stringify({
+				devDependencies: { wrangler: "^4.0.0" },
+			}),
+			"worker/cloudflare.config.ts": "export default {};",
+			"node_modules/wrangler/package.json": JSON.stringify({
+				name: "wrangler",
+				version: "4.163.0",
+			}),
+			"node_modules/wrangler/bin/cf-wrangler.js":
+				buildScript("wrangler-worker"),
+		});
+		chmod("node_modules/wrangler/bin/cf-wrangler.js");
+		process.chdir(resolve("worker"));
+
+		const result = await runCf(["build"]);
+
+		expect(result.exitCode).toBe(0);
+		expect(readArgv("argv.out")).toEqual(["build"]);
+	});
+
 	it("keeps stdout for output, sending its messages and the delegate's output to stderr", async () => {
 		await seed({
 			"package.json": JSON.stringify({

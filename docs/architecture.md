@@ -1056,9 +1056,11 @@ environment API token. Exit-code behavior is unchanged.
 `cf auth scopes --available` compares the requestable IDs in workers-auth's
 `DefaultScopeKeys` with the active OAuth profile's recorded grants. Only a
 positional product filter needs the category catalogue; `--filter` alone works
-offline. The interactive table shows `Granted` or `Not granted` under `Current
-login`. With an API token, no login or missing scope data, cf omits that column
-and explains why once on stderr. Agents, CI and pipes get JSON rows with `scope`
+offline. The interactive table shows `Granted` or `Not granted` under `Status for
+this login`. If any displayed scope is not granted, a hint on stderr shows how to
+request scopes for the active profile. With an API token, no login or missing
+scope data, cf omits the status column and explains why once on stderr.
+Agents, CI and pipes get JSON rows with `scope`
 and `granted` (`true`, `false` or `null` when unknown). As with `cf auth whoami`,
 `--json` forces JSON and `--no-json` forces the table. These overrides require
 `--available`; the granted-only view remains text.

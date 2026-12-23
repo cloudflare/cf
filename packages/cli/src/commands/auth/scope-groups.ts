@@ -159,14 +159,14 @@ export function formatAvailableScopes(rows: AvailableScope[]): string {
 	if (!rows.length) {
 		return theme.muted("No available scopes match.");
 	}
-	const heading = "OAuth scope cf can request";
+	const heading = "OAuth scope";
 	const width = Math.max(
 		heading.length,
 		...rows.map(({ scope }) => scope.length)
 	);
 	const title = rows.some(({ granted }) => granted !== null)
-		? `${heading.padEnd(width)}  Current login`
-		: heading;
+		? `${heading.padEnd(width)}  Status for this login`
+		: "Available OAuth scopes";
 	return [
 		theme.bold(theme.info(title)),
 		...rows.map(({ scope, granted }) => {

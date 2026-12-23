@@ -62,9 +62,9 @@ describe("scope groups", () => {
 			{ scope: "workers_deployments:read", granted: false },
 		]);
 		expect(table).toMatchInlineSnapshot(`
-			"OAuth scope cf can request  Current login
-			workers:read                Granted
-			workers_deployments:read    Not granted"
+			"OAuth scope               Status for this login
+			workers:read              Granted
+			workers_deployments:read  Not granted"
 		`);
 		expect(formatAvailableScopes([])).toContain("No available scopes match.");
 	});

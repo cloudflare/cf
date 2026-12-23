@@ -62,6 +62,11 @@ function printAvailable(
 		formatOutput(rows, { highlight: false });
 	} else {
 		console.log(formatAvailableScopes(rows));
+		if (rows.some(({ granted }) => granted === false)) {
+			log.info(
+				`To request scopes, use ${theme.code(`${reloginCommand(false)} --scopes`)}.`
+			);
+		}
 	}
 }
 

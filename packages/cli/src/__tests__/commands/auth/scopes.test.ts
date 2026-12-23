@@ -71,6 +71,7 @@ describe("cf auth scopes", () => {
 		expect(JSON.parse(std.out)).toEqual([
 			{ scope: "workers_deployments:read", granted: false },
 		]);
+		expect(std.err).not.toContain("--scopes");
 		expect(catalogueRequests).toBe(0);
 	});
 
@@ -80,10 +81,20 @@ describe("cf auth scopes", () => {
 			agentEnv
 		);
 		expect(std.out).toMatchInlineSnapshot(`
-			"OAuth scope cf can request  Current login
-			user-api-tokens.write       Not granted"
+			"OAuth scope            Status for this login
+			user-api-tokens.write  Not granted"
 		`);
+		expect(std.err).toContain("To request scopes, use cf auth login --scopes.");
 		expect(catalogueRequests).toBe(0);
+	});
+
+	it("suggests requesting missing scopes for the selected profile", async () => {
+		writeScopes(["workers-scripts.read"], "work");
+		const args = [...available, "--profile", "work", "--no-json", "--filter"];
+		await runCf([...args, "workers-scripts.read"], env);
+		expect(std.getAndClearErr()).not.toContain("--scopes");
+		await runCf([...args, "workers-scripts."], env);
+		expect(std.err).toContain("cf auth create work --scopes");
 	});
 
 	it("supports explicit JSON when filtering by product", async () => {
@@ -119,8 +130,9 @@ describe("cf auth scopes", () => {
 			CF_API_TOKEN: "test-token",
 		});
 		expect(std.err).toContain("Using CF_API_TOKEN. OAuth grants do not apply.");
+		expect(std.err).not.toContain("--scopes");
 		expect(std.out).toMatchInlineSnapshot(`
-			"OAuth scope cf can request
+			"Available OAuth scopes
 			workers-scripts.bind
 			workers-scripts.read
 			workers-scripts.write"
@@ -131,7 +143,7 @@ describe("cf auth scopes", () => {
 		const args = [...available, "--filter", "dns.read", "--no-json"];
 		writeScopes();
 		await runCf(args, env);
-		expect(std.getAndClearOut()).toBe("OAuth scope cf can request\ndns.read");
+		expect(std.getAndClearOut()).toBe("Available OAuth scopes\ndns.read");
 		expect(std.err).toContain("This login didn't record its scopes.");
 		writeScopes([]);
 		await runCf(args, env);

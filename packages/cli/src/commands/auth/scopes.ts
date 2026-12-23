@@ -1,14 +1,19 @@
 import { getAuthFromEnv } from "@cloudflare/workers-auth";
+import { detectAgentContext } from "../../lib/agent-context.js";
+import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import {
 	getActiveProfile,
 	readAuthCredentials,
 } from "../../lib/oauth/index.js";
+import { formatOutput } from "../../lib/output.js";
 import { describeSchemaFailure } from "../../lib/schema-cache.js";
 import { theme } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { loadScopeCatalogue } from "./scope-catalogue.js";
 import {
 	areaTitles,
+	availableScopes,
+	formatAvailableScopes,
 	formatScopeGroups,
 	formatScopeSummary,
 	hasProductScopes,
@@ -44,19 +49,37 @@ interface ScopesArgs extends Pick<
 > {
 	product?: string;
 	all?: boolean;
+	available?: boolean;
 	filter?: string;
+	json?: boolean;
+}
+
+function printAvailable(
+	rows: ReturnType<typeof availableScopes>,
+	json = isNonInteractiveOrCI(process.stdout) || detectAgentContext().isAgentic
+): void {
+	if (json) {
+		formatOutput(rows, { highlight: false });
+	} else {
+		console.log(formatAvailableScopes(rows));
+		if (rows.some(({ granted }) => granted === false)) {
+			log.info(
+				`To request scopes, use ${theme.code(`${reloginCommand(false)} --scopes`)}.`
+			);
+		}
+	}
 }
 
 const scopesCommand: CommandModule<object, ScopesArgs> = {
 	command: "scopes [product]",
-	describe: "Show the OAuth scopes granted to the current login, by product",
+	describe: "Show granted or available OAuth scopes",
 
 	builder: (yargs: Argv): Argv<ScopesArgs> => {
 		return commandOptions(
 			yargs.positional("product", {
 				type: "string",
 				description:
-					"Show the granted permissions in product areas matching this name, such as dns or developer",
+					"Show scopes in product areas matching this name, such as dns or developer",
 			}),
 			{
 				all: {
@@ -64,10 +87,20 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 					description: "Show every granted permission, grouped by product",
 					default: false,
 				},
+				available: {
+					type: "boolean",
+					description:
+						"List the OAuth scopes cf can request and whether the current login grants each one",
+					default: false,
+				},
 				filter: {
 					type: "string",
+					description: "Show scopes whose ID contains this term",
+				},
+				json: {
+					type: "boolean",
 					description:
-						"Show the granted permissions whose scope contains this term",
+						"With --available, show JSON (default for CI, non-interactive runs and agents; use --no-json for a table)",
 				},
 			}
 		) as Argv<ScopesArgs>;
@@ -79,30 +112,63 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 				"--temporary-account and --event-code are not supported by cf auth scopes."
 			);
 		}
-
-		if (getAuthFromEnv({ allowGlobalAuthKey: false }) !== undefined) {
-			log.warn(
-				`${theme.code("CLOUDFLARE_API_TOKEN")} is set, so its own permissions apply rather than OAuth scopes.`
+		if (argv.json !== undefined && !argv.available) {
+			throw new Error(
+				`${argv.json ? "--json" : "--no-json"} requires --available for cf auth scopes.`
 			);
-			return;
 		}
 
-		const credentials = readAuthCredentials();
-		if (credentials?.oauth_token === undefined) {
+		const hasToken =
+			getAuthFromEnv({ allowGlobalAuthKey: false }) !== undefined;
+		const credentials = hasToken ? undefined : readAuthCredentials();
+		const scopes =
+			credentials?.oauth_token === undefined ? undefined : credentials.scopes;
+		if (hasToken) {
+			const tokenVariable = process.env.CLOUDFLARE_API_TOKEN
+				? "CLOUDFLARE_API_TOKEN"
+				: "CF_API_TOKEN";
+			log.warn(
+				argv.available
+					? `Using ${theme.code(tokenVariable)}. OAuth grants do not apply.`
+					: `${theme.code("CLOUDFLARE_API_TOKEN")} is set, so its own permissions apply rather than OAuth scopes.`
+			);
+		} else if (credentials?.oauth_token === undefined) {
 			log.info(
 				`Not logged in. Run ${theme.code(reloginCommand(false))} to log in.`
 			);
-			return;
-		}
-
-		const { scopes } = credentials;
-		if (!scopes) {
+		} else if (!scopes) {
 			log.info(
 				`This login didn't record its scopes. Run ${theme.code(reloginCommand(true))} to log in again.`
 			);
-			return;
 		}
 
+		const getCatalogue = () =>
+			loadScopeCatalogue(async () => {
+				if (credentials?.oauth_token === undefined && !hasToken) {
+					throw new Error("Not logged in");
+				}
+				const { createCommandClient } = await import("../../lib/auth.js");
+				return createCommandClient(argv);
+			});
+		const { product, filter, json } = argv;
+		if (argv.available) {
+			if (product === undefined) {
+				return printAvailable(availableScopes(scopes, filter), json);
+			}
+			const catalogue = await getCatalogue().catch((cause: unknown) => {
+				throw new Error(
+					"Cannot filter by product without the scope catalogue. Run cf auth scopes --available --filter <term> to search scope IDs instead.",
+					{ cause }
+				);
+			});
+			return printAvailable(
+				availableScopes(scopes, filter, { product, catalogue }),
+				json
+			);
+		}
+		if (!scopes) {
+			return;
+		}
 		if (!hasProductScopes(scopes)) {
 			log.info(
 				`No product scopes granted. Run ${theme.code(reloginCommand(true))} to log in with the default scopes.`
@@ -112,10 +178,7 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 
 		let catalogue: ScopeCatalogue;
 		try {
-			catalogue = await loadScopeCatalogue(async () => {
-				const { createCommandClient } = await import("../../lib/auth.js");
-				return createCommandClient(argv);
-			});
+			catalogue = await getCatalogue();
 		} catch (err) {
 			log.warn(
 				`Couldn't load Cloudflare's scope catalogue (${describeCatalogueFailure(err)}), so scopes are listed without product groups.`
@@ -124,7 +187,7 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 			return;
 		}
 
-		if (argv.product === undefined && !argv.all && argv.filter === undefined) {
+		if (product === undefined && !argv.all && filter === undefined) {
 			console.log(formatScopeSummary(scopes, catalogue));
 			log.info(
 				`Run ${theme.code("cf auth scopes <product>")} to see a product's permissions, or ${theme.code("cf auth scopes --all")} for every granted product.`
@@ -132,7 +195,6 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 			return;
 		}
 
-		const { product } = argv;
 		if (
 			product !== undefined &&
 			!areaTitles(catalogue).some((area) => matchesArea(area, product))
@@ -144,10 +206,8 @@ const scopesCommand: CommandModule<object, ScopesArgs> = {
 		}
 
 		console.log(
-			formatScopeGroups(scopes, catalogue, {
-				product: argv.product,
-				filter: argv.filter,
-			}) || theme.muted("No granted scopes match.")
+			formatScopeGroups(scopes, catalogue, { product, filter }) ||
+				theme.muted("No granted scopes match.")
 		);
 	},
 };

@@ -13,6 +13,8 @@ const catalogue = [
 ];
 
 const env = { CLOUDFLARE_API_BASE_URL: TEST_BASE_URL };
+const agentEnv = { ...env, AI_AGENT: "test-agent" };
+const available = ["auth", "scopes", "--available"];
 
 function writeScopes(scopes?: string[], profile?: string): void {
 	writeAuthConfigFile(
@@ -46,6 +48,154 @@ describe("cf auth scopes", () => {
 				});
 			})
 		);
+	});
+
+	it("compares exact requestable IDs offline, normalizing only the search term", async () => {
+		writeScopes(["workers_scripts:write", "workers-scripts.custom"], "work");
+		await runCf(
+			[...available, "--profile", "work", "--filter", "WORKERS_SCRIPTS"],
+			agentEnv
+		);
+		expect(JSON.parse(std.out)).toEqual([
+			{ scope: "workers-scripts.bind", granted: false },
+			{ scope: "workers-scripts.read", granted: false },
+			{ scope: "workers-scripts.write", granted: false },
+			{ scope: "workers_scripts:write", granted: true },
+		]);
+		expect(catalogueRequests).toBe(0);
+	});
+
+	it("shows ungranted scopes even if no product scopes were granted", async () => {
+		writeScopes(["openid"]);
+		await runCf([...available, "--filter", "workers-deployments"], agentEnv);
+		expect(JSON.parse(std.out)).toEqual([
+			{ scope: "workers_deployments:read", granted: false },
+		]);
+		expect(std.err).not.toContain("--scopes");
+		expect(catalogueRequests).toBe(0);
+	});
+
+	it("forces a table for agents with --no-json", async () => {
+		await runCf(
+			[...available, "--filter", "user-api-tokens", "--no-json"],
+			agentEnv
+		);
+		expect(std.out).toMatchInlineSnapshot(`
+			"OAuth scope            Status for this login
+			user-api-tokens.write  Not granted"
+		`);
+		expect(std.err).toContain("To request scopes, use cf auth login --scopes.");
+		expect(catalogueRequests).toBe(0);
+	});
+
+	it("suggests requesting missing scopes for the selected profile", async () => {
+		writeScopes(["workers-scripts.read"], "work");
+		const args = [...available, "--profile", "work", "--no-json", "--filter"];
+		await runCf([...args, "workers-scripts.read"], env);
+		expect(std.getAndClearErr()).not.toContain("--scopes");
+		await runCf([...args, "workers-scripts."], env);
+		expect(std.err).toContain("cf auth create work --scopes");
+	});
+
+	it("supports explicit JSON when filtering by product", async () => {
+		await runCf([...available, "dns", "--filter", "dns.read", "--json"], env);
+		expect(JSON.parse(std.out)).toEqual([{ scope: "dns.read", granted: true }]);
+	});
+
+	it.each(["--json", "--no-json"])(
+		"requires --available for %s",
+		async (flag) => {
+			await expect(runCf(["auth", "scopes", flag], env)).rejects.toThrow(
+				`${flag} requires --available`
+			);
+			expect(catalogueRequests).toBe(0);
+		}
+	);
+
+	it("does not infer grants from an overridden OAuth profile", async () => {
+		await runCf([...available, "--filter", "dns.read"], {
+			...agentEnv,
+			CLOUDFLARE_API_TOKEN: "test-token",
+		});
+		expect(JSON.parse(std.out)).toEqual([{ scope: "dns.read", granted: null }]);
+		expect(std.err).toContain(
+			"Using CLOUDFLARE_API_TOKEN. OAuth grants do not apply."
+		);
+		expect(catalogueRequests).toBe(0);
+	});
+
+	it("explains the active API token once instead of repeating unknown grants", async () => {
+		await runCf([...available, "--filter", "workers-scripts.", "--no-json"], {
+			...env,
+			CF_API_TOKEN: "test-token",
+		});
+		expect(std.err).toContain("Using CF_API_TOKEN. OAuth grants do not apply.");
+		expect(std.err).not.toContain("--scopes");
+		expect(std.out).toMatchInlineSnapshot(`
+			"Available OAuth scopes
+			workers-scripts.bind
+			workers-scripts.read
+			workers-scripts.write"
+		`);
+	});
+
+	it("omits the login column only when the grant is unknown, not empty", async () => {
+		const args = [...available, "--filter", "dns.read", "--no-json"];
+		writeScopes();
+		await runCf(args, env);
+		expect(std.getAndClearOut()).toBe("Available OAuth scopes\ndns.read");
+		expect(std.err).toContain("This login didn't record its scopes.");
+		writeScopes([]);
+		await runCf(args, env);
+		expect(std.out).toMatch(/dns\.read +Not granted/);
+	});
+
+	it("distinguishes missing scope information from a known empty grant", async () => {
+		writeScopes();
+		await runCf([...available, "--filter", "user-api-tokens"], agentEnv);
+		expect(JSON.parse(std.getAndClearOut())).toEqual([
+			{ scope: "user-api-tokens.write", granted: null },
+		]);
+		writeScopes([]);
+		await runCf([...available, "--filter", "user-api-tokens"], agentEnv);
+		expect(JSON.parse(std.out)).toEqual([
+			{ scope: "user-api-tokens.write", granted: false },
+		]);
+	});
+
+	it("uses the catalogue for product filtering, not as the source of requestable IDs", async () => {
+		writeScopes(["openid"]);
+		server.use(
+			http.get(`${TEST_BASE_URL}/oauth/scopes`, () =>
+				HttpResponse.json({
+					success: true,
+					result: [
+						...catalogue,
+						{ id: "d1.custom", category: "developer_platform" },
+					],
+				})
+			)
+		);
+		await runCf([...available, "developer", "--filter", "d1"], agentEnv);
+		expect(JSON.parse(std.out)).toEqual([{ scope: "d1.read", granted: false }]);
+	});
+
+	it("does not silently drop a product filter if the catalogue is unavailable", async () => {
+		server.use(
+			http.get(
+				`${TEST_BASE_URL}/oauth/scopes`,
+				() => new HttpResponse(null, { status: 403 })
+			)
+		);
+		await expect(runCf([...available, "developer"], agentEnv)).rejects.toThrow(
+			"cf auth scopes --available --filter"
+		);
+		expect(std.out).toBe("");
+	});
+
+	it("returns an empty array for a filter with no requestable IDs", async () => {
+		await runCf([...available, "--filter", "not-a-scope"], agentEnv);
+		expect(JSON.parse(std.out)).toEqual([]);
 	});
 
 	it("summarizes granted scopes by catalogue category", async () => {
@@ -199,5 +349,17 @@ describe("cf auth scopes", () => {
 		expect(std.err).toContain("your login was rejected");
 		expect(std.err).toContain("cf auth login --force");
 		expect(std.err).not.toContain("CLOUDFLARE_API_TOKEN");
+	});
+});
+
+describe("cf auth scopes before login", () => {
+	runInTempDir();
+	const std = mockOutputStreams();
+	it("lists requestable scopes with unknown grants without signing in", async () => {
+		await runCf([...available, "--filter", "workers-scripts.read"], agentEnv);
+		expect(JSON.parse(std.out)).toEqual([
+			{ scope: "workers-scripts.read", granted: null },
+		]);
+		expect(std.err).toContain("Not logged in");
 	});
 });

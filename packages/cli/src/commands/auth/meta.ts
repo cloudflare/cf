@@ -106,8 +106,7 @@ export default [
 		name: "scopes",
 		fullPath: ["auth", "scopes"],
 		category: "read",
-		description:
-			"Show the OAuth scopes granted to the current login, by product",
+		description: "Show granted or available OAuth scopes",
 		usage: "cf auth scopes [product] [options]",
 		arguments: [
 			{
@@ -116,7 +115,7 @@ export default [
 				type: "string",
 				required: false,
 				description:
-					"Show the granted permissions in product areas matching this name, such as dns or developer",
+					"Show scopes in product areas matching this name, such as dns or developer",
 			},
 		],
 		options: [
@@ -128,11 +127,25 @@ export default [
 				default: false,
 			},
 			{
+				name: "available",
+				type: "boolean",
+				required: false,
+				description:
+					"List the OAuth scopes cf can request and whether the current login grants each one",
+				default: false,
+			},
+			{
 				name: "filter",
 				type: "string",
 				required: false,
+				description: "Show scopes whose ID contains this term",
+			},
+			{
+				name: "json",
+				type: "boolean",
+				required: false,
 				description:
-					"Show the granted permissions whose scope contains this term",
+					"With --available, show JSON (default for CI, non-interactive runs and agents; use --no-json for a table)",
 			},
 			{
 				name: "dry-run",

@@ -2,6 +2,7 @@ import { DefaultScopeKeys } from "@cloudflare/workers-auth/cf";
 import { describe, expect, it } from "vite-plus/test";
 import {
 	areaTitles,
+	formatAvailableScopes,
 	formatScopeGroups,
 	formatScopeSummary,
 	groupScopes,
@@ -55,6 +56,19 @@ const scopes: CatalogueScope[] = [
 const catalogue: ScopeCatalogue = new Map(scopes.map((s) => [s.id, s]));
 
 describe("scope groups", () => {
+	it("distinguishes requestable scopes from the current login's grants", () => {
+		const table = formatAvailableScopes([
+			{ scope: "workers:read", granted: true },
+			{ scope: "workers_deployments:read", granted: false },
+		]);
+		expect(table).toMatchInlineSnapshot(`
+			"OAuth scope               Status for this login
+			workers:read              Granted
+			workers_deployments:read  Not granted"
+		`);
+		expect(formatAvailableScopes([])).toContain("No available scopes match.");
+	});
+
 	it("groups scopes by their catalogue category", () => {
 		const groups = groupScopes(["d1.read", "dns.read", "ai.read"], catalogue);
 

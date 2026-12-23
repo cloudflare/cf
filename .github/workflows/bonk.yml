@@ -14,25 +14,34 @@ jobs:
   # Every check on whether Roboreview may run lives in this job. The roboreview
   # job only starts when all of them pass.
   authorize:
-    # Triggered only by a comment that starts with 🤖, from a trusted repository contributor.
-    # The Bonk action independently verifies the actor has write permission.
-    if: |
-      github.event.sender.type != 'Bot' &&
-      startsWith(github.event.comment.body, '🤖') &&
-      contains(fromJSON('["COLLABORATOR", "MEMBER", "OWNER"]'), github.event.comment.author_association)
+    # Only comments that start with 🤖 count, so comments that merely include
+    # the emoji don't start a run.
+    if: github.event.sender.type != 'Bot' && startsWith(github.event.comment.body, '🤖')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       pull-requests: read
     outputs:
-      allowed: ${{ steps.source.outputs.allowed }}
+      allowed: ${{ steps.check.outputs.allowed }}
+      attempt: ${{ github.run_attempt }}
     steps:
-      # Roboreview runs on issues and on pull requests from branches in this
-      # repository. If the pull request's source can't be confirmed, the
-      # roboreview job is skipped.
-      - name: Check where the pull request comes from
-        id: source
+      # Roboreview runs for people with write access to this repository, on
+      # issues and on pull requests from branches in this repository. If either
+      # can't be confirmed, the roboreview job is skipped.
+      - name: Check the comment author and where the pull request comes from
+        id: check
         run: |
+          permission=$(gh api "repos/${REPO}/collaborators/${COMMENT_AUTHOR}/permission" --jq '.permission') || permission=""
+          if [ "$permission" != "admin" ] && [ "$permission" != "write" ]; then
+            echo "Skipping: ${COMMENT_AUTHOR} does not have write access to ${REPO} (has: ${permission:-unknown})"
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "${COMMENT_AUTHOR} has ${permission} access to ${REPO}"
+
+          # An empty PR_NUMBER means the comment is on an issue, not a pull
+          # request. Issues run from the default branch, so there's no pull
+          # request source to check.
           if [ -z "$PR_NUMBER" ]; then
             echo "The comment is on an issue"
             echo "allowed=true" >> "$GITHUB_OUTPUT"
@@ -48,12 +57,15 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number || (github.event.issue.pull_request && github.event.issue.number) || '' }}
 
   roboreview:
     needs: authorize
-    if: needs.authorize.outputs.allowed == 'true'
+    # Re-running only this job would reuse authorize's result from an earlier
+    # attempt, so it only starts when authorize ran in this attempt.
+    if: needs.authorize.outputs.allowed == 'true' && needs.authorize.outputs.attempt == github.run_attempt
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

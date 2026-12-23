@@ -3,7 +3,7 @@ import { unknownResponse } from "../api/error.js";
 import { send } from "../api/fetch.js";
 import { API_TIMEOUT_MS, rateLimitRetriesEnabled } from "./api-constants.js";
 import { createApiFetch } from "./api-fetch.js";
-import { isUploadBody } from "./api-upload.js";
+import { isUploadBody, withUploadIdleTimeout } from "./api-upload.js";
 import { getAuthToken } from "./auth-token.js";
 import { getComplianceRegion } from "./context.js";
 import { isAgenticOrNonInteractive } from "./interactive.js";
@@ -181,8 +181,12 @@ export async function fetchRawResponse(
 		}
 	}
 
+	const upload = isUploadBody(body);
+	if (upload && !local) {
+		fetchImpl = createApiFetch(withUploadIdleTimeout(globalThis.fetch));
+	}
 	const fetchAttempt: typeof fetch =
-		isUploadBody(body) || timeoutMs === null
+		upload || timeoutMs === null
 			? fetchImpl
 			: (input, init) =>
 					fetchImpl(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });

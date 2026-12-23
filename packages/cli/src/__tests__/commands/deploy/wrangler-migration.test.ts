@@ -28,7 +28,13 @@ const legacyProject = {
 	"package.json": JSON.stringify({
 		name: "legacy-worker",
 		type: "module",
-		devDependencies: { cf: "1.0.0-rc.6", wrangler: "4.168.0" },
+		// TypeScript is declared so project setup has nothing to install, which would download
+		// every dependency
+		devDependencies: {
+			cf: "1.0.0-rc.6",
+			typescript: "5.9.3",
+			wrangler: "4.168.0",
+		},
 	}),
 	"wrangler.jsonc": JSON.stringify({
 		name: "legacy-worker",

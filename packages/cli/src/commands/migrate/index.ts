@@ -28,7 +28,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		force: {
 			type: "boolean",
 			default: false,
-			description: `Run even if the Git worktree is not clean`,
+			description: `Skip setup's questions and use the detected settings`,
 		},
 	});
 }

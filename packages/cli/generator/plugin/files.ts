@@ -456,7 +456,7 @@ class Walk {
 			}
 			return [field];
 		});
-		return obj([
+		const schema = obj([
 			["operationId", method.operationId],
 			["httpMethod", op.method.toUpperCase()],
 			["path", op.path],
@@ -465,6 +465,10 @@ class Walk {
 			["hasRequestBody", op.hasRequestBody],
 			["requestBodyFields", fields],
 		]);
+		if (method.apiTokenGroups) {
+			schema["permissions"] = obj([["anyOf", method.apiTokenGroups]]);
+		}
+		return schema;
 	}
 
 	/** `generateCommandFile`. */

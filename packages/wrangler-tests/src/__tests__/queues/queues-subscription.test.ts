@@ -306,7 +306,7 @@ describe("queues subscription", () => {
 					"queues subscriptions create --destination-queue-id queueId --destination-type queues.queue --source-type invalid --events test"
 				)
 			).rejects.toThrow(
-				/Argument: source-type, Given: "invalid", Choices: "images", "kv", "r2", "superSlurper", "vectorize", "workersAi\.model", "workersBuilds\.worker", "workers\.script", "workflows\.workflow"/
+				/Argument: source-type, Given: "invalid", Choices: "browserRun", "images", "kv", "r2", "superSlurper", "vectorize", "workersAi\.model", "workersBuilds\.worker", "workers\.script", "workflows\.workflow"/
 			);
 		});
 

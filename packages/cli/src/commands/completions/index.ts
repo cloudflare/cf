@@ -25,9 +25,11 @@ import { isCommandsMetadata, loadMeta } from "../../lib/metadata.js";
 import { runWithTelemetry } from "../../lib/telemetry/run.js";
 import {
 	SHELLS,
+	getExecutableName,
 	getLoadInstructions,
 	installScript,
 	refreshInstalledScripts,
+	renderScript,
 } from "./install.js";
 import type { CommandMeta, OptionMeta } from "../../lib/metadata.js";
 import type { Shell } from "./install.js";
@@ -230,18 +232,23 @@ const completeCommand: CommandModule<object, CompleteArgs> & {
 			{ command: "complete", classification: { safeFlags: ["install"] } },
 			argv as Record<string, unknown>,
 			async () => {
+				const executable = getExecutableName();
 				if (!argv.install) {
-					t.setup("cf", "cf", shell);
+					console.log(renderScript(shell, executable).replace(/\n$/, ""));
 					return;
 				}
-				const path = installScript(shell);
+				const path = installScript(shell, executable);
 				const [{ printSuccess }, { log }] = await Promise.all([
 					import("../../lib/output.js"),
 					import("../../lib/ui/log.js"),
 				]);
 				console.log(path);
 				printSuccess(`Wrote ${shell} completions to ${path}`);
-				const { command, message } = getLoadInstructions(shell, path);
+				const { command, message } = getLoadInstructions(
+					shell,
+					path,
+					executable
+				);
 				log.info(message, command);
 			}
 		);

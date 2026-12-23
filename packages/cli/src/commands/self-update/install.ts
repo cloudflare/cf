@@ -343,31 +343,42 @@ export async function currentNpmVersion(
 		return undefined;
 	}
 	try {
-		const { version } = JSON.parse(await readFile(npmManifest, "utf8")) as {
+		const { version, bin: declaredBin } = JSON.parse(
+			await readFile(npmManifest, "utf8")
+		) as {
 			version?: string;
+			bin?: Record<string, string> | string;
 		};
 		if (typeof version !== "string" || valid(version) !== version) {
 			return undefined;
 		}
-		const entrypoint = join(dirname(npmManifest), "bin", "cf");
 		const modules = dirname(dirname(npmManifest));
 		const bin =
 			process.platform === "win32"
 				? dirname(modules)
 				: join(modules, "../../bin");
-		await access(
-			entrypoint,
-			process.platform === "win32" ? fsConstants.R_OK : fsConstants.X_OK
-		);
-		const targetPath = await realpath(entrypoint);
 		for (const alias of ["cf", "cloudflare"]) {
+			// Each alias links to the entry the installed release declares for
+			// it; releases before `bin/cloudflare` linked both to `bin/cf`.
+			const declared =
+				typeof declaredBin === "object" ? declaredBin[alias] : undefined;
+			const entrypoint = join(dirname(npmManifest), declared ?? "bin/cf");
+			await access(
+				entrypoint,
+				process.platform === "win32" ? fsConstants.R_OK : fsConstants.X_OK
+			);
+			const targetPath = await realpath(entrypoint);
 			if (process.platform === "win32") {
 				for (const extension of ["", ".cmd", ".ps1"]) {
 					const shim = await readFile(
 						join(bin, `${alias}${extension}`),
 						"utf8"
 					);
-					if (!shim.replaceAll("\\", "/").includes("/node_modules/cf/bin/cf")) {
+					if (
+						!shim
+							.replaceAll("\\", "/")
+							.includes(`/node_modules/cf/bin/${basename(entrypoint)}`)
+					) {
 						return undefined;
 					}
 				}

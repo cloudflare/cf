@@ -268,11 +268,12 @@ export function resolve(method: Method): OperationInfo {
 		objectBody(unwrapped, [], obj(), requiredBooleanBodyLiterals);
 	}
 	const objectAnyOf = unwrapped && objectAnyOfMembers(unwrapped);
+	const schemaSensitivePaths = unwrapped ? sensitivePaths(unwrapped) : [];
 	const bodySensitivePaths =
 		unwrapped?.kind === "array" ||
 		(unwrapped?.kind === "union" && (objectAnyOf || bodyParams.length === 0))
-			? sensitivePaths(unwrapped)
-			: undefined;
+			? schemaSensitivePaths
+			: withNestedSensitivePaths(bodyParams, schemaSensitivePaths);
 	if (objectAnyOf) {
 		for (const param of bodyParams) {
 			param.sensitive ||=
@@ -322,6 +323,28 @@ export function resolve(method: Method): OperationInfo {
 		]),
 	};
 	return { ...info, wire: wire(method, info) };
+}
+
+/**
+ * The sensitive paths of an ordinary JSON object body: those of its flags,
+ * and those the schema marks inside arrays of objects, which have no flag of
+ * their own. Undefined if there are none, so the handler falls back to the
+ * flags.
+ */
+function withNestedSensitivePaths(
+	bodyParams: readonly BodyParamInfo[],
+	schemaPaths: readonly string[][]
+): string[][] | undefined {
+	const paths = new Map<string, string[]>();
+	for (const param of bodyParams) {
+		if (param.sensitive) {
+			paths.set(JSON.stringify(param.apiFieldPath), [...param.apiFieldPath]);
+		}
+	}
+	for (const path of schemaPaths) {
+		paths.set(JSON.stringify(path), path);
+	}
+	return paths.size > 0 ? [...paths.values()] : undefined;
 }
 
 function sensitivePaths(type: Type): string[][] {

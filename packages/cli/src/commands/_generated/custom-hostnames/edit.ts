@@ -190,7 +190,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								zone_id: zoneId,
 								custom_hostname_id: argv["custom-hostname-id"],
 							}),
-							sensitiveBodyPaths: [["ssl", "custom_key"]],
+							sensitiveBodyPaths: [
+								["ssl", "custom_key"],
+								["ssl", "custom_cert_bundle", "custom_key"],
+							],
 						});
 						return;
 					}
@@ -254,7 +257,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							zone_id: zoneId,
 							custom_hostname_id: argv["custom-hostname-id"],
 						}),
-						sensitiveBodyPaths: [["ssl", "custom_key"]],
+						sensitiveBodyPaths: [
+							["ssl", "custom_key"],
+							["ssl", "custom_cert_bundle", "custom_key"],
+						],
 					});
 					return;
 				}

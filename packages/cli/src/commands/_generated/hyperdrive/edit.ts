@@ -138,6 +138,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								account_id: accountId,
 								hyperdrive_id: argv["hyperdrive-id"],
 							}),
+							sensitiveBodyPaths: [
+								["origin", "password"],
+								["origin", "access_client_secret"],
+							],
 						});
 						return;
 					}
@@ -181,6 +185,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							account_id: accountId,
 							hyperdrive_id: argv["hyperdrive-id"],
 						}),
+						sensitiveBodyPaths: [
+							["origin", "password"],
+							["origin", "access_client_secret"],
+						],
 					});
 					return;
 				}

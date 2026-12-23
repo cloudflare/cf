@@ -411,15 +411,24 @@ describe("handleError", () => {
 			expect(stderr()).toContain("cf auth login");
 		});
 
-		it("hints to check permissions on 403", () => {
+		it("shows the Ray ID and does not guess the credential on 403", () => {
 			handleError(
 				new ApiError({
 					message: "Forbidden",
 					statusCode: 403,
+					rawResponse: rawResponse(
+						new Response(null, {
+							status: 403,
+							headers: { "CF-Ray": "0123456789abcdef-SJC" },
+						})
+					),
 					body: { errors: [] },
 				})
 			);
-			expect(stderr()).toContain("Check your API token permissions");
+			expect(stderr()).toContain(
+				"Check your permissions and access to this resource."
+			);
+			expect(stderr()).toContain("Ray ID: 0123456789abcdef-SJC");
 		});
 
 		it("keeps the 403 hint for the same code outside Worker uploads", () => {
@@ -431,9 +440,11 @@ describe("handleError", () => {
 			});
 			error.code = 10037;
 			handleError(error);
-			expect(stderr()).toContain("Check your API token permissions");
+			expect(stderr()).toContain(
+				"Check your permissions and access to this resource."
+			);
 			expect(renderJsonError(error).error.hint).toBe(
-				"Check your API token permissions"
+				"Check your permissions and access to this resource."
 			);
 		});
 
@@ -447,7 +458,7 @@ describe("handleError", () => {
 			);
 			const out = stderr();
 			expect(out).not.toContain("cf auth login");
-			expect(out).not.toContain("Check your API token permissions");
+			expect(out).not.toContain("permissions");
 		});
 	});
 

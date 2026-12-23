@@ -2,6 +2,7 @@ import { APIError as WorkersUtilsAPIError } from "@cloudflare/workers-utils";
 import { abortedResponse, unknownResponse } from "../api/error.js";
 import { VERSION } from "../version.js";
 import { apiMessages } from "./api-messages.js";
+import { commandAuth } from "./auth-source.js";
 import { CliExit } from "./cli-exit.js";
 import { openSession } from "./session.js";
 import { errorBlock } from "./ui/blocks.js";
@@ -36,6 +37,28 @@ export function omitPermissionHint(error: Error): void {
 	errorsWithoutPermissionHint.add(error);
 }
 
+function permissionHint(): string {
+	const { source, product } = commandAuth.getStore() ?? {};
+	if (source?.method === "api-token") {
+		return `${source.variable} takes precedence over OAuth. Check the token's permissions and account access.`;
+	}
+	if (source?.method === "oauth" && /^[\w-]+$/.test(source.profile)) {
+		const profile =
+			source.profile === "default" ? "" : ` --profile=${source.profile}`;
+		const filter = product ? ` --filter ${product}` : "";
+		return `Using OAuth (profile: ${source.profile}). Check account access with 'cf auth whoami${profile}' and grants with 'cf auth scopes${filter}${profile}'.`;
+	}
+	return "Check your permissions and access to this resource.";
+}
+
+function forbiddenRayId(error: ApiError): string | undefined {
+	const ray =
+		error.statusCode === 403
+			? error.rawResponse?.headers.get("CF-Ray")
+			: undefined;
+	return ray && /^[\da-f]{16}(?:-[a-z]{3})?$/i.test(ray) ? ray : undefined;
+}
+
 function errorHint(error: unknown): string | undefined {
 	const status =
 		error instanceof ApiError
@@ -51,7 +74,7 @@ function errorHint(error: unknown): string | undefined {
 		error instanceof Error &&
 		!errorsWithoutPermissionHint.has(error)
 	) {
-		return "Check your API token permissions";
+		return permissionHint();
 	}
 	if (error instanceof Error && isMissingCredentialsError(error)) {
 		return "To continue without logging in, rerun this command with `--temporary-account`. cf will use a temporary account and print a claim URL.";
@@ -185,6 +208,7 @@ function jsonError(error: unknown, usage: boolean) {
 				boundedApiDiagnostic(error.body) ??
 				"Cloudflare API request failed",
 			status: error.statusCode ?? error.rawResponse?.status,
+			cfRay: forbiddenRayId(error),
 			...details,
 		};
 	}
@@ -294,7 +318,8 @@ export function handleError(error: unknown): unknown {
 		// When colors are off, chalk's no-op proxy strips the styling
 		// and `errorBlock` swaps in ASCII frame glyphs — same content,
 		// just plainer.
-		const tail = theme.muted(tailLine);
+		const ray = forbiddenRayId(error);
+		const tail = theme.muted(ray ? `${tailLine}\nRay ID: ${ray}` : tailLine);
 		let content: string;
 		if (apiEntries.length > 0) {
 			content = apiEntries

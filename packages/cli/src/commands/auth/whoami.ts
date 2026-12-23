@@ -3,6 +3,7 @@ import {
 	getCloudflareAuthProfileFromEnv,
 } from "@cloudflare/workers-auth";
 import { detectAgentContext } from "../../lib/agent-context.js";
+import { apiTokenVariable } from "../../lib/auth-source.js";
 import { getAuthToken } from "../../lib/auth-token.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import {
@@ -59,11 +60,7 @@ const whoamiCommand: CommandModule<object, WhoamiArgs> = {
 
 		// Determine the authentication source.
 		const envToken = getCloudflareAPITokenFromEnv();
-		const tokenVariable = envToken
-			? process.env.CLOUDFLARE_API_TOKEN
-				? "CLOUDFLARE_API_TOKEN"
-				: "CF_API_TOKEN"
-			: undefined;
+		const tokenVariable = envToken ? apiTokenVariable() : undefined;
 		const stored = envToken ? undefined : readAuthCredentials();
 		const profile = selectedProfile(argv, Boolean(envToken));
 		const json =

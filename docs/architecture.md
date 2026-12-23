@@ -1024,6 +1024,7 @@ redacted `message`. The record does not include stacks, request URLs, full
 response bodies, or arbitrary response headers. HTTP 429 records include the
 allowlisted retry and correlation fields described above when available.
 Credential recovery advice, when available, is included as `error.hint`.
+For HTTP 403 responses, cf uses the credential source selected during the invocation, not the environment after project cleanup. It reports the Ray ID as `error.cfRay` when available.
 Human error boxes and separate error hints are not printed in this mode.
 Progress, prompts, warnings, and subprocess output can
 still precede the record; use its final line rather than treating all of stderr

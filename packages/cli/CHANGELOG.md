@@ -1,5 +1,29 @@
 # cf
 
+## 1.5.0
+
+### Minor Changes
+
+- 53bd82f: Suggest close commands when a command is not found
+
+  An unknown command now lists up to two close commands, such as `cf zones list` for `cf zone list`. Suggestions cover typos, singular and plural words, swapped word order, and a group left out, as in `cf observability tail` for `cf tail`.
+
+  When no command is close, or the suggestion is wrong, the error points to `cf cli search` with your words in place of the help line.
+
+### Patch Changes
+
+- c78692c: Make boolean header parameters boolean flags
+
+  Header parameters that the API schema declares as boolean, such as `--x-magic-new-hc-target` on `cf magic-transit` tunnel, interconnect and site commands, were generated as string flags. Passing the flag without a value sent an empty header. These flags are now boolean, so `--x-magic-new-hc-target` sends `true` and `--no-x-magic-new-hc-target` sends `false`; an explicit `true` or `false` value still works.
+
+- 8115beb: Register shell completions for the `cloudflare` executable
+
+  `cf complete <shell>` printed a script that registered, and called back, only `cf`, so `cloudflare` (the name to use when another `cf` is on `PATH`) had no completion. The script now registers and calls back the name it was run as, and `--install` names the installed file after that executable: `cf complete <shell> --install` still writes `cf.<ext>`, while `cloudflare complete <shell> --install` writes `cloudflare.<ext>` (and links `cloudflare.fish` in Fish). Each name is installed separately and never touches the other program. The `cloudflare` bin is now its own small entry file that loads `cf`, so the name is known behind package-manager shims, and the Bash scripts for both names can be sourced in the same shell.
+
+- f608e79: Redact more credentials in generated `--dry-run` previews
+
+  Generated commands now redact every API field marked sensitive in the request preview, including fields nested inside objects and arrays that previously printed in clear text, such as Hyperdrive `origin.access_client_secret`, custom hostname `ssl.custom_cert_bundle[].custom_key` and Realtime recording storage credentials.
+
 ## 1.4.0
 
 ### Minor Changes

@@ -106,21 +106,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					continent: argv["continent"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar as112 top locations edns get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/as112/top/locations/edns/${argv["edns"] == null ? "<edns>" : encodeURIComponent(String(argv["edns"]))}`,
 						pathParams: { edns: String(argv["edns"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							edns: argv["edns"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { edns: argv["edns"], ...queryParams })
 				);

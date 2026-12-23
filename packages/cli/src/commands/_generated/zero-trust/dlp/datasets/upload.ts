@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -76,29 +76,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust dlp datasets upload",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dlp/datasets/${argv["dataset-id"] == null ? "<dataset-id>" : encodeURIComponent(String(argv["dataset-id"]))}/upload/${argv["dataset-version"] == null ? "<dataset-version>" : encodeURIComponent(String(argv["dataset-version"]))}`,
-						pathParams: {
-							"dataset-id": String(argv["dataset-id"] ?? ""),
-							"dataset-version": String(argv["dataset-version"] ?? ""),
-						},
-						bodyKind: "octet-stream",
-						body: argv.file !== undefined ? { file: argv.file } : argv.body,
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust dlp datasets upload",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"dataset-id": String(argv["dataset-id"] ?? ""),
+								"dataset-version": String(argv["dataset-version"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/dlp/datasets/${encodeURIComponent(String(argv["dataset-id"]))}/upload/${encodeURIComponent(String(argv["dataset-version"]))}`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "application/octet-stream" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -116,6 +123,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust dlp datasets upload",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"dataset-id": String(argv["dataset-id"] ?? ""),
+								"dataset-version": String(argv["dataset-version"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/dlp/datasets/${encodeURIComponent(String(argv["dataset-id"]))}/upload/${encodeURIComponent(String(argv["dataset-version"]))}`,
+								{
+									body: bodyData,
+									headers: { "Content-Type": "application/octet-stream" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,

@@ -71,41 +71,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf zones create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											account: {
-												id: argv["account-id"],
-											},
-											name: argv["name"],
-											type: argv["type"],
-										},
-										[],
-										["account"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zones create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, { body: bodyData }),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -126,6 +108,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[],
 					["account"]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zones create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, { body: bodyData }),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

@@ -60,32 +60,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf web-assets labels user operations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/labels/user/${argv["name"] == null ? "<name>" : encodeURIComponent(String(argv["name"]))}/resources/operation`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							name: String(argv["name"] ?? ""),
-						},
-						bodyKind: "json",
-						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf web-assets labels user operations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								name: String(argv["name"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+								name: argv["name"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,

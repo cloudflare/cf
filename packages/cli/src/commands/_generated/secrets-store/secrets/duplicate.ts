@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/secrets-store.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -85,41 +81,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf secrets-store secrets duplicate",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/secrets_store/stores/${argv["store-id"] == null ? "<store-id>" : encodeURIComponent(String(argv["store-id"]))}/secrets/${argv["secret-id"] == null ? "<secret-id>" : encodeURIComponent(String(argv["secret-id"]))}/duplicate`,
-						pathParams: {
-							"store-id": String(argv["store-id"] ?? ""),
-							"secret-id": String(argv["secret-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										comment: argv["comment"],
-										name: argv["name"],
-										scopes: argv["scopes"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf secrets-store secrets duplicate",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"store-id": String(argv["store-id"] ?? ""),
+								"secret-id": String(argv["secret-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								store_id: argv["store-id"],
+								secret_id: argv["secret-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -139,6 +129,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					scopes: argv["scopes"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf secrets-store secrets duplicate",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"store-id": String(argv["store-id"] ?? ""),
+							"secret-id": String(argv["secret-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							store_id: argv["store-id"],
+							secret_id: argv["secret-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

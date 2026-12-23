@@ -58,21 +58,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar bots get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/bots/${argv["bot-slug"] == null ? "<bot-slug>" : encodeURIComponent(String(argv["bot-slug"]))}`,
 						pathParams: { "bot-slug": String(argv["bot-slug"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							bot_slug: argv["bot-slug"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { bot_slug: argv["bot-slug"], ...queryParams })
 				);

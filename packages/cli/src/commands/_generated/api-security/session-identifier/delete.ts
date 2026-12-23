@@ -5,7 +5,12 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/api-security.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
+import {
+	createCommandClient,
+	getZoneId,
+	prepareApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
@@ -59,25 +64,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["if-match"] !== undefined)
 					headers["If-Match"] = String(argv["if-match"]);
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf api-security session-identifier delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/session_identifier`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 						},
-						bodyKind: "none",
+						request: prepareApiRequest(
+							client,
+							"DELETE",
+							`/zones/${argv.zoneId}/session_identifier`,
+							{ headers: Object.keys(headers).length > 0 ? headers : undefined }
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
 
 				if (
 					!(await confirmDelete({
@@ -88,7 +99,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					requestApi<unknown>(
 						client,

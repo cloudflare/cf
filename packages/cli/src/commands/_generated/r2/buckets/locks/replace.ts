@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -87,42 +87,45 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["cf-r2-jurisdiction"] !== undefined)
 					headers["cf-r2-jurisdiction"] = String(argv["cf-r2-jurisdiction"]);
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 buckets locks replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/lock`,
-						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										rules: parseObjectArray(argv["rules"], "rules"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This replaces the R2 bucket's lock rules. Removing or shortening retention can allow objects to be overwritten or deleted.`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf r2 buckets locks replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/lock`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
+
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This replaces the R2 bucket's lock rules. Removing or shortening retention can allow objects to be overwritten or deleted.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -146,6 +149,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["rules"],
 						parseObjectArray(argv["rules"], "rules")
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf r2 buckets locks replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/lock`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
+
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This replaces the R2 bucket's lock rules. Removing or shortening retention can allow objects to be overwritten or deleted.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

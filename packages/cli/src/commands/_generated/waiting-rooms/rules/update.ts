@@ -60,32 +60,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf waiting-rooms rules update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/waiting_rooms/${argv["waiting-room-id"] == null ? "<waiting-room-id>" : encodeURIComponent(String(argv["waiting-room-id"]))}/rules`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"waiting-room-id": String(argv["waiting-room-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body: argv.body !== undefined ? parseBody(argv.body) : undefined,
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf waiting-rooms rules update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"waiting-room-id": String(argv["waiting-room-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+								waiting_room_id: argv["waiting-room-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,

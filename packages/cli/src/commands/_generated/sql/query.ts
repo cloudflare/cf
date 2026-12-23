@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -109,37 +109,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf sql query",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics/sql`,
-						pathParams: {},
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? mergeBodyPositionals(parseBody(argv.body), [
-											{ name: "query", field: "query", value: argv["query"] },
-										])
-									: compactBody({
-											scope: {
-												accountTag: argv["scope-account"],
-												zoneTag: argv["scope-zone"],
-											},
-											time_range: {
-												end: argv["time-until"],
-												start: argv["time-since"],
-											},
-											query: argv["query"],
-										}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -149,11 +118,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								])
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf sql query",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/analytics/sql`,
+								{ body: fileContent, headers: { "Content-Type": "text/plain" } }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,
@@ -168,6 +155,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf sql query",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/analytics/sql`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,
@@ -195,6 +198,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv["time-since"] !== undefined)
 					setNestedValue(bodyData, ["time_range", "start"], argv["time-since"]);
 				if (argv["query"] !== undefined) bodyData["query"] = argv["query"];
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf sql query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/analytics/sql`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

@@ -323,27 +323,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					shadowed_by_name: argv["shadowed-by-name"],
 					shadowing_name: argv["shadowing-name"],
 				};
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf dns records list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/dns_records`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { zone_id: zoneId, ...queryParams })
 				);

@@ -87,23 +87,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page: argv["page"],
 					per_page: argv["per-page"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf organizations shares list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/shares`,
 						pathParams: {
 							"organization-id": String(argv["organization-id"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							organization_id: argv["organization-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						organization_id: argv["organization-id"],

@@ -88,32 +88,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					region: argv["region"],
 				};
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf speed schedule delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/speed_api/schedule/${argv["url"] == null ? "<url>" : encodeURIComponent(String(argv["url"]))}`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 							url: String(argv["url"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							url: argv["url"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
 
 				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						zone_id: zoneId,

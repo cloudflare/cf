@@ -282,103 +282,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf feedback send",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/feedback/send`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											actual: argv["actual"],
-											agent: {
-												commands: parseObjectArray(
-													argv["agent-commands"],
-													"agent-commands"
-												),
-												docs_urls: argv["agent-docs-urls"],
-												errors: parseObjectArray(
-													argv["agent-errors"],
-													"agent-errors"
-												),
-												model: argv["agent-model"],
-												name: argv["agent-name"],
-												repro_steps: argv["agent-repro-steps"],
-												stats: {
-													duration_ms: argv["agent-stats-duration-ms"],
-													retries: argv["agent-stats-retries"],
-													tool_calls: argv["agent-stats-tool-calls"],
-													turns: argv["agent-stats-turns"],
-												},
-												version: argv["agent-version"],
-											},
-											attempted: argv["attempted"],
-											client: {
-												agent_detected: argv["client-agent-detected"],
-												agent_model_detected:
-													argv["client-agent-model-detected"],
-												arch: argv["client-arch"],
-												cli_delegated: argv["client-cli-delegated"],
-												cli_mode: argv["client-cli-mode"],
-												cli_version: argv["client-cli-version"],
-												error: {
-													message: argv["client-error-message"],
-													stack: argv["client-error-stack"],
-													telemetry_message:
-														argv["client-error-telemetry-message"],
-												},
-												is_ci: argv["client-is-ci"],
-												is_interactive: argv["client-is-interactive"],
-												last_command: {
-													args_used: argv["client-last-command-args-used"],
-													command: argv["client-last-command-command"],
-													error_codes: argv["client-last-command-error-codes"],
-													error_type: argv["client-last-command-error-type"],
-													exit_code: argv["client-last-command-exit-code"],
-													http_status: argv["client-last-command-http-status"],
-													outcome: argv["client-last-command-outcome"],
-												},
-												node_major: argv["client-node-major"],
-												os: argv["client-os"],
-												os_release: argv["client-os-release"],
-												package_manager: argv["client-package-manager"],
-												telemetry_enabled: argv["client-telemetry-enabled"],
-											},
-											command: argv["command"],
-											expected: argv["expected"],
-											fields: parseJsonMap(argv["fields"], "fields"),
-											impact: argv["impact"],
-											message: argv["message"],
-											product: argv["product"],
-											rating: argv["rating"],
-											schema_version: argv["schema-version"],
-											sent_at: argv["sent-at"],
-											sentiment: argv["sentiment"],
-											submission_id: argv["submission-id"],
-											suggestion: argv["suggestion"],
-											task: argv["task"],
-											type: argv["type"],
-										},
-										[["fields"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf feedback send",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, { body: bodyData }),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -456,6 +376,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["fields"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf feedback send",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, { body: bodyData }),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

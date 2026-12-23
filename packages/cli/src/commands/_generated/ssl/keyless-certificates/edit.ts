@@ -94,46 +94,37 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf ssl keyless-certificates edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/keyless_certificates/${argv["keyless-certificate-id"] == null ? "<keyless-certificate-id>" : encodeURIComponent(String(argv["keyless-certificate-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"keyless-certificate-id": String(
-								argv["keyless-certificate-id"] ?? ""
-							),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										enabled: argv["enabled"],
-										host: argv["host"],
-										name: argv["name"],
-										port: argv["port"],
-										tunnel: {
-											private_ip: argv["tunnel-private-ip"],
-											vnet_id: argv["tunnel-vnet-id"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf ssl keyless-certificates edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"keyless-certificate-id": String(
+									argv["keyless-certificate-id"] ?? ""
+								),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+								keyless_certificate_id: argv["keyless-certificate-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -156,6 +147,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						vnet_id: argv["tunnel-vnet-id"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf ssl keyless-certificates edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							"keyless-certificate-id": String(
+								argv["keyless-certificate-id"] ?? ""
+							),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+							keyless_certificate_id: argv["keyless-certificate-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

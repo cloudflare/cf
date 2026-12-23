@@ -58,26 +58,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf web-assets labels user delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/api_gateway/labels/user/${argv["name"] == null ? "<name>" : encodeURIComponent(String(argv["name"]))}`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 							name: String(argv["name"] ?? ""),
 						},
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							name: argv["name"],
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
 
 				if (
 					!(await confirmDelete({
@@ -87,7 +91,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, { zone_id: zoneId, name: argv["name"] })
 				);

@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -85,41 +85,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust casb findings instances export",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/data-security/posture/findings/${argv["finding-namespace-id"] == null ? "<finding-namespace-id>" : encodeURIComponent(String(argv["finding-namespace-id"]))}/instances/export`,
-						pathParams: {
-							"finding-namespace-id": String(
-								argv["finding-namespace-id"] ?? ""
-							),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										archived: argv["archived"],
-										max_affliction_date: argv["max-affliction-date"],
-										min_affliction_date: argv["min-affliction-date"],
-										orders: parseObjectArray(argv["orders"], "orders"),
-										search: argv["search"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb findings instances export",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"finding-namespace-id": String(
+									argv["finding-namespace-id"] ?? ""
+								),
+							},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/data-security/posture/findings/${encodeURIComponent(String(argv["finding-namespace-id"]))}/instances/export`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,
@@ -156,6 +151,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv["search"] !== undefined)
 					setNestedValue(bodyData, ["search"], argv["search"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust casb findings instances export",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"finding-namespace-id": String(
+								argv["finding-namespace-id"] ?? ""
+							),
+						},
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/data-security/posture/findings/${encodeURIComponent(String(argv["finding-namespace-id"]))}/instances/export`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

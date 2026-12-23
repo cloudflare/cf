@@ -205,70 +205,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf healthchecks edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/healthchecks/${argv["healthcheck-id"] == null ? "<healthcheck-id>" : encodeURIComponent(String(argv["healthcheck-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"healthcheck-id": String(argv["healthcheck-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											address: argv["address"],
-											check_regions: argv["check-regions"],
-											consecutive_fails: argv["consecutive-fails"],
-											consecutive_successes: argv["consecutive-successes"],
-											description: argv["description"],
-											http_config: {
-												allow_insecure: argv["http-config-allow-insecure"],
-												expected_body: argv["http-config-expected-body"],
-												expected_codes: argv["http-config-expected-codes"],
-												follow_redirects: argv["http-config-follow-redirects"],
-												header: parseJsonMap(
-													argv["http-config-header"],
-													"http-config-header"
-												),
-												method: argv["http-config-method"],
-												path: argv["http-config-path"],
-												port: argv["http-config-port"],
-											},
-											interval: argv["interval"],
-											name: argv["name"],
-											retries: argv["retries"],
-											suspended: argv["suspended"],
-											tcp_config: {
-												method: argv["tcp-config-method"],
-												port: argv["tcp-config-port"],
-											},
-											timeout: argv["timeout"],
-											type: argv["type"],
-										},
-										[["http_config", "header"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf healthchecks edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"healthcheck-id": String(argv["healthcheck-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+								healthcheck_id: argv["healthcheck-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -315,6 +280,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["http_config", "header"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf healthchecks edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							"healthcheck-id": String(argv["healthcheck-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+							healthcheck_id: argv["healthcheck-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

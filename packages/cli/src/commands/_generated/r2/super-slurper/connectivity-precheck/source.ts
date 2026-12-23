@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/r2.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -155,52 +151,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 super-slurper connectivity-precheck source",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/slurper/source/connectivity-precheck`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										bucket: argv["bucket"],
-										endpoint: argv["endpoint"],
-										keys: argv["keys"],
-										pathPrefix: argv["path-prefix"],
-										region: argv["region"],
-										secret: {
-											accessKeyId: argv["secret-access-key-id"],
-											secretAccessKey: argv["secret-secret-access-key"],
-											clientEmail: argv["secret-client-email"],
-											privateKey: argv["secret-private-key"],
-										},
-										vendor: argv["vendor"],
-										jurisdiction: argv["jurisdiction"],
-									}),
-						sensitiveBodyPaths: [
-							["secret", "secretAccessKey"],
-							["secret", "privateKey"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf r2 super-slurper connectivity-precheck source",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+							sensitiveBodyPaths: [
+								["secret", "secretAccessKey"],
+								["secret", "privateKey"],
+							],
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -225,6 +203,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					vendor: argv["vendor"],
 					jurisdiction: argv["jurisdiction"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf r2 super-slurper connectivity-precheck source",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+						sensitiveBodyPaths: [
+							["secret", "secretAccessKey"],
+							["secret", "privateKey"],
+						],
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

@@ -316,7 +316,6 @@ describe("cf --local end to end", () => {
 			method: "GET",
 			path: "/workflows",
 			pathParams: {},
-			query: {},
 			bodyKind: "none",
 		});
 		expect(preview).not.toHaveProperty("url");
@@ -333,6 +332,15 @@ describe("cf --local end to end", () => {
 			path: "/workflows",
 		});
 		expect(existsSync("state")).toBe(false);
+
+		log.mockClear();
+		await runCf(["workflows", "list", "--local", "--dry-run"], {
+			CLOUDFLARE_API_TOKEN: undefined,
+			CLOUDFLARE_API_BASE_URL: "https://api.example.test/v4",
+		});
+		expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+			path: "/workflows",
+		});
 	}, 60_000);
 
 	it("rejects a local dry run for a command with no local equivalent", async () => {

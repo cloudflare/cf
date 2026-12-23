@@ -5,7 +5,12 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/api-security.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
+import {
+	createCommandClient,
+	getZoneId,
+	prepareApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -80,39 +85,39 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf api-security session-identifier replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/session_identifier`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										fields: parseObjectArray(argv["fields"], "fields"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf api-security session-identifier replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/zones/${argv.zoneId}/session_identifier`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -137,6 +142,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["fields"],
 						parseObjectArray(argv["fields"], "fields")
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf api-security session-identifier replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/zones/${argv.zoneId}/session_identifier`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

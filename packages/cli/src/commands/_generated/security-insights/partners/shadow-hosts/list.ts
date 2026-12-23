@@ -11,7 +11,11 @@ import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	prepareRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -65,25 +69,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					cursor: argv["cursor"],
 					per_page: argv["per-page"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf security-insights partners shadow-hosts list",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/security-center/partners/${argv["partner"] == null ? "<partner>" : encodeURIComponent(String(argv["partner"]))}/shadow-hosts`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							partner: String(argv["partner"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
@@ -92,6 +81,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf security-insights partners shadow-hosts list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "GET",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							partner: String(argv["partner"] ?? ""),
+						},
+						request: await prepareRawRequest(
+							`/zones/${argv.zoneId}/security-center/partners/${encodeURIComponent(String(argv["partner"]))}/shadow-hosts${qs ? "?" + qs : ""}`,
+							{
+								method: "GET",
+								local: argv.local === true,
+								persistTo: argv.persistTo as string | undefined,
+							}
+						),
+					});
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/zones/${argv.zoneId}/security-center/partners/${encodeURIComponent(String(argv["partner"]))}/shadow-hosts${qs ? "?" + qs : ""}`,

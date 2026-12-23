@@ -216,23 +216,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					tlsVersion: argv["tls-version"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar http top ases browser-family get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/ases/browser_family/${argv["browser-family"] == null ? "<browser-family>" : encodeURIComponent(String(argv["browser-family"]))}`,
 						pathParams: {
 							"browser-family": String(argv["browser-family"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							browser_family: argv["browser-family"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						browser_family: argv["browser-family"],

@@ -5,11 +5,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/browser-run.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -23,7 +19,11 @@ import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	prepareRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -420,103 +420,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					cacheTTL: argv["cache-ttl"],
 					browser: argv["browser"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf browser-run quick-action screenshot",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/screenshot`,
-						pathParams: {},
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											actionTimeout: argv["action-timeout"],
-											addScriptTag: parseObjectArray(
-												argv["add-script-tag"],
-												"add-script-tag"
-											),
-											addStyleTag: parseObjectArray(
-												argv["add-style-tag"],
-												"add-style-tag"
-											),
-											allowRequestPattern: argv["allow-request-pattern"],
-											allowResourceTypes: argv["allow-resource-types"],
-											authenticate: {
-												password: argv["authenticate-password"],
-												username: argv["authenticate-username"],
-											},
-											bestAttempt: argv["best-attempt"],
-											cookies: parseObjectArray(argv["cookies"], "cookies"),
-											emulateMediaType: argv["emulate-media-type"],
-											gotoOptions: {
-												referer: argv["goto-options-referer"],
-												referrerPolicy: argv["goto-options-referrer-policy"],
-												timeout: argv["goto-options-timeout"],
-											},
-											html: argv["html"],
-											rejectRequestPattern: argv["reject-request-pattern"],
-											rejectResourceTypes: argv["reject-resource-types"],
-											screenshotOptions: {
-												captureBeyondViewport:
-													argv["screenshot-options-capture-beyond-viewport"],
-												clip: {
-													height: argv["screenshot-options-clip-height"],
-													scale: argv["screenshot-options-clip-scale"],
-													width: argv["screenshot-options-clip-width"],
-													x: argv["screenshot-options-clip-x"],
-													y: argv["screenshot-options-clip-y"],
-												},
-												encoding: argv["screenshot-options-encoding"],
-												fromSurface: argv["screenshot-options-from-surface"],
-												fullPage: argv["screenshot-options-full-page"],
-												omitBackground:
-													argv["screenshot-options-omit-background"],
-												optimizeForSpeed:
-													argv["screenshot-options-optimize-for-speed"],
-												quality: argv["screenshot-options-quality"],
-												type: argv["screenshot-options-type"],
-											},
-											scrollPage: argv["scroll-page"],
-											selector: argv["selector"],
-											setExtraHTTPHeaders: parseJsonMap(
-												argv["set-extra-httpheaders"],
-												"set-extra-httpheaders"
-											),
-											setJavaScriptEnabled: argv["set-java-script-enabled"],
-											url: argv["url"],
-											userAgent: argv["user-agent"],
-											viewport: {
-												deviceScaleFactor: argv["viewport-device-scale-factor"],
-												hasTouch: argv["viewport-has-touch"],
-												height: argv["viewport-height"],
-												isLandscape: argv["viewport-is-landscape"],
-												isMobile: argv["viewport-is-mobile"],
-												width: argv["viewport-width"],
-											},
-											waitForSelector: {
-												hidden: argv["wait-for-selector-hidden"],
-												selector: argv["wait-for-selector-selector"],
-												timeout: argv["wait-for-selector-timeout"],
-												visible: argv["wait-for-selector-visible"],
-											},
-											waitForTimeout: argv["wait-for-timeout"],
-										},
-										[["setExtraHTTPHeaders"]]
-									),
-						sensitiveBodyPaths: [["authenticate", "password"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
@@ -526,6 +435,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf browser-run quick-action screenshot",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: await prepareRawRequest(
+								`/accounts/${accountId}/browser-run/screenshot${qs ? "?" + qs : ""}`,
+								{
+									method: "POST",
+									local: argv.local === true,
+									persistTo: argv.persistTo as string | undefined,
+									body: JSON.stringify(bodyData),
+									contentType: "application/json",
+								}
+							),
+							sensitiveBodyPaths: [["authenticate", "password"]],
+						});
+						return;
+					}
 					const __cfRawBytes = await withProgress(`Creating`, async () =>
 						fetchRawBytes(
 							`/accounts/${accountId}/browser-run/screenshot${qs ? "?" + qs : ""}`,
@@ -799,6 +729,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf browser-run quick-action screenshot",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: await prepareRawRequest(
+							`/accounts/${accountId}/browser-run/screenshot${qs ? "?" + qs : ""}`,
+							{
+								method: "POST",
+								local: argv.local === true,
+								persistTo: argv.persistTo as string | undefined,
+								body: Object.keys(bodyData).length > 0 ? bodyData : undefined,
+							}
+						),
+						sensitiveBodyPaths: [["authenticate", "password"]],
+					});
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Creating`, async () =>
 					fetchRawBytes(
 						`/accounts/${accountId}/browser-run/screenshot${qs ? "?" + qs : ""}`,

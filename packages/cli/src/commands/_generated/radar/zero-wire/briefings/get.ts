@@ -50,20 +50,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar zero-wire briefings get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/zero_wire/briefings/${argv["slug"] == null ? "<slug>" : encodeURIComponent(String(argv["slug"]))}`,
 						pathParams: { slug: String(argv["slug"] ?? "") },
-						bodyKind: "none",
+						request: client.prepare(operation, { slug: argv["slug"] }),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { slug: argv["slug"] })
 				);

@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -206,55 +202,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust devices posture integrations create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/devices/posture/integration`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										config: {
-											api_url: argv["integration-config-api-url"],
-											auth_url: argv["integration-config-auth-url"],
-											client_id: argv["integration-config-client-id"],
-											client_secret: argv["integration-config-client-secret"],
-											customer_id: argv["integration-config-customer-id"],
-											client_key: argv["integration-config-client-key"],
-											access_client_id:
-												argv["integration-config-access-client-id"],
-											access_client_secret:
-												argv["integration-config-access-client-secret"],
-										},
-										interval: argv["interval"],
-										name: argv["name"],
-										type: argv["type"],
-									}),
-						sensitiveBodyPaths: [
-							["config", "client_secret"],
-							["config", "client_key"],
-							["config", "access_client_secret"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust devices posture integrations create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+							sensitiveBodyPaths: [
+								["config", "client_secret"],
+								["config", "client_key"],
+								["config", "access_client_secret"],
+							],
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -280,6 +256,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust devices posture integrations create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+						sensitiveBodyPaths: [
+							["config", "client_secret"],
+							["config", "client_key"],
+							["config", "access_client_secret"],
+						],
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { getCloudflareApiBaseUrl } from "@cloudflare/workers-utils/compliance";
 import { Miniflare } from "miniflare";
+import { getComplianceRegion } from "./context.js";
 import { localExplorerPath, NO_LOCAL_EQUIVALENT } from "./local.js";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
@@ -272,7 +274,11 @@ export async function previewLocalDispatch(
 	// Keep the URL's own spelling: placeholders such as <database-id> would be
 	// percent-encoded by URL parsing.
 	const pathname = url.slice(new URL(url).origin.length).split(/[?#]/)[0];
-	const path = localExplorerPath(pathname ?? "/");
+	// A real local request strips the configured API base too.
+	const path = localExplorerPath(
+		pathname ?? "/",
+		getCloudflareApiBaseUrl({ compliance_region: await getComplianceRegion() })
+	);
 	if (!(await explorerHasRoute(method, path))) {
 		throw new Error(
 			`${NO_LOCAL_EQUIVALENT} The local explorer API does not ` +

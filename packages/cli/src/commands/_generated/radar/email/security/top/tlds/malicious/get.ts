@@ -153,21 +153,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					tldCategory: argv["tld-category"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar email security top tlds malicious get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/email/security/top/tlds/malicious/${argv["malicious"] == null ? "<malicious>" : encodeURIComponent(String(argv["malicious"]))}`,
 						pathParams: { malicious: String(argv["malicious"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							malicious: argv["malicious"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						malicious: argv["malicious"],

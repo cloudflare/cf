@@ -10,7 +10,11 @@ import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	prepareRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -281,24 +285,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					shadowed_by_name: argv["shadowed-by-name"],
 					shadowing_name: argv["shadowing-name"],
 				};
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf dns records export",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/dns_records/export`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "none",
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
@@ -307,6 +297,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf dns records export",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "GET",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: await prepareRawRequest(
+							`/zones/${argv.zoneId}/dns_records/export${qs ? "?" + qs : ""}`,
+							{
+								method: "GET",
+								local: argv.local === true,
+								persistTo: argv.persistTo as string | undefined,
+							}
+						),
+					});
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/zones/${argv.zoneId}/dns_records/export${qs ? "?" + qs : ""}`,

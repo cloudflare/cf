@@ -5,12 +5,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/workers.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getWorkerName,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getWorkerName } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -18,7 +13,11 @@ import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	prepareRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
@@ -106,42 +105,39 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf workers versions profile",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/workers/${encodeURIComponent(scriptName)}/versions/${argv["version-id"] == null ? "<version-id>" : encodeURIComponent(String(argv["version-id"]))}/profile`,
-						pathParams: {
-							worker: String(argv["worker"] ?? ""),
-							"version-id": String(argv["version-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										actor_id: argv["actor-id"],
-										duration_ms: argv["duration-ms"],
-										namespace_id: argv["namespace-id"],
-										profile_type: argv["profile-type"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf workers versions profile",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								worker: String(argv["worker"] ?? ""),
+								"version-id": String(argv["version-id"] ?? ""),
+							},
+							request: await prepareRawRequest(
+								`/accounts/${accountId}/workers/workers/${encodeURIComponent(scriptName)}/versions/${encodeURIComponent(String(argv["version-id"]))}/profile`,
+								{
+									method: "POST",
+									local: argv.local === true,
+									persistTo: argv.persistTo as string | undefined,
+									body: JSON.stringify(bodyData),
+									contentType: "application/json",
+								}
+							),
+						});
+						return;
+					}
 					const __cfRawBytes = await withProgress(`Creating`, async () =>
 						fetchRawBytes(
 							`/accounts/${accountId}/workers/workers/${encodeURIComponent(scriptName)}/versions/${encodeURIComponent(String(argv["version-id"]))}/profile`,
@@ -171,6 +167,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["namespace_id"], argv["namespace-id"]);
 				if (argv["profile-type"] !== undefined)
 					setNestedValue(bodyData, ["profile_type"], argv["profile-type"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf workers versions profile",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							worker: String(argv["worker"] ?? ""),
+							"version-id": String(argv["version-id"] ?? ""),
+						},
+						request: await prepareRawRequest(
+							`/accounts/${accountId}/workers/workers/${encodeURIComponent(scriptName)}/versions/${encodeURIComponent(String(argv["version-id"]))}/profile`,
+							{
+								method: "POST",
+								local: argv.local === true,
+								persistTo: argv.persistTo as string | undefined,
+								body: Object.keys(bodyData).length > 0 ? bodyData : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Creating`, async () =>
 					fetchRawBytes(
 						`/accounts/${accountId}/workers/workers/${encodeURIComponent(scriptName)}/versions/${encodeURIComponent(String(argv["version-id"]))}/profile`,

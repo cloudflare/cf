@@ -169,13 +169,10 @@ export class Client {
 	}
 
 	/**
-	 * Sends `request` for `operation`, and returns the response body.
+	 * The request `send` makes for `operation`, before it adds the client's
+	 * headers and authentication. A dry run shows it.
 	 */
-	async send(
-		operation: Operation,
-		request: Fields = {},
-		options?: RequestOptions
-	): Promise<unknown> {
+	prepare(operation: Operation, request: Fields = {}) {
 		const used = new Set<string>(operation.pathParams);
 		const path = operation.path(request);
 		const relative = path.replace(/^\//, "");
@@ -220,6 +217,37 @@ export class Client {
 		if (body !== undefined && operation.body !== "form") {
 			headers.set("Content-Type", operation.contentType ?? "application/json");
 		}
+		const init: RequestInit & { duplex?: "half" } = {
+			method: operation.method,
+			headers,
+		};
+		if (form !== undefined) {
+			init.body = form;
+			init.duplex = "half";
+		} else if (body !== undefined) {
+			init.body = JSON.stringify(body);
+		}
+		return {
+			...init,
+			url: search ? `${url}?${search}` : url,
+			headers,
+			path,
+			parameterHeaders,
+		};
+	}
+
+	/**
+	 * Sends `request` for `operation`, and returns the response body.
+	 */
+	async send(
+		operation: Operation,
+		request: Fields = {},
+		options?: RequestOptions
+	): Promise<unknown> {
+		const { url, path, parameterHeaders, ...init } = this.prepare(
+			operation,
+			request
+		);
 		const merged = mergeHeaders(
 			await this.#authHeaders(),
 			this.#options.headers,
@@ -231,36 +259,21 @@ export class Client {
 			options?.headers
 		);
 		for (const [key, value] of Object.entries(merged)) {
-			headers.set(
+			init.headers.set(
 				key,
 				typeof value === "string" ? value : `${value as string}`
 			);
-		}
-		const init: RequestInit & { duplex?: "half" } = {
-			method: operation.method,
-			headers,
-		};
-		if (form !== undefined) {
-			init.body = form;
-			init.duplex = "half";
-		} else if (body !== undefined) {
-			init.body = JSON.stringify(body);
 		}
 		const timeoutSeconds =
 			options?.timeoutInSeconds ?? this.#options.timeoutInSeconds ?? 60;
 		const signal = options?.abortSignal;
 		let data: unknown;
 		try {
-			const response = await send(
-				this.#options.fetch ?? fetch,
-				search ? `${url}?${search}` : url,
-				init,
-				{
-					timeoutMs: timeoutSeconds * 1000,
-					signal,
-					maxRetries: options?.maxRetries ?? this.#options.maxRetries,
-				}
-			);
+			const response = await send(this.#options.fetch ?? fetch, url, init, {
+				timeoutMs: timeoutSeconds * 1000,
+				signal,
+				maxRetries: options?.maxRetries ?? this.#options.maxRetries,
+			});
 			const raw = rawResponse(response);
 			if (response.status < 200 || response.status >= 400) {
 				const errorData = await errorBody(response);

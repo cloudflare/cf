@@ -149,21 +149,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page_token: argv["page-token"],
 					page_size: argv["page-size"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf tenants accounts list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/tenants/${argv["tenant-id"] == null ? "<tenant-id>" : encodeURIComponent(String(argv["tenant-id"]))}/accounts`,
 						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							tenant_id: argv["tenant-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						tenant_id: argv["tenant-id"],

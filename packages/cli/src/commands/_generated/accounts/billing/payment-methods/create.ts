@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/accounts.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -117,54 +113,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf accounts billing payment-methods create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/payment-methods`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										address: argv["address"],
-										address2: argv["address2"],
-										bank_account_type: argv["bank-account-type"],
-										bank_code: argv["bank-code"],
-										bank_country: argv["bank-country"],
-										bank_name: argv["bank-name"],
-										bank_routing_number: argv["bank-routing-number"],
-										cashapp_cash_tag: argv["cashapp-cash-tag"],
-										city: argv["city"],
-										country: argv["country"],
-										default: argv["default"],
-										device_data: argv["device-data"],
-										first_name: argv["first-name"],
-										last_name: argv["last-name"],
-										nick_name: argv["nick-name"],
-										payment_account_email: argv["payment-account-email"],
-										payment_email: argv["payment-email"],
-										payment_gateway: argv["payment-gateway"],
-										payment_nonce: argv["payment-nonce"],
-										state: argv["state"],
-										type: argv["type"],
-										zipcode: argv["zipcode"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf accounts billing payment-methods create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -197,6 +169,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					type: argv["type"],
 					zipcode: argv["zipcode"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf accounts billing payment-methods create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

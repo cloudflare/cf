@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
@@ -184,55 +184,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit gre-tunnels update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/gre_tunnels/${argv["gre-tunnel-id"] == null ? "<gre-tunnel-id>" : encodeURIComponent(String(argv["gre-tunnel-id"]))}`,
-						pathParams: {
-							"gre-tunnel-id": String(argv["gre-tunnel-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										automatic_return_routing: argv["automatic-return-routing"],
-										cloudflare_gre_endpoint: argv["cloudflare-gre-endpoint"],
-										customer_gre_endpoint: argv["customer-gre-endpoint"],
-										description: argv["description"],
-										health_check: {
-											enabled: argv["health-check-enabled"],
-											rate: argv["health-check-rate"],
-											target: {
-												saved: argv["health-check-target-saved"],
-											},
-											type: argv["health-check-type"],
-											direction: argv["health-check-direction"],
-										},
-										interface_address: argv["interface-address"],
-										interface_address6: argv["interface-address6"],
-										mtu: argv["mtu"],
-										name: argv["name"],
-										ttl: argv["ttl"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit gre-tunnels update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"gre-tunnel-id": String(argv["gre-tunnel-id"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/magic/gre_tunnels/${encodeURIComponent(String(argv["gre-tunnel-id"]))}`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -319,6 +302,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["ttl"] !== undefined)
 					setNestedValue(bodyData, ["ttl"], argv["ttl"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit gre-tunnels update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"gre-tunnel-id": String(argv["gre-tunnel-id"] ?? ""),
+						},
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/magic/gre_tunnels/${encodeURIComponent(String(argv["gre-tunnel-id"]))}`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

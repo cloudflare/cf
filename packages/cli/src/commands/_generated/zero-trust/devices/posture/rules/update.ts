@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -2258,94 +2254,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust devices posture rules update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/devices/posture/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
-						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										expiration: argv["expiration"],
-										input: {
-											exists: argv["input-exists"],
-											operating_system: argv["input-operating-system"],
-											path: argv["input-path"],
-											sha256: argv["input-sha256"],
-											thumbprint: argv["input-thumbprint"],
-											id: argv["input-id"],
-											domain: argv["input-domain"],
-											operator: argv["input-operator"],
-											os_distro_name: argv["input-os-distro-name"],
-											os_distro_revision: argv["input-os-distro-revision"],
-											os_version_extra: argv["input-os-version-extra"],
-											version: argv["input-version"],
-											enabled: argv["input-enabled"],
-											checkDisks: argv["input-check-disks"],
-											requireAll: argv["input-require-all"],
-											certificate_id: argv["input-certificate-id"],
-											cn: argv["input-cn"],
-											check_private_key: argv["input-check-private-key"],
-											extended_key_usage: argv["input-extended-key-usage"],
-											locations: {
-												paths: argv["input-locations-paths"],
-												trust_stores: argv["input-locations-trust-stores"],
-											},
-											subject_alternative_names:
-												argv["input-subject-alternative-names"],
-											system_extensions: parseObjectArray(
-												argv["input-system-extensions"],
-												"input-system-extensions"
-											),
-											update_window_days: argv["input-update-window-days"],
-											compliance_status: argv["input-compliance-status"],
-											connection_id: argv["input-connection-id"],
-											last_seen: argv["input-last-seen"],
-											os: argv["input-os"],
-											overall: argv["input-overall"],
-											sensor_config: argv["input-sensor-config"],
-											state: argv["input-state"],
-											versionOperator: argv["input-version-operator"],
-											auth_state: argv["input-auth-state"],
-											countOperator: argv["input-count-operator"],
-											issue_count: argv["input-issue-count"],
-											eid_last_seen: argv["input-eid-last-seen"],
-											risk_level: argv["input-risk-level"],
-											scoreOperator: argv["input-score-operator"],
-											total_score: argv["input-total-score"],
-											active_threats: argv["input-active-threats"],
-											infected: argv["input-infected"],
-											is_active: argv["input-is-active"],
-											network_status: argv["input-network-status"],
-											operational_state: argv["input-operational-state"],
-											score: argv["input-score"],
-										},
-										match: parseObjectArray(argv["match"], "match"),
-										name: argv["name"],
-										schedule: argv["schedule"],
-										type: argv["type"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust devices posture rules update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								rule_id: argv["rule-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -2419,6 +2352,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					schedule: argv["schedule"],
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust devices posture rules update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							rule_id: argv["rule-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

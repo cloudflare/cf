@@ -72,36 +72,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf organizations members replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/members/${argv["member-id"] == null ? "<member-id>" : encodeURIComponent(String(argv["member-id"]))}`,
-						pathParams: {
-							"organization-id": String(argv["organization-id"] ?? ""),
-							"member-id": String(argv["member-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										policies: parseObjectArray(argv["policies"], "policies"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf organizations members replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"organization-id": String(argv["organization-id"] ?? ""),
+								"member-id": String(argv["member-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								organization_id: argv["organization-id"],
+								member_id: argv["member-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -118,6 +112,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					policies: parseObjectArray(argv["policies"], "policies"),
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf organizations members replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"organization-id": String(argv["organization-id"] ?? ""),
+							"member-id": String(argv["member-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							organization_id: argv["organization-id"],
+							member_id: argv["member-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

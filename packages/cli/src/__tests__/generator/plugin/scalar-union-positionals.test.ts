@@ -19,6 +19,7 @@ import {
 	operation,
 	wire,
 } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 describe.each([true, false])(
 	"scalar-union positionals (typed request: %s)",
@@ -74,14 +75,14 @@ describe.each([true, false])(
 				] as const) {
 					const send = vi.fn(async () => undefined);
 					const requestApi = vi.fn(async () => undefined);
-					const formatDryRun = vi.fn();
+					const { formatDryRun, prepare, globals } = previewStubs();
 					const run = new Script(source).runInNewContext({
 						compactBody,
 						mergeBodyPositionals,
 						parseBody,
 						parseScalarValue,
-						formatDryRun,
-						createCommandClient: async () => ({ send }),
+						...globals,
+						createCommandClient: async () => ({ send, prepare }),
 						operation: {},
 						requestApi,
 						withProgress: async (

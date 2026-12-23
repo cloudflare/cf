@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/stream.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -109,54 +105,41 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf stream videos token create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}/token`,
-						pathParams: { identifier: String(argv["identifier"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										accessRules: parseObjectArray(
-											argv["access-rules"],
-											"access-rules"
-										),
-										downloadable: argv["downloadable"],
-										exp: argv["exp"],
-										flags: {
-											original: argv["flags-original"],
-										},
-										id: argv["id"],
-										nbf: argv["nbf"],
-										pem: argv["pem"],
-									}),
-						sensitiveBodyPaths: [["pem"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `Provision temporary token? For use at scale, consider creating a signing key instead.`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf stream videos token create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { identifier: String(argv["identifier"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								identifier: argv["identifier"],
+							}),
+							sensitiveBodyPaths: [["pem"]],
+						});
+						return;
+					}
+
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `Provision temporary token? For use at scale, consider creating a signing key instead.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Processing`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -180,6 +163,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					nbf: argv["nbf"],
 					pem: argv["pem"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf stream videos token create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { identifier: String(argv["identifier"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							identifier: argv["identifier"],
+						}),
+						sensitiveBodyPaths: [["pem"]],
+					});
+					return;
+				}
+
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `Provision temporary token? For use at scale, consider creating a signing key instead.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, {
 						body: bodyData,

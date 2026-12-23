@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -121,45 +121,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}/builds`,
-						pathParams: { worker: String(argv["worker"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										branch: argv["branch"],
-										commit_hash: argv["commit-hash"],
-										seed_repo: {
-											branch: argv["seed-repo-branch"],
-											files: parseObjectArray(
-												argv["seed-repo-files"],
-												"seed-repo-files"
-											),
-											owner: argv["seed-repo-owner"],
-											path: argv["seed-repo-path"],
-											provider: argv["seed-repo-provider"],
-											repository: argv["seed-repo-repository"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf builds create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { worker: String(argv["worker"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/builds`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -214,6 +201,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["seed_repo", "repository"],
 						argv["seed-repo-repository"]
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf builds create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { worker: String(argv["worker"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/builds`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

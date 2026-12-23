@@ -229,64 +229,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf user load-balancers pools edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/user/load_balancers/pools/${argv["pool-id"] == null ? "<pool-id>" : encodeURIComponent(String(argv["pool-id"]))}`,
-						pathParams: { "pool-id": String(argv["pool-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										check_regions: argv["check-regions"],
-										description: argv["description"],
-										enabled: argv["enabled"],
-										health_sources: argv["health-sources"],
-										latitude: argv["latitude"],
-										load_shedding: {
-											default_percent: argv["load-shedding-default-percent"],
-											default_policy: argv["load-shedding-default-policy"],
-											mode: argv["load-shedding-mode"],
-											scaling_factor: argv["load-shedding-scaling-factor"],
-											session_percent: argv["load-shedding-session-percent"],
-											session_policy: argv["load-shedding-session-policy"],
-											target_load: argv["load-shedding-target-load"],
-										},
-										longitude: argv["longitude"],
-										minimum_origins: argv["minimum-origins"],
-										monitor: argv["monitor"],
-										monitor_group: argv["monitor-group"],
-										name: argv["name"],
-										networks: argv["networks"],
-										notification_email: argv["notification-email"],
-										notification_filter: {
-											origin: {
-												disable: argv["notification-filter-origin-disable"],
-												healthy: argv["notification-filter-origin-healthy"],
-											},
-											pool: {
-												disable: argv["notification-filter-pool-disable"],
-												healthy: argv["notification-filter-pool-healthy"],
-											},
-										},
-										origin_steering: {
-											policy: argv["origin-steering-policy"],
-										},
-										origins: parseObjectArray(argv["origins"], "origins"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf user load-balancers pools edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { "pool-id": String(argv["pool-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								pool_id: argv["pool-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, pool_id: argv["pool-id"] })
 					);
@@ -332,6 +294,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					origins: parseObjectArray(argv["origins"], "origins"),
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf user load-balancers pools edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { "pool-id": String(argv["pool-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							pool_id: argv["pool-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, pool_id: argv["pool-id"] })
 				);

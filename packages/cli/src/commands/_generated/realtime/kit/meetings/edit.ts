@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/realtime.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -283,102 +279,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf realtime kit meetings edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/meetings/${argv["meeting-id"] == null ? "<meeting-id>" : encodeURIComponent(String(argv["meeting-id"]))}`,
-						pathParams: {
-							"app-id": String(argv["app-id"] ?? ""),
-							"meeting-id": String(argv["meeting-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										ai_config: {
-											summarization: {
-												summary_type:
-													argv["ai-config-summarization-summary-type"],
-												text_format:
-													argv["ai-config-summarization-text-format"],
-												word_limit: argv["ai-config-summarization-word-limit"],
-											},
-											transcription: {
-												keywords: argv["ai-config-transcription-keywords"],
-												language: argv["ai-config-transcription-language"],
-												profanity_filter:
-													argv["ai-config-transcription-profanity-filter"],
-											},
-										},
-										enable_sip: argv["enable-sip"],
-										live_stream_on_start: argv["live-stream-on-start"],
-										persist_chat: argv["persist-chat"],
-										record_on_start: argv["record-on-start"],
-										recording_config: {
-											audio_config: {
-												channel: argv["recording-config-audio-config-channel"],
-												codec: argv["recording-config-audio-config-codec"],
-												export_file:
-													argv["recording-config-audio-config-export-file"],
-											},
-											file_name_prefix:
-												argv["recording-config-file-name-prefix"],
-											live_streaming_config: {
-												rtmp_url:
-													argv[
-														"recording-config-live-streaming-config-rtmp-url"
-													],
-											},
-											max_seconds: argv["recording-config-max-seconds"],
-											realtimekit_bucket_config: {
-												enabled:
-													argv[
-														"recording-config-realtimekit-bucket-config-enabled"
-													],
-											},
-											storage_config: {
-												type: argv["recording-config-storage-config-type"],
-											},
-											video_config: {
-												codec: argv["recording-config-video-config-codec"],
-												export_file:
-													argv["recording-config-video-config-export-file"],
-												height: argv["recording-config-video-config-height"],
-												watermark: {
-													position:
-														argv[
-															"recording-config-video-config-watermark-position"
-														],
-													url: argv[
-														"recording-config-video-config-watermark-url"
-													],
-												},
-												width: argv["recording-config-video-config-width"],
-											},
-										},
-										session_keep_alive_time_in_secs:
-											argv["session-keep-alive-time-in-secs"],
-										status: argv["status"],
-										summarize_on_end: argv["summarize-on-end"],
-										title: argv["title"],
-										transcribe_on_end: argv["transcribe-on-end"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf realtime kit meetings edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"app-id": String(argv["app-id"] ?? ""),
+								"meeting-id": String(argv["meeting-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								app_id: argv["app-id"],
+								meeting_id: argv["meeting-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -447,6 +376,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					title: argv["title"],
 					transcribe_on_end: argv["transcribe-on-end"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf realtime kit meetings edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"app-id": String(argv["app-id"] ?? ""),
+							"meeting-id": String(argv["meeting-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							app_id: argv["app-id"],
+							meeting_id: argv["meeting-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

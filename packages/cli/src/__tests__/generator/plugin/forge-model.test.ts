@@ -167,7 +167,7 @@ describe("the forge model", () => {
 				);
 			}
 			expect(code).toContain(
-				"formData.append('files', new Blob([fileContent])"
+				"formData.append('files', formFile(fileContent, argv.file))"
 			);
 			expect(code).toContain(
 				`formData.append("labels", typeof v === 'string' ? v : JSON.stringify(v))`
@@ -1271,7 +1271,7 @@ describe("the forge model", () => {
 				}),
 				"things/create.ts"
 			);
-			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(1);
 		}
 	);
 
@@ -1298,7 +1298,7 @@ describe("the forge model", () => {
 			}),
 			"things/create.ts"
 		);
-		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(1);
 	});
 
 	it.each(["oneOf", "anyOf"])(
@@ -1364,7 +1364,7 @@ describe("the forge model", () => {
 			code?.match(
 				/requireBooleanBodyLiterals\(parseBody\(argv.body\), \{"accepted":true\}\)/g
 			)
-		).toHaveLength(2);
+		).toHaveLength(1);
 		expect(operation(files, "things/create")).not.toContain("constants:");
 	});
 

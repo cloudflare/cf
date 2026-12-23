@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
@@ -193,63 +193,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["x-magic-new-hc-target"] = String(
 						argv["x-magic-new-hc-target"]
 					);
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit cf-interconnects update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/cf_interconnects/${argv["cf-interconnect-id"] == null ? "<cf-interconnect-id>" : encodeURIComponent(String(argv["cf-interconnect-id"]))}`,
-						pathParams: {
-							"cf-interconnect-id": String(argv["cf-interconnect-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										automatic_return_routing: argv["automatic-return-routing"],
-										bgp: {
-											as_no: argv["bgp-as-no"],
-											cloudflare_endpoint: argv["bgp-cloudflare-endpoint"],
-											customer_asn: argv["bgp-customer-asn"],
-											customer_endpoint: argv["bgp-customer-endpoint"],
-											export_filter_id: argv["bgp-export-filter-id"],
-											extra_prefixes: argv["bgp-extra-prefixes"],
-											import_filter_id: argv["bgp-import-filter-id"],
-											md5_key: argv["bgp-md5-key"],
-										},
-										description: argv["description"],
-										gre: {
-											cloudflare_endpoint: argv["gre-cloudflare-endpoint"],
-										},
-										health_check: {
-											enabled: argv["health-check-enabled"],
-											rate: argv["health-check-rate"],
-											target: {
-												saved: argv["health-check-target-saved"],
-											},
-											type: argv["health-check-type"],
-											direction: argv["health-check-direction"],
-											source: argv["health-check-source"],
-										},
-										interface_address: argv["interface-address"],
-										interface_address6: argv["interface-address6"],
-										mtu: argv["mtu"],
-										name: argv["name"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit cf-interconnects update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"cf-interconnect-id": String(argv["cf-interconnect-id"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/magic/cf_interconnects/${encodeURIComponent(String(argv["cf-interconnect-id"]))}`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -373,6 +348,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["mtu"], argv["mtu"]);
 				if (argv["name"] !== undefined)
 					setNestedValue(bodyData, ["name"], argv["name"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit cf-interconnects update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"cf-interconnect-id": String(argv["cf-interconnect-id"] ?? ""),
+						},
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/magic/cf_interconnects/${encodeURIComponent(String(argv["cf-interconnect-id"]))}`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

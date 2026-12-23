@@ -71,31 +71,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf user firewall access-rules edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/user/firewall/access_rules/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
-						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										mode: argv["access-rule-mode"],
-										notes: argv["notes"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf user firewall access-rules edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								rule_id: argv["rule-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, rule_id: argv["rule-id"] })
 					);
@@ -108,6 +103,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					mode: argv["access-rule-mode"],
 					notes: argv["notes"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf user firewall access-rules edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							rule_id: argv["rule-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, rule_id: argv["rule-id"] })
 				);

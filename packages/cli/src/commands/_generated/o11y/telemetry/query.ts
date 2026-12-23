@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/o11y.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -261,81 +257,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf o11y telemetry query",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/telemetry/query`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										chart: argv["chart"],
-										chartType: argv["chart-type"],
-										compare: argv["compare"],
-										distributionScale: argv["distribution-scale"],
-										dry: argv["preview"],
-										granularity: argv["granularity"],
-										ignoreSeries: argv["ignore-series"],
-										limit: argv["limit"],
-										offset: argv["offset"],
-										offsetBy: argv["offset-by"],
-										offsetDirection: argv["offset-direction"],
-										parameters: {
-											calculations: parseObjectArray(
-												argv["parameters-calculations"],
-												"parameters-calculations"
-											),
-											datasets: argv["parameters-datasets"],
-											filterCombination: argv["parameters-filter-combination"],
-											filters: parseObjectArray(
-												argv["parameters-filters"],
-												"parameters-filters"
-											),
-											groupBys: parseObjectArray(
-												argv["parameters-group-bys"],
-												"parameters-group-bys"
-											),
-											havings: parseObjectArray(
-												argv["parameters-havings"],
-												"parameters-havings"
-											),
-											limit: argv["parameters-limit"],
-											needle: {
-												isRegex: argv["parameters-needle-is-regex"],
-												matchCase: argv["parameters-needle-match-case"],
-											},
-											orderBy: {
-												order: argv["parameters-order-by-order"],
-												value: argv["parameters-order-by-value"],
-											},
-										},
-										queryId: argv["query-id"],
-										timeframe: {
-											from: argv["timeframe-from"],
-											to: argv["timeframe-to"],
-										},
-										view: argv["view"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf o11y telemetry query",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -393,6 +338,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					view: argv["view"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf o11y telemetry query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

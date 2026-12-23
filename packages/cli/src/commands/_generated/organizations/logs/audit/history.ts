@@ -100,24 +100,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					limit: argv["limit"],
 					cursor: argv["cursor"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf organizations logs audit history",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/logs/audit/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}/history`,
 						pathParams: {
 							"organization-id": String(argv["organization-id"] ?? ""),
 							id: String(argv["id"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							organization_id: argv["organization-id"],
+							id: argv["id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						organization_id: argv["organization-id"],

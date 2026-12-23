@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -178,54 +174,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust devices posture integrations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/devices/posture/integration/${argv["integration-id"] == null ? "<integration-id>" : encodeURIComponent(String(argv["integration-id"]))}`,
-						pathParams: {
-							"integration-id": String(argv["integration-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										config: {
-											api_url: argv["integration-config-api-url"],
-											auth_url: argv["integration-config-auth-url"],
-											client_id: argv["integration-config-client-id"],
-											client_secret: argv["integration-config-client-secret"],
-											customer_id: argv["integration-config-customer-id"],
-											client_key: argv["integration-config-client-key"],
-											access_client_id:
-												argv["integration-config-access-client-id"],
-											access_client_secret:
-												argv["integration-config-access-client-secret"],
-										},
-										interval: argv["interval"],
-										name: argv["name"],
-										type: argv["type"],
-									}),
-						sensitiveBodyPaths: [
-							["config", "client_secret"],
-							["config", "client_key"],
-							["config", "access_client_secret"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust devices posture integrations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"integration-id": String(argv["integration-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								integration_id: argv["integration-id"],
+							}),
+							sensitiveBodyPaths: [
+								["config", "client_secret"],
+								["config", "client_key"],
+								["config", "access_client_secret"],
+							],
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -254,6 +234,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust devices posture integrations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"integration-id": String(argv["integration-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							integration_id: argv["integration-id"],
+						}),
+						sensitiveBodyPaths: [
+							["config", "client_secret"],
+							["config", "client_key"],
+							["config", "access_client_secret"],
+						],
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -120,6 +120,7 @@ describe("multipart binary fields beyond the payload", () => {
 			"functions-filepath-routing-config.json",
 		],
 	])("previews --%s as a multipart body", async (flag, field) => {
+		writeFileSync(field, "contents");
 		const { exitCode } = await runCf(
 			[
 				"pages",
@@ -141,7 +142,7 @@ describe("multipart binary fields beyond the payload", () => {
 			body: Record<string, unknown>;
 		};
 		expect(preview.bodyKind).toBe("multipart");
-		expect(preview.body[field]).toBe(field);
+		expect(preview.body[field]).toBe(`<${field} (8 bytes)>`);
 		expect(preview.body[flag]).toBeUndefined();
 		expect(preview.body.manifest).toBe("{}");
 	});
@@ -165,7 +166,7 @@ describe("multipart binary fields beyond the payload", () => {
 		};
 		expect(createPreview.bodyKind).toBe("multipart");
 		expect(createPreview.body).toEqual({
-			requireSignedURLs: true,
+			requireSignedURLs: "true",
 			url: "https://example.com/a.png",
 		});
 
@@ -181,7 +182,7 @@ describe("multipart binary fields beyond the payload", () => {
 		};
 		expect(directPreview.bodyKind).toBe("multipart");
 		expect(directPreview.body).toEqual({
-			requireSignedURLs: true,
+			requireSignedURLs: "true",
 		});
 
 		logSpy.mockClear();

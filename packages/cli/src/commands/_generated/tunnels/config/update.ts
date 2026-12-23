@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/tunnels.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -198,89 +194,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf tunnels config update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cfd_tunnel/${argv["tunnel-id"] == null ? "<tunnel-id>" : encodeURIComponent(String(argv["tunnel-id"]))}/configurations`,
-						pathParams: { "tunnel-id": String(argv["tunnel-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										config: {
-											ingress: parseObjectArray(
-												argv["tunnel-config-ingress"],
-												"tunnel-config-ingress"
-											),
-											originRequest: {
-												access: {
-													audTag:
-														argv["tunnel-config-origin-request-access-aud-tag"],
-													required:
-														argv[
-															"tunnel-config-origin-request-access-required"
-														],
-													teamName:
-														argv[
-															"tunnel-config-origin-request-access-team-name"
-														],
-												},
-												caPool: argv["tunnel-config-origin-request-ca-pool"],
-												connectTimeout:
-													argv["tunnel-config-origin-request-connect-timeout"],
-												disableChunkedEncoding:
-													argv[
-														"tunnel-config-origin-request-disable-chunked-encoding"
-													],
-												http2Origin:
-													argv["tunnel-config-origin-request-http2origin"],
-												httpHostHeader:
-													argv["tunnel-config-origin-request-http-host-header"],
-												keepAliveConnections:
-													argv[
-														"tunnel-config-origin-request-keep-alive-connections"
-													],
-												keepAliveTimeout:
-													argv[
-														"tunnel-config-origin-request-keep-alive-timeout"
-													],
-												matchSNItoHost:
-													argv["tunnel-config-origin-request-match-snito-host"],
-												noHappyEyeballs:
-													argv[
-														"tunnel-config-origin-request-no-happy-eyeballs"
-													],
-												noTLSVerify:
-													argv["tunnel-config-origin-request-no-tlsverify"],
-												originServerName:
-													argv[
-														"tunnel-config-origin-request-origin-server-name"
-													],
-												proxyType:
-													argv["tunnel-config-origin-request-proxy-type"],
-												tcpKeepAlive:
-													argv["tunnel-config-origin-request-tcp-keep-alive"],
-												tlsTimeout:
-													argv["tunnel-config-origin-request-tls-timeout"],
-											},
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf tunnels config update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "tunnel-id": String(argv["tunnel-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								tunnel_id: argv["tunnel-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -330,6 +268,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf tunnels config update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "tunnel-id": String(argv["tunnel-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							tunnel_id: argv["tunnel-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

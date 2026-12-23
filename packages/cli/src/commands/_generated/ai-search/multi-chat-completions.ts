@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -212,101 +212,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-search multi-chat-completions",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-search/namespaces/${argv["namespace"] == null ? "<namespace>" : encodeURIComponent(String(argv["namespace"]))}/chat/completions`,
-						pathParams: { namespace: String(argv["namespace"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											ai_search_options: {
-												cache: {
-													cache_threshold:
-														argv["ai-search-options-cache-cache-threshold"],
-													enabled: argv["ai-search-options-cache-enabled"],
-												},
-												custom_metadata: parseJsonMap(
-													argv["ai-search-options-custom-metadata"],
-													"ai-search-options-custom-metadata"
-												),
-												instance_ids: argv["ai-search-options-instance-ids"],
-												query_rewrite: {
-													enabled:
-														argv["ai-search-options-query-rewrite-enabled"],
-													model: argv["ai-search-options-query-rewrite-model"],
-													rewrite_prompt:
-														argv[
-															"ai-search-options-query-rewrite-rewrite-prompt"
-														],
-												},
-												reranking: {
-													enabled: argv["ai-search-options-reranking-enabled"],
-													match_threshold:
-														argv["ai-search-options-reranking-match-threshold"],
-													model: argv["ai-search-options-reranking-model"],
-												},
-												retrieval: {
-													boost_by: parseObjectArray(
-														argv["ai-search-options-retrieval-boost-by"],
-														"ai-search-options-retrieval-boost-by"
-													),
-													context_expansion:
-														argv[
-															"ai-search-options-retrieval-context-expansion"
-														],
-													filters: parseJsonMap(
-														argv["ai-search-options-retrieval-filters"],
-														"ai-search-options-retrieval-filters"
-													),
-													fusion_method:
-														argv["ai-search-options-retrieval-fusion-method"],
-													keyword_match_mode:
-														argv[
-															"ai-search-options-retrieval-keyword-match-mode"
-														],
-													match_threshold:
-														argv["ai-search-options-retrieval-match-threshold"],
-													max_num_results:
-														argv["ai-search-options-retrieval-max-num-results"],
-													retrieval_type:
-														argv["ai-search-options-retrieval-retrieval-type"],
-													return_on_failure:
-														argv[
-															"ai-search-options-retrieval-return-on-failure"
-														],
-												},
-											},
-											messages: parseObjectArray(argv["messages"], "messages"),
-											model: argv["model"],
-											stream: argv["stream"],
-										},
-										[
-											["ai_search_options", "custom_metadata"],
-											["ai_search_options", "retrieval", "filters"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf ai-search multi-chat-completions",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { namespace: String(argv["namespace"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/ai-search/namespaces/${encodeURIComponent(String(argv["namespace"]))}/chat/completions`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -459,6 +390,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["model"], argv["model"]);
 				if (argv["stream"] !== undefined)
 					setNestedValue(bodyData, ["stream"], argv["stream"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf ai-search multi-chat-completions",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { namespace: String(argv["namespace"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/ai-search/namespaces/${encodeURIComponent(String(argv["namespace"]))}/chat/completions`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

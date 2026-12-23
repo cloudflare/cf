@@ -76,21 +76,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					dateEnd: argv["date-end"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar cves epss get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/cves/${argv["cve-id"] == null ? "<cve-id>" : encodeURIComponent(String(argv["cve-id"]))}/epss`,
 						pathParams: { "cve-id": String(argv["cve-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							cve_id: argv["cve-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { cve_id: argv["cve-id"], ...queryParams })
 				);

@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/request-tracers.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -176,67 +172,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf request-tracers traces create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/request-tracer/trace`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											body: {
-												base64: argv["body-base64"],
-												json: parseJsonMap(argv["body-json"], "body-json"),
-												plain_text: argv["body-plain-text"],
-											},
-											context: {
-												bot_score: argv["context-bot-score"],
-												geoloc: {
-													city: argv["context-geoloc-city"],
-													continent: argv["context-geoloc-continent"],
-													is_eu_country: argv["context-geoloc-is-eu-country"],
-													iso_code: argv["context-geoloc-iso-code"],
-													latitude: argv["context-geoloc-latitude"],
-													longitude: argv["context-geoloc-longitude"],
-													postal_code: argv["context-geoloc-postal-code"],
-													region_code: argv["context-geoloc-region-code"],
-													subdivision_2_iso_code:
-														argv["context-geoloc-subdivision-2-iso-code"],
-													timezone: argv["context-geoloc-timezone"],
-												},
-												skip_challenge: argv["context-skip-challenge"],
-												threat_score: argv["context-threat-score"],
-											},
-											cookies: parseJsonMap(argv["cookies"], "cookies"),
-											headers: parseJsonMap(argv["headers"], "headers"),
-											method: argv["method"],
-											protocol: argv["protocol"],
-											skip_response: argv["skip-response"],
-											url: argv["url"],
-										},
-										[["body", "json"], ["cookies"], ["headers"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf request-tracers traces create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -280,6 +239,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["body", "json"], ["cookies"], ["headers"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf request-tracers traces create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

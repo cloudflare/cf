@@ -9,8 +9,8 @@ import { queryString } from "#api";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -96,32 +96,38 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one requests assets multipart upload",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/requests/${argv["project-type"] == null ? "<project-type>" : encodeURIComponent(String(argv["project-type"]))}/${argv["request-id"] == null ? "<request-id>" : encodeURIComponent(String(argv["request-id"]))}/assets/multipart/parts/${argv["part-number"] == null ? "<part-number>" : encodeURIComponent(String(argv["part-number"]))}`,
-						pathParams: {
-							"project-type": String(argv["project-type"] ?? ""),
-							"request-id": String(argv["request-id"] ?? ""),
-							"part-number": String(argv["part-number"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "octet-stream",
-						body: argv.file !== undefined ? { file: argv.file } : argv.body,
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
 					const qs = queryString(Object.entries(queryParams));
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one requests assets multipart upload",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"project-type": String(argv["project-type"] ?? ""),
+								"request-id": String(argv["request-id"] ?? ""),
+								"part-number": String(argv["part-number"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/cloudforce-one/v2/requests/${encodeURIComponent(String(argv["project-type"]))}/${encodeURIComponent(String(argv["request-id"]))}/assets/multipart/parts/${encodeURIComponent(String(argv["part-number"]))}${qs ? "?" + qs : ""}`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "application/octet-stream" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -140,6 +146,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
 					const qs = queryString(Object.entries(queryParams));
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one requests assets multipart upload",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"project-type": String(argv["project-type"] ?? ""),
+								"request-id": String(argv["request-id"] ?? ""),
+								"part-number": String(argv["part-number"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/cloudforce-one/v2/requests/${encodeURIComponent(String(argv["project-type"]))}/${encodeURIComponent(String(argv["request-id"]))}/assets/multipart/parts/${encodeURIComponent(String(argv["part-number"]))}${qs ? "?" + qs : ""}`,
+								{
+									body: bodyData,
+									headers: { "Content-Type": "application/octet-stream" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,

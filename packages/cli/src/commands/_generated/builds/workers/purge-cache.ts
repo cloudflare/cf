@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -63,22 +63,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf builds workers purge-cache",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}/purge_build_cache`,
 						pathParams: { worker: String(argv["worker"] ?? "") },
-						bodyKind: "none",
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}/purge_build_cache`
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
 
 				if (
 					!(await confirmDelete({
@@ -88,7 +93,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Processing`, async () =>
 					requestApi<unknown>(
 						client,

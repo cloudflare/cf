@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/dns.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -79,37 +75,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf dns zone-transfers acls update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/secondary_dns/acls/${argv["acl-id"] == null ? "<acl-id>" : encodeURIComponent(String(argv["acl-id"]))}`,
-						pathParams: { "acl-id": String(argv["acl-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										ip_range: argv["ip-range"],
-										name: argv["name"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf dns zone-transfers acls update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "acl-id": String(argv["acl-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								acl_id: argv["acl-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -127,6 +117,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ip_range: argv["ip-range"],
 					name: argv["name"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf dns zone-transfers acls update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "acl-id": String(argv["acl-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							acl_id: argv["acl-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -77,36 +77,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf organizations profile update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/profile`,
-						pathParams: {
-							"organization-id": String(argv["organization-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										business_address: argv["business-address"],
-										business_email: argv["business-email"],
-										business_name: argv["business-name"],
-										business_phone: argv["business-phone"],
-										external_metadata: argv["external-metadata"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf organizations profile update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"organization-id": String(argv["organization-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								organization_id: argv["organization-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -125,6 +117,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					business_phone: argv["business-phone"],
 					external_metadata: argv["external-metadata"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf organizations profile update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"organization-id": String(argv["organization-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							organization_id: argv["organization-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

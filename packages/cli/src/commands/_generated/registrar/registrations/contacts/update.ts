@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
@@ -204,94 +204,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["prefer"] !== undefined)
 					headers["Prefer"] = String(argv["prefer"]);
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf registrar registrations contacts update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/registrar/registrations/${argv["domain-name"] == null ? "<domain-name>" : encodeURIComponent(String(argv["domain-name"]))}/contacts`,
-						pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										contacts: {
-											email: argv["contacts-email"],
-											fax: argv["contacts-fax"],
-											phone: argv["contacts-phone"],
-											postal_info: {
-												address: {
-													city: argv["contacts-postal-info-address-city"],
-													country_code:
-														argv["contacts-postal-info-address-country-code"],
-													postal_code:
-														argv["contacts-postal-info-address-postal-code"],
-													state: argv["contacts-postal-info-address-state"],
-													street: argv["contacts-postal-info-address-street"],
-												},
-												name: argv["contacts-postal-info-name"],
-												organization: argv["contacts-postal-info-organization"],
-											},
-											administrator: {
-												email: argv["contacts-administrator-email"],
-												fax: argv["contacts-administrator-fax"],
-												phone: argv["contacts-administrator-phone"],
-												postal_info: {
-													name: argv["contacts-administrator-postal-info-name"],
-													organization:
-														argv[
-															"contacts-administrator-postal-info-organization"
-														],
-												},
-											},
-											billing: {
-												email: argv["contacts-billing-email"],
-												fax: argv["contacts-billing-fax"],
-												phone: argv["contacts-billing-phone"],
-												postal_info: {
-													name: argv["contacts-billing-postal-info-name"],
-													organization:
-														argv["contacts-billing-postal-info-organization"],
-												},
-											},
-											registrant: {
-												email: argv["contacts-registrant-email"],
-												fax: argv["contacts-registrant-fax"],
-												phone: argv["contacts-registrant-phone"],
-												postal_info: {
-													name: argv["contacts-registrant-postal-info-name"],
-													organization:
-														argv[
-															"contacts-registrant-postal-info-organization"
-														],
-												},
-											},
-											technical: {
-												email: argv["contacts-technical-email"],
-												fax: argv["contacts-technical-fax"],
-												phone: argv["contacts-technical-phone"],
-												postal_info: {
-													name: argv["contacts-technical-postal-info-name"],
-													organization:
-														argv["contacts-technical-postal-info-organization"],
-												},
-											},
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf registrar registrations contacts update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/registrar/registrations/${encodeURIComponent(String(argv["domain-name"]))}/contacts`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -487,6 +429,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["contacts", "technical", "postal_info", "organization"],
 						argv["contacts-technical-postal-info-organization"]
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf registrar registrations contacts update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/registrar/registrations/${encodeURIComponent(String(argv["domain-name"]))}/contacts`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -5,7 +5,11 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/organization-policies.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, requestApi } from "#lib/auth.js";
+import {
+	createCommandClient,
+	prepareApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
@@ -72,6 +76,8 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["if-policy-revision"] !== undefined)
 					headers["If-Policy-Revision"] = String(argv["if-policy-revision"]);
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command:
@@ -79,16 +85,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/policies/enforce-twofactor/exclusions/${argv["excluded-account-id"] == null ? "<excluded-account-id>" : encodeURIComponent(String(argv["excluded-account-id"]))}`,
 						pathParams: {
 							"organization-id": String(argv["organization-id"] ?? ""),
 							"excluded-account-id": String(argv["excluded-account-id"] ?? ""),
 						},
-						bodyKind: "none",
+						request: prepareApiRequest(
+							client,
+							"DELETE",
+							`/organizations/${encodeURIComponent(String(argv["organization-id"]))}/policies/enforce-twofactor/exclusions/${encodeURIComponent(String(argv["excluded-account-id"]))}`,
+							{ headers: Object.keys(headers).length > 0 ? headers : undefined }
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
 
 				if (
 					!(await confirmDelete({
@@ -98,7 +107,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					requestApi<unknown>(
 						client,

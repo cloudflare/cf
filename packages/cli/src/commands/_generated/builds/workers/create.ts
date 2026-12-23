@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/builds.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	mergeBodyPositionals,
@@ -337,95 +333,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds workers create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? mergeBodyPositionals(parseBody(argv.body), [
-										{
-											name: "script-tag",
-											field: "script_tag",
-											value: argv["script-tag"],
-										},
-									])
-								: validateBodyUnions(
-										compactBody(
-											{
-												git_repository: {
-													branch: argv["git-repository-branch"],
-													provider_account_id:
-														argv["git-repository-provider-account-id"],
-													provider_account_name:
-														argv["git-repository-provider-account-name"],
-													provider_type: argv["git-repository-provider-type"],
-													repo_id: argv["git-repository-repo-id"],
-													repo_name: argv["git-repository-repo-name"],
-													grant_id: argv["git-repository-grant-id"],
-												},
-												previews_base_config: {
-													build_caching_enabled:
-														argv["previews-base-config-build-caching-enabled"],
-													build_command:
-														argv["previews-base-config-build-command"],
-													build_token_uuid:
-														argv["previews-base-config-build-token-uuid"],
-													deploy_command:
-														argv["previews-base-config-deploy-command"],
-													environment_variables: parseJsonMap(
-														argv["previews-base-config-environment-variables"],
-														"previews-base-config-environment-variables"
-													),
-													path_excludes:
-														argv["previews-base-config-path-excludes"],
-													path_includes:
-														argv["previews-base-config-path-includes"],
-													root_directory:
-														argv["previews-base-config-root-directory"],
-												},
-												previews_enabled: argv["previews-enabled"],
-												production_settings: {
-													build_caching_enabled:
-														argv["production-settings-build-caching-enabled"],
-													build_command:
-														argv["production-settings-build-command"],
-													build_token_uuid:
-														argv["production-settings-build-token-uuid"],
-													deploy_command:
-														argv["production-settings-deploy-command"],
-													environment_variables: parseJsonMap(
-														argv["production-settings-environment-variables"],
-														"production-settings-environment-variables"
-													),
-													path_excludes:
-														argv["production-settings-path-excludes"],
-													path_includes:
-														argv["production-settings-path-includes"],
-													root_directory:
-														argv["production-settings-root-directory"],
-												},
-												script_tag: argv["script-tag"],
-											},
-											[
-												["previews_base_config", "environment_variables"],
-												["production_settings", "environment_variables"],
-											]
-										),
-										bodyUnions
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? mergeBodyPositionals(parseBody(argv.body), [
@@ -437,11 +344,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							])
 						: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf builds workers create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -500,6 +423,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					]
 				);
 				validateBodyUnions(bodyData, bodyUnions);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf builds workers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

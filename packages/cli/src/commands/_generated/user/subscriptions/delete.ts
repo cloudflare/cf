@@ -58,24 +58,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf user subscriptions delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/user/subscriptions/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}`,
 						pathParams: { identifier: String(argv["identifier"] ?? "") },
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							identifier: argv["identifier"],
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
 
 				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, { identifier: argv["identifier"] })
 				);

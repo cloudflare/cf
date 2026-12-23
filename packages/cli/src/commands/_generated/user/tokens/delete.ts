@@ -56,19 +56,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf user tokens delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/user/tokens/${argv["token-id"] == null ? "<token-id>" : encodeURIComponent(String(argv["token-id"]))}`,
 						pathParams: { "token-id": String(argv["token-id"] ?? "") },
-						bodyKind: "none",
+						request: client.prepare(operation, { token_id: argv["token-id"] }),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
 
 				if (
 					!(await confirmDelete({
@@ -78,7 +78,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, { token_id: argv["token-id"] })
 				);

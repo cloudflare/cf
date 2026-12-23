@@ -63,45 +63,42 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf leaked-credential-checks update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/leaked-credential-checks`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										enabled: argv["enabled"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This operation toggles Leaked Credential Checks for a zone.`,
-					}))
-				) {
-					return;
-				}
-
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf leaked-credential-checks update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
+
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This operation toggles Leaked Credential Checks for a zone.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Processing`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -113,6 +110,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					enabled: argv["enabled"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf leaked-credential-checks update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
+
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This operation toggles Leaked Credential Checks for a zone.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

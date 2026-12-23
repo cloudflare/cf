@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/abuse-reports.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -163,52 +159,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf abuse-reports mitigations review",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/abuse-reports/${argv["report-id"] == null ? "<report-id>" : encodeURIComponent(String(argv["report-id"]))}/mitigations/appeal`,
-						pathParams: { "report-id": String(argv["report-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										appeals: parseObjectArray(argv["appeals"], "appeals"),
-										data: {
-											city: argv["data-city"],
-											company: argv["data-company"],
-											counter_notice_response:
-												argv["data-counter-notice-response"],
-											country: argv["data-country"],
-											email: argv["data-email"],
-											full_name: argv["data-full-name"],
-											jurisdiction_consent: argv["data-jurisdiction-consent"],
-											perjury_attestation: argv["data-perjury-attestation"],
-											phone_number: argv["data-phone-number"],
-											signature: argv["data-signature"],
-											state: argv["data-state"],
-											street_address: argv["data-street-address"],
-											urls: argv["data-urls"],
-											zip_code: argv["data-zip-code"],
-										},
-										explanation: argv["explanation"],
-										type: argv["type"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf abuse-reports mitigations review",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "report-id": String(argv["report-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								report_id: argv["report-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -242,6 +217,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					explanation: argv["explanation"],
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf abuse-reports mitigations review",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "report-id": String(argv["report-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							report_id: argv["report-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

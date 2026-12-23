@@ -73,44 +73,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf organizations members create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/members`,
-						pathParams: {
-							"organization-id": String(argv["organization-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										member: {
-											policies: parseObjectArray(
-												argv["member-policies"],
-												"member-policies",
-												true
-											),
-											user: {
-												email: argv["member-user-email"],
-											},
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf organizations members create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"organization-id": String(argv["organization-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								organization_id: argv["organization-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -135,6 +119,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf organizations members create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"organization-id": String(argv["organization-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							organization_id: argv["organization-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

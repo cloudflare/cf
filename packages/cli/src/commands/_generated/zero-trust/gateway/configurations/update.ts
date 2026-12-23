@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -277,133 +273,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust gateway configurations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/gateway/configuration`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											settings: {
-												activity_log: {
-													enabled: argv["settings-activity-log-enabled"],
-												},
-												antivirus: {
-													enabled_download_phase:
-														argv["settings-antivirus-enabled-download-phase"],
-													enabled_upload_phase:
-														argv["settings-antivirus-enabled-upload-phase"],
-													fail_closed: argv["settings-antivirus-fail-closed"],
-													notification_settings: {
-														enabled:
-															argv[
-																"settings-antivirus-notification-settings-enabled"
-															],
-														include_context:
-															argv[
-																"settings-antivirus-notification-settings-include-context"
-															],
-														msg: argv[
-															"settings-antivirus-notification-settings-msg"
-														],
-														support_url:
-															argv[
-																"settings-antivirus-notification-settings-support-url"
-															],
-													},
-												},
-												block_page: {
-													background_color:
-														argv["settings-block-page-background-color"],
-													enabled: argv["settings-block-page-enabled"],
-													footer_text: argv["settings-block-page-footer-text"],
-													header_text: argv["settings-block-page-header-text"],
-													include_context:
-														argv["settings-block-page-include-context"],
-													logo_path: argv["settings-block-page-logo-path"],
-													mailto_address:
-														argv["settings-block-page-mailto-address"],
-													mailto_subject:
-														argv["settings-block-page-mailto-subject"],
-													mode: argv["settings-block-page-mode"],
-													name: argv["settings-block-page-name"],
-													suppress_footer:
-														argv["settings-block-page-suppress-footer"],
-													target_uri: argv["settings-block-page-target-uri"],
-												},
-												body_scanning: {
-													inspection_mode:
-														argv["settings-body-scanning-inspection-mode"],
-												},
-												browser_isolation: {
-													non_identity_enabled:
-														argv[
-															"settings-browser-isolation-non-identity-enabled"
-														],
-													url_browser_isolation_enabled:
-														argv[
-															"settings-browser-isolation-url-browser-isolation-enabled"
-														],
-												},
-												certificate: {
-													id: argv["settings-certificate-id"],
-												},
-												custom_certificate: {
-													enabled: argv["settings-custom-certificate-enabled"],
-													id: argv["settings-custom-certificate-id"],
-												},
-												extended_email_matching: {
-													enabled:
-														argv["settings-extended-email-matching-enabled"],
-												},
-												fips: {
-													tls: argv["settings-fips-tls"],
-												},
-												host_selector: {
-													enabled: argv["settings-host-selector-enabled"],
-												},
-												inspection: {
-													mode: argv["settings-inspection-mode"],
-												},
-												max_ttl_secs: argv["settings-max-ttl-secs"],
-												protocol_detection: {
-													enabled: argv["settings-protocol-detection-enabled"],
-												},
-												regions: parseJsonMap(
-													argv["settings-regions"],
-													"settings-regions"
-												),
-												sandbox: {
-													enabled: argv["settings-sandbox-enabled"],
-													fallback_action:
-														argv["settings-sandbox-fallback-action"],
-												},
-												tls_decrypt: {
-													enabled: argv["settings-tls-decrypt-enabled"],
-												},
-											},
-										},
-										[["settings", "regions"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust gateway configurations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -501,6 +394,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["settings", "regions"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust gateway configurations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

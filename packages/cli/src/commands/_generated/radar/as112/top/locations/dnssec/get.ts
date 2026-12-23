@@ -106,21 +106,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					continent: argv["continent"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar as112 top locations dnssec get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/as112/top/locations/dnssec/${argv["dnssec"] == null ? "<dnssec>" : encodeURIComponent(String(argv["dnssec"]))}`,
 						pathParams: { dnssec: String(argv["dnssec"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							dnssec: argv["dnssec"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { dnssec: argv["dnssec"], ...queryParams })
 				);

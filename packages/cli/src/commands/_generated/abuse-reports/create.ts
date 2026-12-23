@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
@@ -931,84 +931,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf abuse-reports create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/abuse-reports/${argv["report-type"] == null ? "<report-type>" : encodeURIComponent(String(argv["report-type"]))}`,
-						pathParams: { "report-type": String(argv["report-type"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										act: argv["act"],
-										comments: argv["comments"],
-										company: argv["company"],
-										email: argv["email"],
-										email2: argv["email2"],
-										name: argv["name"],
-										reported_country: argv["reported-country"],
-										reported_user_agent: argv["reported-user-agent"],
-										tele: argv["tele"],
-										title: argv["title"],
-										urls: argv["urls"],
-										address1: argv["address1"],
-										agent_name: argv["agent-name"],
-										agree: argv["agree"],
-										city: argv["city"],
-										country: argv["country"],
-										host_notification: argv["host-notification"],
-										original_work: argv["original-work"],
-										owner_notification: argv["owner-notification"],
-										signature: argv["signature"],
-										state: argv["state"],
-										justification: argv["justification"],
-										trademark_number: argv["trademark-number"],
-										trademark_office: argv["trademark-office"],
-										trademark_symbol: argv["trademark-symbol"],
-										destination_ips: argv["destination-ips"],
-										ports_protocols: argv["ports-protocols"],
-										source_ips: argv["source-ips"],
-										ncmec_notification: argv["ncmec-notification"],
-										reg_who_request: {
-											reg_who_authorization_statement:
-												argv["reg-who-request-reg-who-authorization-statement"],
-											reg_who_good_faith_affirmation:
-												argv["reg-who-request-reg-who-good-faith-affirmation"],
-											reg_who_lawful_processing_agreement:
-												argv[
-													"reg-who-request-reg-who-lawful-processing-agreement"
-												],
-											reg_who_legal_basis:
-												argv["reg-who-request-reg-who-legal-basis"],
-											reg_who_request_type:
-												argv["reg-who-request-reg-who-request-type"],
-											reg_who_requested_data_elements:
-												argv["reg-who-request-reg-who-requested-data-elements"],
-											reg_who_requestor_type:
-												argv["reg-who-request-reg-who-requestor-type"],
-										},
-										ncsei_subject_representation:
-											argv["ncsei-subject-representation"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf abuse-reports create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "report-type": String(argv["report-type"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/abuse-reports/${encodeURIComponent(String(argv["report-type"]))}`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -1179,6 +1127,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["ncsei_subject_representation"],
 						argv["ncsei-subject-representation"]
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf abuse-reports create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "report-type": String(argv["report-type"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/abuse-reports/${encodeURIComponent(String(argv["report-type"]))}`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

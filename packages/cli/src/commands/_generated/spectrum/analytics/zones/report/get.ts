@@ -56,21 +56,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					until: argv["until"],
 					cdn_traffic: argv["cdn-traffic"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf spectrum analytics zones report get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/user/spectrum_analytics/zones/report`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, queryParams),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

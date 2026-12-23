@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pipelines.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -372,88 +368,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pipelines sinks create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines/v1/sinks`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										config: {
-											account_id: argv["sink-config-account-id"],
-											bucket: argv["sink-config-bucket"],
-											credentials: {
-												access_key_id:
-													argv["sink-config-credentials-access-key-id"],
-												secret_access_key:
-													argv["sink-config-credentials-secret-access-key"],
-											},
-											file_naming: {
-												prefix: argv["sink-config-file-naming-prefix"],
-												strategy: argv["sink-config-file-naming-strategy"],
-												suffix: argv["sink-config-file-naming-suffix"],
-											},
-											jurisdiction: argv["sink-config-jurisdiction"],
-											partitioning: {
-												time_pattern:
-													argv["sink-config-partitioning-time-pattern"],
-											},
-											path: argv["sink-config-path"],
-											rolling_policy: {
-												file_size_bytes:
-													argv["sink-config-rolling-policy-file-size-bytes"],
-												inactivity_seconds:
-													argv["sink-config-rolling-policy-inactivity-seconds"],
-												interval_seconds:
-													argv["sink-config-rolling-policy-interval-seconds"],
-											},
-											namespace: argv["sink-config-namespace"],
-											table_name: argv["sink-config-table-name"],
-											token: argv["sink-config-token"],
-										},
-										format: {
-											decimal_encoding: argv["format-decimal-encoding"],
-											timestamp_format: argv["format-timestamp-format"],
-											unstructured: argv["format-unstructured"],
-											compression: argv["format-compression"],
-											type: argv["format-type"],
-											row_group_bytes: argv["format-row-group-bytes"],
-										},
-										name: argv["name"],
-										schema: {
-											fields: parseObjectArray(
-												argv["schema-fields"],
-												"schema-fields"
-											),
-											inferred: argv["schema-inferred"],
-										},
-										type: argv["type"],
-									}),
-						sensitiveBodyPaths: [
-							["config", "credentials", "secret_access_key"],
-							["config", "token"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf pipelines sinks create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+							sensitiveBodyPaths: [
+								["config", "credentials", "secret_access_key"],
+								["config", "token"],
+							],
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -509,6 +451,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf pipelines sinks create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+						sensitiveBodyPaths: [
+							["config", "credentials", "secret_access_key"],
+							["config", "token"],
+						],
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

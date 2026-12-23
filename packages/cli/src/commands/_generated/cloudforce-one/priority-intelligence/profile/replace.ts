@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
@@ -319,62 +315,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one priority-intelligence profile replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/priority-intelligence/profile`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: validateBodyUnions(
-										compactBody({
-											organization: {
-												additional_context:
-													argv["organization-additional-context"],
-												facts: {
-													brands: argv["organization-facts-brands"],
-													domains: argv["organization-facts-domains"],
-													key_suppliers: parseObjectArray(
-														argv["organization-facts-key-suppliers"],
-														"organization-facts-key-suppliers"
-													),
-													operating_countries:
-														argv["organization-facts-operating-countries"],
-													organization_name:
-														argv["organization-facts-organization-name"],
-													peers: parseObjectArray(
-														argv["organization-facts-peers"],
-														"organization-facts-peers"
-													),
-													protected_targets:
-														argv["organization-facts-protected-targets"],
-													sectors: argv["organization-facts-sectors"],
-													technologies: argv["organization-facts-technologies"],
-												},
-												schema_version: argv["organization-schema-version"],
-											},
-											revision: argv["revision"],
-											profile: argv["organization-profile"],
-										}),
-										bodyUnions
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf cloudforce-one priority-intelligence profile replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -410,6 +375,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					profile: argv["organization-profile"],
 				});
 				validateBodyUnions(bodyData, bodyUnions);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf cloudforce-one priority-intelligence profile replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

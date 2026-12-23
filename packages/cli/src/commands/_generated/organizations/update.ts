@@ -66,33 +66,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf organizations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}`,
-						pathParams: {
-							"organization-id": String(argv["organization-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										name: argv["name"],
-										parent_id: argv["parent-id"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf organizations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"organization-id": String(argv["organization-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								organization_id: argv["organization-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -108,6 +103,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					parent_id: argv["parent-id"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf organizations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"organization-id": String(argv["organization-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							organization_id: argv["organization-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

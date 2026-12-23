@@ -6,12 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -262,92 +257,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf zero-trust organization create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/access/organizations`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										allow_authenticate_via_warp:
-											argv["allow-authenticate-via-warp"],
-										auth_domain: argv["auth-domain"],
-										auto_redirect_to_identity:
-											argv["auto-redirect-to-identity"],
-										deny_unmatched_requests: argv["deny-unmatched-requests"],
-										deny_unmatched_requests_exempted_zone_names:
-											argv["deny-unmatched-requests-exempted-zone-names"],
-										disable_end_user_app_creation:
-											argv["disable-end-user-app-creation"],
-										is_ui_read_only: argv["is-ui-read-only"],
-										login_design: {
-											background_color: argv["login-design-background-color"],
-											footer_text: argv["login-design-footer-text"],
-											header_text: argv["login-design-header-text"],
-											logo_path: argv["login-design-logo-path"],
-											text_color: argv["login-design-text-color"],
-										},
-										mfa_config: {
-											allowed_authenticators:
-												argv["mfa-config-allowed-authenticators"],
-											amr_matching_session_duration:
-												argv["mfa-config-amr-matching-session-duration"],
-											required_aaguids: argv["mfa-config-required-aaguids"],
-											session_duration: argv["mfa-config-session-duration"],
-										},
-										mfa_piv_key_requirements: {
-											pin_policy: argv["mfa-piv-key-requirements-pin-policy"],
-											require_fips_device:
-												argv["mfa-piv-key-requirements-require-fips-device"],
-											ssh_key_size:
-												argv["mfa-piv-key-requirements-ssh-key-size"],
-											ssh_key_type:
-												argv["mfa-piv-key-requirements-ssh-key-type"],
-											touch_policy:
-												argv["mfa-piv-key-requirements-touch-policy"],
-										},
-										mfa_required_for_all_apps:
-											argv["mfa-required-for-all-apps"],
-										name: argv["name"],
-										service_token_inactivity: {
-											action: argv["service-token-inactivity-action"],
-											enabled: argv["service-token-inactivity-enabled"],
-											inactivity_threshold_days:
-												argv[
-													"service-token-inactivity-inactivity-threshold-days"
-												],
-										},
-										session_duration: argv["session-duration"],
-										strict_service_token_auth:
-											argv["strict-service-token-auth"],
-										ui_read_only_toggle_reason:
-											argv["ui-read-only-toggle-reason"],
-										user_seat_expiration_inactive_time:
-											argv["user-seat-expiration-inactive-time"],
-										warp_auth_non_browser_401:
-											argv["warp-auth-non-browser-401"],
-										warp_auth_session_duration:
-											argv["warp-auth-session-duration"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -356,10 +265,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -368,6 +278,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust organization create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"account-or-zone": String(accountOrZone),
+								"account-or-zone-id": String(accountOrZoneId),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -427,6 +355,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					warp_auth_non_browser_401: argv["warp-auth-non-browser-401"],
 					warp_auth_session_duration: argv["warp-auth-session-duration"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust organization create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"account-or-zone": String(accountOrZone),
+							"account-or-zone-id": String(accountOrZoneId),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

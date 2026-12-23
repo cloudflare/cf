@@ -58,24 +58,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf user load-balancers monitors delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/user/load_balancers/monitors/${argv["monitor-id"] == null ? "<monitor-id>" : encodeURIComponent(String(argv["monitor-id"]))}`,
 						pathParams: { "monitor-id": String(argv["monitor-id"] ?? "") },
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							monitor_id: argv["monitor-id"],
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
 
 				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, { monitor_id: argv["monitor-id"] })
 				);

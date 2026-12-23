@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -175,86 +171,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit sites lans create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/sites/${argv["site-id"] == null ? "<site-id>" : encodeURIComponent(String(argv["site-id"]))}/lans`,
-						pathParams: { "site-id": String(argv["site-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											bond_id: argv["bond-id"],
-											ha_link: argv["ha-link"],
-											is_breakout: argv["is-breakout"],
-											is_prioritized: argv["is-prioritized"],
-											name: argv["name"],
-											nat: {
-												static_prefix: argv["nat-static-prefix"],
-											},
-											physport: argv["physport"],
-											remote_subnets: parseObjectArray(
-												argv["remote-subnets"],
-												"remote-subnets"
-											),
-											routed_subnets: parseObjectArray(
-												argv["routed-subnets"],
-												"routed-subnets"
-											),
-											static_addressing: {
-												address: argv["static-addressing-address"],
-												dhcp_relay: {
-													server_addresses:
-														argv[
-															"static-addressing-dhcp-relay-server-addresses"
-														],
-												},
-												dhcp_server: {
-													dhcp_options: parseObjectArray(
-														argv["static-addressing-dhcp-server-dhcp-options"],
-														"static-addressing-dhcp-server-dhcp-options"
-													),
-													dhcp_pool_end:
-														argv["static-addressing-dhcp-server-dhcp-pool-end"],
-													dhcp_pool_start:
-														argv[
-															"static-addressing-dhcp-server-dhcp-pool-start"
-														],
-													dns_server:
-														argv["static-addressing-dhcp-server-dns-server"],
-													dns_servers:
-														argv["static-addressing-dhcp-server-dns-servers"],
-													reservations: parseJsonMap(
-														argv["static-addressing-dhcp-server-reservations"],
-														"static-addressing-dhcp-server-reservations"
-													),
-												},
-												secondary_address:
-													argv["static-addressing-secondary-address"],
-												virtual_address:
-													argv["static-addressing-virtual-address"],
-											},
-											vlan_tag: argv["vlan-tag"],
-										},
-										[["static_addressing", "dhcp_server", "reservations"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit sites lans create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "site-id": String(argv["site-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								site_id: argv["site-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -315,6 +256,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["static_addressing", "dhcp_server", "reservations"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit sites lans create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "site-id": String(argv["site-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							site_id: argv["site-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

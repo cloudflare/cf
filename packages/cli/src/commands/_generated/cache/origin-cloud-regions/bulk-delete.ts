@@ -62,43 +62,42 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body is required for this command. Pass --body '<json>'."
 					);
 				}
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf cache origin-cloud-regions bulk-delete",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/origin/cloud_regions/batch`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [], 100)
-								: undefined,
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body, [], 100) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `Are you sure you want to delete these Origin Cloud Region configurations?`,
-					}))
-				) {
-					return;
-				}
-
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cache origin-cloud-regions bulk-delete",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "DELETE",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
+
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `Are you sure you want to delete these Origin Cloud Region configurations?`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Deleting`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);

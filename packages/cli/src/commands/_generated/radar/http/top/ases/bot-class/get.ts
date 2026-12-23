@@ -216,21 +216,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					browserFamily: argv["browser-family"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar http top ases bot-class get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/ases/bot_class/${argv["bot-class"] == null ? "<bot-class>" : encodeURIComponent(String(argv["bot-class"]))}`,
 						pathParams: { "bot-class": String(argv["bot-class"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							bot_class: argv["bot-class"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						bot_class: argv["bot-class"],

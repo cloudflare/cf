@@ -55,35 +55,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf billing addresses validate",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/billing/address-validation`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										address: argv["address"],
-										address2: argv["address2"],
-										city: argv["city"],
-										country: argv["country"],
-										state: argv["state"],
-										zipcode: argv["zipcode"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf billing addresses validate",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, { body: bodyData }),
+						});
+						return;
+					}
 					const result = await withProgress(`Validating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -100,6 +88,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					state: argv["state"],
 					zipcode: argv["zipcode"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf billing addresses validate",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, { body: bodyData }),
+					});
+					return;
+				}
 				const result = await withProgress(`Validating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

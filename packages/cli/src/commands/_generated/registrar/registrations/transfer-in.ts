@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -283,92 +283,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["prefer"] !== undefined)
 					headers["Prefer"] = String(argv["prefer"]);
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf registrar registrations transfer-in",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/registrar/registrations/${argv["domain-name"] == null ? "<domain-name>" : encodeURIComponent(String(argv["domain-name"]))}/transfer-in`,
-						pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											auth_code: argv["auth-code"],
-											auto_renew: argv["auto-renew"],
-											contact_extensions: parseJsonMap(
-												argv["contact-extensions"],
-												"contact-extensions"
-											),
-											contacts: {
-												administrator: {
-													email: argv["contacts-administrator-email"],
-													fax: argv["contacts-administrator-fax"],
-													phone: argv["contacts-administrator-phone"],
-													postal_info: {
-														name: argv[
-															"contacts-administrator-postal-info-name"
-														],
-														organization:
-															argv[
-																"contacts-administrator-postal-info-organization"
-															],
-													},
-												},
-												billing: {
-													email: argv["contacts-billing-email"],
-													fax: argv["contacts-billing-fax"],
-													phone: argv["contacts-billing-phone"],
-													postal_info: {
-														name: argv["contacts-billing-postal-info-name"],
-														organization:
-															argv["contacts-billing-postal-info-organization"],
-													},
-												},
-												registrant: {
-													email: argv["contacts-registrant-email"],
-													fax: argv["contacts-registrant-fax"],
-													phone: argv["contacts-registrant-phone"],
-													postal_info: {
-														name: argv["contacts-registrant-postal-info-name"],
-														organization:
-															argv[
-																"contacts-registrant-postal-info-organization"
-															],
-													},
-												},
-												technical: {
-													email: argv["contacts-technical-email"],
-													fax: argv["contacts-technical-fax"],
-													phone: argv["contacts-technical-phone"],
-													postal_info: {
-														name: argv["contacts-technical-postal-info-name"],
-														organization:
-															argv[
-																"contacts-technical-postal-info-organization"
-															],
-													},
-												},
-											},
-											privacy_mode: argv["privacy-mode"],
-										},
-										[["contact_extensions"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf registrar registrations transfer-in",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/registrar/registrations/${encodeURIComponent(String(argv["domain-name"]))}/transfer-in`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -520,6 +464,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv["privacy-mode"] !== undefined)
 					setNestedValue(bodyData, ["privacy_mode"], argv["privacy-mode"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf registrar registrations transfer-in",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "domain-name": String(argv["domain-name"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/registrar/registrations/${encodeURIComponent(String(argv["domain-name"]))}/transfer-in`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

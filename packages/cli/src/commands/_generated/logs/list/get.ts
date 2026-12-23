@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -98,24 +98,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["R2-Secret-Access-Key"] = String(
 						argv["r2-secret-access-key"]
 					);
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf logs list get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/logs/list`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: prepareApiRequest(
+							client,
+							"GET",
+							`/accounts/${accountId}/logs/list`,
+							{
+								query: queryParams,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

@@ -208,21 +208,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					browserFamily: argv["browser-family"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar http top ases os get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/ases/os/${argv["os"] == null ? "<os>" : encodeURIComponent(String(argv["os"]))}`,
 						pathParams: { os: String(argv["os"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							os: argv["os"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { os: argv["os"], ...queryParams })
 				);

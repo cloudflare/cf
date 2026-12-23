@@ -63,22 +63,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf organizations members delete",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/organizations/${argv["organization-id"] == null ? "<organization-id>" : encodeURIComponent(String(argv["organization-id"]))}/members/${argv["member-id"] == null ? "<member-id>" : encodeURIComponent(String(argv["member-id"]))}`,
 						pathParams: {
 							"organization-id": String(argv["organization-id"] ?? ""),
 							"member-id": String(argv["member-id"] ?? ""),
 						},
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							organization_id: argv["organization-id"],
+							member_id: argv["member-id"],
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
 
 				if (
 					!(await confirmDelete({
@@ -88,7 +91,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				) {
 					return;
 				}
-
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						organization_id: argv["organization-id"],

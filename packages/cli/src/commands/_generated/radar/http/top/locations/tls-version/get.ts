@@ -216,21 +216,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					browserFamily: argv["browser-family"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar http top locations tls-version get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/locations/tls_version/${argv["tls-version"] == null ? "<tls-version>" : encodeURIComponent(String(argv["tls-version"]))}`,
 						pathParams: { "tls-version": String(argv["tls-version"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							tls_version: argv["tls-version"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						tls_version: argv["tls-version"],

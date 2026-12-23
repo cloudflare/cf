@@ -6,12 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/load-balancers.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -250,97 +245,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf load-balancers account edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/load_balancers/${argv["load-balancer-id"] == null ? "<load-balancer-id>" : encodeURIComponent(String(argv["load-balancer-id"]))}`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-							"load-balancer-id": String(argv["load-balancer-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											adaptive_routing: {
-												failover_across_pools:
-													argv["adaptive-routing-failover-across-pools"],
-											},
-											country_pools: parseJsonMap(
-												argv["country-pools"],
-												"country-pools"
-											),
-											default_pools: argv["default-pools"],
-											description: argv["description"],
-											enabled: argv["enabled"],
-											fallback_pool: argv["fallback-pool"],
-											location_strategy: {
-												mode: argv["location-strategy-mode"],
-												prefer_ecs: argv["location-strategy-prefer-ecs"],
-											},
-											name: argv["name"],
-											networks: argv["networks"],
-											pool_sets: parseObjectArray(
-												argv["pool-sets"],
-												"pool-sets"
-											),
-											pop_pools: parseJsonMap(argv["pop-pools"], "pop-pools"),
-											proxied: argv["proxied"],
-											random_steering: {
-												default_weight: argv["random-steering-default-weight"],
-												pool_weights: parseJsonMap(
-													argv["random-steering-pool-weights"],
-													"random-steering-pool-weights"
-												),
-											},
-											region_pools: parseJsonMap(
-												argv["region-pools"],
-												"region-pools"
-											),
-											rules: parseObjectArray(argv["rules"], "rules"),
-											session_affinity: argv["session-affinity"],
-											session_affinity_attributes: {
-												drain_duration:
-													argv["session-affinity-attributes-drain-duration"],
-												headers: argv["session-affinity-attributes-headers"],
-												require_all_headers:
-													argv[
-														"session-affinity-attributes-require-all-headers"
-													],
-												samesite: argv["session-affinity-attributes-samesite"],
-												secure: argv["session-affinity-attributes-secure"],
-												zero_downtime_failover:
-													argv[
-														"session-affinity-attributes-zero-downtime-failover"
-													],
-											},
-											session_affinity_ttl: argv["session-affinity-ttl"],
-											steering_policy: argv["steering-policy"],
-											ttl: argv["ttl"],
-										},
-										[
-											["country_pools"],
-											["pop_pools"],
-											["random_steering", "pool_weights"],
-											["region_pools"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -349,10 +253,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -361,6 +266,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf load-balancers account edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"account-or-zone": String(accountOrZone),
+								"account-or-zone-id": String(accountOrZoneId),
+								"load-balancer-id": String(argv["load-balancer-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+								load_balancer_id: argv["load-balancer-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -426,6 +351,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["region_pools"],
 					]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf load-balancers account edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"account-or-zone": String(accountOrZone),
+							"account-or-zone-id": String(accountOrZoneId),
+							"load-balancer-id": String(argv["load-balancer-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+							load_balancer_id: argv["load-balancer-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -57,23 +57,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf ai-gateway catalog models get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/ai/catalog/models/${argv["author"] == null ? "<author>" : encodeURIComponent(String(argv["author"]))}/${argv["name"] == null ? "<name>" : encodeURIComponent(String(argv["name"]))}`,
 						pathParams: {
 							author: String(argv["author"] ?? ""),
 							name: String(argv["name"] ?? ""),
 						},
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							author: argv["author"],
+							name: argv["name"],
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { author: argv["author"], name: argv["name"] })
 				);

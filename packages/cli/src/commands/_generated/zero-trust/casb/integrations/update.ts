@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -107,45 +107,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust casb integrations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/one/integrations/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
-						pathParams: { id: String(argv["id"] ?? "") },
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? parseBody(argv.body)
-									: compactBody(
-											{
-												config: {
-													gitlab: {
-														group_ids:
-															argv["integration-config-gitlab-group-ids"],
-														project_ids:
-															argv["integration-config-gitlab-project-ids"],
-													},
-												},
-												credentials: parseJsonMap(
-													argv["credentials"],
-													"credentials"
-												),
-												dlp_profiles: argv["dlp-profiles"],
-												name: argv["name"],
-												permissions: argv["permissions"],
-												use_cases: argv["use-cases"],
-											},
-											[["credentials"]]
-										),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -153,11 +114,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							? parseBody(argv.body)
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb integrations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { id: String(argv["id"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/one/integrations/${encodeURIComponent(String(argv["id"]))}`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "text/plain;charset=UTF-8" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -175,6 +157,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb integrations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { id: String(argv["id"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/one/integrations/${encodeURIComponent(String(argv["id"]))}`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -215,6 +213,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["permissions"], argv["permissions"]);
 				if (argv["use-cases"] !== undefined)
 					setNestedValue(bodyData, ["use_cases"], argv["use-cases"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust casb integrations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { id: String(argv["id"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/one/integrations/${encodeURIComponent(String(argv["id"]))}`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

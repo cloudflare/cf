@@ -5,7 +5,12 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/precursor.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
+import {
+	createCommandClient,
+	getZoneId,
+	prepareApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -77,38 +82,39 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const headers: Record<string, string> = {};
 				if (argv["cloudflare-version"] !== undefined)
 					headers["Cloudflare-Version"] = String(argv["cloudflare-version"]);
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf precursor update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/precursor`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										mode: argv["detection-mode"],
-										rules: parseObjectArray(argv["rules"], "rules"),
-										show_interstitial: argv["show-interstitial"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf precursor update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/zones/${argv.zoneId}/precursor`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -140,6 +146,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["show_interstitial"],
 						argv["show-interstitial"]
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf precursor update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/zones/${argv.zoneId}/precursor`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

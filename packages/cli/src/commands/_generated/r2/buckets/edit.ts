@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -72,23 +72,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["cf-r2-jurisdiction"] = String(argv["cf-r2-jurisdiction"]);
 				if (argv["cf-r2-storage-class"] !== undefined)
 					headers["cf-r2-storage-class"] = String(argv["cf-r2-storage-class"]);
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf r2 buckets edit",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}`,
 						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
-						bodyKind: "none",
+						request: prepareApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}`,
+							{ headers: Object.keys(headers).length > 0 ? headers : undefined }
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

@@ -216,23 +216,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					browserFamily: argv["browser-family"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar http top ases http-protocol get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/http/top/ases/http_protocol/${argv["http-protocol"] == null ? "<http-protocol>" : encodeURIComponent(String(argv["http-protocol"]))}`,
 						pathParams: {
 							"http-protocol": String(argv["http-protocol"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							http_protocol: argv["http-protocol"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						http_protocol: argv["http-protocol"],

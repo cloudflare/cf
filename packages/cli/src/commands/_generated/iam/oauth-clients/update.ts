@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/iam.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -129,50 +125,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf iam oauth-clients update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/oauth_clients/${argv["oauth-client-id"] == null ? "<oauth-client-id>" : encodeURIComponent(String(argv["oauth-client-id"]))}`,
-						pathParams: {
-							"oauth-client-id": String(argv["oauth-client-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										allowed_cors_origins: argv["allowed-cors-origins"],
-										client_name: argv["client-name"],
-										client_uri: argv["client-uri"],
-										grant_types: argv["grant-types"],
-										logo_uri: argv["logo-uri"],
-										optional_scopes: argv["optional-scopes"],
-										policy_uri: argv["policy-uri"],
-										post_logout_redirect_uris:
-											argv["post-logout-redirect-uris"],
-										redirect_uris: argv["redirect-uris"],
-										response_types: argv["response-types"],
-										scopes: argv["scopes"],
-										token_endpoint_auth_method:
-											argv["token-endpoint-auth-method"],
-										tos_uri: argv["tos-uri"],
-										visibility: argv["visibility"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf iam oauth-clients update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"oauth-client-id": String(argv["oauth-client-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								oauth_client_id: argv["oauth-client-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -201,6 +180,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					tos_uri: argv["tos-uri"],
 					visibility: argv["visibility"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf iam oauth-clients update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"oauth-client-id": String(argv["oauth-client-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							oauth_client_id: argv["oauth-client-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

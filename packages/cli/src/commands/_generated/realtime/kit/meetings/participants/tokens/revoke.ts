@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/realtime.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -93,45 +89,42 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf realtime kit meetings participants tokens revoke",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "DELETE",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/meetings/${argv["meeting-id"] == null ? "<meeting-id>" : encodeURIComponent(String(argv["meeting-id"]))}/participants/${argv["participant-id"] == null ? "<participant-id>" : encodeURIComponent(String(argv["participant-id"]))}/token`,
-						pathParams: {
-							"app-id": String(argv["app-id"] ?? ""),
-							"meeting-id": String(argv["meeting-id"] ?? ""),
-							"participant-id": String(argv["participant-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										token: argv["token"],
-									}),
-						sensitiveBodyPaths: [["token"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf realtime kit meetings participants tokens revoke",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "DELETE",
+							pathParams: {
+								"app-id": String(argv["app-id"] ?? ""),
+								"meeting-id": String(argv["meeting-id"] ?? ""),
+								"participant-id": String(argv["participant-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								app_id: argv["app-id"],
+								meeting_id: argv["meeting-id"],
+								participant_id: argv["participant-id"],
+							}),
+							sensitiveBodyPaths: [["token"]],
+						});
+						return;
+					}
+
+					if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
+						return;
+					}
 					const result = await withProgress(`Deleting`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -150,6 +143,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					token: argv["token"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf realtime kit meetings participants tokens revoke",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "DELETE",
+						pathParams: {
+							"app-id": String(argv["app-id"] ?? ""),
+							"meeting-id": String(argv["meeting-id"] ?? ""),
+							"participant-id": String(argv["participant-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							app_id: argv["app-id"],
+							meeting_id: argv["meeting-id"],
+							participant_id: argv["participant-id"],
+						}),
+						sensitiveBodyPaths: [["token"]],
+					});
+					return;
+				}
+
+				if (!(await confirmDelete({ force: Boolean(argv.force) }))) {
+					return;
+				}
 				const result = await withProgress(`Deleting`, async () =>
 					client.send(operation, {
 						body: bodyData,

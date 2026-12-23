@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -171,71 +167,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust access policies create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/policies`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										approval_groups: parseObjectArray(
-											argv["approval-groups"],
-											"approval-groups"
-										),
-										approval_required: argv["approval-required"],
-										connection_rules: {
-											rdp: {
-												allowed_clipboard_local_to_remote_formats:
-													argv[
-														"connection-rules-rdp-allowed-clipboard-local-to-remote-formats"
-													],
-												allowed_clipboard_remote_to_local_formats:
-													argv[
-														"connection-rules-rdp-allowed-clipboard-remote-to-local-formats"
-													],
-											},
-										},
-										isolation_required: argv["isolation-required"],
-										mfa_config: {
-											allowed_authenticators:
-												argv["mfa-config-allowed-authenticators"],
-											mfa_disabled: argv["mfa-config-mfa-disabled"],
-											session_duration: argv["mfa-config-session-duration"],
-										},
-										purpose_justification_prompt:
-											argv["purpose-justification-prompt"],
-										purpose_justification_required:
-											argv["purpose-justification-required"],
-										session_duration: argv["session-duration"],
-										decision: argv["decision"],
-										exclude: parseObjectArray(argv["exclude"], "exclude"),
-										include: parseObjectArray(argv["include"], "include"),
-										name: argv["name"],
-										policy_resolution_account_id:
-											argv["policy-resolution-account-id"],
-										require: parseObjectArray(argv["require"], "require"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust access policies create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -280,6 +235,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					policy_resolution_account_id: argv["policy-resolution-account-id"],
 					require: parseObjectArray(argv["require"], "require"),
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust access policies create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

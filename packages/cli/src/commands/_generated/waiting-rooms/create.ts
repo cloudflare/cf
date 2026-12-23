@@ -266,66 +266,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf waiting-rooms create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/waiting_rooms`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										additional_routes: parseObjectArray(
-											argv["additional-routes"],
-											"additional-routes"
-										),
-										cookie_attributes: {
-											samesite: argv["cookie-attributes-samesite"],
-											secure: argv["cookie-attributes-secure"],
-										},
-										cookie_suffix: argv["cookie-suffix"],
-										custom_page_html: argv["custom-page-html"],
-										default_template_language:
-											argv["default-template-language"],
-										description: argv["description"],
-										disable_session_renewal: argv["disable-session-renewal"],
-										enabled_origin_commands: argv["enabled-origin-commands"],
-										host: argv["host"],
-										json_response_enabled: argv["json-response-enabled"],
-										name: argv["name"],
-										new_users_per_minute: argv["new-users-per-minute"],
-										path: argv["path"],
-										queue_all: argv["queue-all"],
-										queueing_method: argv["queueing-method"],
-										queueing_status_code: argv["queueing-status-code"],
-										session_duration: argv["session-duration"],
-										suspended: argv["suspended"],
-										total_active_users: argv["total-active-users"],
-										turnstile_action: argv["turnstile-action"],
-										turnstile_mode: argv["turnstile-mode"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf waiting-rooms create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -364,6 +331,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					turnstile_action: argv["turnstile-action"],
 					turnstile_mode: argv["turnstile-mode"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf waiting-rooms create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

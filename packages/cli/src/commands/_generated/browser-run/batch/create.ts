@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/browser-run.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -614,211 +610,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf browser-run batch create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/batch`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											browser: argv["browser"],
-											contentUse: argv["content-use"],
-											crawlPurposes: argv["crawl-purposes"],
-											formats: argv["formats"],
-											maxAge: argv["max-age"],
-											options: {
-												actionTimeout: argv["options-action-timeout"],
-												addScriptTag: parseObjectArray(
-													argv["options-add-script-tag"],
-													"options-add-script-tag"
-												),
-												addStyleTag: parseObjectArray(
-													argv["options-add-style-tag"],
-													"options-add-style-tag"
-												),
-												allowRequestPattern:
-													argv["options-allow-request-pattern"],
-												allowResourceTypes:
-													argv["options-allow-resource-types"],
-												authenticate: {
-													password: argv["options-authenticate-password"],
-													username: argv["options-authenticate-username"],
-												},
-												bestAttempt: argv["options-best-attempt"],
-												cookies: parseObjectArray(
-													argv["options-cookies"],
-													"options-cookies"
-												),
-												elements: parseObjectArray(
-													argv["options-elements"],
-													"options-elements"
-												),
-												emulateMediaType: argv["options-emulate-media-type"],
-												gotoOptions: {
-													referer: argv["options-goto-options-referer"],
-													referrerPolicy:
-														argv["options-goto-options-referrer-policy"],
-													timeout: argv["options-goto-options-timeout"],
-												},
-												interestingOnly: argv["options-interesting-only"],
-												jsonOptions: {
-													custom_ai: parseObjectArray(
-														argv["options-json-options-custom-ai"],
-														"options-json-options-custom-ai"
-													),
-													prompt: argv["options-json-options-prompt"],
-													response_format: {
-														json_schema: parseJsonMap(
-															argv[
-																"options-json-options-response-format-json-schema"
-															],
-															"options-json-options-response-format-json-schema"
-														),
-														type: argv[
-															"options-json-options-response-format-type"
-														],
-													},
-												},
-												pdfOptions: {
-													displayHeaderFooter:
-														argv["options-pdf-options-display-header-footer"],
-													footerTemplate:
-														argv["options-pdf-options-footer-template"],
-													format: argv["options-pdf-options-format"],
-													headerTemplate:
-														argv["options-pdf-options-header-template"],
-													height: parseScalarValue(
-														argv["options-pdf-options-height"],
-														"options-pdf-options-height"
-													),
-													landscape: argv["options-pdf-options-landscape"],
-													margin: {
-														bottom: parseScalarValue(
-															argv["options-pdf-options-margin-bottom"],
-															"options-pdf-options-margin-bottom"
-														),
-														left: parseScalarValue(
-															argv["options-pdf-options-margin-left"],
-															"options-pdf-options-margin-left"
-														),
-														right: parseScalarValue(
-															argv["options-pdf-options-margin-right"],
-															"options-pdf-options-margin-right"
-														),
-														top: parseScalarValue(
-															argv["options-pdf-options-margin-top"],
-															"options-pdf-options-margin-top"
-														),
-													},
-													omitBackground:
-														argv["options-pdf-options-omit-background"],
-													outline: argv["options-pdf-options-outline"],
-													pageRanges: argv["options-pdf-options-page-ranges"],
-													preferCSSPageSize:
-														argv["options-pdf-options-prefer-csspage-size"],
-													printBackground:
-														argv["options-pdf-options-print-background"],
-													scale: argv["options-pdf-options-scale"],
-													tagged: argv["options-pdf-options-tagged"],
-													timeout: argv["options-pdf-options-timeout"],
-													width: parseScalarValue(
-														argv["options-pdf-options-width"],
-														"options-pdf-options-width"
-													),
-												},
-												rejectRequestPattern:
-													argv["options-reject-request-pattern"],
-												rejectResourceTypes:
-													argv["options-reject-resource-types"],
-												root: argv["options-root"],
-												screenshotOptions: {
-													captureBeyondViewport:
-														argv[
-															"options-screenshot-options-capture-beyond-viewport"
-														],
-													clip: {
-														height:
-															argv["options-screenshot-options-clip-height"],
-														scale:
-															argv["options-screenshot-options-clip-scale"],
-														width:
-															argv["options-screenshot-options-clip-width"],
-														x: argv["options-screenshot-options-clip-x"],
-														y: argv["options-screenshot-options-clip-y"],
-													},
-													fromSurface:
-														argv["options-screenshot-options-from-surface"],
-													fullPage:
-														argv["options-screenshot-options-full-page"],
-													omitBackground:
-														argv["options-screenshot-options-omit-background"],
-													optimizeForSpeed:
-														argv[
-															"options-screenshot-options-optimize-for-speed"
-														],
-													quality: argv["options-screenshot-options-quality"],
-													type: argv["options-screenshot-options-type"],
-												},
-												scrollPage: argv["options-scroll-page"],
-												selector: argv["options-selector"],
-												setExtraHTTPHeaders: parseJsonMap(
-													argv["options-set-extra-httpheaders"],
-													"options-set-extra-httpheaders"
-												),
-												setJavaScriptEnabled:
-													argv["options-set-java-script-enabled"],
-												viewport: {
-													deviceScaleFactor:
-														argv["options-viewport-device-scale-factor"],
-													hasTouch: argv["options-viewport-has-touch"],
-													height: argv["options-viewport-height"],
-													isLandscape: argv["options-viewport-is-landscape"],
-													isMobile: argv["options-viewport-is-mobile"],
-													width: argv["options-viewport-width"],
-												},
-												waitForSelector: {
-													hidden: argv["options-wait-for-selector-hidden"],
-													selector: argv["options-wait-for-selector-selector"],
-													timeout: argv["options-wait-for-selector-timeout"],
-													visible: argv["options-wait-for-selector-visible"],
-												},
-												waitForTimeout: argv["options-wait-for-timeout"],
-											},
-											urls: parseObjectArray(argv["urls"], "urls"),
-										},
-										[
-											[
-												"options",
-												"jsonOptions",
-												"response_format",
-												"json_schema",
-											],
-											["options", "setExtraHTTPHeaders"],
-										]
-									),
-						sensitiveBodyPaths: [["options", "authenticate", "password"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf browser-run batch create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+							sensitiveBodyPaths: [["options", "authenticate", "password"]],
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -976,6 +792,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["options", "setExtraHTTPHeaders"],
 					]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf browser-run batch create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+						sensitiveBodyPaths: [["options", "authenticate", "password"]],
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

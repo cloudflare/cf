@@ -74,34 +74,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf tenant-custom-nameservers create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/tenants/${argv["tenant-id"] == null ? "<tenant-id>" : encodeURIComponent(String(argv["tenant-id"]))}/custom_ns`,
-						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										ns_name: argv["ns-name"],
-										ns_set: argv["ns-set"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf tenant-custom-nameservers create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								tenant_id: argv["tenant-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -118,6 +110,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ns_name: argv["ns-name"],
 					ns_set: argv["ns-set"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf tenant-custom-nameservers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							tenant_id: argv["tenant-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

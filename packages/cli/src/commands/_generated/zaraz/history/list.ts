@@ -8,42 +8,46 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zaraz history list\n\nLists a history of published Zaraz configuration records for a zone."
-		)
-		.option("offset", {
-			type: "number",
-			description:
-				"Ordinal number to start listing the results with. Default value is 0.",
-		})
+		),
+		{
+			offset: {
+				type: "number",
+				description:
+					"Ordinal number to start listing the results with. Default value is 0.",
+			},
+			limit: {
+				type: "number",
+				description: "Maximum amount of results to list. Default value is 10.",
+			},
+			"sort-field": {
+				type: "string",
+				description: "The field to sort by. Default is updated_at.",
+				choices: ["id", "user_id", "description", "created_at", "updated_at"],
+			},
+			"sort-order": {
+				type: "string",
+				description: "Sorting order. Default is DESC.",
+				choices: ["DESC", "ASC"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("offset", finiteNumber("--offset"))
-		.option("limit", {
-			type: "number",
-			description: "Maximum amount of results to list. Default value is 10.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("sort-field", {
-			type: "string",
-			description: "The field to sort by. Default is updated_at.",
-			choices: ["id", "user_id", "description", "created_at", "updated_at"],
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "Sorting order. Default is DESC.",
-			choices: ["DESC", "ASC"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -68,27 +72,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					sortField: argv["sort-field"],
 					sortOrder: argv["sort-order"],
 				};
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf zaraz history list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/zaraz/history`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { zone_id: zoneId, ...queryParams })
 				);

@@ -6,37 +6,37 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/load-balancers.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 load-balancers regions list\n\nList all region mappings.")
-		.option("subdivision-code", {
-			type: "string",
-			description: "Two-letter subdivision code followed in ISO 3166-2.",
-		})
-		.option("subdivision-code-a2", {
-			type: "string",
-			description: "Two-letter subdivision code followed in ISO 3166-2.",
-		})
-		.option("country-code-a2", {
-			type: "string",
-			description: "Two-letter alpha-2 country code followed in ISO 3166-1.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs.usage("$0 load-balancers regions list\n\nList all region mappings."),
+		{
+			"subdivision-code": {
+				type: "string",
+				description: "Two-letter subdivision code followed in ISO 3166-2.",
+			},
+			"subdivision-code-a2": {
+				type: "string",
+				description: "Two-letter subdivision code followed in ISO 3166-2.",
+			},
+			"country-code-a2": {
+				type: "string",
+				description: "Two-letter alpha-2 country code followed in ISO 3166-1.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -60,24 +60,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					subdivision_code_a2: argv["subdivision-code-a2"],
 					country_code_a2: argv["country-code-a2"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf load-balancers regions list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/load_balancers/regions`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

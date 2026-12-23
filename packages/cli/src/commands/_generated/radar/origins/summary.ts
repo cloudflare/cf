@@ -8,91 +8,96 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 radar origins summary <dimension>\n\nRetrieves an aggregated summary of origin metrics grouped by the specified dimension."
-		)
-		.positional("dimension", {
-			type: "string",
-			description:
-				"Specifies the origin attribute by which to group the results. \`ORIGIN\` groups across all providers and does not accept an \`origin\` or \`region\`. \`REGION\` requires an \`origin\`. \`SUCCESS_RATE\` and \`PERCENTILE\` require both an \`origin\` and a \`region\` and constrain the \`metric\` (\`SUCCESS_RATE\` supports only \`REQUESTS\`; \`PERCENTILE\` supports any metric except \`REQUESTS\`). \`limitPerGroup\` is only supported on the \`REGION\` dimension.",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			array: true,
-			description: "Array of names used to label the series in the response.",
-		})
-		.option("date-range", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters).",
-		})
-		.option("date-start", {
-			type: "string",
-			array: true,
-			description:
-				"Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("date-end", {
-			type: "string",
-			array: true,
-			description:
-				"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
-		})
-		.option("limit-per-group", {
-			type: "number",
-			description:
-				'Limits the number of objects per group to the top items within the specified time range. When item count exceeds the limit, extra items appear grouped under an "other" category. Only supported on high-cardinality dimensions; otherwise the request is rejected. Minimum value is 2.',
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 radar origins summary <dimension>\n\nRetrieves an aggregated summary of origin metrics grouped by the specified dimension."
+			)
+			.positional("dimension", {
+				type: "string",
+				description:
+					"Specifies the origin attribute by which to group the results. \`ORIGIN\` groups across all providers and does not accept an \`origin\` or \`region\`. \`REGION\` requires an \`origin\`. \`SUCCESS_RATE\` and \`PERCENTILE\` require both an \`origin\` and a \`region\` and constrain the \`metric\` (\`SUCCESS_RATE\` supports only \`REQUESTS\`; \`PERCENTILE\` supports any metric except \`REQUESTS\`). \`limitPerGroup\` is only supported on the \`REGION\` dimension.",
+				demandOption: true,
+			}),
+		{
+			name: {
+				type: "string",
+				array: true,
+				description: "Array of names used to label the series in the response.",
+			},
+			"date-range": {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by relative date range ending at the current time, with each value producing a separate series. Use `<n>d` for days (up to `364d`) or `<n>w` for weeks (up to `52w`). Append `control` to request the equivalent previous period for comparison: the comparison window is shifted back by the current window's length rounded up to a whole number of weeks, so it keeps the same weekday alignment and does not overlap the current window (e.g. `7dcontrol` covers days -14 to -7, `10dcontrol` covers days -24 to -14). For example, pass `7d` and `7dcontrol` to compare this week with the previous week. All series must resolve to the same duration as the main series; relative ranges (including `control`) satisfy this automatically. Use this parameter or set specific start and end dates (`dateStart` and `dateEnd` parameters).",
+			},
+			"date-start": {
+				type: "string",
+				array: true,
+				description:
+					"Start of the date range. Alternative to `dateRange`; provide together with `dateEnd`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			"date-end": {
+				type: "string",
+				array: true,
+				description:
+					"End of the date range (inclusive). Alternative to `dateRange`; provide together with `dateStart`. When requesting comparison series, every series must resolve to the same duration as the main series. Each `dateStart`/`dateEnd` is floored to the nearest 15 minutes before evaluation, so windows whose durations match only before alignment may be rejected.",
+			},
+			"limit-per-group": {
+				type: "number",
+				description:
+					'Limits the number of objects per group to the top items within the specified time range. When item count exceeds the limit, extra items appear grouped under an "other" category. Only supported on high-cardinality dimensions; otherwise the request is rejected. Minimum value is 2.',
+			},
+			origin: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by origin. Required for every dimension except `ORIGIN`; must not be set on the `ORIGIN` dimension, which groups across all providers.",
+				choices: ["AMAZON", "GOOGLE", "MICROSOFT", "ORACLE"],
+			},
+			metric: {
+				type: "string",
+				description:
+					"Specifies the metric to retrieve. Allowed metrics depend on the selected dimension (see the `dimension` path parameter).",
+				choices: [
+					"CONNECTION_FAILURES",
+					"REQUESTS",
+					"RESPONSE_HEADER_RECEIVE_DURATION",
+					"TCP_HANDSHAKE_DURATION",
+					"TCP_RTT",
+					"TLS_HANDSHAKE_DURATION",
+				],
+				demandOption: true,
+			},
+			region: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by origin region. Requires `origin` to be set and is validated against it.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit-per-group", finiteNumber("--limit-per-group"))
-		.option("origin", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by origin. Required for every dimension except `ORIGIN`; must not be set on the `ORIGIN` dimension, which groups across all providers.",
-			choices: ["AMAZON", "GOOGLE", "MICROSOFT", "ORACLE"],
-		})
 		.coerce("origin", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("metric", {
-			type: "string",
-			description:
-				"Specifies the metric to retrieve. Allowed metrics depend on the selected dimension (see the `dimension` path parameter).",
-			choices: [
-				"CONNECTION_FAILURES",
-				"REQUESTS",
-				"RESPONSE_HEADER_RECEIVE_DURATION",
-				"TCP_HANDSHAKE_DURATION",
-				"TCP_RTT",
-				"TLS_HANDSHAKE_DURATION",
-			],
-			demandOption: true,
-		})
-		.option("region", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by origin region. Requires `origin` to be set and is validated against it.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -122,21 +127,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					region: argv["region"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar origins summary",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/origins/summary/${argv["dimension"] == null ? "<dimension>" : encodeURIComponent(String(argv["dimension"]))}`,
 						pathParams: { dimension: String(argv["dimension"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							dimension: argv["dimension"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						dimension: argv["dimension"],

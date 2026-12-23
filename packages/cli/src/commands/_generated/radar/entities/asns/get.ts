@@ -8,35 +8,41 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 radar entities asns get <asn>\n\nRetrieves the requested autonomous system information. (A confidence level below `5` indicates a low level of confidence in the traffic data - normally this happens because Cloudflare has a small amount of traffic from/to this AS). Population estimates come from APNIC (refer to https://labs.apnic.net/?p=526)."
-		)
-		.positional("asn", {
-			type: "string",
-			description: "Single Autonomous System Number (ASN) as integer.",
-			demandOption: true,
-		})
-		.option("include-confidence-level", {
-			type: "boolean",
-			description:
-				"Include the traffic data confidence level in the response. Set to `false` to skip it and get a faster response.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 radar entities asns get <asn>\n\nRetrieves the requested autonomous system information. (A confidence level below `5` indicates a low level of confidence in the traffic data - normally this happens because Cloudflare has a small amount of traffic from/to this AS). Population estimates come from APNIC (refer to https://labs.apnic.net/?p=526)."
+			)
+			.positional("asn", {
+				type: "string",
+				description: "Single Autonomous System Number (ASN) as integer.",
+				demandOption: true,
+			}),
+		{
+			"include-confidence-level": {
+				type: "boolean",
+				description:
+					"Include the traffic data confidence level in the response. Set to `false` to skip it and get a faster response.",
+				defaultDescription: "true",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -59,21 +65,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					includeConfidenceLevel: argv["include-confidence-level"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar entities asns get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/entities/asns/${argv["asn"] == null ? "<asn>" : encodeURIComponent(String(argv["asn"]))}`,
 						pathParams: { asn: String(argv["asn"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							asn: argv["asn"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { asn: argv["asn"], ...queryParams })
 				);

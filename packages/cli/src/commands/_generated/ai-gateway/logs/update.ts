@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/ai-gateway.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,38 +17,42 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-gateway logs update <id>\n\nUpdates metadata for an AI Gateway log entry."
-		)
-		.positional("id", {
-			type: "string",
-			description: "ID",
-			demandOption: true,
-		})
-		.option("gateway-id", {
-			type: "string",
-			description: "Unique identifier of the AI Gateway within the account.",
-			demandOption: true,
-		})
-		.option("feedback", { type: "number", description: "The feedback field" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway logs update <id>\n\nUpdates metadata for an AI Gateway log entry."
+			)
+			.positional("id", {
+				type: "string",
+				description: "ID",
+				demandOption: true,
+			}),
+		{
+			"gateway-id": {
+				type: "string",
+				description: "Unique identifier of the AI Gateway within the account.",
+				demandOption: true,
+			},
+			feedback: { type: "number", description: "The feedback field" },
+			metadata: {
+				type: "string",
+				description:
+					'The metadata field. Provide as a JSON object. Shape: {"<key>": (string | number | boolean)}.',
+			},
+			score: { type: "number", description: "The score field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("feedback", finiteNumber("--feedback"))
-		.option("metadata", {
-			type: "string",
-			description:
-				'The metadata field. Provide as a JSON object. Shape: {"<key>": (string | number | boolean)}.',
-		})
-		.option("score", { type: "number", description: "The score field" })
-		.coerce("score", finiteNumber("--score"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("score", finiteNumber("--score"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -70,41 +71,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ai-gateway logs update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/ai-gateway/gateways/${argv["gateway-id"] == null ? "<gateway-id>" : encodeURIComponent(String(argv["gateway-id"]))}/logs/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
-						pathParams: {
-							"gateway-id": String(argv["gateway-id"] ?? ""),
-							id: String(argv["id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											feedback: argv["feedback"],
-											metadata: parseJsonMap(argv["metadata"], "metadata"),
-											score: argv["score"],
-										},
-										[["metadata"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf ai-gateway logs update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"gateway-id": String(argv["gateway-id"] ?? ""),
+								id: String(argv["id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								gateway_id: argv["gateway-id"],
+								id: argv["id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -126,6 +121,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["metadata"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf ai-gateway logs update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"gateway-id": String(argv["gateway-id"] ?? ""),
+							id: String(argv["id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							gateway_id: argv["gateway-id"],
+							id: argv["id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -6,58 +6,59 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit advanced-tcp-protection configs syn protection rules update <rule-id>\n\nUpdate a SYN Protection rule specified by the given UUID."
-		)
-		.positional("rule-id", {
-			type: "string",
-			description: "The UUID of the SYN Protection rule to update.",
-			demandOption: true,
-		})
-		.option("burst-sensitivity", {
-			type: "string",
-			description:
-				"The new burst sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("mitigation-type", {
-			type: "string",
-			description:
-				"The new mitigation type. Optional. Must be one of 'challenge' or 'retransmit'.",
-		})
-		.option("protection-mode", {
-			type: "string",
-			description:
-				"The new mode for SYN Protection. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("rate-sensitivity", {
-			type: "string",
-			description:
-				"The new rate sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The fields to update on the SYN Protection rule.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit advanced-tcp-protection configs syn protection rules update <rule-id>\n\nUpdate a SYN Protection rule specified by the given UUID."
+			)
+			.positional("rule-id", {
+				type: "string",
+				description: "The UUID of the SYN Protection rule to update.",
+				demandOption: true,
+			}),
+		{
+			"burst-sensitivity": {
+				type: "string",
+				description:
+					"The new burst sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
+			},
+			"mitigation-type": {
+				type: "string",
+				description:
+					"The new mitigation type. Optional. Must be one of 'challenge' or 'retransmit'.",
+			},
+			"protection-mode": {
+				type: "string",
+				description:
+					"The new mode for SYN Protection. Optional. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			"rate-sensitivity": {
+				type: "string",
+				description:
+					"The new rate sensitivity. Optional. Must be one of 'low', 'medium', 'high'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The fields to update on the SYN Protection rule.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -77,37 +78,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command:
-							"cf magic-transit advanced-tcp-protection configs syn protection rules update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/syn_protection/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
-						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										burst_sensitivity: argv["burst-sensitivity"],
-										mitigation_type: argv["mitigation-type"],
-										mode: argv["protection-mode"],
-										rate_sensitivity: argv["rate-sensitivity"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf magic-transit advanced-tcp-protection configs syn protection rules update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								rule_id: argv["rule-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -126,6 +122,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					mode: argv["protection-mode"],
 					rate_sensitivity: argv["rate-sensitivity"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command:
+							"cf magic-transit advanced-tcp-protection configs syn protection rules update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							rule_id: argv["rule-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

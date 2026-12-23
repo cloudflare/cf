@@ -6,73 +6,74 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/workflows.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseScalarValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workflows instances create <workflow-name>\n\nCreates a new instance of a workflow, starting its execution."
-		)
-		.positional("workflow-name", {
-			type: "string",
-			description: "Workflow name",
-			demandOption: true,
-		})
-		.option("instance-id", {
-			type: "string",
-			description:
-				"The system reserves IDs that consist of the `cf_` prefix and exactly 64 lowercase hexadecimal characters.",
-		})
-		.option("instance-retention-error", {
-			type: "string",
-			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
-		})
-		.option("instance-retention-success", {
-			type: "string",
-			description:
-				"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
-		})
-		.option("location-hint", {
-			type: "string",
-			description: "The location_hint field",
-			choices: [
-				"wnam",
-				"weur",
-				"enam",
-				"eeur",
-				"apac",
-				"apac-ne",
-				"apac-se",
-				"oc",
-				"sam",
-				"afr",
-				"me",
-			],
-		})
-		.option("params", {
-			type: "string",
-			description: "JSON-encoded event payload passed into the new instance.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workflows instances create <workflow-name>\n\nCreates a new instance of a workflow, starting its execution."
+			)
+			.positional("workflow-name", {
+				type: "string",
+				description: "Workflow name",
+				demandOption: true,
+			}),
+		{
+			"instance-id": {
+				type: "string",
+				description:
+					"The system reserves IDs that consist of the `cf_` prefix and exactly 64 lowercase hexadecimal characters.",
+			},
+			"instance-retention-error": {
+				type: "string",
+				description:
+					"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
+			},
+			"instance-retention-success": {
+				type: "string",
+				description:
+					"Specifies the duration in milliseconds or as a string like '5 minutes'. Accepts a JSON scalar or plain string.",
+			},
+			"location-hint": {
+				type: "string",
+				description: "The location_hint field",
+				choices: [
+					"wnam",
+					"weur",
+					"enam",
+					"eeur",
+					"apac",
+					"apac-ne",
+					"apac-se",
+					"oc",
+					"sam",
+					"afr",
+					"me",
+				],
+			},
+			params: {
+				type: "string",
+				description: "JSON-encoded event payload passed into the new instance.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -91,47 +92,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf workflows instances create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workflows/${argv["workflow-name"] == null ? "<workflow-name>" : encodeURIComponent(String(argv["workflow-name"]))}/instances`,
-						pathParams: {
-							"workflow-name": String(argv["workflow-name"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										instance_id: argv["instance-id"],
-										instance_retention: {
-											error_retention: parseScalarValue(
-												argv["instance-retention-error"],
-												"instance-retention-error"
-											),
-											success_retention: parseScalarValue(
-												argv["instance-retention-success"],
-												"instance-retention-success"
-											),
-										},
-										location_hint: argv["location-hint"],
-										params: argv["params"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf workflows instances create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"workflow-name": String(argv["workflow-name"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								workflow_name: argv["workflow-name"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -159,6 +146,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					location_hint: argv["location-hint"],
 					params: argv["params"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf workflows instances create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"workflow-name": String(argv["workflow-name"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							workflow_name: argv["workflow-name"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

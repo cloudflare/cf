@@ -7,26 +7,35 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	prepareRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 radar datasets get <alias>\n\nRetrieves the CSV content of a given dataset by alias or ID. When getting the content by alias the latest dataset is returned, optionally filtered by the latest available at a given date."
-		)
-		.positional("alias", {
-			type: "string",
-			description: "Dataset alias or ID.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 radar datasets get <alias>\n\nRetrieves the CSV content of a given dataset by alias or ID. When getting the content by alias the latest dataset is returned, optionally filtered by the latest available at a given date."
+			)
+			.positional("alias", {
+				type: "string",
+				description: "Dataset alias or ID.",
+				demandOption: true,
+			}),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -45,20 +54,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar datasets get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/datasets/${argv["alias"] == null ? "<alias>" : encodeURIComponent(String(argv["alias"]))}`,
 						pathParams: { alias: String(argv["alias"] ?? "") },
-						bodyKind: "none",
+						request: await prepareRawRequest(
+							`/radar/datasets/${encodeURIComponent(String(argv["alias"]))}`,
+							{
+								method: "GET",
+								local: argv.local === true,
+								persistTo: argv.persistTo as string | undefined,
+							}
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const __cfRawBytes = await withProgress(`Loading`, async () =>
 					fetchRawBytes(
 						`/radar/datasets/${encodeURIComponent(String(argv["alias"]))}`,

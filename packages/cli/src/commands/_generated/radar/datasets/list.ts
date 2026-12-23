@@ -8,44 +8,50 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 radar datasets list\n\nRetrieves a list of datasets.")
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
+	return commandOptions(
+		yargs.usage("$0 radar datasets list\n\nRetrieves a list of datasets."),
+		{
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
+			},
+			offset: {
+				type: "number",
+				description:
+					"Skips the specified number of objects before fetching the results.",
+			},
+			"dataset-type": {
+				type: "string",
+				description: "Filters results by dataset type.",
+				choices: ["RANKING_BUCKET", "REPORT"],
+				defaultDescription: '"RANKING_BUCKET"',
+			},
+			date: {
+				type: "string",
+				description: "Filters results by the specified date.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "number",
-			description:
-				"Skips the specified number of objects before fetching the results.",
-		})
-		.coerce("offset", finiteNumber("--offset"))
-		.option("dataset-type", {
-			type: "string",
-			description: "Filters results by dataset type.",
-			choices: ["RANKING_BUCKET", "REPORT"],
-		})
-		.option("date", {
-			type: "string",
-			description: "Filters results by the specified date.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -71,21 +77,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					date: argv["date"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar datasets list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/datasets`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, queryParams),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

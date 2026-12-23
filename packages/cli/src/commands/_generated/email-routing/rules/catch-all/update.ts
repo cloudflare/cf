@@ -9,47 +9,56 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 email-routing rules catch-all update\n\nEnable or disable catch-all routing rule, or change action to forward to a specific destination address. Forward actions require exactly one verified destination address."
-		)
-		.option("actions", {
-			type: "string",
-			description:
-				'List actions for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
-		})
-		.option("enabled", { type: "boolean", description: "Routing rule status." })
-		.option("matchers", {
-			type: "string",
-			description:
-				'List of matchers for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "all"}].',
-		})
-		.option("name", { type: "string", description: "Routing rule name." })
-		.option("owner-worker-tag", {
-			type: "string",
-			description:
-				"Public tag (script_tag) of the Worker that owns this rule. Required when\n`source` is `wrangler`.\n",
-		})
-		.option("source", {
-			type: "string",
-			description:
-				"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
-			choices: ["api", "wrangler"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			actions: {
+				type: "string",
+				description:
+					'List actions for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "drop" | "forward" | "worker", "value"?: [string]}]. ? marks optional keys.',
+			},
+			enabled: {
+				type: "boolean",
+				description: "Routing rule status.",
+				defaultDescription: "true",
+			},
+			matchers: {
+				type: "string",
+				description:
+					'List of matchers for the catch-all routing rule. Provide as a JSON array of objects. Shape: [{"type": "all"}].',
+			},
+			name: { type: "string", description: "Routing rule name." },
+			"owner-worker-tag": {
+				type: "string",
+				description:
+					"Public tag (script_tag) of the Worker that owns this rule. Required when\n`source` is `wrangler`.\n",
+			},
+			source: {
+				type: "string",
+				description:
+					"Who manages the rule. `api` covers dashboard, generic API, and Terraform;\n`wrangler` means the rule is managed by a Worker's wrangler.jsonc. Defaults\nto `api` when omitted on write.\n",
+				choices: ["api", "wrangler"],
+				defaultDescription: '"api"',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -80,44 +89,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf email-routing rules catch-all update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/email/routing/rules/catch_all`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										actions: parseObjectArray(argv["actions"], "actions"),
-										enabled: argv["enabled"],
-										matchers: parseObjectArray(argv["matchers"], "matchers"),
-										name: argv["name"],
-										owner_worker_tag: argv["owner-worker-tag"],
-										source: argv["source"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf email-routing rules catch-all update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -135,6 +133,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					owner_worker_tag: argv["owner-worker-tag"],
 					source: argv["source"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf email-routing rules catch-all update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

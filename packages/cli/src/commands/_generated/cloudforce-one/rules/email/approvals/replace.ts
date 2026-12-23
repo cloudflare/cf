@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,66 +20,74 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one rules email approvals replace <id>\n\nValidate, compile, and replace the proposed structured email rule on a pending approval. Only the original requester may update it."
-		)
-		.positional("id", {
-			type: "string",
-			description: "The unique identifier for the approval.",
-			demandOption: true,
-		})
-		.option("module", {
-			type: "string",
-			description: "Structured rule module.",
-			choices: ["eml"],
-		})
-		.option("condition-conditions", {
-			type: "string",
-			description:
-				'The condition.conditions field. Provide as a JSON array of objects. Shape: [({"field": string, "operator": "==" | "!=" | ">" | ...more, "type": "scalar", "value": (string | number | boolean)} | {"conditions": [{...}], "field": string, "type": "array", "quantifier"?: "any" | "all"} | ...more)]. ? marks optional keys.',
-		})
-		.option("condition-operator", {
-			type: "string",
-			description: "The condition.operator field",
-			choices: ["and", "or"],
-		})
-		.option("condition-type", {
-			type: "string",
-			description: "The condition.type field",
-			choices: ["group"],
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("meta", {
-			type: "string",
-			description:
-				'The meta field. Provide as a JSON array of objects. Shape: [{"key": string, "value": (string | number | boolean)}].',
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("status", {
-			type: "string",
-			description:
-				"Disposition for matching email. This emits status metadata with the selected value.",
-			choices: ["silent", "blocking"],
-		})
-		.option("strings", {
-			type: "string",
-			description:
-				'The strings field. Provide as a JSON array of objects. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one rules email approvals replace <id>\n\nValidate, compile, and replace the proposed structured email rule on a pending approval. Only the original requester may update it."
+			)
+			.positional("id", {
+				type: "string",
+				description: "The unique identifier for the approval.",
+				demandOption: true,
+			}),
+		{
+			module: {
+				type: "string",
+				description: "Structured rule module.",
+				choices: ["eml"],
+				defaultDescription: '"eml"',
+			},
+			"condition-conditions": {
+				type: "string",
+				description:
+					'The condition.conditions field. Provide as a JSON array of objects. Shape: [({"field": string, "operator": "==" | "!=" | ">" | ...more, "type": "scalar", "value": (string | number | boolean)} | {"conditions": [{...}], "field": string, "type": "array", "quantifier"?: "any" | "all"} | ...more)]. ? marks optional keys.',
+			},
+			"condition-operator": {
+				type: "string",
+				description: "The condition.operator field",
+				choices: ["and", "or"],
+			},
+			"condition-type": {
+				type: "string",
+				description: "The condition.type field",
+				choices: ["group"],
+			},
+			description: { type: "string", description: "The description field" },
+			enabled: {
+				type: "boolean",
+				description: "The enabled field",
+				defaultDescription: "true",
+			},
+			meta: {
+				type: "string",
+				description:
+					'The meta field. Provide as a JSON array of objects. Shape: [{"key": string, "value": (string | number | boolean)}].',
+			},
+			name: { type: "string", description: "The name field" },
+			status: {
+				type: "string",
+				description:
+					"Disposition for matching email. This emits status metadata with the selected value.",
+				choices: ["silent", "blocking"],
+				defaultDescription: '"silent"',
+			},
+			strings: {
+				type: "string",
+				description:
+					'The strings field. Provide as a JSON array of objects. Shape: [{"identifier": string, "type": "string_match", "value": string, "match_type"?: "text" | "hex" | "regex", "modifiers"?: ["nocase" | "wide" | "ascii" | ...more]}]. ? marks optional keys.',
+				defaultDescription: "[]",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -138,46 +143,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one rules email approvals replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/rules/structured/approvals/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
-						pathParams: { id: String(argv["id"] ?? "") },
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										condition: {
-											conditions: parseObjectArray(
-												argv["condition-conditions"],
-												"condition-conditions"
-											),
-											operator: argv["condition-operator"],
-											type: argv["condition-type"],
-										},
-										description: argv["description"],
-										enabled: argv["enabled"],
-										meta: parseObjectArray(argv["meta"], "meta"),
-										name: argv["name"],
-										status: argv["status"],
-										strings: parseObjectArray(argv["strings"], "strings"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
@@ -187,6 +158,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one rules email approvals replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { id: String(argv["id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								id: argv["id"],
+								...queryParams,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -222,6 +209,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf cloudforce-one rules email approvals replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { id: String(argv["id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							id: argv["id"],
+							...queryParams,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -1,6 +1,7 @@
 import $accountresources from "./account-resources/index.js";
 import $keys from "./keys/index.js";
 import $resources from "./resources/index.js";
+import $suggestions from "./suggestions/index.js";
 import $summary from "./summary/index.js";
 import $values from "./values/index.js";
 import type { CommonYargsOptions } from "#lib/cli-types.js";
@@ -19,6 +20,7 @@ const command: CommandModule<CommonYargsOptions> = {
 			.command($accountresources)
 			.command($keys)
 			.command($resources)
+			.command($suggestions)
 			.command($summary)
 			.command($values)
 			.demandCommand(1, "Please specify a subcommand");

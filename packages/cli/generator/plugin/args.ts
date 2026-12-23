@@ -67,6 +67,7 @@ export interface Arg {
 	default?: Value;
 	nullable?: boolean;
 	required: boolean;
+	deprecated?: boolean;
 	positional: boolean;
 	origin: Origin;
 	/** The nearest optional body object containing this field. */
@@ -94,13 +95,23 @@ export function bodyPath(arg: Arg): readonly string[] | undefined {
 	return arg.origin.in === "body" ? arg.origin.path : undefined;
 }
 
+export function requiredBooleanBodyLiteral(
+	arg: Arg,
+	op: OperationInfo
+): boolean | undefined {
+	const path = bodyPath(arg);
+	return path?.length === 1
+		? op.requiredBooleanBodyLiterals?.[path[0] ?? ""]
+		: undefined;
+}
+
 /**
  * A body object that is optional but has required fields: they are only
  * required when some flag of the object is set.
  */
 export interface OptionalParentGroup {
 	parentName: string;
-	/** The flags of the object without a default, which show it was set. */
+	/** The flags that show the object was set. */
 	groupSetFlags: string[];
 	requiredFlags: string[];
 }
@@ -153,45 +164,6 @@ export const ownMultipartFlagFields = (d: Derived): MultipartFieldFlag[] =>
 export const hasNumberInputs = (d: Derived): boolean =>
 	d.args.some((a) => a.type === "number") ||
 	ownMultipartFlagFields(d).some(({ field }) => field.type === "number");
-
-/** Defaults applied by yargs and advertised to metadata consumers. */
-export function optionDefaults(
-	d: Derived,
-	op: OperationInfo
-): Map<string, Value> {
-	const conflictFlags = new Set<string>();
-	for (const a of d.args) {
-		if (a.conflicts !== undefined && a.conflicts.length > 0) {
-			conflictFlags.add(kebab(a.name));
-			for (const name of a.conflicts) {
-				conflictFlags.add(kebab(name));
-			}
-		}
-	}
-	const partialUpdate = op.method === "patch" || op.method === "put";
-	const defaults = new Map<string, Value>();
-	for (const a of options(d)) {
-		const discriminator =
-			op.bodyDiscriminator !== undefined &&
-			a.origin.in === "body" &&
-			a.origin.path.length === 1 &&
-			a.origin.path[0] === op.bodyDiscriminator.field;
-		if (
-			a.default === undefined ||
-			a.type === "array" ||
-			a.type === "objectArray" ||
-			a.type === "nestedArray" ||
-			a.type === "objectMap" ||
-			a.type === "scalarUnion" ||
-			conflictFlags.has(kebab(a.name)) ||
-			(isBody(a) && partialUpdate && !discriminator)
-		) {
-			continue;
-		}
-		defaults.set(a.name, a.default);
-	}
-	return defaults;
-}
 
 export const ACCOUNT_PATH_PARAMS: readonly string[] = [
 	"account_id",
@@ -367,10 +339,6 @@ class Override {
 	string(key: string): string | undefined {
 		const v = this.nullish(key);
 		return v === undefined ? undefined : stringOf(v);
-	}
-
-	present(): boolean {
-		return this.value !== undefined && this.value !== null;
 	}
 }
 
@@ -665,9 +633,7 @@ function optionalParents(args: readonly Arg[]): OptionalParentGroup[] {
 		});
 		return {
 			parentName: parentPath.map(kebab).join("-"),
-			groupSetFlags: entries
-				.filter((arg) => arg.default === undefined)
-				.map((arg) => arg.name),
+			groupSetFlags: entries.map((arg) => arg.name),
 			requiredFlags: bodyArgs
 				.filter(
 					(arg) =>
@@ -701,7 +667,8 @@ function arg(
 	required: boolean,
 	positional: boolean,
 	origin: Origin,
-	cls: Classification
+	cls: Classification,
+	deprecated: boolean | undefined
 ): Arg {
 	return {
 		name,
@@ -710,6 +677,7 @@ function arg(
 		choices: undefined,
 		default: undefined,
 		required,
+		deprecated,
 		positional,
 		origin,
 		conflicts: undefined,
@@ -750,7 +718,7 @@ function pathParams(
 		const defaultValue = o.nullish("default");
 		const subjectPositional = p === subject;
 		// Keep the legacy Worker-ID positional alongside the canonical --worker.
-		// Defaults fill URL segments without consuming a positional slot.
+		// Keep path parameters with a Forge default override in their existing flag slot.
 		const positional =
 			(!cls.isWorkerName || kebab(p) === "worker-id") &&
 			defaultValue === undefined &&
@@ -772,12 +740,12 @@ function pathParams(
 			emitted,
 			description,
 			"string",
-			defaultValue === undefined && truthy(o.nullish("required") ?? true),
+			truthy(o.nullish("required") ?? true),
 			positional,
 			{ in: "path", name: p },
-			cls
+			cls,
+			parameter?.deprecated
 		);
-		a.default = defaultValue;
 		out.push(a);
 	}
 }
@@ -799,7 +767,6 @@ function queryParams(
 		}
 		const r = o.nullish("required");
 		const required = r === undefined ? p.required : truthy(r);
-		const dflt = o.nullish("default");
 		const name = names.name({ in: "query", name: p.name }, naturalFlag(p));
 		const description =
 			o.string("description") ?? p.description ?? descriptionFromName(p.name);
@@ -817,13 +784,14 @@ function queryParams(
 			required,
 			false,
 			{ in: "query", name: p.name },
-			classify(flagName(p.name), workers)
+			classify(flagName(p.name), workers),
+			p.deprecated
 		);
 		if (isEnum) {
 			a.choices = p.enumValues;
 		}
-		if (!(required || type === "enum")) {
-			a.default = dflt;
+		if (!required) {
+			a.default = informationalDefault(o, p.default);
 		}
 		out.push(a);
 	}
@@ -845,18 +813,26 @@ function headerParams(
 		}
 		const description = hp.description ?? `The ${hp.name} header`;
 		const cls = classify(flagName(hp.name).toLowerCase(), workers);
-		out.push(
-			arg(
-				name,
-				description,
-				"string",
-				hp.required,
-				false,
-				{ in: "header", name: hp.name },
-				cls
-			)
+		const a = arg(
+			name,
+			description,
+			"string",
+			hp.required,
+			false,
+			{ in: "header", name: hp.name },
+			cls,
+			hp.deprecated
 		);
+		if (!a.required) {
+			a.default = hp.default;
+		}
+		out.push(a);
 	}
+}
+
+function informationalDefault(o: Override, schemaDefault: Value | undefined) {
+	const override = o.get("default");
+	return override === undefined ? schemaDefault : (override ?? undefined);
 }
 
 function bodyParams(
@@ -906,6 +882,9 @@ function bodyParams(
 					? bp.enumValues
 					: undefined;
 		const cls = classify(natural, workers);
+		const r = o.nullish("required");
+		const required = r === undefined ? bp.required : truthy(r);
+		const dflt = required ? undefined : informationalDefault(o, bp.default);
 		if (
 			o.get("positional") === true &&
 			single &&
@@ -916,8 +895,6 @@ function bodyParams(
 		) {
 			const description =
 				o.string("description") ?? bp.description ?? `The ${path[0]} field`;
-			const r = o.nullish("required");
-			const required = r === undefined ? bp.required : truthy(r);
 			const array = o.get("array") === true;
 			let type = bodyArgType(array ? "array" : bp.type, bp.itemType);
 			if (type !== "array" && enumValues !== undefined) {
@@ -930,28 +907,18 @@ function bodyParams(
 				required,
 				true,
 				{ in: "body", path },
-				cls
+				cls,
+				bp.deprecated
 			);
 			if (bp.optionalParentPath !== null) {
 				a.optionalParentPath = bp.optionalParentPath;
 			}
 			a.choices = enumValues;
+			a.default = dflt;
 			out.push(a);
 			continue;
 		}
 		const effectiveType = o.get("array") === true ? "array" : bp.type;
-		const r = o.nullish("required");
-		const required = r === undefined ? bp.required : truthy(r);
-		const hasDefaultOverride = o.present() && o.get("default") !== undefined;
-		let effectiveDefault: Value | undefined;
-		if (hasDefaultOverride) {
-			const d = o.get("default");
-			effectiveDefault = d === null ? undefined : d;
-		} else {
-			effectiveDefault = bp.default;
-		}
-		const nestedUnderOptional = bp.optionalParentPath !== null;
-		const dflt = nestedUnderOptional ? undefined : effectiveDefault;
 		const bodyType = bodyArgType(effectiveType, bp.itemType);
 		const type: ArgType =
 			bodyType === "objectArray" ||
@@ -997,7 +964,8 @@ function bodyParams(
 			required,
 			false,
 			{ in: "body", path },
-			cls
+			cls,
+			bp.deprecated
 		);
 		if (bp.optionalParentPath !== null) {
 			a.optionalParentPath = bp.optionalParentPath;

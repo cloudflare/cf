@@ -111,25 +111,20 @@ export async function fetchRawBytes(
 }
 
 /**
- * Like {@link fetchRawBytes}, but returns the response unread, so callers can
- * stream bodies too large to buffer.
+ * The request {@link fetchRawBytes} would send, without sending it: as
+ * {@link fetchRawResponse} builds it, before it adds authorization. A dry run
+ * shows it.
  */
-export async function fetchRawResponse(
+export async function prepareRawRequest(
 	path: string,
 	options: FetchRawOptions = {}
-): Promise<Response> {
-	const { method = "GET", local = false, timeoutMs = API_TIMEOUT_MS } = options;
+) {
+	const { method = "GET" } = options;
 	const baseURL = getCloudflareApiBaseUrl({
 		compliance_region: await getComplianceRegion(),
 	});
 	const url = `${baseURL.replace(/\/+$/, "")}${path}`;
 
-	// In local mode the URL gets rewritten and the Authorization header
-	// gets stripped by `createLocalFetch`. Resolving an auth token would
-	// be wasted work — and worse, it would force every `--local` user to
-	// have a real Cloudflare API token configured even though the
-	// request never reaches production. Skip token resolution entirely
-	// when `local` is set.
 	const headers: Record<string, string> = {
 		...getDefaultHeaders(),
 	};
@@ -138,21 +133,6 @@ export async function fetchRawResponse(
 	if (options.headers) {
 		Object.assign(headers, options.headers);
 	}
-	let fetchImpl = createApiFetch(globalThis.fetch);
-	if (local) {
-		fetchImpl = createLocalFetch({
-			persistTo: options.persistTo,
-			apiBaseUrl: baseURL,
-		});
-		// Authorization is added below for production only — the local
-		// fetch wrapper strips it anyway, but skipping the header (and
-		// the upstream token lookup) keeps the local path cleanly
-		// token-free.
-	} else {
-		const token = await getAuthToken();
-		headers["Authorization"] = `Bearer ${token}`;
-	}
-
 	// Normalize the request body to a `fetch`-acceptable `BodyInit` and
 	// derive a `Content-Type` when the caller hasn't pinned one. Mirrors
 	// how the client serializes mutating requests so the wire shape matches.
@@ -179,6 +159,43 @@ export async function fetchRawResponse(
 			body = JSON.stringify(rawBody);
 			headers["Content-Type"] ??= options.contentType ?? "application/json";
 		}
+	}
+	return { method, baseURL, url, headers, body };
+}
+
+/**
+ * Like {@link fetchRawBytes}, but returns the response unread, so callers can
+ * stream bodies too large to buffer.
+ */
+export async function fetchRawResponse(
+	path: string,
+	options: FetchRawOptions = {}
+): Promise<Response> {
+	const { local = false, timeoutMs = API_TIMEOUT_MS } = options;
+	const { method, baseURL, url, headers, body } = await prepareRawRequest(
+		path,
+		options
+	);
+
+	// In local mode the URL gets rewritten and the Authorization header
+	// gets stripped by `createLocalFetch`. Resolving an auth token would
+	// be wasted work — and worse, it would force every `--local` user to
+	// have a real Cloudflare API token configured even though the
+	// request never reaches production. Skip token resolution entirely
+	// when `local` is set.
+	let fetchImpl = createApiFetch(globalThis.fetch);
+	if (local) {
+		fetchImpl = createLocalFetch({
+			persistTo: options.persistTo,
+			apiBaseUrl: baseURL,
+		});
+		// Authorization is added below for production only — the local
+		// fetch wrapper strips it anyway, but skipping the header (and
+		// the upstream token lookup) keeps the local path cleanly
+		// token-free.
+	} else {
+		const token = await getAuthToken();
+		headers["Authorization"] = `Bearer ${token}`;
 	}
 
 	const fetchAttempt: typeof fetch =

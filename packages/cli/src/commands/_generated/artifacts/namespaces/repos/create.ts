@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/artifacts.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,38 +17,36 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 artifacts namespaces repos create <namespace>\n\nCreates a Git-compatible Artifacts repository in a namespace."
-		)
-		.positional("namespace", {
-			type: "string",
-			description: "Artifacts namespace name.",
-			demandOption: true,
-		})
-		.option("default-branch", {
-			type: "string",
-			description:
-				"Git branch name. Must match /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/, must not contain '..', and must not end with '/' or '.'.",
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("read-only", {
-			type: "boolean",
-			description: "The read_only field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 artifacts namespaces repos create <namespace>\n\nCreates a Git-compatible Artifacts repository in a namespace."
+			)
+			.positional("namespace", {
+				type: "string",
+				description: "Artifacts namespace name.",
+				demandOption: true,
+			}),
+		{
+			"default-branch": {
+				type: "string",
+				description:
+					"Git branch name. Must match /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/, must not contain '..', and must not end with '/' or '.'.",
+			},
+			description: { type: "string", description: "The description field" },
+			name: { type: "string", description: "The name field" },
+			"read-only": { type: "boolean", description: "The read_only field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -78,39 +73,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf artifacts namespaces repos create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/artifacts/namespaces/${argv["namespace"] == null ? "<namespace>" : encodeURIComponent(String(argv["namespace"]))}/repos`,
-						pathParams: { namespace: String(argv["namespace"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										default_branch: argv["default-branch"],
-										description: argv["description"],
-										name: argv["name"],
-										read_only: argv["read-only"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf artifacts namespaces repos create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { namespace: String(argv["namespace"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								namespace: argv["namespace"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -130,6 +117,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					read_only: argv["read-only"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf artifacts namespaces repos create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { namespace: String(argv["namespace"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							namespace: argv["namespace"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

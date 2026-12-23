@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/accounts.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,54 +16,59 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 accounts logs audit history <id>\n\nReturns the chronological change history for the resource identified by the given audit log entry. The endpoint first locates the source audit log entry by `id` (using `action_time` to narrow the lookup window), derives identifying filters from that entry, and then returns matching audit logs within the `since`/`before` window. The `result_info.history_status` field indicates the quality of the resource identification used: - `exact`: Resource was identified by the resource URI. - `approximate`: Resource was identified without the resource URI. - `unavailable`: The source audit log entry did not contain enough information to identify the resource; an empty result is returned."
-		)
-		.positional("id", {
-			type: "string",
-			description: "The ID of the audit log to fetch resource history for.",
-			demandOption: true,
-		})
-		.option("action-time", {
-			type: "string",
-			description:
-				"RFC3339 timestamp of the source audit log entry's action time. Used to narrow the source-entry lookup window. Provide the `action.time` value from the audit log identified by `id`.",
-			demandOption: true,
-		})
-		.option("since", {
-			type: "string",
-			description:
-				"Limits the returned results to logs newer than the specified date. This can be a date string 2019-04-30 (interpreted in UTC) or an absolute timestamp that conforms to RFC3339.",
-			demandOption: true,
-		})
-		.option("before", {
-			type: "string",
-			description:
-				"Limits the returned results to logs older than the specified date. This can be a date string 2019-04-30 (interpreted in UTC) or an absolute timestamp that conforms to RFC3339.",
-			demandOption: true,
-		})
-		.option("direction", {
-			type: "string",
-			description: "Sets sorting order.",
-			choices: ["desc", "asc"],
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"The number limits the objects to return. The cursor attribute may be used to iterate over the next batch of objects if there are more than the limit.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"The cursor is an opaque token used to paginate through large sets of records. It indicates the position from which to continue when requesting the next set of records. A valid cursor value can be obtained from the cursor object in the result_info structure of a previous response.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 accounts logs audit history <id>\n\nReturns the chronological change history for the resource identified by the given audit log entry. The endpoint first locates the source audit log entry by `id` (using `action_time` to narrow the lookup window), derives identifying filters from that entry, and then returns matching audit logs within the `since`/`before` window. The `result_info.history_status` field indicates the quality of the resource identification used: - `exact`: Resource was identified by the resource URI. - `approximate`: Resource was identified without the resource URI. - `unavailable`: The source audit log entry did not contain enough information to identify the resource; an empty result is returned."
+			)
+			.positional("id", {
+				type: "string",
+				description: "The ID of the audit log to fetch resource history for.",
+				demandOption: true,
+			}),
+		{
+			"action-time": {
+				type: "string",
+				description:
+					"RFC3339 timestamp of the source audit log entry's action time. Used to narrow the source-entry lookup window. Provide the `action.time` value from the audit log identified by `id`.",
+				demandOption: true,
+			},
+			since: {
+				type: "string",
+				description:
+					"Limits the returned results to logs newer than the specified date. This can be a date string 2019-04-30 (interpreted in UTC) or an absolute timestamp that conforms to RFC3339.",
+				demandOption: true,
+			},
+			before: {
+				type: "string",
+				description:
+					"Limits the returned results to logs older than the specified date. This can be a date string 2019-04-30 (interpreted in UTC) or an absolute timestamp that conforms to RFC3339.",
+				demandOption: true,
+			},
+			direction: {
+				type: "string",
+				description: "Sets sorting order.",
+				choices: ["desc", "asc"],
+				defaultDescription: '"desc"',
+			},
+			limit: {
+				type: "number",
+				description:
+					"The number limits the objects to return. The cursor attribute may be used to iterate over the next batch of objects if there are more than the limit.",
+				defaultDescription: "100",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"The cursor is an opaque token used to paginate through large sets of records. It indicates the position from which to continue when requesting the next set of records. A valid cursor value can be obtained from the cursor object in the result_info structure of a previous response.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -94,24 +96,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					limit: argv["limit"],
 					cursor: argv["cursor"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf accounts logs audit history",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/logs/audit/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}/history`,
 						pathParams: { id: String(argv["id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							id: argv["id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

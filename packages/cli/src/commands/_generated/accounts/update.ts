@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/accounts.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,34 +17,38 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts update\n\nUpdate an existing account. Account names are limited to 65 UTF-8 bytes."
-		)
-		.option("id", { type: "string", description: "Identifier" })
-		.option("name", {
-			type: "string",
-			description:
-				"Account name. When creating or updating an account, the name is limited to 65 UTF-8 bytes.",
-		})
-		.option("settings-abuse-contact-email", {
-			type: "string",
-			description: "Sets an abuse contact email to notify for abuse reports.",
-		})
-		.option("settings-enforce-twofactor", {
-			type: "boolean",
-			description:
-				"Indicates whether membership in this account requires that\nTwo-Factor Authentication is enabled",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			id: { type: "string", description: "Identifier" },
+			name: {
+				type: "string",
+				description:
+					"Account name. When creating or updating an account, the name is limited to 65 UTF-8 bytes.",
+			},
+			"settings-abuse-contact-email": {
+				type: "string",
+				description: "Sets an abuse contact email to notify for abuse reports.",
+			},
+			"settings-enforce-twofactor": {
+				type: "boolean",
+				description:
+					"Indicates whether membership in this account requires that\nTwo-Factor Authentication is enabled",
+				defaultDescription: "false",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -77,41 +78,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf accounts update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										id: argv["id"],
-										name: argv["name"],
-										settings: {
-											abuse_contact_email: argv["settings-abuse-contact-email"],
-											enforce_twofactor: argv["settings-enforce-twofactor"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf accounts update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -129,6 +119,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						enforce_twofactor: argv["settings-enforce-twofactor"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf accounts update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

@@ -29,7 +29,8 @@ describe("dotted query-param wire spelling", () => {
 		try {
 			// NO_COLOR keeps the JSON highlighter from wrapping the output
 			// in ANSI escapes, so it parses cleanly.
-			await runCf(argv, { NO_COLOR: "1" });
+			// A dry run accepts a zone name without looking it up.
+			await runCf([...argv, "--zone", "example.com"], { NO_COLOR: "1" });
 		} finally {
 			spy.mockRestore();
 		}

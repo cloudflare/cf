@@ -7,7 +7,9 @@ import {
 	parseBody,
 	setNestedValue,
 } from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 const network = {
 	type: "object",
@@ -111,15 +113,17 @@ function setup(code: string, initialFlags: string[] = []) {
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
 	const requestBody = vi.fn();
-	const formatDryRun = vi.fn();
+	const { formatDryRun, prepare, globals } = previewStubs();
 	const command = new Script(source).runInNewContext({
+		commandOptions,
 		compactBody,
 		parseBody,
 		setNestedValue,
-		formatDryRun,
+		...globals,
 		createCommandClient: async () => ({
 			send: async (_operation: unknown, request: { body: unknown }) =>
 				requestBody(request.body),
+			prepare,
 		}),
 		requestApi: async (
 			_client: unknown,

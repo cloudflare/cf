@@ -7,6 +7,8 @@
  * include the assembled request body (`body` / `bodyKind`). Read
  * commands set `bodyKind: 'none'` and omit `body`.
  */
+import { DRY_RUN_ACCOUNT_ID } from "./context.js";
+import { fileSource } from "./input-validation.js";
 import { previewLocalRequest } from "./local.js";
 import { formatOutput } from "./output.js";
 
@@ -45,9 +47,10 @@ export interface DryRunOutput {
 	 * - `json` (default): the `body` map is JSON-serialised as a single
 	 *   `application/json` payload.
 	 * - `multipart`: each entry of `body` becomes a separate
-	 *   `multipart/form-data` field. The preview shows file paths.
+	 *   `multipart/form-data` field. A file shows as `<path (N bytes)>`.
 	 * - `octet-stream`: `body` is sent as raw bytes
-	 *   (`application/octet-stream` or another non-JSON content type).
+	 *   (`application/octet-stream` or another non-JSON content type). A
+	 *   file read with `--file` shows as `<path (N bytes)>`.
 	 * - `none`: no request body (GET / HEAD / DELETE without body).
 	 */
 	bodyKind?: "json" | "multipart" | "octet-stream" | "none";
@@ -55,7 +58,19 @@ export interface DryRunOutput {
 	body?: unknown;
 }
 
-type DryRunInput = DryRunOutput & {
+/**
+ * What a generated command passes: the request it would send, as built by the
+ * `prepare` function that matches its send call. The URL, query and body are
+ * read from it, so they show what is sent.
+ */
+interface PreparedDryRun {
+	command: string;
+	method: string;
+	pathParams: Record<string, string>;
+	request: { url: string; headers: HeadersInit; body?: BodyInit | null };
+}
+
+type DryRunInput = (DryRunOutput | PreparedDryRun) & {
 	sensitiveBodyPaths?: readonly (readonly string[])[];
 	/** `--local`: preview the local explorer request instead of the API URL. */
 	local?: boolean;
@@ -102,8 +117,9 @@ export async function formatDryRun({
 	sensitiveBodyPaths,
 	local,
 	persistTo,
-	...output
+	...input
 }: DryRunInput): Promise<void> {
+	const output = "request" in input ? fromRequest(input) : input;
 	const shown = sensitiveBodyPaths?.length
 		? { ...output, body: redactDryRunBody(output.body, sensitiveBodyPaths) }
 		: output;
@@ -121,4 +137,88 @@ export async function formatDryRun({
 		path: target.path,
 		...rest,
 	});
+}
+
+function fromRequest({
+	command,
+	method,
+	pathParams,
+	request,
+}: PreparedDryRun): DryRunOutput {
+	const url = new URL(request.url);
+	const query = grouped(url.searchParams.keys(), (key) =>
+		url.searchParams.getAll(key)
+	);
+	return {
+		command,
+		method,
+		// Path encoding turns `<account-id>` into `%3Caccount-id%3E`.
+		url: `${url.origin}${url.pathname}`.replaceAll(
+			encodeURIComponent(DRY_RUN_ACCOUNT_ID),
+			DRY_RUN_ACCOUNT_ID
+		),
+		pathParams,
+		...(Object.keys(query).length > 0 ? { query } : {}),
+		...bodyPreview(
+			request.body,
+			new Headers(request.headers).get("content-type")
+		),
+	};
+}
+
+function bodyPreview(
+	body: BodyInit | null | undefined,
+	contentType: string | null
+): Pick<DryRunOutput, "bodyKind" | "body"> {
+	if (body === undefined || body === null) {
+		return { bodyKind: "none" };
+	}
+	if (body instanceof FormData) {
+		return {
+			bodyKind: "multipart",
+			body: grouped(body.keys(), (key) =>
+				body
+					.getAll(key)
+					.map((value) =>
+						typeof value === "string" ? value : describeFile(value)
+					)
+			),
+		};
+	}
+	if (typeof body !== "string") {
+		// Bytes read with `--file`.
+		return {
+			bodyKind: "octet-stream",
+			body: describeFile(body as Blob | ArrayBufferView),
+		};
+	}
+	if (contentType !== null && /^[^;]*[/+]json\s*(;|$)/i.test(contentType)) {
+		try {
+			return { bodyKind: "json", body: JSON.parse(body) };
+		} catch {
+			return { bodyKind: "json", body };
+		}
+	}
+	return { bodyKind: "octet-stream", body };
+}
+
+/** One value per key, or all of them when it repeats, such as `?tag=a&tag=b`. */
+function grouped<T>(
+	keys: Iterable<string>,
+	getAll: (key: string) => T[]
+): Record<string, T | T[]> {
+	return Object.fromEntries(
+		[...new Set(keys)].map((key) => {
+			const values = getAll(key);
+			return [key, values.length === 1 ? (values[0] as T) : values];
+		})
+	);
+}
+
+// A file shows as its path, as the user gave it, and its size, so it can't be
+// mistaken for text sent as written.
+function describeFile(file: Blob | ArrayBufferView): string {
+	const path = fileSource(file) ?? (file instanceof File ? file.name : "blob");
+	const size = file instanceof Blob ? file.size : file.byteLength;
+	return `<${path} (${size} ${size === 1 ? "byte" : "bytes"})>`;
 }

@@ -8,11 +8,12 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,40 +21,45 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 r2 buckets domains managed replace <bucket-name>\n\nEnables or disables public access to the R2 bucket through its managed r2.dev domain. Custom domain access is unaffected. The r2.dev domain is rate-limited and intended for development use."
-		)
-		.positional("bucket-name", {
-			type: "string",
-			description: "Name of the bucket.",
-			demandOption: true,
-		})
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether to enable public bucket access at the r2.dev domain.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 r2 buckets domains managed replace <bucket-name>\n\nEnables or disables public access to the R2 bucket through its managed r2.dev domain. Custom domain access is unaffected. The r2.dev domain is rate-limited and intended for development use."
+			)
+			.positional("bucket-name", {
+				type: "string",
+				description: "Name of the bucket.",
+				demandOption: true,
+			}),
+		{
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+				defaultDescription: '"default"',
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether to enable public bucket access at the r2.dev domain.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -83,45 +89,45 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 buckets domains managed replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/domains/managed`,
-						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										enabled: argv["enabled"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `This changes public access to the R2 bucket through its r2.dev domain.`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf r2 buckets domains managed replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/managed`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
+
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `This changes public access to the R2 bucket through its r2.dev domain.`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -142,6 +148,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData: Record<string, unknown> = {};
 				if (argv["enabled"] !== undefined)
 					setNestedValue(bodyData, ["enabled"], argv["enabled"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf r2 buckets domains managed replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/managed`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
+
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `This changes public access to the R2 bucket through its r2.dev domain.`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

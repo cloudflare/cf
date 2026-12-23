@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,45 +17,48 @@ import { confirmDelete } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust cws tenant-structures nodes bulk-apply\n\nAtomically validates and applies 1 to 500 unordered node operations. Creates may reference new parents but cannot reuse a native_id deleted in the same batch. Maximum body size: 1 MiB."
-		)
-		.option("structure-id", {
-			type: "string",
-			description: "ID of the parent tenant structure",
-			demandOption: true,
-		})
-		.option("creates", {
-			type: "string",
-			description:
-				'Nodes to create; parents may be created elsewhere in this request. Provide as a JSON array of objects. Shape: [{"native_id": string, "node_kind": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
-		})
-		.option("deletes", {
-			type: "string",
-			description:
-				'Nodes to delete; every descendant that will not be reparented must also be deleted. Provide as a JSON array of objects. Shape: [{"id": string}].',
-		})
-		.option("updates", {
-			type: "string",
-			description:
-				'Nodes whose mutable fields should be fully replaced. Provide as a JSON array of objects. Shape: [{"id": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("force", {
-			type: "boolean",
-			alias: "f",
-			description: "Skip confirmation (useful in scripts and CI)",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"structure-id": {
+				type: "string",
+				description: "ID of the parent tenant structure",
+				demandOption: true,
+			},
+			creates: {
+				type: "string",
+				description:
+					'Nodes to create; parents may be created elsewhere in this request. Provide as a JSON array of objects. Shape: [{"native_id": string, "node_kind": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
+			},
+			deletes: {
+				type: "string",
+				description:
+					'Nodes to delete; every descendant that will not be reparented must also be deleted. Provide as a JSON array of objects. Shape: [{"id": string}].',
+			},
+			updates: {
+				type: "string",
+				description:
+					'Nodes whose mutable fields should be fully replaced. Provide as a JSON array of objects. Shape: [{"id": string, "name"?: string, "parent"?: string}]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: "Skip confirmation (useful in scripts and CI)",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -95,47 +95,42 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust cws tenant-structures nodes bulk-apply",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cws/tenant-structures/${argv["structure-id"] == null ? "<structure-id>" : encodeURIComponent(String(argv["structure-id"]))}/nodes/batch`,
-						pathParams: { "structure-id": String(argv["structure-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										creates: parseObjectArray(argv["creates"], "creates"),
-										deletes: parseObjectArray(argv["deletes"], "deletes"),
-										updates: parseObjectArray(argv["updates"], "updates"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
-
-				if (
-					!(await confirmDelete({
-						force: Boolean(argv.force),
-						message: `Apply this tenant node batch?`,
-					}))
-				) {
-					return;
-				}
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust cws tenant-structures nodes bulk-apply",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"structure-id": String(argv["structure-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								structure_id: argv["structure-id"],
+							}),
+						});
+						return;
+					}
+
+					if (
+						!(await confirmDelete({
+							force: Boolean(argv.force),
+							message: `Apply this tenant node batch?`,
+						}))
+					) {
+						return;
+					}
 					const result = await withProgress(`Processing`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -154,6 +149,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					deletes: parseObjectArray(argv["deletes"], "deletes"),
 					updates: parseObjectArray(argv["updates"], "updates"),
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust cws tenant-structures nodes bulk-apply",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "structure-id": String(argv["structure-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							structure_id: argv["structure-id"],
+						}),
+					});
+					return;
+				}
+
+				if (
+					!(await confirmDelete({
+						force: Boolean(argv.force),
+						message: `Apply this tenant node batch?`,
+					}))
+				) {
+					return;
+				}
 				const result = await withProgress(`Processing`, async () =>
 					client.send(operation, {
 						body: bodyData,

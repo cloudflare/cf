@@ -3,7 +3,7 @@ import { Script } from "node:vm";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { derive } from "../../../../generator/plugin/args.js";
 import { builderLines } from "../../../../generator/plugin/emit/builder.js";
-import { dryRun, handler } from "../../../../generator/plugin/emit/handler.js";
+import { handler } from "../../../../generator/plugin/emit/handler.js";
 import {
 	bodyParam,
 	context,
@@ -161,9 +161,6 @@ describe("binary multipart file flags", () => {
 		expect(handler(ctx).join("\n")).toContain(
 			'if (argv["source"] !== undefined) {'
 		);
-		expect(dryRun(ctx).join("\n")).toContain(
-			"bodyKind: argv[\"source\"] !== undefined ? 'multipart' : 'octet-stream'"
-		);
 	});
 
 	it.each(["file", "source", "label"])(
@@ -244,7 +241,7 @@ describe("multipart field flag names", () => {
 			"example",
 			op
 		);
-		expect(builderLines(ctx).join("\n")).toContain(".option('form-label', {");
+		expect(builderLines(ctx).join("\n")).toContain('"form-label":{');
 		const code = handler(ctx).join("\n");
 		expect(code).toContain(
 			'if (argv["form-label"] !== undefined) formData.append("label", String(argv["form-label"]))'
@@ -262,7 +259,7 @@ describe("multipart field flag names", () => {
 			op
 		);
 		const builder = builderLines(ctx).join("\n");
-		expect(builder.match(/\.option\('display-label'/g)).toHaveLength(1);
+		expect(builder.match(/"display-label":/g)).toHaveLength(1);
 		expect(builder).not.toContain("'label'");
 		expect(handler(ctx).join("\n")).toContain(
 			'if (argv["display-label"] !== undefined) formData.append("label", String(argv["display-label"]))'
@@ -279,53 +276,5 @@ describe("multipart field flag names", () => {
 		expect(
 			d.multipartFileFields.map(({ field, flag }) => [field.name, flag])
 		).toEqual([["_worker.js", "worker-script"]]);
-	});
-
-	it("uses multipart wire field names as dry-run body keys while reading from CLI flags", () => {
-		const op = multipartOperation([
-			binary("_headers"),
-			{
-				name: "requireSignedURLs",
-				type: "boolean",
-				isBinary: false,
-				readOnly: false,
-				description: "Require signed URLs",
-			},
-			text("commit_message"),
-			binary("_worker.js"),
-		]);
-		const ctx = context(upload, "example", op);
-		const preview = dryRun(ctx).join("\n");
-		expect(preview).toContain(
-			'"requireSignedURLs": argv["require-signed-urls"]'
-		);
-		expect(preview).toContain('"commit_message": argv["commit-message"]');
-		expect(preview).toContain('"_worker.js": argv["worker-js"]');
-		expect(preview).not.toContain('"require-signed-urls":');
-		expect(preview).not.toContain('"commit-message":');
-		expect(preview).not.toContain('"worker-js":');
-	});
-
-	it("uses the wire field name in dry-run for renamed multipart and JSON twin flags without duplicates", () => {
-		const op = multipartOperation([
-			binary("_headers"),
-			text("label"),
-			binary("_worker.js"),
-		]);
-		op.requestContentTypes = ["application/json", "multipart/form-data"];
-		op.bodyParams = [bodyParam("label", "string", ["label"])];
-		const ctx = context(
-			renaming({
-				label: { flagName: "display-label" },
-				"_worker.js": { flagName: "worker-script" },
-			}),
-			"example",
-			op
-		);
-		const preview = dryRun(ctx).join("\n");
-		expect(preview).toContain('"label": argv["display-label"]');
-		expect(preview).toContain('"_worker.js": argv["worker-script"]');
-		expect(preview).not.toContain('"display-label":');
-		expect(preview).not.toContain('"worker-script":');
 	});
 });

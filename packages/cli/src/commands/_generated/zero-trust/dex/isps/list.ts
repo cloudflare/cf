@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,55 +16,61 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust dex isps list\n\nList ISP information observed for a specific device during traceroute tests."
-		)
-		.option("device-id", {
-			type: "string",
-			description: "Device-specific ID, given as UUID.",
-			demandOption: true,
-		})
-		.option("page", {
-			type: "number",
-			description:
-				"Page number of paginated results. Mutually exclusive with cursor.",
-		})
+		),
+		{
+			"device-id": {
+				type: "string",
+				description: "Device-specific ID, given as UUID.",
+				demandOption: true,
+			},
+			page: {
+				type: "number",
+				description:
+					"Page number of paginated results. Mutually exclusive with cursor.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page",
+				demandOption: true,
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Cursor for cursor-based pagination. Mutually exclusive with page.",
+			},
+			"sort-by": {
+				type: "string",
+				description: "The field to sort results by.",
+				choices: ["time_start"],
+				defaultDescription: '"time_start"',
+			},
+			"sort-order": {
+				type: "string",
+				description: "The order to sort results.",
+				choices: ["ASC", "DESC"],
+				defaultDescription: '"DESC"',
+			},
+			from: {
+				type: "string",
+				description: "Start time for the query in ISO 8601 format.",
+			},
+			to: {
+				type: "string",
+				description: "End time for the query in ISO 8601 format.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page",
-			demandOption: true,
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Cursor for cursor-based pagination. Mutually exclusive with page.",
-		})
-		.option("sort-by", {
-			type: "string",
-			description: "The field to sort results by.",
-			choices: ["time_start"],
-		})
-		.option("sort-order", {
-			type: "string",
-			description: "The order to sort results.",
-			choices: ["ASC", "DESC"],
-		})
-		.option("from", {
-			type: "string",
-			description: "Start time for the query in ISO 8601 format.",
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for the query in ISO 8601 format.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -95,24 +98,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					from: argv["from"],
 					to: argv["to"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust dex isps list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/devices/${argv["device-id"] == null ? "<device-id>" : encodeURIComponent(String(argv["device-id"]))}/isps`,
 						pathParams: { "device-id": String(argv["device-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							device_id: argv["device-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

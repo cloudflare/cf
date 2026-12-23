@@ -6,14 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/rulesets.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,45 +17,49 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 rulesets rules create <ruleset-id>\n\nAdds a new rule to an account or zone ruleset. The rule will be added to the end of the existing list of rules in the ruleset by default.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.positional("ruleset-id", {
-			type: "string",
-			description: "The unique ID of the ruleset.",
-			demandOption: true,
-		})
-		.option("validate-only", {
-			type: "boolean",
-			description:
-				"Validates the request without persisting changes when set to `true`. Responses that normally return 200 return `result: null`; endpoints that normally return 204 continue to return 204.",
-		})
-		.option("position-before", {
-			type: "string",
-			description:
-				"The ID of another rule to place the rule before. An empty value causes the rule to be placed at the top.",
-		})
-		.option("position-after", {
-			type: "string",
-			description:
-				"The ID of another rule to place the rule after. An empty value causes the rule to be placed at the bottom.",
-		})
-		.option("position-index", {
-			type: "number",
-			description:
-				"An index at which to place the rule, where index 1 is the first rule.",
-		})
-		.coerce("position-index", finiteNumber("--position-index"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 rulesets rules create <ruleset-id>\n\nAdds a new rule to an account or zone ruleset. The rule will be added to the end of the existing list of rules in the ruleset by default.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
+			)
+			.positional("ruleset-id", {
+				type: "string",
+				description: "The unique ID of the ruleset.",
+				demandOption: true,
+			}),
+		{
+			"validate-only": {
+				type: "boolean",
+				description:
+					"Validates the request without persisting changes when set to `true`. Responses that normally return 200 return `result: null`; endpoints that normally return 204 continue to return 204.",
+				defaultDescription: "false",
+			},
+			"position-before": {
+				type: "string",
+				description:
+					"The ID of another rule to place the rule before. An empty value causes the rule to be placed at the top.",
+			},
+			"position-after": {
+				type: "string",
+				description:
+					"The ID of another rule to place the rule after. An empty value causes the rule to be placed at the bottom.",
+			},
+			"position-index": {
+				type: "number",
+				description:
+					"An index at which to place the rule, where index 1 is the first rule.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("position-index", finiteNumber("--position-index"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -81,40 +81,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					dry_run: argv["validate-only"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf rulesets rules create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/rulesets/${argv["ruleset-id"] == null ? "<ruleset-id>" : encodeURIComponent(String(argv["ruleset-id"]))}/rules`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-							"ruleset-id": String(argv["ruleset-id"] ?? ""),
-						},
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										position: {
-											before: argv["position-before"],
-											after: argv["position-after"],
-											index: argv["position-index"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -123,10 +89,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -140,6 +107,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf rulesets rules create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"account-or-zone": String(accountOrZone),
+								"account-or-zone-id": String(accountOrZoneId),
+								"ruleset-id": String(argv["ruleset-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+								ruleset_id: argv["ruleset-id"],
+								...queryParams,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -166,6 +154,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf rulesets rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"account-or-zone": String(accountOrZone),
+							"account-or-zone-id": String(accountOrZoneId),
+							"ruleset-id": String(argv["ruleset-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+							ruleset_id: argv["ruleset-id"],
+							...queryParams,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,81 +17,85 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites wans create <site-id>\n\nCreates a new Site WAN."
-		)
-		.positional("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("health-check-rate", {
-			type: "string",
-			description:
-				"Magic WAN health check rate for tunnels created on this link. The default value is `mid`.",
-			choices: ["low", "mid", "high"],
-			default: "mid",
-		})
-		.option("load-balance-inner-flows", {
-			type: "boolean",
-			description: "The load_balance_inner_flows field",
-			default: true,
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("physport", { type: "number", description: "The physport field" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites wans create <site-id>\n\nCreates a new Site WAN."
+			)
+			.positional("site-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"health-check-rate": {
+				type: "string",
+				description:
+					"Magic WAN health check rate for tunnels created on this link. The default value is `mid`.",
+				choices: ["low", "mid", "high"],
+				defaultDescription: '"mid"',
+			},
+			"load-balance-inner-flows": {
+				type: "boolean",
+				description: "The load_balance_inner_flows field",
+				defaultDescription: "true",
+			},
+			name: { type: "string", description: "The name field" },
+			physport: { type: "number", description: "The physport field" },
+			priority: { type: "number", description: "The priority field" },
+			"provisioned-download-kbps": {
+				type: "number",
+				description:
+					"Provisioned download rate of the WAN circuit in kilobits per second.",
+			},
+			"provisioned-upload-kbps": {
+				type: "number",
+				description:
+					"Provisioned upload rate of the WAN circuit in kilobits per second.",
+			},
+			"static-addressing-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"static-addressing-gateway-address": {
+				type: "string",
+				description: "A valid IPv4 address.",
+			},
+			"static-addressing-secondary-address": {
+				type: "string",
+				description: "A valid CIDR notation representing an IP range.",
+			},
+			"static-addressing-secondary-gateway-address": {
+				type: "string",
+				description:
+					"Gateway address for the secondary connector of a high availability site.",
+			},
+			"vlan-tag": {
+				type: "number",
+				description: "VLAN ID. Use zero for untagged.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("physport", finiteNumber("--physport"))
-		.option("priority", { type: "number", description: "The priority field" })
 		.coerce("priority", finiteNumber("--priority"))
-		.option("provisioned-download-kbps", {
-			type: "number",
-			description:
-				"Provisioned download rate of the WAN circuit in kilobits per second.",
-		})
 		.coerce(
 			"provisioned-download-kbps",
 			finiteNumber("--provisioned-download-kbps")
 		)
-		.option("provisioned-upload-kbps", {
-			type: "number",
-			description:
-				"Provisioned upload rate of the WAN circuit in kilobits per second.",
-		})
 		.coerce(
 			"provisioned-upload-kbps",
 			finiteNumber("--provisioned-upload-kbps")
 		)
-		.option("static-addressing-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("static-addressing-gateway-address", {
-			type: "string",
-			description: "A valid IPv4 address.",
-		})
-		.option("static-addressing-secondary-address", {
-			type: "string",
-			description: "A valid CIDR notation representing an IP range.",
-		})
-		.option("static-addressing-secondary-gateway-address", {
-			type: "string",
-			description:
-				"Gateway address for the secondary connector of a high availability site.",
-		})
-		.option("vlan-tag", {
-			type: "number",
-			description: "VLAN ID. Use zero for untagged.",
-		})
 		.coerce("vlan-tag", finiteNumber("--vlan-tag"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"static-addressing-address",
@@ -144,53 +145,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit sites wans create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/sites/${argv["site-id"] == null ? "<site-id>" : encodeURIComponent(String(argv["site-id"]))}/wans`,
-						pathParams: { "site-id": String(argv["site-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										health_check_rate: argv["health-check-rate"],
-										load_balance_inner_flows: argv["load-balance-inner-flows"],
-										name: argv["name"],
-										physport: argv["physport"],
-										priority: argv["priority"],
-										provisioned_download_kbps:
-											argv["provisioned-download-kbps"],
-										provisioned_upload_kbps: argv["provisioned-upload-kbps"],
-										static_addressing: {
-											address: argv["static-addressing-address"],
-											gateway_address:
-												argv["static-addressing-gateway-address"],
-											secondary_address:
-												argv["static-addressing-secondary-address"],
-											secondary_gateway_address:
-												argv["static-addressing-secondary-gateway-address"],
-										},
-										vlan_tag: argv["vlan-tag"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit sites wans create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "site-id": String(argv["site-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								site_id: argv["site-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -221,6 +200,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					vlan_tag: argv["vlan-tag"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit sites wans create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "site-id": String(argv["site-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							site_id: argv["site-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

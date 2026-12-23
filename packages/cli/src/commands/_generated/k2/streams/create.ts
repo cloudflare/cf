@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/k2.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,50 +18,53 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 k2 streams create\n\nCreate a new K2 stream. HTTP is disabled when `http` is omitted. Enabled HTTP requires authentication and allows all origins unless `authentication` or `cors` say otherwise. At least one input must be enabled."
-		)
-		.option("http-authentication", {
-			type: "boolean",
-			description:
-				"Indicates whether the HTTP endpoint requires an API token with K2 produce permission. When false, the endpoint accepts unauthenticated records. Defaults to true when HTTP is enabled without a stored value.",
-		})
-		.option("http-cors-origins", {
-			type: "string",
-			array: true,
-			description:
-				"Allows browser requests from these HTTP or HTTPS origins. Use a wildcard only as the sole origin. An empty list blocks cross-origin browser requests. Defaults to `['*']` when HTTP is enabled without stored origins.",
-		})
-		.option("http-enabled", {
-			type: "boolean",
-			description: "Indicates whether the HTTP endpoint accepts records.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Specifies the name of the K2 stream.",
-		})
-		.option("retention-seconds", {
-			type: "number",
-			description:
-				"Sets the record retention period from 1 hour (3600 seconds) to 30 days (2592000 seconds), inclusive.",
-			default: 604800,
-		})
+		),
+		{
+			"http-authentication": {
+				type: "boolean",
+				description:
+					"Indicates whether the HTTP endpoint requires an API token with K2 produce permission. When false, the endpoint accepts unauthenticated records. Defaults to true when HTTP is enabled without a stored value.",
+			},
+			"http-cors-origins": {
+				type: "string",
+				array: true,
+				description:
+					"Allows browser requests from these HTTP or HTTPS origins. Use a wildcard only as the sole origin. An empty list blocks cross-origin browser requests. Defaults to `['*']` when HTTP is enabled without stored origins.",
+			},
+			"http-enabled": {
+				type: "boolean",
+				description: "Indicates whether the HTTP endpoint accepts records.",
+			},
+			name: {
+				type: "string",
+				description: "Specifies the name of the K2 stream.",
+			},
+			"retention-seconds": {
+				type: "number",
+				description:
+					"Sets the record retention period from 1 hour (3600 seconds) to 30 days (2592000 seconds), inclusive.",
+				defaultDescription: "604800",
+			},
+			"worker-binding-enabled": {
+				type: "boolean",
+				description:
+					"Indicates whether Workers bindings can produce records to the stream.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("retention-seconds", finiteNumber("--retention-seconds"))
-		.option("worker-binding-enabled", {
-			type: "boolean",
-			description:
-				"Indicates whether Workers bindings can produce records to the stream.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"http-authentication",
@@ -112,47 +112,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf k2 streams create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/k2/streams`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										http: {
-											authentication: argv["http-authentication"],
-											cors: {
-												origins: argv["http-cors-origins"],
-											},
-											enabled: argv["http-enabled"],
-										},
-										name: argv["name"],
-										retention_seconds: argv["retention-seconds"],
-										worker_binding: {
-											enabled: argv["worker-binding-enabled"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf k2 streams create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -176,6 +159,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						enabled: argv["worker-binding-enabled"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf k2 streams create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

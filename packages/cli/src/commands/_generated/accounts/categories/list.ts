@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/accounts.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,32 +16,37 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts categories list\n\nList the categories available for classifying applications, ordered by name, ignoring the case of the letters A to Z. Results are paginated by `offset` or `cursor`."
-		)
-		.option("limit", {
-			type: "number",
-			description:
-				"Number of results to return. Defaults to 25; values are clamped to 1–250.",
-		})
+		),
+		{
+			limit: {
+				type: "number",
+				description:
+					"Number of results to return. Defaults to 25; values are clamped to 1–250.",
+				defaultDescription: "25",
+			},
+			offset: {
+				type: "number",
+				description:
+					"Number of results to skip. Defaults to 0; negative values are clamped to 0. Ignored when `cursor` is provided.",
+				defaultDescription: "0",
+			},
+			cursor: {
+				type: "string",
+				description:
+					"Opaque value from `result_info.cursor` of the previous response. Returns the\ncategories that follow it. `limit` may change between requests. An empty value\nis the same as no cursor. A modified cursor, or one returned by a different list,\nreturns `400`.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "number",
-			description:
-				"Number of results to skip. Defaults to 0; negative values are clamped to 0. Ignored when `cursor` is provided.",
-		})
-		.coerce("offset", finiteNumber("--offset"))
-		.option("cursor", {
-			type: "string",
-			description:
-				"Opaque value from `result_info.cursor` of the previous response. Returns the\ncategories that follow it. `limit` may change between requests. An empty value\nis the same as no cursor. A modified cursor, or one returned by a different list,\nreturns `400`.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -68,24 +70,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					offset: argv["offset"],
 					cursor: argv["cursor"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf accounts categories list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/resource-library/categories`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

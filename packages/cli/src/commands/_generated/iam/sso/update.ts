@@ -6,46 +6,45 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/iam.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 iam sso update <sso-connector-id>\n\nUpdates the state or configuration of an SSO connector."
-		)
-		.positional("sso-connector-id", {
-			type: "string",
-			description: "SSO Connector identifier tag.",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "SSO Connector enabled state",
-		})
-		.option("use-fedramp-language", {
-			type: "boolean",
-			description:
-				"Controls the display of FedRAMP language to the user during SSO login",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 iam sso update <sso-connector-id>\n\nUpdates the state or configuration of an SSO connector."
+			)
+			.positional("sso-connector-id", {
+				type: "string",
+				description: "SSO Connector identifier tag.",
+				demandOption: true,
+			}),
+		{
+			enabled: { type: "boolean", description: "SSO Connector enabled state" },
+			"use-fedramp-language": {
+				type: "boolean",
+				description:
+					"Controls the display of FedRAMP language to the user during SSO login",
+				defaultDescription: "false",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -64,36 +63,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf iam sso update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/sso_connectors/${argv["sso-connector-id"] == null ? "<sso-connector-id>" : encodeURIComponent(String(argv["sso-connector-id"]))}`,
-						pathParams: {
-							"sso-connector-id": String(argv["sso-connector-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										enabled: argv["enabled"],
-										use_fedramp_language: argv["use-fedramp-language"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf iam sso update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"sso-connector-id": String(argv["sso-connector-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								sso_connector_id: argv["sso-connector-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -110,6 +106,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					enabled: argv["enabled"],
 					use_fedramp_language: argv["use-fedramp-language"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf iam sso update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"sso-connector-id": String(argv["sso-connector-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							sso_connector_id: argv["sso-connector-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -6,6 +6,7 @@ import { theme } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 interface CreateArgs extends CommonYargsOptions {
 	name: string;
@@ -26,6 +27,8 @@ interface DeactivateArgs extends CommonYargsOptions {
 	dir?: string;
 }
 
+// Every command that calls this hides `profile` in its builder too, so its
+// help doesn't advertise a flag it rejects.
 export function assertNoProfileFlag(
 	args: Pick<CommonYargsOptions, "profile">,
 	command: string,
@@ -56,29 +59,32 @@ export const createCommand: CommandModule<object, CreateArgs> = {
 	describe: "Create or re-authenticate a named auth profile",
 
 	builder: (yargs: Argv): Argv<CreateArgs> =>
-		yargs
-			.positional("name", {
+		commandOptions(
+			yargs.hide("profile").positional("name", {
 				type: "string",
 				description: "Name for the auth profile",
 				demandOption: true,
-			})
-			.option("browser", {
-				type: "boolean",
-				description:
-					"Open the authorization link in a browser (use --no-browser to print it instead)",
-				default: true,
-			})
-			.option("device", {
-				type: "boolean",
-				description:
-					"Use OAuth device authorization (use --no-device for the localhost callback flow)",
-				default: true,
-			})
-			.option("scopes", {
-				type: "string",
-				array: true,
-				description: "The set of OAuth scopes to request",
-			}) as Argv<CreateArgs>,
+			}),
+			{
+				browser: {
+					type: "boolean",
+					description:
+						"Open the authorization link in a browser (use --no-browser to print it instead)",
+					default: true,
+				},
+				device: {
+					type: "boolean",
+					description:
+						"Use OAuth device authorization (use --no-device for the localhost callback flow)",
+					default: true,
+				},
+				scopes: {
+					type: "string",
+					array: true,
+					description: "The set of OAuth scopes to request",
+				},
+			}
+		) as Argv<CreateArgs>,
 
 	handler: async (argv: ArgumentsCamelCase<CreateArgs>): Promise<void> => {
 		assertNoProfileFlag(
@@ -116,7 +122,7 @@ export const deleteCommand: CommandModule<object, NamedProfileArgs> = {
 	describe: "Delete a named auth profile",
 
 	builder: (yargs: Argv): Argv<NamedProfileArgs> =>
-		yargs.positional("name", {
+		yargs.hide("profile").positional("name", {
 			type: "string",
 			description: "Name of the auth profile to delete",
 			demandOption: true,
@@ -171,6 +177,7 @@ export const activateCommand: CommandModule<object, ActivateArgs> = {
 
 	builder: (yargs: Argv): Argv<ActivateArgs> =>
 		yargs
+			.hide("profile")
 			.positional("name", {
 				type: "string",
 				description: "Name of the auth profile to activate",
@@ -211,7 +218,7 @@ export const deactivateCommand: CommandModule<object, DeactivateArgs> = {
 	describe: "Remove the auth profile binding from a directory",
 
 	builder: (yargs: Argv): Argv<DeactivateArgs> =>
-		yargs.positional("dir", {
+		yargs.hide("profile").positional("dir", {
 			type: "string",
 			description:
 				"Directory to unbind (defaults to current directory). Must be the exact directory the profile was bound to.",
@@ -246,6 +253,8 @@ export const deactivateCommand: CommandModule<object, DeactivateArgs> = {
 export const listCommand: CommandModule<object, CommonYargsOptions> = {
 	command: "list",
 	describe: "List all auth profiles",
+	builder: (yargs: Argv): Argv<CommonYargsOptions> =>
+		yargs.hide("profile") as Argv<CommonYargsOptions>,
 
 	handler: (argv: ArgumentsCamelCase<CommonYargsOptions>): void => {
 		assertNoProfileFlag(argv, "list");

@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/resource-sharing.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,52 +20,56 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 resource-sharing resources create <share-id>\n\nAdds a resource to an existing share, making it available to share recipients."
-		)
-		.positional("share-id", {
-			type: "string",
-			description: "Share identifier tag.",
-			demandOption: true,
-		})
-		.option("meta", {
-			type: "string",
-			description:
-				'Resource Metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("resource-account-id", {
-			type: "string",
-			description:
-				"The account that owns the resource. Must match the `account_id` in the path.",
-		})
-		.option("resource-id", {
-			type: "string",
-			description:
-				"Identifier assigned by the service that owns the shared resource.",
-		})
-		.option("resource-type", {
-			type: "string",
-			description: "Resource Type.",
-			choices: [
-				"custom-ruleset",
-				"gateway-policy",
-				"gateway-destination-ip",
-				"gateway-block-page-settings",
-				"gateway-extended-email-matching",
-				"idp-federation-grant",
-				"trust-grant",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 resource-sharing resources create <share-id>\n\nAdds a resource to an existing share, making it available to share recipients."
+			)
+			.positional("share-id", {
+				type: "string",
+				description: "Share identifier tag.",
+				demandOption: true,
+			}),
+		{
+			meta: {
+				type: "string",
+				description:
+					'Resource Metadata. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"resource-account-id": {
+				type: "string",
+				description:
+					"The account that owns the resource. Must match the `account_id` in the path.",
+			},
+			"resource-id": {
+				type: "string",
+				description:
+					"Identifier assigned by the service that owns the shared resource.",
+			},
+			"resource-type": {
+				type: "string",
+				description: "Resource Type.",
+				choices: [
+					"custom-ruleset",
+					"gateway-policy",
+					"gateway-destination-ip",
+					"gateway-block-page-settings",
+					"gateway-extended-email-matching",
+					"idp-federation-grant",
+					"trust-grant",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -121,44 +122,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf resource-sharing resources create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/shares/${argv["share-id"] == null ? "<share-id>" : encodeURIComponent(String(argv["share-id"]))}/resources`,
-						pathParams: { "share-id": String(argv["share-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [{ path: ["meta"], flag: "meta" }])
-								: compactBody(
-										{
-											meta: parseJsonMap(argv["meta"], "meta", true),
-											resource_account_id: argv["resource-account-id"],
-											resource_id: argv["resource-id"],
-											resource_type: argv["resource-type"],
-										},
-										[["meta"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? parseBody(argv.body, [{ path: ["meta"], flag: "meta" }])
 						: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf resource-sharing resources create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "share-id": String(argv["share-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								share_id: argv["share-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -181,6 +171,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["meta"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf resource-sharing resources create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "share-id": String(argv["share-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							share_id: argv["share-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

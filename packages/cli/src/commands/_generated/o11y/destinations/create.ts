@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/o11y.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,48 +20,51 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y destinations create\n\nCreate a new Workers Observability Telemetry Destination."
-		)
-		.option("configuration-headers", {
-			type: "string",
-			description:
-				'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("configuration-logpush-dataset", {
-			type: "string",
-			description: "The configuration.logpushDataset field",
-			choices: [
-				"opentelemetry-traces",
-				"opentelemetry-logs",
-				"opentelemetry-metrics",
-			],
-		})
-		.option("configuration-type", {
-			type: "string",
-			description: "The configuration.type field",
-			choices: ["logpush"],
-		})
-		.option("configuration-url", {
-			type: "string",
-			description: "The configuration.url field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("skip-preflight-check", {
-			type: "boolean",
-			description: "The skipPreflightCheck field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"configuration-headers": {
+				type: "string",
+				description:
+					'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"configuration-logpush-dataset": {
+				type: "string",
+				description: "The configuration.logpushDataset field",
+				choices: [
+					"opentelemetry-traces",
+					"opentelemetry-logs",
+					"opentelemetry-metrics",
+				],
+			},
+			"configuration-type": {
+				type: "string",
+				description: "The configuration.type field",
+				choices: ["logpush"],
+			},
+			"configuration-url": {
+				type: "string",
+				description: "The configuration.url field",
+			},
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			"skip-preflight-check": {
+				type: "boolean",
+				description: "The skipPreflightCheck field",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -132,48 +132,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf o11y destinations create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/destinations`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [
-										{
-											path: ["configuration", "headers"],
-											flag: "configuration-headers",
-										},
-									])
-								: compactBody(
-										{
-											configuration: {
-												headers: parseJsonMap(
-													argv["configuration-headers"],
-													"configuration-headers",
-													true
-												),
-												logpushDataset: argv["configuration-logpush-dataset"],
-												type: argv["configuration-type"],
-												url: argv["configuration-url"],
-											},
-											enabled: argv["enabled"],
-											name: argv["name"],
-											skipPreflightCheck: argv["skip-preflight-check"],
-										},
-										[["configuration", "headers"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? parseBody(argv.body, [
@@ -184,11 +142,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							])
 						: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf o11y destinations create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -216,6 +190,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["configuration", "headers"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf o11y destinations create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

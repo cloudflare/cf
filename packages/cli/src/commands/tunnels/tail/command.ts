@@ -7,6 +7,7 @@ import { withProgress } from "../../../lib/progress.js";
 import { runCloudflared } from "../../cloudflared.js";
 import type { CommonYargsOptions } from "../../../lib/cli-types.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 import createTunnelManagementToken from "#operations/tunnels/management-token/create.js";
 
 const EVENTS = ["cloudflared", "http", "tcp", "udp"] as const;
@@ -33,43 +34,46 @@ const command: CommandModule<CommonYargsOptions, TunnelTailArgs> = {
 	command: "tail [tunnel-id]",
 	describe: "Stream logs from a remote cloudflared instance.",
 	builder: (yargs: Argv<CommonYargsOptions>): Argv<TunnelTailArgs> =>
-		yargs
-			.positional("tunnel-id", {
+		commandOptions(
+			yargs.positional("tunnel-id", {
 				type: "string",
 				coerce: (tunnelId: string) => validateUUID(tunnelId, "Tunnel ID"),
 				description: "Tunnel UUID to stream logs from",
-			})
-			.option("connector-id", {
-				type: "string",
-				coerce: (connectorId: string) =>
-					validateUUID(connectorId, "--connector-id"),
-				description: "Target a specific cloudflared connector",
-			})
-			.option("event", {
-				type: "string",
-				choices: EVENTS,
-				array: true,
-				description: "Filter by event type (may be repeated)",
-			})
-			.option("level", {
-				type: "string",
-				choices: LEVELS,
-				description: "Filter by log level",
-			})
-			.option("sample", {
-				type: "number",
-				coerce: (value: unknown) => {
-					const sample = finiteNumber("--sample")(value);
-					if (sample <= 0 || sample > 1) {
-						throw new Error(
-							"--sample must be greater than 0.0 and no greater than 1.0."
-						);
-					}
-					return sample;
+			}),
+			{
+				"connector-id": {
+					type: "string",
+					coerce: (connectorId: string) =>
+						validateUUID(connectorId, "--connector-id"),
+					description: "Target a specific cloudflared connector",
 				},
-				description:
-					"Sample log events by fraction greater than 0.0 and no greater than 1.0",
-			}) as Argv<TunnelTailArgs>,
+				event: {
+					type: "string",
+					choices: EVENTS,
+					array: true,
+					description: "Filter by event type (may be repeated)",
+				},
+				level: {
+					type: "string",
+					choices: LEVELS,
+					description: "Filter by log level",
+				},
+				sample: {
+					type: "number",
+					coerce: (value: unknown) => {
+						const sample = finiteNumber("--sample")(value);
+						if (sample <= 0 || sample > 1) {
+							throw new Error(
+								"--sample must be greater than 0.0 and no greater than 1.0."
+							);
+						}
+						return sample;
+					},
+					description:
+						"Sample log events by fraction greater than 0.0 and no greater than 1.0",
+				},
+			}
+		) as Argv<TunnelTailArgs>,
 	handler: async (argv: ArgumentsCamelCase<TunnelTailArgs>): Promise<void> => {
 		if (argv.local) {
 			throw new Error("--local is not supported by cf tunnels tail.");

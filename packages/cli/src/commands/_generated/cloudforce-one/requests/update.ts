@@ -6,91 +6,86 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 cloudforce-one requests update <request-id>\n\nUpdates an existing RFI with the provided fields. Only provided fields will be updated."
-		)
-		.positional("request-id", {
-			type: "string",
-			description: "RFI UUID",
-			demandOption: true,
-		})
-		.option("project-type", {
-			type: "string",
-			description:
-				"RFI project type. Valid values: threat-intelligence, incident-response, ir-emergency-response, table-top, pentest, irp, threat-hunting, cybersecurity-assessment, react-general, legal-response, soc-alerts, demo",
-			demandOption: true,
-		})
-		.option("description", { type: "string", description: "RFI description" })
-		.option("event-id", {
-			type: "string",
-			description: "Optional related event ID",
-		})
-		.option("priority", {
-			type: "string",
-			description:
-				"RFI priority. Four-level projects use a distinct `low` level; existing projects retain legacy `low`->routine compatibility. `medium`, `critical`, and `unknown` remain accepted legacy aliases.",
-			choices: [
-				"low",
-				"routine",
-				"high",
-				"urgent",
-				"unknown",
-				"medium",
-				"critical",
-			],
-		})
-		.option("request-type", {
-			type: "string",
-			description:
-				"Request type. May only be changed while the request is still open; changing it recalculates the request's token cost.",
-		})
-		.option("subtype-id", {
-			type: "string",
-			description: "Optional subtype ID",
-		})
-		.option("summary", { type: "string", description: "RFI summary" })
-		.option("title", {
-			type: "string",
-			description: "RFI title (alias for summary field)",
-		})
-		.option("tlp", {
-			type: "string",
-			description:
-				"Traffic Light Protocol level. `white` and `amber+strict` are accepted input aliases; responses always use the canonical spelling.",
-			choices: [
-				"clear",
-				"green",
-				"amber",
-				"amber-strict",
-				"red",
-				"purple",
-				"white",
-				"amber+strict",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 cloudforce-one requests update <request-id>\n\nUpdates an existing RFI with the provided fields. Only provided fields will be updated."
+			)
+			.positional("request-id", {
+				type: "string",
+				description: "RFI UUID",
+				demandOption: true,
+			}),
+		{
+			"project-type": {
+				type: "string",
+				description:
+					"RFI project type. Valid values: threat-intelligence, incident-response, ir-emergency-response, table-top, pentest, irp, threat-hunting, cybersecurity-assessment, react-general, legal-response, soc-alerts, demo",
+				demandOption: true,
+			},
+			description: { type: "string", description: "RFI description" },
+			"event-id": { type: "string", description: "Optional related event ID" },
+			priority: {
+				type: "string",
+				description:
+					"RFI priority. Four-level projects use a distinct `low` level; existing projects retain legacy `low`->routine compatibility. `medium`, `critical`, and `unknown` remain accepted legacy aliases.",
+				choices: [
+					"low",
+					"routine",
+					"high",
+					"urgent",
+					"unknown",
+					"medium",
+					"critical",
+				],
+			},
+			"request-type": {
+				type: "string",
+				description:
+					"Request type. May only be changed while the request is still open; changing it recalculates the request's token cost.",
+			},
+			"subtype-id": { type: "string", description: "Optional subtype ID" },
+			summary: { type: "string", description: "RFI summary" },
+			title: {
+				type: "string",
+				description: "RFI title (alias for summary field)",
+			},
+			tlp: {
+				type: "string",
+				description:
+					"Traffic Light Protocol level. `white` and `amber+strict` are accepted input aliases; responses always use the canonical spelling.",
+				choices: [
+					"clear",
+					"green",
+					"amber",
+					"amber-strict",
+					"red",
+					"purple",
+					"white",
+					"amber+strict",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -109,43 +104,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one requests update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/requests/${argv["project-type"] == null ? "<project-type>" : encodeURIComponent(String(argv["project-type"]))}/${argv["request-id"] == null ? "<request-id>" : encodeURIComponent(String(argv["request-id"]))}`,
-						pathParams: {
-							"project-type": String(argv["project-type"] ?? ""),
-							"request-id": String(argv["request-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										eventId: argv["event-id"],
-										priority: argv["priority"],
-										request_type: argv["request-type"],
-										subtypeId: argv["subtype-id"],
-										summary: argv["summary"],
-										title: argv["title"],
-										tlp: argv["tlp"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one requests update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"project-type": String(argv["project-type"] ?? ""),
+								"request-id": String(argv["request-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								project_type: argv["project-type"],
+								request_id: argv["request-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -169,6 +156,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					title: argv["title"],
 					tlp: argv["tlp"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf cloudforce-one requests update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"project-type": String(argv["project-type"] ?? ""),
+							"request-id": String(argv["request-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							project_type: argv["project-type"],
+							request_id: argv["request-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

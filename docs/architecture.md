@@ -167,7 +167,7 @@ operations, each top-level group's commands in turn, and emits:
   (`generatedCommands: GeneratedCommand[]`)
 - `src/commands/_generated/_meta/commands.json` — full command catalogue
 - `src/commands/_generated/_meta/hand-written-commands.json` — hand-written subset with root/leaf/subgroup/override provenance
-- `src/commands/_generated/_meta/schemas.json` — per-op JSON schemas, with the flag that fills a path or query parameter when it has one
+- `src/commands/_generated/_meta/schemas.json` — per-op JSON schema metadata, with the flag that fills a path or query parameter when it has one and the item type of array body fields
 
 `generate.ts` cleans the directory first; Vite+ formats afterward (kept
 out of the generator so it stays format-agnostic). A plugin reads nothing
@@ -290,9 +290,12 @@ Outside the documented hand-written command exceptions and universal global reso
 Practical extensions of this rule:
 
 - **No per-code error mapping.** `errors.ts` does status-level hints
-  (`401 → cf auth login`, `403 → check permissions`) only. Per-code
-  hints stay forge-side via overlays because the API itself is the source
-  of truth for error text.
+  (`401 → cf auth login`, `403 → check permissions`) only. A hand-written
+  command that has ruled out a permissions problem may call
+  `omitPermissionHint()`; today only Worker uploads do, for the Workers
+  limit error (10037). Don't match API message text. Per-code hints stay
+  forge-side via overlays because the API itself is the source of truth
+  for error text.
 - **Limits and confirmations** live in forge or in the OpenAPI
   spec itself. The body schema's `maxItems` (surfaced as `opInfo.maxItems`)
   validates array bodies; destructive non-DELETE ops opt in
@@ -446,6 +449,15 @@ When autoconfig detects legacy Pages Functions alongside root static assets,
 unattended `cf deploy` builds stop before setup and print migration guidance.
 
 Autoconfig owns the dev/build command choice, including Vite versus Vite+.
+For a single client-rendered Angular CLI application, autoconfig selects
+`ng serve` and `ng build` and reads the browser output directory from
+`angular.json` (default `dist/<project>/browser`). Setup enables single-page
+application routing without editing the Angular workspace. This requires a
+root `index.html`. Autoconfig skips this setup for localized or server-rendered
+builds, multi-project workspaces, and projects with an existing Wrangler Worker.
+When autoconfig selects a static-only build command, `cf dev` and `cf build`
+reject a Worker entrypoint or Containers in `cloudflare.config.ts` before
+running the framework command.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum
@@ -589,6 +601,7 @@ to know before editing `generator/plugin/`.
   with all flags + positional). Positional name is the param's
   `apiFieldPath[0]` lowercased.
 - `--body` is emitted for almost every request-body operation, including as an escape hatch alongside derived per-field flags. Explicit `--file` is much narrower: it appears on eligible binary, multipart, and other non-JSON upload paths (48 current leaves), not every operation with a body. Non-JSON binary content sends raw bytes with `Content-Type: application/octet-stream`.
+- For a root `anyOf` of objects, the generator exposes fields with a compatible flag mapping across alternatives. It does not infer flag conflicts or inject schema defaults. The assembled JSON must match at least one projected alternative; the API still validates constraints not preserved by Forge. `--body` bypasses flag validation and remains the only form for incompatible mappings.
 - Multipart endpoints get **per-field flags** if the schema is
   introspectable: `--metadata`, `--creator`, etc. (`extractMultipartFields`
   returns `{fields, payloadField}`). The payload field detection
@@ -607,6 +620,9 @@ to know before editing `generator/plugin/`.
 - Array-typed body and query params (e.g. KV bulk-get's `--keys`) emit
   `type: "string", array: true` so users can do `--keys k1 k2` or repeat
   the flag. Query serialization follows the operation's `explode` setting.
+- Generated API commands show defaults for optional inputs in help and
+  metadata only. Requests omit absent optional fields, and required inputs
+  still need an explicit value. CLI-only flags retain their own defaults.
 
 JSON-valued array and map flags include a shallow `Shape:` sketch in help and
 metadata, including `cf schema`. Sketches use wire keys, scalar types, literal
@@ -638,9 +654,28 @@ server-provided read-only fields to be ignored in requests.
 
 ### File inputs
 
-Ordinary flag values preserve a leading `@` literally. JSON `--body` and
-structured JSON flags take inline JSON, including quoted JSON strings for
-operations that accept them. Raw `--body` passes the supplied text through.
+Ordinary flag values preserve a leading `@` literally. To read a value from
+a UTF-8 file instead, append `:file` to a long option name, for example
+`--body:file request.json` or `--body:file=request.json`. Relative paths are
+resolved from the working directory. Text is preserved verbatim; JSON options
+still expect JSON. For statically defined multi-value options, repeat the
+suffixed option with one path per occurrence. Runtime-schema options (such as
+model input flags for `cf ai run`) accept one file per option; put array values
+in that file as JSON. Do not mix literal and file-based values for the same
+option. Positional arguments, options that already take a file or directory
+path, and early startup flags (`--help`, `--version`, `--quiet`) do not support
+the suffix.
+Commands that forward unknown options (`cf dev` and `cf containers ssh`) do not
+interpret `:file` and forward it verbatim. The exception is `cf dev --local:file`,
+which is rejected because `cf dev` does not support `--local`.
+
+Generated and hand-written builders declare options with `commandOptions`.
+Ordinary options support `:file` automatically. Set `allowFile: false` for
+options that already take paths or must be read before command parsing.
+The helper registers hidden companions when the invocation uses the suffix.
+Yargs parses the companions and supplies aliases and defaults, so an explicit
+inline value conflicts with `:file` but a parser default does not. A
+pre-validation step loads the values before the normal coercions and checks.
 
 Binary multipart field flags take plain file paths. Each part preserves the
 file's bytes and uses its basename as the filename. Array flags accept
@@ -755,12 +790,24 @@ groups through slash-separated parent paths. Keep their sidecars and collision
 guards in sync. The image commands use the released
 `@cloudflare/containers-shared@0.20.3` package.
 
-### Deprecated methods
+### Deprecation
 
-`status: 'deprecated'` methods are **skipped entirely** at both leaf
-and group level (groups that become empty are pruned —
-forge's `cli` target). Rationale: they'll
-break at sunset; surfacing them encourages users to adopt doomed paths.
+Methods with deprecated Forge availability are omitted from the command tree
+unless their `x-fern-audiences` explicitly includes `cf-cli`.
+For a non-breaking rename, mark the old alias with `x-fern-availability: deprecated`
+and `x-fern-audiences: [cf-cli]`. The old alias is omitted from `cf cli search`;
+running it warns on stderr before continuing. Empty groups are pruned, but operation
+modules are still emitted for skipped methods.
+
+Deprecated query parameters, headers, and JSON request-body fields remain accepted
+and show yargs' `[deprecated]` marker in command help. This includes body
+positionals. Deprecation can come from the field itself or its inline or
+referenced schema. A deprecated body object marks its flattened children. A
+flag shared by union variants is deprecated only when every variant declaring its field
+marks it deprecated. Generated argument and option metadata includes
+`deprecated: true` for these inputs. For URL path parameters, cf uses the
+field-level deprecation status supplied by Forge. Forge marks required path
+parameters as current.
 
 ### Confirmation, force, body limits
 
@@ -891,7 +938,8 @@ when missing, including on a TTY; they do not trigger interactive prompts.
 Generated dry runs resolve required inputs through the same prompts and
 sensitive-field stdin ingestion as execution, and reject missing required
 body input. Explicit flags or `--body` take precedence over implicit stdin.
-Previews redact sensitive values and return before authentication or API
+Previews show the request the command would send, redact sensitive
+values, and return before authentication or API
 requests. Normal executions authenticate and resolve their account/zone
 before prompting for required fields or consuming their stdin values.
 
@@ -1017,6 +1065,25 @@ auth layer still owns credential migration and storage. Saved preferences and
 explicit flags retain their behavior; `--no-use-keyring` persists an opt-out,
 and `CLOUDFLARE_AUTH_USE_KEYRING=true` requires the keyring without fallback.
 
+### Download a deployed Worker
+
+`cf init [directory] --from-worker <worker-name>` downloads a copy of a deployed
+Worker without deploying or syncing it. The default directory is the Worker
+name; another destination must be new, empty, or contain only `.git`.
+The command uses cf credentials and account selection to download the modules,
+bindings, and exports of the single version serving production traffic directly
+from the Cloudflare API, then writes `cloudflare.config.ts` in the Vite-based cf
+scaffold without producing a Wrangler config. It restores local Durable Object
+and Workflow exports even without an environment binding, and preserves
+configured per-entrypoint cache settings. Durable Object exports use the deployed
+storage backend, not legacy migration tags. Script tags are not copied to the project;
+deployment reads existing tags from the target Worker. `--no-install` skips
+project dependency installation, not the API download. Downloads require an ES
+module Worker and do not support split deployments, Python Workers, static assets,
+container-backed Durable Objects, or Node.js compatibility v1. They do not
+reconstruct the original source repository, copy remote resource data, or
+retrieve secret values.
+
 ### Reserved names
 
 `flagOwnership` in `packages/cli/src/lib/global-options.ts` is the enforced policy, shared by the generator and the runtime-schema commands. Besides the live globals and their aliases, it reserves:
@@ -1093,7 +1160,7 @@ over adding switches in cf src/.
 
 | Annotation                                                                         | Status | Effect                                                                                                       |
 | ---------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| `status: 'deprecated'`                                                             | live   | Method (and possibly its group) skipped entirely                                                             |
+| `status: 'deprecated'`                                                             | live   | Skip unless explicitly targeting the CLI; warn on invocation when included                                   |
 | body schema `maxItems: N`                                                          | live   | Reject JSON array bodies larger than N, including during dry runs (see `opInfo.maxItems`)                    |
 | `x-forge-require-confirmation: 'This …'`                                           | live   | Require confirmation with the supplied message and expose `--force`; pick action labels from the HTTP method |
 | response MIME `application/octet-stream`                                           | live   | Bypass the client envelope; write response body verbatim to stdout (derived from response content type)      |
@@ -1101,7 +1168,7 @@ over adding switches in cf src/.
 | `paramOverride.hidden`                                                             | live   | Param accepted but not surfaced in `--help`                                                                  |
 | `paramOverride.required`                                                           | live   | Promote optional OpenAPI param to required CLI flag                                                          |
 | `paramOverride.positional: true`                                                   | live   | Promote top-level body field to positional (NOT for path params)                                             |
-| `paramOverride.default`                                                            | live   | CLI default                                                                                                  |
+| `paramOverride.default`                                                            | live   | Informational default for optional API inputs; keeps existing path flags in place without filling them in    |
 | `paramOverride.description`                                                        | live   | Override OpenAPI prose                                                                                       |
 | `x-fern-sdk-method-name`                                                           | live   | Resolved leaf command name                                                                                   |
 | `x-fern-sdk-group-name`                                                            | live   | Dot-separated command/group placement                                                                        |

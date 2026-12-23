@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/ssl.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,49 +16,52 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 ssl mtls-certificates list\n\nLists all mTLS certificates uploaded to your account, such as Bring Your Own CA (BYO-CA) for mTLS. To list certificates issued by the Cloudflare managed CA, use the [List Client Certificates endpoint](/api/resources/client_certificates/methods/list/)."
-		)
-		.option("page", {
-			type: "number",
-			description:
-				"Page number, starting at 1. Defaults to 1. Ignored when offset is provided.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description:
+					"Page number, starting at 1. Defaults to 1. Ignored when offset is provided.",
+			},
+			"per-page": {
+				type: "number",
+				description:
+					"Number of results per page. Defaults to 50 when neither per_page nor limit is provided. Ignored when limit is provided. Values above 1000 are capped at 1000.",
+			},
+			limit: {
+				type: "number",
+				description:
+					"Alias for per_page. Defaults to 50 when neither per_page nor limit is provided. Takes precedence over per_page. Values above 1000 are capped at 1000.",
+			},
+			offset: {
+				type: "number",
+				description:
+					"Number of results to skip. Defaults to 0. Takes precedence over page, including when offset is 0.",
+			},
+			type: {
+				type: "string",
+				array: true,
+				description:
+					"Filters results by certificate type. Multiple types can be comma-separated.",
+				choices: ["custom", "gateway_managed", "access_managed"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description:
-				"Number of results per page. Defaults to 50 when neither per_page nor limit is provided. Ignored when limit is provided. Values above 1000 are capped at 1000.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("limit", {
-			type: "number",
-			description:
-				"Alias for per_page. Defaults to 50 when neither per_page nor limit is provided. Takes precedence over per_page. Values above 1000 are capped at 1000.",
-		})
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "number",
-			description:
-				"Number of results to skip. Defaults to 0. Takes precedence over page, including when offset is 0.",
-		})
 		.coerce("offset", finiteNumber("--offset"))
-		.option("type", {
-			type: "string",
-			array: true,
-			description:
-				"Filters results by certificate type. Multiple types can be comma-separated.",
-			choices: ["custom", "gateway_managed", "access_managed"],
-		})
 		.coerce("type", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -87,24 +87,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					offset: argv["offset"],
 					type: argv["type"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf ssl mtls-certificates list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/mtls_certificates`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

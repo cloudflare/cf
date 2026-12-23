@@ -52,3 +52,28 @@ describe("dry-run redaction", () => {
 		expect(log.mock.lastCall?.[0]).not.toContain("sensitiveBodyPaths");
 	});
 });
+
+describe("dry runs of a built request", () => {
+	it("shows the placeholder account as written and repeated query keys as arrays", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		await formatDryRun({
+			command: "cf example create",
+			method: "POST",
+			pathParams: {},
+			request: {
+				url: "https://api.cloudflare.com/client/v4/accounts/%3Caccount-id%3E/things?tag=x&tag=y&limit=5",
+				headers: { "Content-Type": "application/json" },
+				body: '{"name":"n"}',
+			},
+		});
+		expect(JSON.parse(String(log.mock.lastCall?.[0]))).toEqual({
+			command: "cf example create",
+			method: "POST",
+			url: "https://api.cloudflare.com/client/v4/accounts/<account-id>/things",
+			pathParams: {},
+			query: { tag: ["x", "y"], limit: "5" },
+			bodyKind: "json",
+			body: { name: "n" },
+		});
+	});
+});

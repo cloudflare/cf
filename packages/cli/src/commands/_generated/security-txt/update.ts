@@ -9,75 +9,81 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 security-txt update\n\nUpdates the security.txt file configuration for a zone, which provides security researchers with vulnerability reporting information."
-		)
-		.option("acknowledgments", {
-			type: "string",
-			array: true,
-			description:
-				"Link(s) to a page where security researchers are recognised for their reports.",
-		})
-		.option("canonical", {
-			type: "string",
-			array: true,
-			description: "Canonical URI where the security.txt file is located.",
-		})
-		.option("contact", {
-			type: "string",
-			array: true,
-			description:
-				"Methods that researchers should use for reporting vulnerabilities. Can be a URI for an email address, phone number, or URL.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether or not to serve the security.txt file in this zone. If false, security.txt requests will pass through to the origin server.",
-		})
-		.option("encryption", {
-			type: "string",
-			array: true,
-			description:
-				"URI(s) pointing to a location where an encryption key that researchers should use for encrypted communications can be retrieved. The key itself must not appear in this field.",
-		})
-		.option("expires", {
-			type: "string",
-			description:
-				"RFC3339-formatted date and time string indicating the time that, after which, the contents of the security.txt file should be considered stale. It is recommended that this value is less than a year into the future.",
-		})
-		.option("hiring", {
-			type: "string",
-			array: true,
-			description: "Link(s) to any security-related job positions.",
-		})
-		.option("policy", {
-			type: "string",
-			array: true,
-			description:
-				"Link(s) to where a vulnerability disclosure policy is located.",
-		})
-		.option("preferred-languages", {
-			type: "string",
-			description:
-				"Comma-separated list of natural languages that are preferred when submitting security reports. Language codes should be as defined in RFC5646.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Configuration of the zone security.txt file",
-		});
+		),
+		{
+			acknowledgments: {
+				type: "string",
+				array: true,
+				description:
+					"Link(s) to a page where security researchers are recognised for their reports.",
+			},
+			canonical: {
+				type: "string",
+				array: true,
+				description: "Canonical URI where the security.txt file is located.",
+			},
+			contact: {
+				type: "string",
+				array: true,
+				description:
+					"Methods that researchers should use for reporting vulnerabilities. Can be a URI for an email address, phone number, or URL.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether or not to serve the security.txt file in this zone. If false, security.txt requests will pass through to the origin server.",
+				defaultDescription: "false",
+			},
+			encryption: {
+				type: "string",
+				array: true,
+				description:
+					"URI(s) pointing to a location where an encryption key that researchers should use for encrypted communications can be retrieved. The key itself must not appear in this field.",
+			},
+			expires: {
+				type: "string",
+				description:
+					"RFC3339-formatted date and time string indicating the time that, after which, the contents of the security.txt file should be considered stale. It is recommended that this value is less than a year into the future.",
+			},
+			hiring: {
+				type: "string",
+				array: true,
+				description: "Link(s) to any security-related job positions.",
+			},
+			policy: {
+				type: "string",
+				array: true,
+				description:
+					"Link(s) to where a vulnerability disclosure policy is located.",
+			},
+			"preferred-languages": {
+				type: "string",
+				description:
+					"Comma-separated list of natural languages that are preferred when submitting security reports. Language codes should be as defined in RFC5646.",
+				defaultDescription: '""',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Configuration of the zone security.txt file",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -109,47 +115,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf security-txt update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/security-center/securitytxt`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										acknowledgments: argv["acknowledgments"],
-										canonical: argv["canonical"],
-										contact: argv["contact"],
-										enabled: argv["enabled"],
-										encryption: argv["encryption"],
-										expires: argv["expires"],
-										hiring: argv["hiring"],
-										policy: argv["policy"],
-										preferred_languages: argv["preferred-languages"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf security-txt update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -170,6 +162,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					policy: argv["policy"],
 					preferred_languages: argv["preferred-languages"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf security-txt update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

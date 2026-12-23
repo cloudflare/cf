@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -18,44 +19,48 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 waiting-rooms rules create <waiting-room-id>\n\nOnly available for the Waiting Room Advanced subscription. Creates a rule for a waiting room."
-		)
-		.positional("waiting-room-id", {
-			type: "string",
-			description: "Waiting room ID",
-			demandOption: true,
-		})
-		.option("action", {
-			type: "string",
-			description: "The action to take when the expression matches.",
-			choices: ["bypass_waiting_room"],
-		})
-		.option("description", {
-			type: "string",
-			description: "The description of the rule.",
-			default: "",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "When set to true, the rule is enabled.",
-			default: true,
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"Criteria defining when there is a match for the current rule.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 waiting-rooms rules create <waiting-room-id>\n\nOnly available for the Waiting Room Advanced subscription. Creates a rule for a waiting room."
+			)
+			.positional("waiting-room-id", {
+				type: "string",
+				description: "Waiting room ID",
+				demandOption: true,
+			}),
+		{
+			action: {
+				type: "string",
+				description: "The action to take when the expression matches.",
+				choices: ["bypass_waiting_room"],
+			},
+			description: {
+				type: "string",
+				description: "The description of the rule.",
+				defaultDescription: '""',
+			},
+			enabled: {
+				type: "boolean",
+				description: "When set to true, the rule is enabled.",
+				defaultDescription: "true",
+			},
+			expression: {
+				type: "string",
+				description:
+					"Criteria defining when there is a match for the current rule.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -89,43 +94,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf waiting-rooms rules create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/waiting_rooms/${argv["waiting-room-id"] == null ? "<waiting-room-id>" : encodeURIComponent(String(argv["waiting-room-id"]))}/rules`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"waiting-room-id": String(argv["waiting-room-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										action: argv["action"],
-										description: argv["description"],
-										enabled: argv["enabled"],
-										expression: argv["expression"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf waiting-rooms rules create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"waiting-room-id": String(argv["waiting-room-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+								waiting_room_id: argv["waiting-room-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -145,6 +142,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					enabled: argv["enabled"],
 					expression: argv["expression"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf waiting-rooms rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							"waiting-room-id": String(argv["waiting-room-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+							waiting_room_id: argv["waiting-room-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

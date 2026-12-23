@@ -19,24 +19,29 @@ import { runBuild } from "../../build/index.js";
 import type { CommonYargsOptions, InferArgs } from "../../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.hide("local")
-		.hide("persist-to")
-		.epilogue("Local simulation (--local) is not supported by this command.")
-		.option("prebuilt", {
-			type: "boolean",
-			description:
-				"Use existing Build Output Specification files without building",
-			default: false,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Run checks without applying triggers",
-			default: false,
-		})
-		.option("worker", buildOutputWorkerOption);
+	return commandOptions(
+		yargs
+			.hide("local")
+			.hide("persist-to")
+			.epilogue("Local simulation (--local) is not supported by this command."),
+		{
+			prebuilt: {
+				type: "boolean",
+				description:
+					"Use existing Build Output Specification files without building",
+				default: false,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Run checks without applying triggers",
+				default: false,
+			},
+			worker: buildOutputWorkerOption,
+		}
+	);
 }
 
 type TriggersDeployArgs = InferArgs<typeof builder>;

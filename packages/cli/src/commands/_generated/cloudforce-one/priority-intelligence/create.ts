@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -19,6 +15,7 @@ import {
 } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,336 +23,350 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one priority-intelligence create\n\nCreates a new PIR for the account. The cfone.priority_intelligence_requirement_limit entitlement sets how many PIRs can be active; drafts do not count, but the account can hold at most five times that many PIRs in total. A free-form PIR has a `requirement`, and an active one requires a query. A structured PIR has a `definition` instead; its requirement and event query are generated, and the response includes them in `resolved`."
-		)
-		.option("based-on-profile-revision", {
-			type: "number",
-			description: "The based_on.profile_revision field",
-		})
+		),
+		{
+			"based-on-profile-revision": {
+				type: "number",
+				description: "The based_on.profile_revision field",
+			},
+			"based-on-topic-fingerprint": {
+				type: "string",
+				description: "The based_on.topic_fingerprint field",
+			},
+			"dataset-scope-type": {
+				type: "string",
+				description: "The dataset_scope.type field",
+				choices: ["default", "datasets"],
+			},
+			"dataset-scope-dataset-ids": {
+				type: "string",
+				array: true,
+				description: "The dataset_scope.dataset_ids field",
+			},
+			"definition-additional-criteria": {
+				type: "string",
+				description:
+					'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+				defaultDescription: "[]",
+			},
+			"definition-criterion-selections-add": {
+				type: "string",
+				array: true,
+				description: "The definition.criterion_selections.add field",
+				defaultDescription: "[]",
+			},
+			"definition-criterion-selections-remove": {
+				type: "string",
+				array: true,
+				description: "The definition.criterion_selections.remove field",
+				defaultDescription: "[]",
+			},
+			"definition-event-source": {
+				type: "string",
+				description:
+					"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+				choices: ["operational", "analytics"],
+			},
+			"definition-mode": {
+				type: "string",
+				description: "The definition.mode field",
+				choices: ["managed", "custom"],
+			},
+			"definition-question-mode": {
+				type: "string",
+				description: "The definition.question.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-question-value": {
+				type: "string",
+				description: "The definition.question.value field",
+			},
+			"definition-schema-version": {
+				type: "number",
+				description: "The definition.schema_version field",
+			},
+			"definition-selections-actor-notes": {
+				type: "string",
+				description: "The definition.selections.actor_notes field",
+			},
+			"definition-selections-actor-types-mode": {
+				type: "string",
+				description: "The definition.selections.actor_types.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-actor-types-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.actor_types.value field",
+			},
+			"definition-selections-actors-add": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.actors.add field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-actors-remove": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.actors.remove field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-attributed-countries": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.attributed_countries field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-countries-mode": {
+				type: "string",
+				description: "The definition.selections.countries.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-countries-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.countries.value field",
+			},
+			"definition-selections-cves": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.cves field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-excluded-actors": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.excluded_actors field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-key-suppliers-mode": {
+				type: "string",
+				description: "The definition.selections.key_suppliers.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-key-suppliers-value": {
+				type: "string",
+				description:
+					'The definition.selections.key_suppliers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+			},
+			"definition-selections-malware-tools": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.malware_tools field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-motivations-mode": {
+				type: "string",
+				description: "The definition.selections.motivations.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-motivations-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.motivations.value field",
+			},
+			"definition-selections-peers-mode": {
+				type: "string",
+				description: "The definition.selections.peers.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-peers-value": {
+				type: "string",
+				description:
+					'The definition.selections.peers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
+			},
+			"definition-selections-sectors-mode": {
+				type: "string",
+				description: "The definition.selections.sectors.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-sectors-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.sectors.value field",
+			},
+			"definition-selections-targets-mode": {
+				type: "string",
+				description: "The definition.selections.targets.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-targets-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.targets.value field",
+			},
+			"definition-selections-technique-ids": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.technique_ids field",
+				defaultDescription: "[]",
+			},
+			"definition-selections-technologies-mode": {
+				type: "string",
+				description: "The definition.selections.technologies.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-selections-technologies-value": {
+				type: "string",
+				array: true,
+				description: "The definition.selections.technologies.value field",
+			},
+			"definition-title-mode": {
+				type: "string",
+				description: "The definition.title.mode field",
+				choices: ["inherit", "replace"],
+			},
+			"definition-title-value": {
+				type: "string",
+				description: "The definition.title.value field",
+			},
+			"definition-topic-id": {
+				type: "string",
+				description: "The definition.topic_id field",
+			},
+			"definition-relevance-criteria": {
+				type: "string",
+				description:
+					'The definition.relevance_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
+			},
+			"digest-interval-hours": {
+				type: "number",
+				description:
+					"Hours between digests: 6, 12, or 24. Used only when `notification_mode` is `digest`.",
+				defaultDescription: "24",
+			},
+			"intent-clauses": {
+				type: "string",
+				description:
+					'The intent.clauses field. Provide as a JSON array of objects. Shape: [{"actors": [string], "attacker_countries": [string], "categories": [string], "cves": [string], "keywords": [string], ...more}].',
+			},
+			"intent-exclusions-actors": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.actors field",
+			},
+			"intent-exclusions-attacker-countries": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.attacker_countries field",
+			},
+			"intent-exclusions-categories": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.categories field",
+			},
+			"intent-exclusions-cves": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.cves field",
+			},
+			"intent-exclusions-keywords": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.keywords field",
+			},
+			"intent-exclusions-target-countries": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.target_countries field",
+			},
+			"intent-exclusions-target-industries": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.target_industries field",
+			},
+			"intent-exclusions-techniques": {
+				type: "string",
+				array: true,
+				description: "The intent.exclusions.techniques field",
+			},
+			"intent-indicators": {
+				type: "string",
+				array: true,
+				description: "The intent.indicators field",
+			},
+			"intent-unsupported-terms": {
+				type: "string",
+				array: true,
+				description: "The intent.unsupported_terms field",
+			},
+			labels: {
+				type: "string",
+				array: true,
+				description: "The labels field",
+				defaultDescription: "[]",
+			},
+			model: { type: "string", description: "The model field" },
+			"notification-mode": {
+				type: "string",
+				description:
+					"`none` or `digest`. Notifications are opt-in. `immediate` is reserved and currently rejected.",
+				choices: ["none", "immediate", "digest"],
+				defaultDescription: '"none"',
+			},
+			priority: {
+				type: "number",
+				description: "The priority field",
+				defaultDescription: "0",
+			},
+			"query-branches": {
+				type: "string",
+				description:
+					'Event List `searchBranches`: filters within a branch are ANDed, branches are ORed. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
+			},
+			"query-version": {
+				type: "number",
+				description:
+					"Ignored. Accepted so a PIR read from the API can be sent back unchanged.",
+			},
+			"query-source": {
+				type: "string",
+				description: "The query_source field",
+				choices: ["generated", "edited"],
+			},
+			requirement: {
+				type: "string",
+				description:
+					"Free-form requirement. Required unless `definition` is sent.",
+			},
+			status: {
+				type: "string",
+				description:
+					"`draft`: not monitored. `active`: monitored, unless `pause_reason` is set. Setting `active` on a PIR with a `pause_reason` resumes it. Moving a PIR back to `draft` and activating it again starts matching afresh with a 30-day backfill.",
+				choices: ["draft", "active"],
+				defaultDescription: '"draft"',
+			},
+			title: { type: "string", description: "The title field" },
+			tlp: {
+				type: "string",
+				description: "The tlp field",
+				defaultDescription: '"amber"',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"based-on-profile-revision",
 			finiteNumber("--based-on-profile-revision")
 		)
-		.option("based-on-topic-fingerprint", {
-			type: "string",
-			description: "The based_on.topic_fingerprint field",
-		})
-		.option("dataset-scope-type", {
-			type: "string",
-			description: "The dataset_scope.type field",
-			choices: ["default", "datasets"],
-		})
-		.option("dataset-scope-dataset-ids", {
-			type: "string",
-			array: true,
-			description: "The dataset_scope.dataset_ids field",
-		})
-		.option("definition-additional-criteria", {
-			type: "string",
-			description:
-				'The definition.additional_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
-		})
-		.option("definition-criterion-selections-add", {
-			type: "string",
-			array: true,
-			description: "The definition.criterion_selections.add field",
-		})
-		.option("definition-criterion-selections-remove", {
-			type: "string",
-			array: true,
-			description: "The definition.criterion_selections.remove field",
-		})
-		.option("definition-event-source", {
-			type: "string",
-			description:
-				"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
-			choices: ["operational", "analytics"],
-		})
-		.option("definition-mode", {
-			type: "string",
-			description: "The definition.mode field",
-			choices: ["managed", "custom"],
-		})
-		.option("definition-question-mode", {
-			type: "string",
-			description: "The definition.question.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-question-value", {
-			type: "string",
-			description: "The definition.question.value field",
-		})
-		.option("definition-schema-version", {
-			type: "number",
-			description: "The definition.schema_version field",
-		})
 		.coerce(
 			"definition-schema-version",
 			finiteNumber("--definition-schema-version")
 		)
-		.option("definition-selections-actor-notes", {
-			type: "string",
-			description: "The definition.selections.actor_notes field",
-		})
-		.option("definition-selections-actor-types-mode", {
-			type: "string",
-			description: "The definition.selections.actor_types.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-actor-types-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.actor_types.value field",
-		})
-		.option("definition-selections-actors-add", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.actors.add field",
-		})
-		.option("definition-selections-actors-remove", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.actors.remove field",
-		})
-		.option("definition-selections-attributed-countries", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.attributed_countries field",
-		})
-		.option("definition-selections-countries-mode", {
-			type: "string",
-			description: "The definition.selections.countries.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-countries-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.countries.value field",
-		})
-		.option("definition-selections-cves", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.cves field",
-		})
-		.option("definition-selections-excluded-actors", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.excluded_actors field",
-		})
-		.option("definition-selections-key-suppliers-mode", {
-			type: "string",
-			description: "The definition.selections.key_suppliers.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-key-suppliers-value", {
-			type: "string",
-			description:
-				'The definition.selections.key_suppliers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
-		})
-		.option("definition-selections-malware-tools", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.malware_tools field",
-		})
-		.option("definition-selections-motivations-mode", {
-			type: "string",
-			description: "The definition.selections.motivations.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-motivations-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.motivations.value field",
-		})
-		.option("definition-selections-peers-mode", {
-			type: "string",
-			description: "The definition.selections.peers.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-peers-value", {
-			type: "string",
-			description:
-				'The definition.selections.peers.value field. Provide as a JSON array of objects. Shape: [{"name": string, "domains"?: [string]}]. ? marks optional keys.',
-		})
-		.option("definition-selections-sectors-mode", {
-			type: "string",
-			description: "The definition.selections.sectors.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-sectors-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.sectors.value field",
-		})
-		.option("definition-selections-targets-mode", {
-			type: "string",
-			description: "The definition.selections.targets.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-targets-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.targets.value field",
-		})
-		.option("definition-selections-technique-ids", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.technique_ids field",
-		})
-		.option("definition-selections-technologies-mode", {
-			type: "string",
-			description: "The definition.selections.technologies.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-selections-technologies-value", {
-			type: "string",
-			array: true,
-			description: "The definition.selections.technologies.value field",
-		})
-		.option("definition-title-mode", {
-			type: "string",
-			description: "The definition.title.mode field",
-			choices: ["inherit", "replace"],
-		})
-		.option("definition-title-value", {
-			type: "string",
-			description: "The definition.title.value field",
-		})
-		.option("definition-topic-id", {
-			type: "string",
-			description: "The definition.topic_id field",
-		})
-		.option("definition-relevance-criteria", {
-			type: "string",
-			description:
-				'The definition.relevance_criteria field. Provide as a JSON array of objects. Shape: [{"band": "highly" | "somewhat" | "not", "id": string, "text": string}].',
-		})
-		.option("digest-interval-hours", {
-			type: "number",
-			description:
-				"Hours between digests: 6, 12, or 24. Used only when `notification_mode` is `digest`.",
-			default: 24,
-		})
 		.coerce("digest-interval-hours", finiteNumber("--digest-interval-hours"))
-		.option("intent-clauses", {
-			type: "string",
-			description:
-				'The intent.clauses field. Provide as a JSON array of objects. Shape: [{"actors": [string], "attacker_countries": [string], "categories": [string], "cves": [string], "keywords": [string], ...more}].',
-		})
-		.option("intent-exclusions-actors", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.actors field",
-		})
-		.option("intent-exclusions-attacker-countries", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.attacker_countries field",
-		})
-		.option("intent-exclusions-categories", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.categories field",
-		})
-		.option("intent-exclusions-cves", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.cves field",
-		})
-		.option("intent-exclusions-keywords", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.keywords field",
-		})
-		.option("intent-exclusions-target-countries", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.target_countries field",
-		})
-		.option("intent-exclusions-target-industries", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.target_industries field",
-		})
-		.option("intent-exclusions-techniques", {
-			type: "string",
-			array: true,
-			description: "The intent.exclusions.techniques field",
-		})
-		.option("intent-indicators", {
-			type: "string",
-			array: true,
-			description: "The intent.indicators field",
-		})
-		.option("intent-unsupported-terms", {
-			type: "string",
-			array: true,
-			description: "The intent.unsupported_terms field",
-		})
-		.option("labels", {
-			type: "string",
-			array: true,
-			description: "The labels field",
-		})
-		.option("model", { type: "string", description: "The model field" })
-		.option("notification-mode", {
-			type: "string",
-			description:
-				"`none` or `digest`. Notifications are opt-in. `immediate` is reserved and currently rejected.",
-			choices: ["none", "immediate", "digest"],
-			default: "none",
-		})
-		.option("priority", {
-			type: "number",
-			description: "The priority field",
-			default: 0,
-		})
 		.coerce("priority", finiteNumber("--priority"))
-		.option("query-branches", {
-			type: "string",
-			description:
-				'Event List `searchBranches`: filters within a branch are ANDed, branches are ORed. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
-		})
-		.option("query-version", {
-			type: "number",
-			description:
-				"Ignored. Accepted so a PIR read from the API can be sent back unchanged.",
-		})
 		.coerce("query-version", finiteNumber("--query-version"))
-		.option("query-source", {
-			type: "string",
-			description: "The query_source field",
-			choices: ["generated", "edited"],
-		})
-		.option("requirement", {
-			type: "string",
-			description:
-				"Free-form requirement. Required unless `definition` is sent.",
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"`draft`: not monitored. `active`: monitored, unless `pause_reason` is set. Setting `active` on a PIR with a `pause_reason` resumes it. Moving a PIR back to `draft` and activating it again starts matching afresh with a 30-day backfill.",
-			choices: ["draft", "active"],
-			default: "draft",
-		})
-		.option("title", { type: "string", description: "The title field" })
-		.option("tlp", {
-			type: "string",
-			description: "The tlp field",
-			default: "amber",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("definition-additional-criteria", [
 			"definition-relevance-criteria",
 		])
@@ -1413,175 +1424,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one priority-intelligence create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/priority-intelligence`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: validateBodyUnions(
-										compactBody({
-											based_on: {
-												profile_revision: argv["based-on-profile-revision"],
-												topic_fingerprint: argv["based-on-topic-fingerprint"],
-											},
-											dataset_scope: {
-												type: argv["dataset-scope-type"],
-												dataset_ids: argv["dataset-scope-dataset-ids"],
-											},
-											definition: {
-												additional_criteria: parseObjectArray(
-													argv["definition-additional-criteria"],
-													"definition-additional-criteria"
-												),
-												criterion_selections: {
-													add: argv["definition-criterion-selections-add"],
-													remove:
-														argv["definition-criterion-selections-remove"],
-												},
-												event_source: argv["definition-event-source"],
-												mode: argv["definition-mode"],
-												question: {
-													mode: argv["definition-question-mode"],
-													value: argv["definition-question-value"],
-												},
-												schema_version: argv["definition-schema-version"],
-												selections: {
-													actor_notes:
-														argv["definition-selections-actor-notes"],
-													actor_types: {
-														mode: argv[
-															"definition-selections-actor-types-mode"
-														],
-														value:
-															argv["definition-selections-actor-types-value"],
-													},
-													actors: {
-														add: argv["definition-selections-actors-add"],
-														remove: argv["definition-selections-actors-remove"],
-													},
-													attributed_countries:
-														argv["definition-selections-attributed-countries"],
-													countries: {
-														mode: argv["definition-selections-countries-mode"],
-														value:
-															argv["definition-selections-countries-value"],
-													},
-													cves: argv["definition-selections-cves"],
-													excluded_actors:
-														argv["definition-selections-excluded-actors"],
-													key_suppliers: {
-														mode: argv[
-															"definition-selections-key-suppliers-mode"
-														],
-														value: parseObjectArray(
-															argv["definition-selections-key-suppliers-value"],
-															"definition-selections-key-suppliers-value"
-														),
-													},
-													malware_tools:
-														argv["definition-selections-malware-tools"],
-													motivations: {
-														mode: argv[
-															"definition-selections-motivations-mode"
-														],
-														value:
-															argv["definition-selections-motivations-value"],
-													},
-													peers: {
-														mode: argv["definition-selections-peers-mode"],
-														value: parseObjectArray(
-															argv["definition-selections-peers-value"],
-															"definition-selections-peers-value"
-														),
-													},
-													sectors: {
-														mode: argv["definition-selections-sectors-mode"],
-														value: argv["definition-selections-sectors-value"],
-													},
-													targets: {
-														mode: argv["definition-selections-targets-mode"],
-														value: argv["definition-selections-targets-value"],
-													},
-													technique_ids:
-														argv["definition-selections-technique-ids"],
-													technologies: {
-														mode: argv[
-															"definition-selections-technologies-mode"
-														],
-														value:
-															argv["definition-selections-technologies-value"],
-													},
-												},
-												title: {
-													mode: argv["definition-title-mode"],
-													value: argv["definition-title-value"],
-												},
-												topic_id: argv["definition-topic-id"],
-												relevance_criteria: parseObjectArray(
-													argv["definition-relevance-criteria"],
-													"definition-relevance-criteria"
-												),
-											},
-											digest_interval_hours: argv["digest-interval-hours"],
-											intent: {
-												clauses: parseObjectArray(
-													argv["intent-clauses"],
-													"intent-clauses"
-												),
-												exclusions: {
-													actors: argv["intent-exclusions-actors"],
-													attacker_countries:
-														argv["intent-exclusions-attacker-countries"],
-													categories: argv["intent-exclusions-categories"],
-													cves: argv["intent-exclusions-cves"],
-													keywords: argv["intent-exclusions-keywords"],
-													target_countries:
-														argv["intent-exclusions-target-countries"],
-													target_industries:
-														argv["intent-exclusions-target-industries"],
-													techniques: argv["intent-exclusions-techniques"],
-												},
-												indicators: argv["intent-indicators"],
-												unsupported_terms: argv["intent-unsupported-terms"],
-											},
-											labels: argv["labels"],
-											model: argv["model"],
-											notification_mode: argv["notification-mode"],
-											priority: argv["priority"],
-											query: {
-												branches: parseNestedArray(
-													argv["query-branches"],
-													"query-branches"
-												),
-												version: argv["query-version"],
-											},
-											query_source: argv["query-source"],
-											requirement: argv["requirement"],
-											status: argv["status"],
-											title: argv["title"],
-											tlp: argv["tlp"],
-										}),
-										bodyUnions
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one priority-intelligence create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -1710,6 +1576,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					tlp: argv["tlp"],
 				});
 				validateBodyUnions(bodyData, bodyUnions);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf cloudforce-one priority-intelligence create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

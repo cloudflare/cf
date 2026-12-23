@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,48 +17,52 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit cf1-sites update <cf1-site-id>\n\nPartially updates a specific CF1 Site for an account. Only the fields included in the request body are modified; omitted fields retain their existing values."
-		)
-		.positional("cf1-site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description: "A human-provided description of the CF1 Site.",
-		})
-		.option("location-lat", {
-			type: "number",
-			description: "Latitude of the CF1 Site.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit cf1-sites update <cf1-site-id>\n\nPartially updates a specific CF1 Site for an account. Only the fields included in the request body are modified; omitted fields retain their existing values."
+			)
+			.positional("cf1-site-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description: "A human-provided description of the CF1 Site.",
+			},
+			"location-lat": {
+				type: "number",
+				description: "Latitude of the CF1 Site.",
+			},
+			"location-long": {
+				type: "number",
+				description: "Longitude of the CF1 Site.",
+			},
+			"location-name": {
+				type: "string",
+				description: "Name of nearest town, city, or village.",
+			},
+			name: {
+				type: "string",
+				description:
+					"A human-provided name describing the CF1 Site that should be unique within the account.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Partial update payload for a CF1 Site. All properties are optional; only fields supplied in the request body are modified.",
+			},
+		}
+	)
 		.coerce("location-lat", finiteNumber("--location-lat"))
-		.option("location-long", {
-			type: "number",
-			description: "Longitude of the CF1 Site.",
-		})
-		.coerce("location-long", finiteNumber("--location-long"))
-		.option("location-name", {
-			type: "string",
-			description: "Name of nearest town, city, or village.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"A human-provided name describing the CF1 Site that should be unique within the account.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Partial update payload for a CF1 Site. All properties are optional; only fields supplied in the request body are modified.",
-		});
+		.coerce("location-long", finiteNumber("--location-long"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -80,39 +81,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit cf1-sites update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/cf1_sites/${argv["cf1-site-id"] == null ? "<cf1-site-id>" : encodeURIComponent(String(argv["cf1-site-id"]))}`,
-						pathParams: { "cf1-site-id": String(argv["cf1-site-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										location: {
-											lat: argv["location-lat"],
-											long: argv["location-long"],
-											name: argv["location-name"],
-										},
-										name: argv["name"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit cf1-sites update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { "cf1-site-id": String(argv["cf1-site-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								cf1_site_id: argv["cf1-site-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -134,6 +127,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					name: argv["name"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit cf1-sites update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { "cf1-site-id": String(argv["cf1-site-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							cf1_site_id: argv["cf1-site-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

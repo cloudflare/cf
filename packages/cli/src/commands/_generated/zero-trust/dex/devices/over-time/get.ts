@@ -6,54 +6,55 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dex devices over-time get <device-id>\n\nGet time-bucketed status metrics for a specific device."
-		)
-		.positional("device-id", {
-			type: "string",
-			description: "Device-specific ID, given as UUID.",
-			demandOption: true,
-		})
-		.option("from", {
-			type: "string",
-			description:
-				"Start of the time range to query. Timestamp can be provided in ISO 8601 datetime format or milliseconds since epoch.",
-			demandOption: true,
-		})
-		.option("to", {
-			type: "string",
-			description:
-				"End of the time range to query. Timestamp can be provided in ISO 8601 datetime format or milliseconds since epoch.",
-			demandOption: true,
-		})
-		.option("interval", {
-			type: "string",
-			description: "Time interval for aggregate time slots.",
-			choices: ["minute", "hour"],
-			demandOption: true,
-		})
-		.option("colo", {
-			type: "string",
-			description: "List of data centers to filter results.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dex devices over-time get <device-id>\n\nGet time-bucketed status metrics for a specific device."
+			)
+			.positional("device-id", {
+				type: "string",
+				description: "Device-specific ID, given as UUID.",
+				demandOption: true,
+			}),
+		{
+			from: {
+				type: "string",
+				description:
+					"Start of the time range to query. Timestamp can be provided in ISO 8601 datetime format or milliseconds since epoch.",
+				demandOption: true,
+			},
+			to: {
+				type: "string",
+				description:
+					"End of the time range to query. Timestamp can be provided in ISO 8601 datetime format or milliseconds since epoch.",
+				demandOption: true,
+			},
+			interval: {
+				type: "string",
+				description: "Time interval for aggregate time slots.",
+				choices: ["minute", "hour"],
+				demandOption: true,
+			},
+			colo: {
+				type: "string",
+				description: "List of data centers to filter results.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -78,24 +79,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					interval: argv["interval"],
 					colo: argv["colo"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust dex devices over-time get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/devices/${argv["device-id"] == null ? "<device-id>" : encodeURIComponent(String(argv["device-id"]))}/fleet-status/over-time`,
 						pathParams: { "device-id": String(argv["device-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							device_id: argv["device-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/workers-vpc.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,76 +21,77 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workers-vpc services update <service-id>\n\nUpdates an existing Workers VPC connectivity service by its ID."
-		)
-		.positional("service-id", {
-			type: "string",
-			description: "Service ID",
-			demandOption: true,
-		})
-		.option("host-ipv4", { type: "string", description: "The host.ipv4 field" })
-		.option("host-network-tunnel-id", {
-			type: "string",
-			description: "The host.network.tunnel_id field",
-		})
-		.option("host-ipv6", { type: "string", description: "The host.ipv6 field" })
-		.option("host-hostname", {
-			type: "string",
-			description: "The host.hostname field",
-		})
-		.option("host-resolver-network-resolver-ips", {
-			type: "string",
-			array: true,
-			description: "The host.resolver_network.resolver_ips field",
-		})
-		.option("host-resolver-network-tunnel-id", {
-			type: "string",
-			description: "The host.resolver_network.tunnel_id field",
-		})
-		.option("name", { type: "string", description: "The name field" })
-		.option("tls-settings-cert-verification-mode", {
-			type: "string",
-			description:
-				'TLS certificate verification mode for the connection to the origin.\n\n- `"verify_full"` — verify certificate chain and hostname (default)\n- `"verify_ca"` — verify certificate chain only, skip hostname check\n- `"disabled"` — do not verify the server certificate at all\n\n`disabled` cannot be combined with `certificate_authority`: a custom CA is\nonly used to verify the server certificate.',
-		})
-		.option("tls-settings-certificate-authority", {
-			type: "string",
-			description: "UUID of the custom CA certificate or chain.",
-		})
-		.option("tls-settings-client-certificate", {
-			type: "string",
-			description: "UUID of the mTLS client certificate and private key.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The type field",
-			choices: ["tcp", "http"],
-		})
-		.option("http-port", { type: "number", description: "The http_port field" })
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workers-vpc services update <service-id>\n\nUpdates an existing Workers VPC connectivity service by its ID."
+			)
+			.positional("service-id", {
+				type: "string",
+				description: "Service ID",
+				demandOption: true,
+			}),
+		{
+			"host-ipv4": { type: "string", description: "The host.ipv4 field" },
+			"host-network-tunnel-id": {
+				type: "string",
+				description: "The host.network.tunnel_id field",
+			},
+			"host-ipv6": { type: "string", description: "The host.ipv6 field" },
+			"host-hostname": {
+				type: "string",
+				description: "The host.hostname field",
+			},
+			"host-resolver-network-resolver-ips": {
+				type: "string",
+				array: true,
+				description: "The host.resolver_network.resolver_ips field",
+			},
+			"host-resolver-network-tunnel-id": {
+				type: "string",
+				description: "The host.resolver_network.tunnel_id field",
+			},
+			name: { type: "string", description: "The name field" },
+			"tls-settings-cert-verification-mode": {
+				type: "string",
+				description:
+					'TLS certificate verification mode for the connection to the origin.\n\n- `"verify_full"` — verify certificate chain and hostname (default)\n- `"verify_ca"` — verify certificate chain only, skip hostname check\n- `"disabled"` — do not verify the server certificate at all\n\n`disabled` cannot be combined with `certificate_authority`: a custom CA is\nonly used to verify the server certificate.',
+			},
+			"tls-settings-certificate-authority": {
+				type: "string",
+				description: "UUID of the custom CA certificate or chain.",
+			},
+			"tls-settings-client-certificate": {
+				type: "string",
+				description: "UUID of the mTLS client certificate and private key.",
+			},
+			type: {
+				type: "string",
+				description: "The type field",
+				choices: ["tcp", "http"],
+			},
+			"http-port": { type: "number", description: "The http_port field" },
+			"https-port": { type: "number", description: "The https_port field" },
+			"app-protocol": {
+				type: "string",
+				description: "The app_protocol field",
+				choices: ["postgresql", "mysql"],
+			},
+			"tcp-port": { type: "number", description: "The tcp_port field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("http-port", finiteNumber("--http-port"))
-		.option("https-port", {
-			type: "number",
-			description: "The https_port field",
-		})
 		.coerce("https-port", finiteNumber("--https-port"))
-		.option("app-protocol", {
-			type: "string",
-			description: "The app_protocol field",
-			choices: ["postgresql", "mysql"],
-		})
-		.option("tcp-port", { type: "number", description: "The tcp_port field" })
 		.coerce("tcp-port", finiteNumber("--tcp-port"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("host-ipv4", [
 			"host-hostname",
 			"host-resolver-network-resolver-ips",
@@ -175,62 +173,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf workers-vpc services update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/connectivity/directory/services/${argv["service-id"] == null ? "<service-id>" : encodeURIComponent(String(argv["service-id"]))}`,
-						pathParams: { "service-id": String(argv["service-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										host: {
-											ipv4: argv["host-ipv4"],
-											network: {
-												tunnel_id: argv["host-network-tunnel-id"],
-											},
-											ipv6: argv["host-ipv6"],
-											hostname: argv["host-hostname"],
-											resolver_network: {
-												resolver_ips:
-													argv["host-resolver-network-resolver-ips"],
-												tunnel_id: argv["host-resolver-network-tunnel-id"],
-											},
-										},
-										name: argv["name"],
-										tls_settings: {
-											cert_verification_mode:
-												argv["tls-settings-cert-verification-mode"],
-											certificate_authority:
-												argv["tls-settings-certificate-authority"],
-											client_certificate:
-												argv["tls-settings-client-certificate"],
-										},
-										type: argv["type"],
-										http_port: argv["http-port"],
-										https_port: argv["https-port"],
-										app_protocol: argv["app-protocol"],
-										tcp_port: argv["tcp-port"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf workers-vpc services update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "service-id": String(argv["service-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								service_id: argv["service-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -269,6 +236,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					app_protocol: argv["app-protocol"],
 					tcp_port: argv["tcp-port"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf workers-vpc services update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "service-id": String(argv["service-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							service_id: argv["service-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

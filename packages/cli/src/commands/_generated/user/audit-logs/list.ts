@@ -8,69 +8,75 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 user audit-logs list\n\nGets a list of audit logs for a user account. Can be filtered by who made the change, on which zone, and the timeframe of the change."
-		)
-		.option("id", {
-			type: "string",
-			description: "Finds a specific log by its ID.",
-		})
-		.option("export", {
-			type: "boolean",
-			description:
-				"Indicates that this request is an export of logs in CSV format.",
-		})
-		.option("action-type", {
-			type: "string",
-			description: "Filters by the action type.",
-		})
-		.option("actor-ip", {
-			type: "string",
-			description:
-				"Filters by the IP address of the request that made the change by specific IP address or valid CIDR Range.",
-		})
-		.option("actor-email", {
-			type: "string",
-			description:
-				"Filters by the email address of the actor that made the change.",
-		})
-		.option("since", { type: "string", description: "Since" })
-		.option("before", { type: "string", description: "Before" })
-		.option("zone-name", {
-			type: "string",
-			description: "Filters by the name of the zone associated to the change.",
-		})
-		.option("direction", {
-			type: "string",
-			description: "Changes the direction of the chronological sorting.",
-			choices: ["desc", "asc"],
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Sets the number of results to return per page.",
-		})
+		),
+		{
+			id: { type: "string", description: "Finds a specific log by its ID." },
+			export: {
+				type: "boolean",
+				description:
+					"Indicates that this request is an export of logs in CSV format.",
+			},
+			"action-type": {
+				type: "string",
+				description: "Filters by the action type.",
+			},
+			"actor-ip": {
+				type: "string",
+				description:
+					"Filters by the IP address of the request that made the change by specific IP address or valid CIDR Range.",
+			},
+			"actor-email": {
+				type: "string",
+				description:
+					"Filters by the email address of the actor that made the change.",
+			},
+			since: { type: "string", description: "Since" },
+			before: { type: "string", description: "Before" },
+			"zone-name": {
+				type: "string",
+				description:
+					"Filters by the name of the zone associated to the change.",
+			},
+			direction: {
+				type: "string",
+				description: "Changes the direction of the chronological sorting.",
+				choices: ["desc", "asc"],
+				defaultDescription: '"desc"',
+			},
+			"per-page": {
+				type: "number",
+				description: "Sets the number of results to return per page.",
+				defaultDescription: "100",
+			},
+			page: {
+				type: "number",
+				description: "Defines which page of results to return.",
+				defaultDescription: "1",
+			},
+			"hide-user-logs": {
+				type: "boolean",
+				description: "Indicates whether or not to hide user level audit logs.",
+				defaultDescription: "false",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", {
-			type: "number",
-			description: "Defines which page of results to return.",
-		})
-		.coerce("page", finiteNumber("--page"))
-		.option("hide-user-logs", {
-			type: "boolean",
-			description: "Indicates whether or not to hide user level audit logs.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -103,21 +109,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page: argv["page"],
 					hide_user_logs: argv["hide-user-logs"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf user audit-logs list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/user/audit_logs`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, queryParams),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

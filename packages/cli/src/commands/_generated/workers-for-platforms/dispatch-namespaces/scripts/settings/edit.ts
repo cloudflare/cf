@@ -9,49 +9,55 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag } from "#lib/input-validation.js";
+import { commandOptions } from "#lib/file-options.js";
+import { formFile, readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workers-for-platforms dispatch-namespaces scripts settings edit <script-name>\n\nPatch metadata for a script uploaded to a Workers for Platforms dispatch namespace, such as bindings."
-		)
-		.positional("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("settings", {
-			type: "string",
-			description:
-				"Script and version settings for Workers for Platforms namespace scripts. Same as script-and-version-settings-item but without annotations, which are not supported for namespace scripts. ",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workers-for-platforms dispatch-namespaces scripts settings edit <script-name>\n\nPatch metadata for a script uploaded to a Workers for Platforms dispatch namespace, such as bindings."
+			)
+			.positional("script-name", {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			}),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			settings: {
+				type: "string",
+				description:
+					"Script and version settings for Workers for Platforms namespace scripts. Same as script-and-version-settings-item but without annotations, which are not supported for namespace scripts. ",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -71,30 +77,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command:
-							"cf workers-for-platforms dispatch-namespaces scripts settings edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/dispatch/namespaces/${argv["dispatch-namespace"] == null ? "<dispatch-namespace>" : encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${argv["script-name"] == null ? "<script-name>" : encodeURIComponent(String(argv["script-name"]))}/settings`,
-						pathParams: {
-							"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
-							"script-name": String(argv["script-name"] ?? ""),
-						},
-						bodyKind: "multipart",
-						body: {
-							body: argv["body"],
-							file: argv["file"],
-							settings: argv["settings"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (
@@ -105,11 +91,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
 						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"file",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("file", formFile(fileContent, argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("file", argv.body);
 					}
@@ -119,6 +101,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"settings",
 							typeof v === "string" ? v : JSON.stringify(v)
 						);
+					}
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf workers-for-platforms dispatch-namespaces scripts settings edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
+								"script-name": String(argv["script-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/workers/dispatch/namespaces/${encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${encodeURIComponent(String(argv["script-name"]))}/settings`,
+								{ body: formData }
+							),
+						});
+						return;
 					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
@@ -134,6 +136,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf workers-for-platforms dispatch-namespaces scripts settings edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
+								"script-name": String(argv["script-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/workers/dispatch/namespaces/${encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${encodeURIComponent(String(argv["script-name"]))}/settings`,
+								{
+									body: bodyData,
+									headers: { "Content-Type": "multipart/form-data" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -149,6 +174,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					return;
 				}
 
+				if (argv.dryRun) {
+					await formatDryRun({
+						command:
+							"cf workers-for-platforms dispatch-namespaces scripts settings edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
+							"script-name": String(argv["script-name"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							account_id: accountId,
+							dispatch_namespace: argv["dispatch-namespace"],
+							script_name: argv["script-name"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						account_id: accountId,

@@ -729,6 +729,144 @@ describe("cf dev", () => {
 			).toBe("next");
 		});
 
+		async function seedAngularApp() {
+			const angularJson = JSON.stringify({
+				projects: {
+					store: {
+						projectType: "application",
+						architect: {
+							build: {
+								builder: "@angular/build:application",
+								options: { browser: "src/main.ts" },
+							},
+						},
+					},
+				},
+			});
+			await seed({
+				"angular.json": angularJson,
+				"package.json": JSON.stringify({
+					name: "store-worker",
+					dependencies: { "@angular/core": "^22.0.0" },
+					devDependencies: { "@angular/cli": "^22.0.0", cf: "^1.0.0" },
+					scripts: { start: "ng serve", build: "ng build" },
+				}),
+				"package-lock.json": "{}",
+				"tsconfig.json": "{}",
+				"node_modules/.bin/ng": nodeScript(`
+					const fs = require("node:fs");
+					const args = process.argv.slice(2);
+					fs.writeFileSync("ng-args.json", JSON.stringify(args));
+					if (args[0] === "build") {
+						fs.mkdirSync("dist/store/browser", { recursive: true });
+						fs.writeFileSync("dist/store/browser/index.html", "Angular");
+						fs.writeFileSync("dist/store/3rdpartylicenses.txt", "licenses");
+					}
+				`),
+			});
+			makeExecutable("node_modules/.bin/ng", { npmBin: true });
+			return angularJson;
+		}
+
+		it.each(["dev", "build"])(
+			"rejects an Angular app with a Worker entrypoint before %s delegation",
+			async (command) => {
+				await seedAngularApp();
+				await seed({
+					"cloudflare.config.ts": `export default {
+						worker: { name: "store", compatibilityDate: "2026-01-01", entrypoint: "src/index.ts" }
+					};`,
+				});
+				await expect(runCf([command])).rejects.toThrow(
+					"Your cloudflare.config.ts configures a Worker entrypoint or Containers, but cf can only run Angular projects as static sites. You can still use Wrangler to develop and deploy this project."
+				);
+				expect(existsSync("ng-args.json")).toBe(false);
+			}
+		);
+
+		it("sets up a new Angular app, serves it with ng and builds only its browser assets", async () => {
+			const angularJson = await seedAngularApp();
+			expect(await runCf(["dev", "--port", "4314"])).toEqual({ exitCode: 0 });
+			expect(JSON.parse(readFileSync("ng-args.json", "utf8"))).toEqual([
+				"serve",
+				"--port",
+				"4314",
+			]);
+			expect(readFileSync("angular.json", "utf8")).toBe(angularJson);
+			expect(existsSync("wrangler.config.ts")).toBe(false);
+
+			expect(await runCf(["build"])).toEqual({ exitCode: 0 });
+			expect(JSON.parse(readFileSync("ng-args.json", "utf8"))).toEqual([
+				"build",
+			]);
+			const worker = ".cloudflare/output/v1/workers/default";
+			expect(readFileSync(`${worker}/assets/index.html`, "utf8")).toBe(
+				"Angular"
+			);
+			expect(existsSync(`${worker}/assets/3rdpartylicenses.txt`)).toBe(false);
+			expect(
+				JSON.parse(readFileSync(`${worker}/worker.config.json`, "utf8"))
+			).toMatchObject({
+				assets: { notFoundHandling: "single-page-application" },
+			});
+		});
+
+		it.each([
+			{
+				name: "localized build",
+				version: "22.0.0",
+				options: { localize: true },
+			},
+			{
+				name: "nested index on an older builder",
+				version: "19.0.2",
+				options: {
+					index: { input: "src/index.html", output: "nested/index.html" },
+				},
+			},
+		])(
+			"does not set up Angular as a root SPA for a $name",
+			async ({ version, options }) => {
+				await seed({
+					"package.json": JSON.stringify({
+						name: "store-worker",
+						dependencies: { "@angular/core": version },
+						devDependencies: {
+							"@angular/cli": version,
+							"@angular/build": version,
+							cf: "^1.0.0",
+						},
+					}),
+					"node_modules/@angular/build/package.json": JSON.stringify({
+						name: "@angular/build",
+						version,
+					}),
+					"package-lock.json": "{}",
+					"angular.json": JSON.stringify({
+						projects: {
+							store: {
+								projectType: "application",
+								architect: {
+									build: {
+										builder: "@angular/build:application",
+										options: {
+											browser: "src/main.ts",
+											outputPath: { base: "site", browser: "client" },
+											...options,
+										},
+									},
+								},
+							},
+						},
+					}),
+					"src/index.html": "<app-root />",
+				});
+
+				await expect(runCf(["dev"])).rejects.toThrow("a root index.html");
+				expect(existsSync("cloudflare.config.ts")).toBe(false);
+			}
+		);
+
 		it("rejects mode when the detected framework does not support it", async () => {
 			await seed({
 				"cloudflare.config.ts": "export default {};",
@@ -1266,6 +1404,8 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 					"03000",
 					"--my-vite-flag",
 					"9007199254740993",
+					"--source:file",
+					"nonexistent.txt",
 				]);
 				expect(result.exitCode).toBe(0);
 
@@ -1284,6 +1424,8 @@ spawn(process.execPath, ["tool.cjs"], { stdio: "inherit" });
 					"03000",
 					"--my-vite-flag",
 					"9007199254740993",
+					"--source:file",
+					"nonexistent.txt",
 				]);
 			}
 		);

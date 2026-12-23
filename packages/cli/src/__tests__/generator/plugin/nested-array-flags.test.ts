@@ -10,8 +10,10 @@ import {
 	parseObjectArray,
 	setNestedValue,
 } from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { finiteNumber } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 function generate(typed: boolean) {
@@ -115,16 +117,17 @@ describe.each([true, false])(
 			const setup = () => {
 				const send = vi.fn(async () => undefined);
 				const requestApi = vi.fn(async () => undefined);
-				const formatDryRun = vi.fn();
+				const { formatDryRun, prepare, globals } = previewStubs();
 				const command = new Script(source).runInNewContext({
+					commandOptions,
 					compactBody,
 					finiteNumber,
 					parseBody,
 					parseNestedArray,
 					parseObjectArray,
 					setNestedValue,
-					formatDryRun,
-					createCommandClient: async () => ({ send }),
+					...globals,
+					createCommandClient: async () => ({ send, prepare }),
 					requestApi,
 					operation: {},
 					formatOutput: () => {},

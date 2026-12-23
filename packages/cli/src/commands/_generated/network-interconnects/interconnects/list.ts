@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/network-interconnects.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,29 +16,32 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 network-interconnects interconnects list\n\nLists network interconnects of a single type configured for the account. The `type` query parameter selects the type to list; when omitted, only `direct` interconnects are returned."
-		)
-		.option("site", {
-			type: "string",
-			description:
-				"If specified, only show interconnects located at the given site",
-		})
-		.option("type", {
-			type: "string",
-			description:
-				"Type of interconnect to list, such as `direct` or `gcp_partner`. Defaults to `direct`.",
-		})
-		.option("cursor", { type: "number", description: "Cursor" })
+		),
+		{
+			site: {
+				type: "string",
+				description:
+					"If specified, only show interconnects located at the given site",
+			},
+			type: {
+				type: "string",
+				description:
+					"Type of interconnect to list, such as `direct` or `gcp_partner`. Defaults to `direct`.",
+			},
+			cursor: { type: "number", description: "Cursor" },
+			limit: { type: "number", description: "Limit" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("cursor", finiteNumber("--cursor"))
-		.option("limit", { type: "number", description: "Limit" })
-		.coerce("limit", finiteNumber("--limit"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -66,24 +66,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					cursor: argv["cursor"],
 					limit: argv["limit"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf network-interconnects interconnects list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cni/interconnects`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,107 +16,129 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust access logs access-requests list\n\nGets a list of Access authentication audit logs for an account."
-		)
-		.option("limit", {
-			type: "number",
-			description: "The maximum number of log entries to retrieve.",
-		})
+		),
+		{
+			limit: {
+				type: "number",
+				description: "The maximum number of log entries to retrieve.",
+				defaultDescription: "25",
+			},
+			direction: {
+				type: "string",
+				description: "The chronological sorting order for the logs.",
+				choices: ["desc", "asc"],
+				defaultDescription: '"desc"',
+			},
+			since: {
+				type: "string",
+				description: "The earliest event timestamp to query.",
+			},
+			until: {
+				type: "string",
+				description: "The latest event timestamp to query.",
+			},
+			page: {
+				type: "number",
+				description: "Page number of results.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results per page.",
+				defaultDescription: "25",
+			},
+			email: {
+				type: "string",
+				description:
+					"Filter by user email. Match mode is controlled by `emailOp` (preferred) or the legacy `email_exact` flag.\n- Default (no `emailOp`, `email_exact=false` or unset): substring match — `email=@example.com` returns all events with that domain.\n- Exact match: set `emailOp=eq` (preferred) or `email_exact=true` — e.g. `email=user@example.com&email_exact=true` returns only that user.\n- Explicit substring match: set `emailOp=contains` (without `email_exact=true`). When both are set, `email_exact=true` takes precedence and the match is exact.\n- Exclusion: set `emailOp=neq`. With `email_exact=true` this is an exact-value exclusion; without it, a fuzzy substring exclusion.",
+			},
+			"email-exact": {
+				type: "boolean",
+				description:
+					"When true, `email` is matched exactly instead of substring matching.",
+				defaultDescription: "false",
+			},
+			"user-id": {
+				type: "string",
+				description:
+					"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter. Use `email` instead.",
+				deprecated: true,
+			},
+			"allowed-op": {
+				type: "string",
+				description: "Operator for the `allowed` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"country-code-op": {
+				type: "string",
+				description: "Operator for the `country_code` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"app-type-op": {
+				type: "string",
+				description: "Operator for the `app_type` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"app-uid-op": {
+				type: "string",
+				description: "Operator for the `app_uid` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"ray-id-op": {
+				type: "string",
+				description: "Operator for the `ray_id` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"email-op": {
+				type: "string",
+				description:
+					"Operator for the `email` filter.\n`contains` performs a substring (case-sensitive) match. When `email_exact=true`\nis also set, `email_exact` takes precedence and `contains` is ignored.",
+				choices: ["eq", "neq", "contains"],
+				defaultDescription: '"eq"',
+			},
+			"idp-op": {
+				type: "string",
+				description: "Operator for the `idp` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"non-identity-op": {
+				type: "string",
+				description: "Operator for the `non_identity` filter.",
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			"user-id-op": {
+				type: "string",
+				description:
+					"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter (the `user_id` parameter is itself deprecated).",
+				deprecated: true,
+				choices: ["eq", "neq"],
+				defaultDescription: '"eq"',
+			},
+			fields: {
+				type: "string",
+				description:
+					"Comma-separated list of fields to include in the response.\nWhen omitted, all fields are returned.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("direction", {
-			type: "string",
-			description: "The chronological sorting order for the logs.",
-			choices: ["desc", "asc"],
-		})
-		.option("since", {
-			type: "string",
-			description: "The earliest event timestamp to query.",
-		})
-		.option("until", {
-			type: "string",
-			description: "The latest event timestamp to query.",
-		})
-		.option("page", { type: "number", description: "Page number of results." })
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("email", {
-			type: "string",
-			description:
-				"Filter by user email. Match mode is controlled by `emailOp` (preferred) or the legacy `email_exact` flag.\n- Default (no `emailOp`, `email_exact=false` or unset): substring match — `email=@example.com` returns all events with that domain.\n- Exact match: set `emailOp=eq` (preferred) or `email_exact=true` — e.g. `email=user@example.com&email_exact=true` returns only that user.\n- Explicit substring match: set `emailOp=contains` (without `email_exact=true`). When both are set, `email_exact=true` takes precedence and the match is exact.\n- Exclusion: set `emailOp=neq`. With `email_exact=true` this is an exact-value exclusion; without it, a fuzzy substring exclusion.",
-		})
-		.option("email-exact", {
-			type: "boolean",
-			description:
-				"When true, `email` is matched exactly instead of substring matching.",
-		})
-		.option("user-id", {
-			type: "string",
-			description:
-				"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter. Use `email` instead.",
-		})
-		.option("allowed-op", {
-			type: "string",
-			description: "Operator for the `allowed` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("country-code-op", {
-			type: "string",
-			description: "Operator for the `country_code` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("app-type-op", {
-			type: "string",
-			description: "Operator for the `app_type` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("app-uid-op", {
-			type: "string",
-			description: "Operator for the `app_uid` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("ray-id-op", {
-			type: "string",
-			description: "Operator for the `ray_id` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("email-op", {
-			type: "string",
-			description:
-				"Operator for the `email` filter.\n`contains` performs a substring (case-sensitive) match. When `email_exact=true`\nis also set, `email_exact` takes precedence and `contains` is ignored.",
-			choices: ["eq", "neq", "contains"],
-		})
-		.option("idp-op", {
-			type: "string",
-			description: "Operator for the `idp` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("non-identity-op", {
-			type: "string",
-			description: "Operator for the `non_identity` filter.",
-			choices: ["eq", "neq"],
-		})
-		.option("user-id-op", {
-			type: "string",
-			description:
-				"Deprecated. Accepted for backward compatibility but no longer applied\nas a filter (the `user_id` parameter is itself deprecated).",
-			choices: ["eq", "neq"],
-		})
-		.option("fields", {
-			type: "string",
-			description:
-				"Comma-separated list of fields to include in the response.\nWhen omitted, all fields are returned.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -172,24 +191,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					user_idOp: argv["user-id-op"],
 					fields: argv["fields"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust access logs access-requests list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/logs/access_requests`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

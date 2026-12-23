@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-network-monitoring.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,78 +21,83 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-network-monitoring rules edit <rule-id>\n\nUpdate a network monitoring rule for account."
-		)
-		.positional("rule-id", {
-			type: "string",
-			description: "The id of the rule. Must be unique.",
-			demandOption: true,
-		})
-		.option("automatic-advertisement", {
-			type: "boolean",
-			description:
-				"Toggle on if you would like Cloudflare to automatically advertise the IP Prefixes within the rule via Magic Transit when the rule is triggered. Only available for users of Magic Transit.",
-		})
-		.option("bandwidth-threshold", {
-			type: "number",
-			description:
-				"The number of bits per second for the rule. When this value is exceeded for the set duration, an alert notification is sent. Minimum of 1 and no maximum.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-network-monitoring rules edit <rule-id>\n\nUpdate a network monitoring rule for account."
+			)
+			.positional("rule-id", {
+				type: "string",
+				description: "The id of the rule. Must be unique.",
+				demandOption: true,
+			}),
+		{
+			"automatic-advertisement": {
+				type: "boolean",
+				description:
+					"Toggle on if you would like Cloudflare to automatically advertise the IP Prefixes within the rule via Magic Transit when the rule is triggered. Only available for users of Magic Transit.",
+			},
+			"bandwidth-threshold": {
+				type: "number",
+				description:
+					"The number of bits per second for the rule. When this value is exceeded for the set duration, an alert notification is sent. Minimum of 1 and no maximum.",
+			},
+			duration: {
+				type: "string",
+				description:
+					'The amount of time that the rule threshold must be exceeded to send an alert notification. The final value must be equivalent to one of the following 8 values ["1m","5m","10m","15m","20m","30m","45m","60m"].',
+				choices: ["1m", "5m", "10m", "15m", "20m", "30m", "45m", "60m"],
+				defaultDescription: '"1m"',
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the rule. Must be unique. Supports characters A-Z, a-z, 0-9, underscore (_), dash (-), period (.), and tilde (~). You can’t have a space in the rule name. Max 256 characters.",
+			},
+			"packet-threshold": {
+				type: "number",
+				description:
+					"The number of packets per second for the rule. When this value is exceeded for the set duration, an alert notification is sent. Minimum of 1 and no maximum.",
+			},
+			"prefix-match": {
+				type: "string",
+				description:
+					"Prefix match type to be applied for a prefix auto advertisement when using an advanced_ddos rule.",
+				choices: ["exact", "subnet", "supernet"],
+			},
+			prefixes: {
+				type: "string",
+				array: true,
+				description: "The prefixes field",
+			},
+			type: {
+				type: "string",
+				description: "MNM rule type.",
+				choices: ["threshold", "zscore", "advanced_ddos"],
+			},
+			"zscore-sensitivity": {
+				type: "string",
+				description: "Level of sensitivity set for zscore rules.",
+				choices: ["low", "medium", "high"],
+			},
+			"zscore-target": {
+				type: "string",
+				description: "Target of the zscore rule analysis.",
+				choices: ["bits", "packets"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("bandwidth-threshold", finiteNumber("--bandwidth-threshold"))
-		.option("duration", {
-			type: "string",
-			description:
-				'The amount of time that the rule threshold must be exceeded to send an alert notification. The final value must be equivalent to one of the following 8 values ["1m","5m","10m","15m","20m","30m","45m","60m"].',
-			choices: ["1m", "5m", "10m", "15m", "20m", "30m", "45m", "60m"],
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the rule. Must be unique. Supports characters A-Z, a-z, 0-9, underscore (_), dash (-), period (.), and tilde (~). You can’t have a space in the rule name. Max 256 characters.",
-		})
-		.option("packet-threshold", {
-			type: "number",
-			description:
-				"The number of packets per second for the rule. When this value is exceeded for the set duration, an alert notification is sent. Minimum of 1 and no maximum.",
-		})
-		.coerce("packet-threshold", finiteNumber("--packet-threshold"))
-		.option("prefix-match", {
-			type: "string",
-			description:
-				"Prefix match type to be applied for a prefix auto advertisement when using an advanced_ddos rule.",
-			choices: ["exact", "subnet", "supernet"],
-		})
-		.option("prefixes", {
-			type: "string",
-			array: true,
-			description: "The prefixes field",
-		})
-		.option("type", {
-			type: "string",
-			description: "MNM rule type.",
-			choices: ["threshold", "zscore", "advanced_ddos"],
-		})
-		.option("zscore-sensitivity", {
-			type: "string",
-			description: "Level of sensitivity set for zscore rules.",
-			choices: ["low", "medium", "high"],
-		})
-		.option("zscore-target", {
-			type: "string",
-			description: "Target of the zscore rule analysis.",
-			choices: ["bits", "packets"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("packet-threshold", finiteNumber("--packet-threshold"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -147,45 +149,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-network-monitoring rules edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/mnm/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
-						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										automatic_advertisement: argv["automatic-advertisement"],
-										bandwidth_threshold: argv["bandwidth-threshold"],
-										duration: argv["duration"],
-										name: argv["name"],
-										packet_threshold: argv["packet-threshold"],
-										prefix_match: argv["prefix-match"],
-										prefixes: argv["prefixes"],
-										type: argv["type"],
-										zscore_sensitivity: argv["zscore-sensitivity"],
-										zscore_target: argv["zscore-target"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-network-monitoring rules edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								rule_id: argv["rule-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -211,6 +199,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					zscore_sensitivity: argv["zscore-sensitivity"],
 					zscore_target: argv["zscore-target"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-network-monitoring rules edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							rule_id: argv["rule-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -50,7 +50,7 @@ describe("command metadata text option", () => {
 		"matches the runtime option for %s responses",
 		(contentType) => {
 			const { meta, code } = generate(contentType);
-			const match = code.match(/\.option\("text", (\{[^\n]*\})\)/);
+			const match = code.match(/"text":(\{[^\n]*\}),/);
 			expect(match).not.toBeNull();
 			const runtime = JSON.parse(match?.[1] ?? "") as Record<string, unknown>;
 			expect(runtime).toMatchObject({ type: "boolean", default: false });
@@ -69,7 +69,7 @@ describe("command metadata text option", () => {
 		(contentType, status) => {
 			const { meta, code } = generate(contentType, status);
 			expect(meta.options.some((option) => option.name === "text")).toBe(false);
-			expect(code).not.toContain('.option("text"');
+			expect(code).not.toContain('"text":{');
 		}
 	);
 });

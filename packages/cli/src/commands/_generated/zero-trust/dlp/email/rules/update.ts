@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,45 +20,46 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dlp email rules update <rule-id>\n\nUpdates a DLP email scanning rule."
-		)
-		.positional("rule-id", {
-			type: "string",
-			description: "Rule ID",
-			demandOption: true,
-		})
-		.option("action-action", {
-			type: "string",
-			description: "The action.action field",
-			choices: ["Block"],
-		})
-		.option("action-message", {
-			type: "string",
-			description: "The action.message field",
-		})
-		.option("conditions", {
-			type: "string",
-			description:
-				'Triggered if all conditions match. Provide as a JSON array of objects. Shape: [{"operator": "InList" | "NotInList" | "MatchRegex" | ...more, "selector": "Recipients" | "Sender" | "DLPProfiles", "value": ([string] | string)}].',
-		})
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Rule description.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dlp email rules update <rule-id>\n\nUpdates a DLP email scanning rule."
+			)
+			.positional("rule-id", {
+				type: "string",
+				description: "Rule ID",
+				demandOption: true,
+			}),
+		{
+			"action-action": {
+				type: "string",
+				description: "The action.action field",
+				choices: ["Block"],
+			},
+			"action-message": {
+				type: "string",
+				description: "The action.message field",
+			},
+			conditions: {
+				type: "string",
+				description:
+					'Triggered if all conditions match. Provide as a JSON array of objects. Shape: [{"operator": "InList" | "NotInList" | "MatchRegex" | ...more, "selector": "Recipients" | "Sender" | "DLPProfiles", "value": ([string] | string)}].',
+			},
+			description: { type: "string", description: "The description field" },
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Rule description.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -105,46 +103,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust dlp email rules update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dlp/email/rules/${argv["rule-id"] == null ? "<rule-id>" : encodeURIComponent(String(argv["rule-id"]))}`,
-						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										action: {
-											action: argv["action-action"],
-											message: argv["action-message"],
-										},
-										conditions: parseObjectArray(
-											argv["conditions"],
-											"conditions"
-										),
-										description: argv["description"],
-										enabled: argv["enabled"],
-										name: argv["name"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust dlp email rules update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								rule_id: argv["rule-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -168,6 +151,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					enabled: argv["enabled"],
 					name: argv["name"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust dlp email rules update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "rule-id": String(argv["rule-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							rule_id: argv["rule-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

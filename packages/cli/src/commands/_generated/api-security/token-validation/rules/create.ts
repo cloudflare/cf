@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import {
@@ -18,53 +19,53 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 api-security token-validation rules create\n\nCreates a token validation rule for the zone."
-		)
-		.option("action", {
-			type: "string",
-			description:
-				"Action to take on requests that match operations included in `selector` and fail `expression`.",
-			choices: ["log", "block"],
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"A human-readable description that gives more details than `title`.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Toggle rule on or off.",
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"Rule expression. Requests that fail to match this expression will be subject to `action`.\n\nFor details on expressions, see the [Cloudflare Docs](https://developers.cloudflare.com/api-shield/security/jwt-validation/).\n",
-		})
-		.option("selector-exclude", {
-			type: "string",
-			description:
-				'Ignore operations that were otherwise included by `include`. Provide as a JSON array of objects or null. Shape: [{"operation_ids"?: [string]}]. ? marks optional keys.',
-		})
-		.option("selector-include", {
-			type: "string",
-			description:
-				'Select all matching operations. Provide as a JSON array of objects or null. Shape: [{"host"?: [string]}]. ? marks optional keys.',
-		})
-		.option("title", {
-			type: "string",
-			description: "A human-readable name for the rule.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			action: {
+				type: "string",
+				description:
+					"Action to take on requests that match operations included in `selector` and fail `expression`.",
+				choices: ["log", "block"],
+			},
+			description: {
+				type: "string",
+				description:
+					"A human-readable description that gives more details than `title`.",
+			},
+			enabled: { type: "boolean", description: "Toggle rule on or off." },
+			expression: {
+				type: "string",
+				description:
+					"Rule expression. Requests that fail to match this expression will be subject to `action`.\n\nFor details on expressions, see the [Cloudflare Docs](https://developers.cloudflare.com/api-shield/security/jwt-validation/).\n",
+			},
+			"selector-exclude": {
+				type: "string",
+				description:
+					'Ignore operations that were otherwise included by `include`. Provide as a JSON array of objects or null. Shape: [{"operation_ids"?: [string]}]. ? marks optional keys.',
+			},
+			"selector-include": {
+				type: "string",
+				description:
+					'Select all matching operations. Provide as a JSON array of objects or null. Shape: [{"host"?: [string]}]. ? marks optional keys.',
+			},
+			title: {
+				type: "string",
+				description: "A human-readable name for the rule.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -115,59 +116,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf api-security token-validation rules create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/token_validation/rules`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											action: argv["action"],
-											description: argv["description"],
-											enabled: argv["enabled"],
-											expression: argv["expression"],
-											selector: {
-												exclude: parseObjectArray(
-													argv["selector-exclude"],
-													"selector-exclude",
-													true
-												),
-												include: parseObjectArray(
-													argv["selector-include"],
-													"selector-include",
-													true
-												),
-											},
-											title: argv["title"],
-										},
-										[],
-										["selector"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf api-security token-validation rules create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -200,6 +175,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[],
 					["selector"]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf api-security token-validation rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

@@ -3,6 +3,7 @@ import { Script } from "node:vm";
 import { describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { jsonShape } from "../../../../generator/plugin/json-shape.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 import type { ObjectType, Type } from "@cloudflare/forge/plugin";
@@ -58,13 +59,18 @@ describe("JSON parameter shapes", () => {
 					summary: "Create a thing",
 					"x-fern-sdk-group-name": "things",
 					"x-fern-sdk-method-name": "create",
-					"x-forge-params": { actions: { description: "Choose actions.\n" } },
+					"x-forge-params": {
+						actions: { description: "Choose actions.\n" },
+						labels: { flagName: "tag-labels" },
+					},
 					requestBody: {
 						content: {
 							"application/json": {
 								schema: {
 									type: "object",
 									properties: {
+										labels: { type: "array", items: { type: "string" } },
+										weights: { type: "array", items: { type: "number" } },
 										actions: {
 											type: "array",
 											items: { $ref: "#/components/schemas/Action" },
@@ -122,7 +128,26 @@ describe("JSON parameter shapes", () => {
 	const source = stripTypeScriptTypes(files.get("things/create.ts") ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
-	const command = new Script(source).runInNewContext() as CommandModule;
+	const command = new Script(source).runInNewContext({
+		commandOptions,
+	}) as CommandModule;
+	const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "") as {
+		schemas: Record<
+			string,
+			{ requestBodyFields: { name: string; description: string }[] }
+		>;
+	};
+
+	it.each([
+		["tag-labels", "string"],
+		["weights", "number"],
+		["actions", "object"],
+		["matrix", "array"],
+	])("reports the wire type of the %s array and its items", (name, type) => {
+		expect(schemas.schemas["things create"]?.requestBodyFields).toContainEqual(
+			expect.objectContaining({ name, type: "array", items: { type } })
+		);
+	});
 
 	it("shows the same first-level wire shape in help, command metadata, and cf schema", async () => {
 		const description =
@@ -130,12 +155,6 @@ describe("JSON parameter shapes", () => {
 		expect(
 			options?.find((option) => option.name === "actions")?.description
 		).toBe(description);
-		const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "") as {
-			schemas: Record<
-				string,
-				{ requestBodyFields: { name: string; description: string }[] }
-			>;
-		};
 		expect(
 			schemas.schemas["things create"]?.requestBodyFields.find(
 				(field) => field.name === "actions"
@@ -207,6 +226,8 @@ describe("bounded JSON shape rendering", () => {
 				readOnly: false,
 				sensitive: false,
 				default: undefined,
+				extensions: [],
+				extension: () => undefined,
 				type: { kind: "scalar", scalar: "string" },
 			})),
 			extra: undefined,

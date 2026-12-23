@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/resource-sharing.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	parseBody,
@@ -18,6 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -25,40 +22,43 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 resource-sharing create\n\nCreates a share that makes a resource available to specific accounts in the caller's organization, or to the whole organization."
-		)
-		.option("excluded-recipients", {
-			type: "string",
-			description:
-				'Accounts to exclude from an organization-targeted share. Only allowed when `recipients` contains no account entries. The share owner cannot be excluded. Duplicate entries are ignored. Provide as a JSON array of objects. Shape: [{"account_id": string}].',
-		})
-		.option("name", { type: "string", description: "The name of the share." })
-		.option("recipients", {
-			type: "string",
-			description:
-				'The recipients field. Provide as a JSON array of objects. Shape: [{"account_id"?: string, "organization_id"?: string, "recipient_account_id"?: string}]. ? marks optional keys.',
-		})
-		.option("resources", {
-			type: "string",
-			description:
-				'The resources field. Provide as a JSON array of objects. Shape: [{"meta": {...}, "resource_account_id": string, "resource_id": string, "resource_type": "custom-ruleset" | "gateway-policy" | "gateway-destination-ip" | ...more}].',
-		})
-		.option("tags", {
-			type: "string",
-			description:
-				'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"excluded-recipients": {
+				type: "string",
+				description:
+					'Accounts to exclude from an organization-targeted share. Only allowed when `recipients` contains no account entries. The share owner cannot be excluded. Duplicate entries are ignored. Provide as a JSON array of objects. Shape: [{"account_id": string}].',
+			},
+			name: { type: "string", description: "The name of the share." },
+			recipients: {
+				type: "string",
+				description:
+					'The recipients field. Provide as a JSON array of objects. Shape: [{"account_id"?: string, "organization_id"?: string, "recipient_account_id"?: string}]. ? marks optional keys.',
+			},
+			resources: {
+				type: "string",
+				description:
+					'The resources field. Provide as a JSON array of objects. Shape: [{"meta": {...}, "resource_account_id": string, "resource_id": string, "resource_type": "custom-ruleset" | "gateway-policy" | "gateway-destination-ip" | ...more}].',
+			},
+			tags: {
+				type: "string",
+				description:
+					'Tags associated with the share. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -85,52 +85,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf resource-sharing create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/shares`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											excluded_recipients: parseObjectArray(
-												argv["excluded-recipients"],
-												"excluded-recipients"
-											),
-											name: argv["name"],
-											recipients: parseObjectArray(
-												argv["recipients"],
-												"recipients"
-											),
-											resources: parseObjectArray(
-												argv["resources"],
-												"resources"
-											),
-											tags: parseJsonMap(argv["tags"], "tags"),
-										},
-										[["tags"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf resource-sharing create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -153,6 +131,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["tags"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf resource-sharing create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

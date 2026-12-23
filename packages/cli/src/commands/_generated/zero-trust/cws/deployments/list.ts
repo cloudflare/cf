@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,39 +16,44 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust cws deployments list\n\nReturns a paginated list of deployments in the account."
-		)
-		.option("cursor", {
-			type: "string",
-			description: "Pagination cursor from previous response",
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of items per page (1-100, default 20)",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "Field to order results by (default: created_at)",
-			choices: ["name", "created_at", "updated_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "Sort direction (default: asc)",
-			choices: ["asc", "desc"],
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Filter by deployment name (case-insensitive substring match)",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			cursor: {
+				type: "string",
+				description: "Pagination cursor from previous response",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of items per page (1-100, default 20)",
+				defaultDescription: "20",
+			},
+			order: {
+				type: "string",
+				description: "Field to order results by (default: created_at)",
+				choices: ["name", "created_at", "updated_at"],
+				defaultDescription: '"created_at"',
+			},
+			direction: {
+				type: "string",
+				description: "Sort direction (default: asc)",
+				choices: ["asc", "desc"],
+				defaultDescription: '"asc"',
+			},
+			name: {
+				type: "string",
+				description:
+					"Filter by deployment name (case-insensitive substring match)",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -77,24 +79,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					direction: argv["direction"],
 					name: argv["name"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust cws deployments list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cws/deployments`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -25,98 +26,91 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust access user-populations users replace <user-id>\n\nReplaces a SCIM user in a user population."
-		)
-		.positional("user-id", {
-			type: "string",
-			description: "The SCIM user identifier.",
-			demandOption: true,
-		})
-		.option("user-population-id", {
-			type: "string",
-			description: "UUID.",
-			demandOption: true,
-		})
-		.option("active", { type: "boolean", description: "The active field" })
-		.option("display-name", {
-			type: "string",
-			description: "The displayName field",
-		})
-		.option("emails", {
-			type: "string",
-			description:
-				'The emails field. Provide as a JSON array of objects. Shape: [{"primary"?: boolean, "type"?: string, "value"?: string}]. ? marks optional keys.',
-		})
-		.option("external-id", {
-			type: "string",
-			description: "The externalId field",
-		})
-		.option("meta-created", {
-			type: "string",
-			description: "The meta.created field",
-		})
-		.option("meta-last-modified", {
-			type: "string",
-			description: "The meta.lastModified field",
-		})
-		.option("meta-location", {
-			type: "string",
-			description: "The meta.location field",
-		})
-		.option("meta-resource-type", {
-			type: "string",
-			description: "The meta.resourceType field",
-		})
-		.option("meta-version", {
-			type: "string",
-			description: "The meta.version field",
-		})
-		.option("name-family-name", {
-			type: "string",
-			description: "The name.familyName field",
-		})
-		.option("name-formatted", {
-			type: "string",
-			description: "The name.formatted field",
-		})
-		.option("name-given-name", {
-			type: "string",
-			description: "The name.givenName field",
-		})
-		.option("name-honorific-prefix", {
-			type: "string",
-			description: "The name.honorificPrefix field",
-		})
-		.option("name-honorific-suffix", {
-			type: "string",
-			description: "The name.honorificSuffix field",
-		})
-		.option("name-middle-name", {
-			type: "string",
-			description: "The name.middleName field",
-		})
-		.option("schemas", {
-			type: "string",
-			array: true,
-			description: "The SCIM schemas that apply to this resource.",
-		})
-		.option("user-name", { type: "string", description: "The userName field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). A SCIM User resource. Additional SCIM extension attributes are supported.",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust access user-populations users replace <user-id>\n\nReplaces a SCIM user in a user population."
+			)
+			.positional("user-id", {
+				type: "string",
+				description: "The SCIM user identifier.",
+				demandOption: true,
+			}),
+		{
+			"user-population-id": {
+				type: "string",
+				description: "UUID.",
+				demandOption: true,
+			},
+			active: { type: "boolean", description: "The active field" },
+			"display-name": { type: "string", description: "The displayName field" },
+			emails: {
+				type: "string",
+				description:
+					'The emails field. Provide as a JSON array of objects. Shape: [{"primary"?: boolean, "type"?: string, "value"?: string}]. ? marks optional keys.',
+			},
+			"external-id": { type: "string", description: "The externalId field" },
+			"meta-created": { type: "string", description: "The meta.created field" },
+			"meta-last-modified": {
+				type: "string",
+				description: "The meta.lastModified field",
+			},
+			"meta-location": {
+				type: "string",
+				description: "The meta.location field",
+			},
+			"meta-resource-type": {
+				type: "string",
+				description: "The meta.resourceType field",
+			},
+			"meta-version": { type: "string", description: "The meta.version field" },
+			"name-family-name": {
+				type: "string",
+				description: "The name.familyName field",
+			},
+			"name-formatted": {
+				type: "string",
+				description: "The name.formatted field",
+			},
+			"name-given-name": {
+				type: "string",
+				description: "The name.givenName field",
+			},
+			"name-honorific-prefix": {
+				type: "string",
+				description: "The name.honorificPrefix field",
+			},
+			"name-honorific-suffix": {
+				type: "string",
+				description: "The name.honorificSuffix field",
+			},
+			"name-middle-name": {
+				type: "string",
+				description: "The name.middleName field",
+			},
+			schemas: {
+				type: "string",
+				array: true,
+				description: "The SCIM schemas that apply to this resource.",
+			},
+			"user-name": { type: "string", description: "The userName field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). A SCIM User resource. Additional SCIM extension attributes are supported.",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -135,50 +129,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust access user-populations users replace",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/user_populations/${argv["user-population-id"] == null ? "<user-population-id>" : encodeURIComponent(String(argv["user-population-id"]))}/users/${argv["user-id"] == null ? "<user-id>" : encodeURIComponent(String(argv["user-id"]))}`,
-						pathParams: {
-							"user-population-id": String(argv["user-population-id"] ?? ""),
-							"user-id": String(argv["user-id"] ?? ""),
-						},
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? parseBody(argv.body)
-									: compactBody({
-											active: argv["active"],
-											displayName: argv["display-name"],
-											emails: parseObjectArray(argv["emails"], "emails"),
-											externalId: argv["external-id"],
-											meta: {
-												created: argv["meta-created"],
-												lastModified: argv["meta-last-modified"],
-												location: argv["meta-location"],
-												resourceType: argv["meta-resource-type"],
-												version: argv["meta-version"],
-											},
-											name: {
-												familyName: argv["name-family-name"],
-												formatted: argv["name-formatted"],
-												givenName: argv["name-given-name"],
-												honorificPrefix: argv["name-honorific-prefix"],
-												honorificSuffix: argv["name-honorific-suffix"],
-												middleName: argv["name-middle-name"],
-											},
-											schemas: argv["schemas"],
-											userName: argv["user-name"],
-										}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -186,11 +136,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							? parseBody(argv.body)
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust access user-populations users replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"user-population-id": String(argv["user-population-id"] ?? ""),
+								"user-id": String(argv["user-id"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/access/user_populations/${encodeURIComponent(String(argv["user-population-id"]))}/users/${encodeURIComponent(String(argv["user-id"]))}`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "application/scim+json" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -208,6 +182,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust access user-populations users replace",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"user-population-id": String(argv["user-population-id"] ?? ""),
+								"user-id": String(argv["user-id"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/accounts/${accountId}/access/user_populations/${encodeURIComponent(String(argv["user-population-id"]))}/users/${encodeURIComponent(String(argv["user-id"]))}`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -292,6 +285,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["schemas"], argv["schemas"]);
 				if (argv["user-name"] !== undefined)
 					setNestedValue(bodyData, ["userName"], argv["user-name"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust access user-populations users replace",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"user-population-id": String(argv["user-population-id"] ?? ""),
+							"user-id": String(argv["user-id"] ?? ""),
+						},
+						request: prepareApiRequest(
+							client,
+							"PUT",
+							`/accounts/${accountId}/access/user_populations/${encodeURIComponent(String(argv["user-population-id"]))}/users/${encodeURIComponent(String(argv["user-id"]))}`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

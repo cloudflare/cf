@@ -8,11 +8,12 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,125 +22,132 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit gre-tunnels create\n\nCreates a new GRE tunnel. Use `?validate_only=true` as an optional query parameter to only run validation without persisting changes."
-		)
-		.option("x-magic-new-hc-target", {
-			type: "string",
-			description:
-				"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
-		})
-		.option("automatic-return-routing", {
-			type: "boolean",
-			description:
-				"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
-			default: false,
-		})
-		.option("bgp-customer-asn", {
-			type: "number",
-			description: "ASN used on the customer end of the BGP session",
-		})
+		),
+		{
+			"x-magic-new-hc-target": {
+				type: "string",
+				description:
+					"If true, the health check target in the request and response bodies will be presented using the new object format. Defaults to false.",
+			},
+			"automatic-return-routing": {
+				type: "boolean",
+				description:
+					"True if automatic stateful return routing should be enabled for a tunnel, false otherwise. Requires the `coupler_integration` account flag to be enabled; requests setting this to `true` without that flag will be rejected.",
+				defaultDescription: "false",
+			},
+			"bgp-customer-asn": {
+				type: "number",
+				description: "ASN used on the customer end of the BGP session",
+			},
+			"bgp-export-filter-id": {
+				type: "string",
+				description:
+					"ID of the BGP filter profile applied to routes advertised to the customer.",
+			},
+			"bgp-extra-prefixes": {
+				type: "string",
+				array: true,
+				description:
+					"Prefixes in this list will be advertised to the customer device, in addition to the routes in the Magic routing table.\nEach entry must be a network address in CIDR notation with no host bits set (for example `192.0.2.0/24`, not\n`192.0.2.1/24`) and must not repeat another entry. IPv6 prefixes are accepted only when the tunnel has an\n`interface_address6`.\n",
+			},
+			"bgp-import-filter-id": {
+				type: "string",
+				description:
+					"ID of the BGP filter profile applied to routes received from the customer.",
+			},
+			"bgp-md5-key": {
+				type: "string",
+				description:
+					"MD5 key to use for session authentication.\n\nNote that *this is not a security measure*. MD5 is not a valid security mechanism, and the\nkey is not treated as a secret value. This is *only* supported for preventing\nmisconfiguration, not for defending against malicious attacks.\n\nThe MD5 key, if set, must be of non-zero length and consist only of the following types of\ncharacter:\n\n* ASCII alphanumerics: `[a-zA-Z0-9]`\n* Special characters in the set `'!@#$%^&*()+[]{}<>/.,;:_-~`= \\|`\n\nIn other words, MD5 keys may contain any printable ASCII character aside from newline (0x0A),\nquotation mark (`\"`), vertical tab (0x0B), carriage return (0x0D), tab (0x09), form feed\n(0x0C), and the question mark (`?`). Requests specifying an MD5 key with one or more of\nthese disallowed characters will be rejected.",
+			},
+			"cloudflare-gre-endpoint": {
+				type: "string",
+				description:
+					"The IP address assigned to the Cloudflare side of the GRE tunnel.",
+			},
+			"customer-gre-endpoint": {
+				type: "string",
+				description:
+					"The IP address assigned to the customer side of the GRE tunnel.",
+			},
+			description: {
+				type: "string",
+				description: "An optional description of the GRE tunnel.",
+			},
+			"health-check-enabled": {
+				type: "boolean",
+				description: "Determines whether to run healthchecks for a tunnel.",
+				defaultDescription: "true",
+			},
+			"health-check-rate": {
+				type: "string",
+				description:
+					"How frequent the health check is run. The default value is `mid`.",
+				choices: ["low", "mid", "high"],
+				defaultDescription: '"mid"',
+			},
+			"health-check-target-saved": {
+				type: "string",
+				description:
+					"The saved health check target. Setting the value to the empty string indicates that the calculated default value will be used.",
+			},
+			"health-check-type": {
+				type: "string",
+				description:
+					"The type of healthcheck to run, reply or request. The default value is `reply`.",
+				choices: ["reply", "request"],
+				defaultDescription: '"reply"',
+			},
+			"health-check-direction": {
+				type: "string",
+				description:
+					"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
+				choices: ["unidirectional", "bidirectional"],
+				defaultDescription: '"unidirectional"',
+			},
+			"interface-address": {
+				type: "string",
+				description:
+					"A 31-bit prefix (/31 in CIDR notation) supporting two hosts, one for each side of the tunnel. Select the subnet from the following private IP space: 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, 192.168.0.0–192.168.255.255.",
+			},
+			"interface-address6": {
+				type: "string",
+				description:
+					"A 127 bit IPV6 prefix from within the virtual_subnet6 prefix space with the address being the first IP of the subnet and not same as the address of virtual_subnet6. Eg if virtual_subnet6 is 2606:54c1:7:0:a9fe:12d2::/127 , interface_address6 could be 2606:54c1:7:0:a9fe:12d2:1:200/127",
+			},
+			mtu: {
+				type: "number",
+				description:
+					"Maximum Transmission Unit (MTU) in bytes for the GRE tunnel. The minimum value is 576.",
+				defaultDescription: "1476",
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the tunnel. The name cannot contain spaces or special characters, must be 15 characters or less, and cannot share a name with another GRE tunnel.",
+			},
+			ttl: {
+				type: "number",
+				description: "Time To Live (TTL) in number of hops of the GRE tunnel.",
+				defaultDescription: "64",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("bgp-customer-asn", finiteNumber("--bgp-customer-asn"))
-		.option("bgp-export-filter-id", {
-			type: "string",
-			description:
-				"ID of the BGP filter profile applied to routes advertised to the customer.",
-		})
-		.option("bgp-extra-prefixes", {
-			type: "string",
-			array: true,
-			description:
-				"Prefixes in this list will be advertised to the customer device, in addition to the routes in the Magic routing table.\nEach entry must be a network address in CIDR notation with no host bits set (for example `192.0.2.0/24`, not\n`192.0.2.1/24`) and must not repeat another entry. IPv6 prefixes are accepted only when the tunnel has an\n`interface_address6`.\n",
-		})
-		.option("bgp-import-filter-id", {
-			type: "string",
-			description:
-				"ID of the BGP filter profile applied to routes received from the customer.",
-		})
-		.option("bgp-md5-key", {
-			type: "string",
-			description:
-				"MD5 key to use for session authentication.\n\nNote that *this is not a security measure*. MD5 is not a valid security mechanism, and the\nkey is not treated as a secret value. This is *only* supported for preventing\nmisconfiguration, not for defending against malicious attacks.\n\nThe MD5 key, if set, must be of non-zero length and consist only of the following types of\ncharacter:\n\n* ASCII alphanumerics: `[a-zA-Z0-9]`\n* Special characters in the set `'!@#$%^&*()+[]{}<>/.,;:_-~`= \\|`\n\nIn other words, MD5 keys may contain any printable ASCII character aside from newline (0x0A),\nquotation mark (`\"`), vertical tab (0x0B), carriage return (0x0D), tab (0x09), form feed\n(0x0C), and the question mark (`?`). Requests specifying an MD5 key with one or more of\nthese disallowed characters will be rejected.",
-		})
-		.option("cloudflare-gre-endpoint", {
-			type: "string",
-			description:
-				"The IP address assigned to the Cloudflare side of the GRE tunnel.",
-		})
-		.option("customer-gre-endpoint", {
-			type: "string",
-			description:
-				"The IP address assigned to the customer side of the GRE tunnel.",
-		})
-		.option("description", {
-			type: "string",
-			description: "An optional description of the GRE tunnel.",
-		})
-		.option("health-check-enabled", {
-			type: "boolean",
-			description: "Determines whether to run healthchecks for a tunnel.",
-		})
-		.option("health-check-rate", {
-			type: "string",
-			description:
-				"How frequent the health check is run. The default value is `mid`.",
-			choices: ["low", "mid", "high"],
-		})
-		.option("health-check-target-saved", {
-			type: "string",
-			description:
-				"The saved health check target. Setting the value to the empty string indicates that the calculated default value will be used.",
-		})
-		.option("health-check-type", {
-			type: "string",
-			description:
-				"The type of healthcheck to run, reply or request. The default value is `reply`.",
-			choices: ["reply", "request"],
-		})
-		.option("health-check-direction", {
-			type: "string",
-			description:
-				"The direction of the flow of the healthcheck. Either unidirectional, where the probe comes to you via the tunnel and the result comes back to Cloudflare via the open Internet, or bidirectional where both the probe and result come and go via the tunnel.",
-			choices: ["unidirectional", "bidirectional"],
-		})
-		.option("interface-address", {
-			type: "string",
-			description:
-				"A 31-bit prefix (/31 in CIDR notation) supporting two hosts, one for each side of the tunnel. Select the subnet from the following private IP space: 10.0.0.0–10.255.255.255, 172.16.0.0–172.31.255.255, 192.168.0.0–192.168.255.255.",
-		})
-		.option("interface-address6", {
-			type: "string",
-			description:
-				"A 127 bit IPV6 prefix from within the virtual_subnet6 prefix space with the address being the first IP of the subnet and not same as the address of virtual_subnet6. Eg if virtual_subnet6 is 2606:54c1:7:0:a9fe:12d2::/127 , interface_address6 could be 2606:54c1:7:0:a9fe:12d2:1:200/127",
-		})
-		.option("mtu", {
-			type: "number",
-			description:
-				"Maximum Transmission Unit (MTU) in bytes for the GRE tunnel. The minimum value is 576.",
-			default: 1476,
-		})
 		.coerce("mtu", finiteNumber("--mtu"))
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the tunnel. The name cannot contain spaces or special characters, must be 15 characters or less, and cannot share a name with another GRE tunnel.",
-		})
-		.option("ttl", {
-			type: "number",
-			description: "Time To Live (TTL) in number of hops of the GRE tunnel.",
-			default: 64,
-		})
 		.coerce("ttl", finiteNumber("--ttl"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"bgp-customer-asn",
@@ -216,60 +224,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit gre-tunnels create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/gre_tunnels`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										automatic_return_routing: argv["automatic-return-routing"],
-										bgp: {
-											customer_asn: argv["bgp-customer-asn"],
-											export_filter_id: argv["bgp-export-filter-id"],
-											extra_prefixes: argv["bgp-extra-prefixes"],
-											import_filter_id: argv["bgp-import-filter-id"],
-											md5_key: argv["bgp-md5-key"],
-										},
-										cloudflare_gre_endpoint: argv["cloudflare-gre-endpoint"],
-										customer_gre_endpoint: argv["customer-gre-endpoint"],
-										description: argv["description"],
-										health_check: {
-											enabled: argv["health-check-enabled"],
-											rate: argv["health-check-rate"],
-											target: {
-												saved: argv["health-check-target-saved"],
-											},
-											type: argv["health-check-type"],
-											direction: argv["health-check-direction"],
-										},
-										interface_address: argv["interface-address"],
-										interface_address6: argv["interface-address6"],
-										mtu: argv["mtu"],
-										name: argv["name"],
-										ttl: argv["ttl"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit gre-tunnels create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/magic/gre_tunnels`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -382,6 +366,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["name"], argv["name"]);
 				if (argv["ttl"] !== undefined)
 					setNestedValue(bodyData, ["ttl"], argv["ttl"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit gre-tunnels create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/magic/gre_tunnels`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

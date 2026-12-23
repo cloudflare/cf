@@ -8,28 +8,33 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 user load-balancers regions list\n\nList all region mappings in the user context."
-		)
-		.option("subdivision-code", {
-			type: "string",
-			description: "Two-letter subdivision code followed in ISO 3166-2.",
-		})
-		.option("country-code", {
-			type: "string",
-			description: "Two-letter alpha-2 country code as defined in ISO 3166-1.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"subdivision-code": {
+				type: "string",
+				description: "Two-letter subdivision code followed in ISO 3166-2.",
+			},
+			"country-code": {
+				type: "string",
+				description:
+					"Two-letter alpha-2 country code as defined in ISO 3166-1.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -52,21 +57,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					subdivision_code: argv["subdivision-code"],
 					country_code: argv["country-code"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf user load-balancers regions list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/user/load_balancers/regions`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, queryParams),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

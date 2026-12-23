@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,50 +17,53 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 magic-transit advanced-tcp-protection configs syn protection rules create\n\nCreate a SYN Protection rule for an account."
-		)
-		.option("burst-sensitivity", {
-			type: "string",
-			description:
-				"The burst sensitivity. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("mitigation-type", {
-			type: "string",
-			description:
-				"The type of mitigation. Must be one of 'challenge' or 'retransmit'. Optional. Defaults to 'challenge'.",
-		})
-		.option("protection-mode", {
-			type: "string",
-			description:
-				"The mode for SYN Protection. Must be one of 'enabled', 'disabled', 'monitoring'.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of the SYN Protection rule. Value is relative to the 'scope' setting. For 'global' scope, name should be 'global'. For either the 'region' or 'datacenter' scope, name should be the actual name of the region or datacenter, e.g., 'wnam' or 'lax'.",
-		})
-		.option("rate-sensitivity", {
-			type: "string",
-			description:
-				"The rate sensitivity. Must be one of 'low', 'medium', 'high'.",
-		})
-		.option("scope", {
-			type: "string",
-			description:
-				"The scope for the SYN Protection rule. Must be one of 'global', 'region', or 'datacenter'.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). The new SYN Protection rule to add.",
-		});
+		),
+		{
+			"burst-sensitivity": {
+				type: "string",
+				description:
+					"The burst sensitivity. Must be one of 'low', 'medium', 'high'.",
+			},
+			"mitigation-type": {
+				type: "string",
+				description:
+					"The type of mitigation. Must be one of 'challenge' or 'retransmit'. Optional. Defaults to 'challenge'.",
+			},
+			"protection-mode": {
+				type: "string",
+				description:
+					"The mode for SYN Protection. Must be one of 'enabled', 'disabled', 'monitoring'.",
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of the SYN Protection rule. Value is relative to the 'scope' setting. For 'global' scope, name should be 'global'. For either the 'region' or 'datacenter' scope, name should be the actual name of the region or datacenter, e.g., 'wnam' or 'lax'.",
+			},
+			"rate-sensitivity": {
+				type: "string",
+				description:
+					"The rate sensitivity. Must be one of 'low', 'medium', 'high'.",
+			},
+			scope: {
+				type: "string",
+				description:
+					"The scope for the SYN Protection rule. Must be one of 'global', 'region', or 'datacenter'.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). The new SYN Protection rule to add.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -115,42 +115,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command:
-							"cf magic-transit advanced-tcp-protection configs syn protection rules create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/syn_protection/rules`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										burst_sensitivity: argv["burst-sensitivity"],
-										mitigation_type: argv["mitigation-type"],
-										mode: argv["protection-mode"],
-										name: argv["name"],
-										rate_sensitivity: argv["rate-sensitivity"],
-										scope: argv["scope"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf magic-transit advanced-tcp-protection configs syn protection rules create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -168,6 +157,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					rate_sensitivity: argv["rate-sensitivity"],
 					scope: argv["scope"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command:
+							"cf magic-transit advanced-tcp-protection configs syn protection rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

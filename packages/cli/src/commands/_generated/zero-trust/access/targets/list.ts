@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,115 +16,125 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust access targets list\n\nLists and sorts an account's targets. Filters are optional and are ANDed together."
-		)
-		.option("hostname", { type: "string", description: "Hostname of a target" })
-		.option("hostname-contains", {
-			type: "string",
-			description: "Partial match to the hostname of a target",
-		})
-		.option("virtual-network-id", {
-			type: "string",
-			description: "Private virtual network identifier of the target",
-		})
-		.option("ip-v4", {
-			type: "string",
-			description: "IPv4 address of the target",
-		})
-		.option("ip-v6", {
-			type: "string",
-			description: "IPv6 address of the target",
-		})
-		.option("created-before", {
-			type: "string",
-			description:
-				"Date and time at which the target was created before (inclusive)",
-		})
-		.option("created-after", {
-			type: "string",
-			description:
-				"Date and time at which the target was created after (inclusive)",
-		})
-		.option("modified-before", {
-			type: "string",
-			description:
-				"Date and time at which the target was modified before (inclusive)",
-		})
-		.option("modified-after", {
-			type: "string",
-			description:
-				"Date and time at which the target was modified after (inclusive)",
-		})
-		.option("ips", {
-			type: "string",
-			array: true,
-			description:
-				"Filters for targets that have any of the following IP addresses. Specify\n`ips` multiple times in query parameter to build list of candidates.",
-		})
-		.option("target-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Filters for targets that have any of the following UUIDs. Specify\n`target_ids` multiple times in query parameter to build list of\ncandidates.",
-		})
-		.option("ip-like", {
-			type: "string",
-			description:
-				"Filters for targets whose IP addresses look like the specified string.\nSupports `*` as a wildcard character",
-		})
-		.option("ipv4-start", {
-			type: "string",
-			description:
-				"Defines an IPv4 filter range's starting value (inclusive). Requires\n`ipv4_end` to be specified as well.",
-		})
-		.option("ipv4-end", {
-			type: "string",
-			description:
-				"Defines an IPv4 filter range's ending value (inclusive). Requires\n`ipv4_start` to be specified as well.",
-		})
-		.option("ipv6-start", {
-			type: "string",
-			description:
-				"Defines an IPv6 filter range's starting value (inclusive). Requires\n`ipv6_end` to be specified as well.",
-		})
-		.option("ipv6-end", {
-			type: "string",
-			description:
-				"Defines an IPv6 filter range's ending value (inclusive). Requires\n`ipv6_start` to be specified as well.",
-		})
-		.option("tag", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by tag key:value pairs. Multiple `tag` params are AND'd.\nFormat: `tag=key:value` (e.g., `tag=environment:production`).\nKey and value must both be non-empty; `tag=:value` and `tag=key:` return 400.",
-		})
-		.option("page", {
-			type: "number",
-			description: "Current page in the response",
-		})
+		),
+		{
+			hostname: { type: "string", description: "Hostname of a target" },
+			"hostname-contains": {
+				type: "string",
+				description: "Partial match to the hostname of a target",
+			},
+			"virtual-network-id": {
+				type: "string",
+				description: "Private virtual network identifier of the target",
+			},
+			"ip-v4": { type: "string", description: "IPv4 address of the target" },
+			"ip-v6": { type: "string", description: "IPv6 address of the target" },
+			"created-before": {
+				type: "string",
+				description:
+					"Date and time at which the target was created before (inclusive)",
+			},
+			"created-after": {
+				type: "string",
+				description:
+					"Date and time at which the target was created after (inclusive)",
+			},
+			"modified-before": {
+				type: "string",
+				description:
+					"Date and time at which the target was modified before (inclusive)",
+			},
+			"modified-after": {
+				type: "string",
+				description:
+					"Date and time at which the target was modified after (inclusive)",
+			},
+			ips: {
+				type: "string",
+				array: true,
+				description:
+					"Filters for targets that have any of the following IP addresses. Specify\n`ips` multiple times in query parameter to build list of candidates.",
+			},
+			"target-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Filters for targets that have any of the following UUIDs. Specify\n`target_ids` multiple times in query parameter to build list of\ncandidates.",
+			},
+			"ip-like": {
+				type: "string",
+				description:
+					"Filters for targets whose IP addresses look like the specified string.\nSupports `*` as a wildcard character",
+			},
+			"ipv4-start": {
+				type: "string",
+				description:
+					"Defines an IPv4 filter range's starting value (inclusive). Requires\n`ipv4_end` to be specified as well.",
+			},
+			"ipv4-end": {
+				type: "string",
+				description:
+					"Defines an IPv4 filter range's ending value (inclusive). Requires\n`ipv4_start` to be specified as well.",
+			},
+			"ipv6-start": {
+				type: "string",
+				description:
+					"Defines an IPv6 filter range's starting value (inclusive). Requires\n`ipv6_end` to be specified as well.",
+			},
+			"ipv6-end": {
+				type: "string",
+				description:
+					"Defines an IPv6 filter range's ending value (inclusive). Requires\n`ipv6_start` to be specified as well.",
+			},
+			tag: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by tag key:value pairs. Multiple `tag` params are AND'd.\nFormat: `tag=key:value` (e.g., `tag=environment:production`).\nKey and value must both be non-empty; `tag=:value` and `tag=key:` return 400.",
+			},
+			"target-type": {
+				type: "string",
+				description:
+					"Filters by target type: `ip`, `hostname`, or `all` (the default).",
+				choices: ["ip", "hostname", "all"],
+			},
+			"hostname-suffix": {
+				type: "string",
+				description:
+					"Filters for targets whose hostname is this name or one of its\nsubdomains, on label boundaries (`acme.com` matches `acme.com` and\n`ssh.acme.com`, not `notacme.com`). Matches the hostnames of hostname\ntargets and the hostname labels of IP targets; combine it with\n`target_type=hostname` to list only hostname targets.",
+			},
+			page: {
+				type: "number",
+				description: "Current page in the response",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Max amount of entries returned per page",
+				defaultDescription: "1000",
+			},
+			order: {
+				type: "string",
+				description: "The field to sort by.",
+				choices: ["hostname", "created_at"],
+			},
+			direction: {
+				type: "string",
+				description: "The sorting direction.",
+				choices: ["asc", "desc"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Max amount of entries returned per page",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order", {
-			type: "string",
-			description: "The field to sort by.",
-			choices: ["hostname", "created_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "The sorting direction.",
-			choices: ["asc", "desc"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -141,7 +148,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "zero-trust access targets list",
 				classification: {
-					safeFlags: ["order", "direction", "dry-run"],
+					safeFlags: ["target-type", "order", "direction", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -164,29 +171,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ipv6_start: argv["ipv6-start"],
 					ipv6_end: argv["ipv6-end"],
 					tag: argv["tag"],
+					target_type: argv["target-type"],
+					hostname_suffix: argv["hostname-suffix"],
 					page: argv["page"],
 					per_page: argv["per-page"],
 					order: argv["order"],
 					direction: argv["direction"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust access targets list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/infrastructure/targets`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

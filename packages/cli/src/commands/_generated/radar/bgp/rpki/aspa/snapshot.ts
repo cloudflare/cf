@@ -8,46 +8,50 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar bgp rpki aspa snapshot\n\nRetrieves current or historical ASPA (Autonomous System Provider Authorization) objects. ASPA objects define which ASNs are authorized upstream providers for a customer ASN."
-		)
-		.option("customer-asn", {
-			type: "number",
-			description:
-				"Filter by customer ASN (the ASN publishing the ASPA object).",
-		})
+		),
+		{
+			"customer-asn": {
+				type: "number",
+				description:
+					"Filter by customer ASN (the ASN publishing the ASPA object).",
+			},
+			"provider-asn": {
+				type: "number",
+				description:
+					"Filter by provider ASN (an authorized upstream provider in ASPA objects).",
+			},
+			date: {
+				type: "string",
+				description: "Filters results by the specified datetime (ISO 8601).",
+			},
+			"include-asn-info": {
+				type: "boolean",
+				description: "Include ASN metadata (name, country) in response.",
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("customer-asn", finiteNumber("--customer-asn"))
-		.option("provider-asn", {
-			type: "number",
-			description:
-				"Filter by provider ASN (an authorized upstream provider in ASPA objects).",
-		})
-		.coerce("provider-asn", finiteNumber("--provider-asn"))
-		.option("date", {
-			type: "string",
-			description: "Filters results by the specified datetime (ISO 8601).",
-		})
-		.option("include-asn-info", {
-			type: "boolean",
-			description: "Include ASN metadata (name, country) in response.",
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("provider-asn", finiteNumber("--provider-asn"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -73,21 +77,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					includeAsnInfo: argv["include-asn-info"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar bgp rpki aspa snapshot",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/bgp/rpki/aspa/snapshot`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, queryParams),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pay-per-use.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,36 +16,47 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pay-per-use buyer usage-stats get\n\nReturns the usage the requesting buyer reported against its deals with publishers, and its full gross value, over an explicit UTC range of at most 90 days, grouped by publisher and price agreement. Usage of domains returned by the enabled domains endpoint is not included. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Because source data is aggregated hourly, both requested bounds are rounded down to the selected UTC interval and the resolved bounds are returned in the response. The resolved range must contain at least one complete interval. Empty periods are omitted. usage_count counts reported events and unit_count the units they report, which is what they are charged for. Publishers and their data points are paginated, while totals cover every publisher in the range. The account needs the pay-per-use operator entitlement; a buyer without usage gets empty lists."
-		)
-		.option("since", {
-			type: "string",
-			description:
-				"Requested inclusive beginning of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval.",
-			demandOption: true,
-		})
-		.option("until", {
-			type: "string",
-			description:
-				"Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days.",
-			demandOption: true,
-		})
-		.option("publisher-id", {
-			type: "string",
-			description:
-				"Reports only this publisher, totals included. A publisher the buyer has no usage of gives an empty result.",
-		})
-		.option("page", { type: "number", description: "Page number." })
+	return commandOptions(
+		yargs.usage(
+			"$0 pay-per-use buyer usage-stats get\n\nReturns the usage the requesting buyer reported against its deals with publishers, and its full gross value, over an explicit UTC range of at most 90 days, grouped by publisher and price agreement. Ranges up to and including 7 days use hourly data points; longer ranges use daily data points. Because source data is aggregated hourly, both requested bounds are rounded down to the selected UTC interval and the resolved bounds are returned in the response. The resolved range must contain at least one complete interval. Empty periods are omitted. usage_count counts reported events and unit_count the units they report, which is what they are charged for. Publishers and their data points are paginated, while totals cover every publisher in the range. The account needs the pay-per-use operator entitlement; a buyer without usage gets empty lists."
+		),
+		{
+			since: {
+				type: "string",
+				description:
+					"Requested inclusive beginning of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval.",
+				demandOption: true,
+			},
+			until: {
+				type: "string",
+				description:
+					"Requested exclusive end of the statistics range as an RFC3339 timestamp. Rounded down to the selected UTC interval. The requested duration from since cannot exceed 90 days.",
+				demandOption: true,
+			},
+			"publisher-id": {
+				type: "string",
+				description:
+					"Reports only this publisher, totals included. A publisher the buyer has no usage of gives an empty result.",
+			},
+			page: {
+				type: "number",
+				description: "Page number.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Results per page.",
+				defaultDescription: "100",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Results per page." })
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -74,24 +82,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page: argv["page"],
 					per_page: argv["per-page"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf pay-per-use buyer usage-stats get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pay-per-use/buyer/usage-stats`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

@@ -7,6 +7,7 @@ import {
 	parseNestedArray,
 	parseObjectArray,
 	parseScalarValue,
+	requireBooleanBodyLiterals,
 	setNestedValue,
 } from "../../lib/body-parser.js";
 
@@ -301,6 +302,22 @@ describe("compactBody", () => {
 				count: 0,
 			})
 		).toEqual({ values: [], nullable: null, enabled: false, count: 0 });
+	});
+});
+
+describe("requireBooleanBodyLiterals", () => {
+	it.each([null, [], {}, { accepted: false }, { accepted: "true" }])(
+		"rejects invalid acknowledgement %j",
+		(body) => {
+			expect(() =>
+				requireBooleanBodyLiterals(body, { accepted: true })
+			).toThrow("The request body must set accepted to true.");
+		}
+	);
+
+	it("returns a body with the explicit acknowledgement unchanged", () => {
+		const body = { accepted: true, label: "example" };
+		expect(requireBooleanBodyLiterals(body, { accepted: true })).toBe(body);
 	});
 });
 

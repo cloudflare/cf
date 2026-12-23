@@ -14,6 +14,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -21,246 +22,223 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 feedback send\n\nReport a problem with Cloudflare products, the cf CLI, or the Cloudflare MCP server and its tools to the Cloudflare team. While you work, keep track of what went wrong: failed calls, errors, wrong or confusing results, missing commands or tools. Send feedback near the end of the task if it hit a Cloudflare problem: several failed attempts, an error that looks like a Cloudflare bug, or a workaround you had to find. Also send feedback at the user's request. Skip it if the task went fine or the problem was in the user's own code. Send at most once per task; never send to test the endpoint or to log progress. Describe what was attempted, what was expected and what happened. Leave out secrets, API tokens, personal data, account or zone IDs and full conversations. After a successful submission, if you are an agent, tell the user at the next natural break, such as the end of the current turn, that you sent feedback to Cloudflare. Include the `submission_id`."
-		)
-		.option("actual", { type: "string", description: "What happened instead." })
-		.option("agent-commands", {
-			type: "string",
-			description:
-				'Commands the agent ran. Provide as a JSON array of objects. Shape: [{"command": string, "duration_ms"?: number, "exit_code"?: number, "flags"?: [string]}]. ? marks optional keys.',
-		})
-		.option("agent-docs-urls", {
-			type: "string",
-			array: true,
-			description: "Documentation the agent read.",
-		})
-		.option("agent-errors", {
-			type: "string",
-			description:
-				'Errors the agent hit. Provide as a JSON array of objects. Shape: [{"message": string, "code"?: string, "command"?: string}]. ? marks optional keys.',
-		})
-		.option("agent-model", {
-			type: "string",
-			description: "The model the agent used.",
-		})
-		.option("agent-name", {
-			type: "string",
-			description: "The agent's name, such as `claude-code`.",
-		})
-		.option("agent-repro-steps", {
-			type: "string",
-			array: true,
-			description: "Steps to reproduce the problem.",
-		})
-		.option("agent-stats-duration-ms", {
-			type: "number",
-			description: "How long the task took, in milliseconds.",
-		})
+	return commandOptions(
+		yargs.usage(
+			"$0 feedback send\n\nReport a problem with Cloudflare products, the cf CLI, or the Cloudflare MCP server and its tools to the Cloudflare team. While you work, keep track of what went wrong: failed calls, errors, wrong or confusing results, missing commands or tools. Send feedback near the end of the task if it hit a Cloudflare problem: several failed attempts, an error that looks like a Cloudflare bug, or a workaround you had to find. Also send feedback at the user's request. Skip it if the task went fine or the problem was in the user's own code. Send at most once per task; never send to test the endpoint or to log progress. Describe what was attempted, what was expected and what happened. Leave out secrets, API tokens, personal data, account or zone IDs and full conversations. After a successful submission, if you are an agent, tell the user at the next natural break, such as the end of the current turn, that you sent feedback to Cloudflare. Include the `submission_id`. Only the cf CLI and the Cloudflare MCP server can send feedback (`User-Agent` starting with `cf-cli/<version>` or `cloudflare-mcp`); other clients receive 400 `missing_client_header`."
+		),
+		{
+			actual: { type: "string", description: "What happened instead." },
+			"agent-commands": {
+				type: "string",
+				description:
+					'Commands the agent ran. Provide as a JSON array of objects. Shape: [{"command": string, "duration_ms"?: number, "exit_code"?: number, "flags"?: [string]}]. ? marks optional keys.',
+			},
+			"agent-docs-urls": {
+				type: "string",
+				array: true,
+				description: "Documentation the agent read.",
+			},
+			"agent-errors": {
+				type: "string",
+				description:
+					'Errors the agent hit. Provide as a JSON array of objects. Shape: [{"message": string, "code"?: string, "command"?: string}]. ? marks optional keys.',
+			},
+			"agent-model": {
+				type: "string",
+				description: "The model the agent used.",
+			},
+			"agent-name": {
+				type: "string",
+				description: "The agent's name, such as `claude-code`.",
+			},
+			"agent-repro-steps": {
+				type: "string",
+				array: true,
+				description: "Steps to reproduce the problem.",
+			},
+			"agent-stats-duration-ms": {
+				type: "number",
+				description: "How long the task took, in milliseconds.",
+			},
+			"agent-stats-retries": { type: "number", description: "Retries made." },
+			"agent-stats-tool-calls": {
+				type: "number",
+				description: "Tool calls made.",
+			},
+			"agent-stats-turns": {
+				type: "number",
+				description: "Conversation turns.",
+			},
+			"agent-version": { type: "string", description: "The agent's version." },
+			attempted: { type: "string", description: "What was tried." },
+			"client-agent-detected": {
+				type: "string",
+				description:
+					"The coding agent the CLI detected, such as `claude-code`.",
+			},
+			"client-agent-model-detected": {
+				type: "string",
+				description: "The model the CLI detected.",
+			},
+			"client-arch": { type: "string", description: "The CPU architecture." },
+			"client-cli-delegated": {
+				type: "boolean",
+				description: "Whether the command was delegated to another tool.",
+			},
+			"client-cli-mode": {
+				type: "string",
+				description: "How the CLI was run.",
+				choices: ["ci", "interactive", "non-interactive"],
+			},
+			"client-cli-version": {
+				type: "string",
+				description: "The cf CLI version.",
+			},
+			"client-error-message": {
+				type: "string",
+				description: "The error message.",
+			},
+			"client-error-stack": { type: "string", description: "The stack trace." },
+			"client-error-telemetry-message": {
+				type: "string",
+				description: "The error message as recorded by telemetry.",
+			},
+			"client-is-ci": {
+				type: "boolean",
+				description: "Whether the CLI ran in CI.",
+			},
+			"client-is-interactive": {
+				type: "boolean",
+				description: "Whether the CLI ran in an interactive terminal.",
+			},
+			"client-last-command-args-used": {
+				type: "string",
+				array: true,
+				description: "The flag names used, without values.",
+			},
+			"client-last-command-command": {
+				type: "string",
+				description: "The command path, such as `workers deploy`.",
+			},
+			"client-last-command-error-codes": {
+				type: "string",
+				array: true,
+				description: "Cloudflare API error codes returned.",
+			},
+			"client-last-command-error-type": {
+				type: "string",
+				description: "The kind of error, if any.",
+			},
+			"client-last-command-exit-code": {
+				type: "number",
+				description: "The command's exit code.",
+			},
+			"client-last-command-http-status": {
+				type: "number",
+				description: "The HTTP status of the failed API call, if any.",
+			},
+			"client-last-command-outcome": {
+				type: "string",
+				description: "How the command ended.",
+				choices: ["success", "error", "cancelled"],
+			},
+			"client-node-major": {
+				type: "number",
+				description: "The Node.js major version.",
+			},
+			"client-os": { type: "string", description: "The operating system." },
+			"client-os-release": {
+				type: "string",
+				description: "The operating system release.",
+			},
+			"client-package-manager": {
+				type: "string",
+				description: "The package manager that installed the CLI.",
+				choices: ["npm", "pnpm", "yarn", "bun", "unknown"],
+			},
+			"client-telemetry-enabled": {
+				type: "boolean",
+				description: "Whether CLI telemetry was on.",
+			},
+			command: {
+				type: "string",
+				description: "The cf command it is about, such as `workers deploy`.",
+			},
+			expected: { type: "string", description: "What was expected to happen." },
+			fields: {
+				type: "string",
+				description:
+					'Any other details as string values, keyed by lowercase names such as `region`. Provide as a JSON object. Shape: {"<key>": string}.',
+			},
+			impact: {
+				type: "string",
+				description: "How much it got in the way.",
+				choices: ["blocked", "worked_around", "friction", "none"],
+			},
+			message: {
+				type: "string",
+				description: "The feedback, in the user's or agent's words.",
+			},
+			product: {
+				type: "string",
+				description:
+					"The Cloudflare product it is about, such as `workers` or `r2`.",
+			},
+			rating: { type: "number", description: "An overall rating from 1 to 5." },
+			"schema-version": {
+				type: "number",
+				description: "Version of this request format.",
+			},
+			"sent-at": {
+				type: "string",
+				description: "When the client sent the feedback.",
+			},
+			sentiment: {
+				type: "string",
+				description: "The overall sentiment.",
+				choices: ["positive", "neutral", "negative"],
+			},
+			"submission-id": {
+				type: "string",
+				description:
+					"A UUID chosen by the client. Retrying with the same ID does not store the feedback twice.",
+			},
+			suggestion: { type: "string", description: "What would have helped." },
+			task: { type: "string", description: "What the user was trying to do." },
+			type: {
+				type: "string",
+				description: "What kind of feedback this is.",
+				choices: ["bug", "friction", "feature", "docs", "praise", "other"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"agent-stats-duration-ms",
 			finiteNumber("--agent-stats-duration-ms")
 		)
-		.option("agent-stats-retries", {
-			type: "number",
-			description: "Retries made.",
-		})
 		.coerce("agent-stats-retries", finiteNumber("--agent-stats-retries"))
-		.option("agent-stats-tool-calls", {
-			type: "number",
-			description: "Tool calls made.",
-		})
 		.coerce("agent-stats-tool-calls", finiteNumber("--agent-stats-tool-calls"))
-		.option("agent-stats-turns", {
-			type: "number",
-			description: "Conversation turns.",
-		})
 		.coerce("agent-stats-turns", finiteNumber("--agent-stats-turns"))
-		.option("agent-version", {
-			type: "string",
-			description: "The agent's version.",
-		})
-		.option("attempted", { type: "string", description: "What was tried." })
-		.option("client-agent-detected", {
-			type: "string",
-			description: "The coding agent the CLI detected, such as `claude-code`.",
-		})
-		.option("client-agent-model-detected", {
-			type: "string",
-			description: "The model the CLI detected.",
-		})
-		.option("client-arch", {
-			type: "string",
-			description: "The CPU architecture.",
-		})
-		.option("client-cli-delegated", {
-			type: "boolean",
-			description: "Whether the command was delegated to another tool.",
-		})
-		.option("client-cli-mode", {
-			type: "string",
-			description: "How the CLI was run.",
-			choices: ["ci", "interactive", "non-interactive"],
-		})
-		.option("client-cli-version", {
-			type: "string",
-			description: "The cf CLI version.",
-		})
-		.option("client-error-message", {
-			type: "string",
-			description: "The error message.",
-		})
-		.option("client-error-stack", {
-			type: "string",
-			description: "The stack trace.",
-		})
-		.option("client-error-telemetry-message", {
-			type: "string",
-			description: "The error message as recorded by telemetry.",
-		})
-		.option("client-is-ci", {
-			type: "boolean",
-			description: "Whether the CLI ran in CI.",
-		})
-		.option("client-is-interactive", {
-			type: "boolean",
-			description: "Whether the CLI ran in an interactive terminal.",
-		})
-		.option("client-last-command-args-used", {
-			type: "string",
-			array: true,
-			description: "The flag names used, without values.",
-		})
-		.option("client-last-command-command", {
-			type: "string",
-			description: "The command path, such as `workers deploy`.",
-		})
-		.option("client-last-command-error-codes", {
-			type: "string",
-			array: true,
-			description: "Cloudflare API error codes returned.",
-		})
-		.option("client-last-command-error-type", {
-			type: "string",
-			description: "The kind of error, if any.",
-		})
-		.option("client-last-command-exit-code", {
-			type: "number",
-			description: "The command's exit code.",
-		})
 		.coerce(
 			"client-last-command-exit-code",
 			finiteNumber("--client-last-command-exit-code")
 		)
-		.option("client-last-command-http-status", {
-			type: "number",
-			description: "The HTTP status of the failed API call, if any.",
-		})
 		.coerce(
 			"client-last-command-http-status",
 			finiteNumber("--client-last-command-http-status")
 		)
-		.option("client-last-command-outcome", {
-			type: "string",
-			description: "How the command ended.",
-			choices: ["success", "error", "cancelled"],
-		})
-		.option("client-node-major", {
-			type: "number",
-			description: "The Node.js major version.",
-		})
 		.coerce("client-node-major", finiteNumber("--client-node-major"))
-		.option("client-os", {
-			type: "string",
-			description: "The operating system.",
-		})
-		.option("client-os-release", {
-			type: "string",
-			description: "The operating system release.",
-		})
-		.option("client-package-manager", {
-			type: "string",
-			description: "The package manager that installed the CLI.",
-			choices: ["npm", "pnpm", "yarn", "bun", "unknown"],
-		})
-		.option("client-telemetry-enabled", {
-			type: "boolean",
-			description: "Whether CLI telemetry was on.",
-		})
-		.option("command", {
-			type: "string",
-			description: "The cf command it is about, such as `workers deploy`.",
-		})
-		.option("expected", {
-			type: "string",
-			description: "What was expected to happen.",
-		})
-		.option("fields", {
-			type: "string",
-			description:
-				'Any other details as string values, keyed by lowercase names such as `region`. Provide as a JSON object. Shape: {"<key>": string}.',
-		})
-		.option("impact", {
-			type: "string",
-			description: "How much it got in the way.",
-			choices: ["blocked", "worked_around", "friction", "none"],
-		})
-		.option("message", {
-			type: "string",
-			description: "The feedback, in the user's or agent's words.",
-		})
-		.option("product", {
-			type: "string",
-			description:
-				"The Cloudflare product it is about, such as `workers` or `r2`.",
-		})
-		.option("rating", {
-			type: "number",
-			description: "An overall rating from 1 to 5.",
-		})
 		.coerce("rating", finiteNumber("--rating"))
-		.option("schema-version", {
-			type: "number",
-			description: "Version of this request format.",
-		})
-		.coerce("schema-version", finiteNumber("--schema-version"))
-		.option("sent-at", {
-			type: "string",
-			description: "When the client sent the feedback.",
-		})
-		.option("sentiment", {
-			type: "string",
-			description: "The overall sentiment.",
-			choices: ["positive", "neutral", "negative"],
-		})
-		.option("submission-id", {
-			type: "string",
-			description:
-				"A UUID chosen by the client. Retrying with the same ID does not store the feedback twice.",
-		})
-		.option("suggestion", {
-			type: "string",
-			description: "What would have helped.",
-		})
-		.option("task", {
-			type: "string",
-			description: "What the user was trying to do.",
-		})
-		.option("type", {
-			type: "string",
-			description: "What kind of feedback this is.",
-			choices: ["bug", "friction", "feature", "docs", "praise", "other"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("schema-version", finiteNumber("--schema-version"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -304,103 +282,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf feedback send",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/feedback/send`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											actual: argv["actual"],
-											agent: {
-												commands: parseObjectArray(
-													argv["agent-commands"],
-													"agent-commands"
-												),
-												docs_urls: argv["agent-docs-urls"],
-												errors: parseObjectArray(
-													argv["agent-errors"],
-													"agent-errors"
-												),
-												model: argv["agent-model"],
-												name: argv["agent-name"],
-												repro_steps: argv["agent-repro-steps"],
-												stats: {
-													duration_ms: argv["agent-stats-duration-ms"],
-													retries: argv["agent-stats-retries"],
-													tool_calls: argv["agent-stats-tool-calls"],
-													turns: argv["agent-stats-turns"],
-												},
-												version: argv["agent-version"],
-											},
-											attempted: argv["attempted"],
-											client: {
-												agent_detected: argv["client-agent-detected"],
-												agent_model_detected:
-													argv["client-agent-model-detected"],
-												arch: argv["client-arch"],
-												cli_delegated: argv["client-cli-delegated"],
-												cli_mode: argv["client-cli-mode"],
-												cli_version: argv["client-cli-version"],
-												error: {
-													message: argv["client-error-message"],
-													stack: argv["client-error-stack"],
-													telemetry_message:
-														argv["client-error-telemetry-message"],
-												},
-												is_ci: argv["client-is-ci"],
-												is_interactive: argv["client-is-interactive"],
-												last_command: {
-													args_used: argv["client-last-command-args-used"],
-													command: argv["client-last-command-command"],
-													error_codes: argv["client-last-command-error-codes"],
-													error_type: argv["client-last-command-error-type"],
-													exit_code: argv["client-last-command-exit-code"],
-													http_status: argv["client-last-command-http-status"],
-													outcome: argv["client-last-command-outcome"],
-												},
-												node_major: argv["client-node-major"],
-												os: argv["client-os"],
-												os_release: argv["client-os-release"],
-												package_manager: argv["client-package-manager"],
-												telemetry_enabled: argv["client-telemetry-enabled"],
-											},
-											command: argv["command"],
-											expected: argv["expected"],
-											fields: parseJsonMap(argv["fields"], "fields"),
-											impact: argv["impact"],
-											message: argv["message"],
-											product: argv["product"],
-											rating: argv["rating"],
-											schema_version: argv["schema-version"],
-											sent_at: argv["sent-at"],
-											sentiment: argv["sentiment"],
-											submission_id: argv["submission-id"],
-											suggestion: argv["suggestion"],
-											task: argv["task"],
-											type: argv["type"],
-										},
-										[["fields"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf feedback send",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, { body: bodyData }),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData })
 					);
@@ -478,6 +376,17 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["fields"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf feedback send",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, { body: bodyData }),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData })
 				);

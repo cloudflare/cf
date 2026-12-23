@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/o11y.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,41 +18,45 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y issues automations update <automationId>\n\nReplace an issue automation configuration."
-		)
-		.positional("automation-id", {
-			type: "string",
-			description: "AutomationId",
-			demandOption: true,
-		})
-		.option("after-inactivity-seconds", {
-			type: "number",
-			description: "The afterInactivitySeconds field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y issues automations update <automationId>\n\nReplace an issue automation configuration."
+			)
+			.positional("automation-id", {
+				type: "string",
+				description: "AutomationId",
+				demandOption: true,
+			}),
+		{
+			"after-inactivity-seconds": {
+				type: "number",
+				description: "The afterInactivitySeconds field",
+			},
+			"after-occurrences": {
+				type: "number",
+				description: "The afterOccurrences field",
+			},
+			enabled: { type: "boolean", description: "The enabled field" },
+			name: { type: "string", description: "The name field" },
+			"policy-id": { type: "string", description: "The policyId field" },
+			service: { type: "string", description: "The service field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"after-inactivity-seconds",
 			finiteNumber("--after-inactivity-seconds")
 		)
-		.option("after-occurrences", {
-			type: "number",
-			description: "The afterOccurrences field",
-		})
-		.coerce("after-occurrences", finiteNumber("--after-occurrences"))
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("name", { type: "string", description: "The name field" })
-		.option("policy-id", { type: "string", description: "The policyId field" })
-		.option("service", { type: "string", description: "The service field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("after-occurrences", finiteNumber("--after-occurrences"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -82,43 +83,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf o11y issues automations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/issues/automations/${argv["automation-id"] == null ? "<automation-id>" : encodeURIComponent(String(argv["automation-id"]))}`,
-						pathParams: {
-							"automation-id": String(argv["automation-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										afterInactivitySeconds: argv["after-inactivity-seconds"],
-										afterOccurrences: argv["after-occurrences"],
-										enabled: argv["enabled"],
-										name: argv["name"],
-										policyId: argv["policy-id"],
-										service: argv["service"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf o11y issues automations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"automation-id": String(argv["automation-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								automationId: argv["automation-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -140,6 +131,23 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					policyId: argv["policy-id"],
 					service: argv["service"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf o11y issues automations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"automation-id": String(argv["automation-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							automationId: argv["automation-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

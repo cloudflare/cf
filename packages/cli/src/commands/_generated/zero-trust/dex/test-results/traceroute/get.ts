@@ -6,59 +6,60 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust dex test-results traceroute get <test-id>\n\nGet test details and aggregate performance metrics for a traceroute test for a given time period between 1 hour and 7 days."
-		)
-		.positional("test-id", {
-			type: "string",
-			description: "Unique identifier for a specific test.",
-			demandOption: true,
-		})
-		.option("device-id", {
-			type: "string",
-			array: true,
-			description:
-				"Optionally filter result stats to a specific device(s). Cannot be used in combination with colo param.",
-		})
-		.option("from", {
-			type: "string",
-			description: "Start time for aggregate metrics in ISO ms.",
-			demandOption: true,
-		})
-		.option("to", {
-			type: "string",
-			description: "End time for aggregate metrics in ISO ms.",
-			demandOption: true,
-		})
-		.option("interval", {
-			type: "string",
-			description: "Time interval for aggregate time slots.",
-			choices: ["minute", "hour"],
-			demandOption: true,
-		})
-		.option("colo", {
-			type: "string",
-			description:
-				"Optionally filter result stats to a Cloudflare colo. Cannot be used in combination with deviceId param.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust dex test-results traceroute get <test-id>\n\nGet test details and aggregate performance metrics for a traceroute test for a given time period between 1 hour and 7 days."
+			)
+			.positional("test-id", {
+				type: "string",
+				description: "Unique identifier for a specific test.",
+				demandOption: true,
+			}),
+		{
+			"device-id": {
+				type: "string",
+				array: true,
+				description:
+					"Optionally filter result stats to a specific device(s). Cannot be used in combination with colo param.",
+			},
+			from: {
+				type: "string",
+				description: "Start time for aggregate metrics in ISO ms.",
+				demandOption: true,
+			},
+			to: {
+				type: "string",
+				description: "End time for aggregate metrics in ISO ms.",
+				demandOption: true,
+			},
+			interval: {
+				type: "string",
+				description: "Time interval for aggregate time slots.",
+				choices: ["minute", "hour"],
+				demandOption: true,
+			},
+			colo: {
+				type: "string",
+				description:
+					"Optionally filter result stats to a Cloudflare colo. Cannot be used in combination with deviceId param.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -84,24 +85,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					interval: argv["interval"],
 					colo: argv["colo"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf zero-trust dex test-results traceroute get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/dex/traceroute-tests/${argv["test-id"] == null ? "<test-id>" : encodeURIComponent(String(argv["test-id"]))}`,
 						pathParams: { "test-id": String(argv["test-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							test_id: argv["test-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

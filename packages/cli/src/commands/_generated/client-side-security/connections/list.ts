@@ -8,82 +8,85 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 client-side-security connections list\n\nLists outbound connections made by webpages in the zone."
-		)
-		.option("exclude-urls", {
-			type: "string",
-			description:
-				"Excludes connections whose URL contains one of the URL-encoded URLs separated by commas.",
-		})
-		.option("urls", {
-			type: "string",
-			description:
-				"Includes connections whose URL contain one or more URL-encoded URLs separated by commas.",
-		})
-		.option("hosts", {
-			type: "string",
-			description:
-				"Includes connections that match one or more URL-encoded hostnames separated by commas.\n\nWildcards are supported at the start and end of each hostname to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
-		})
-		.option("page", {
-			type: "string",
-			description:
-				'The current page number of the paginated results.\n\nWe additionally support a special value "all". When "all" is used, the API will return all the connections\nwith the applied filters in a single page. This feature is best-effort and it may only work for zones with\na low number of connections',
-		})
-		.option("per-page", {
-			type: "number",
-			description: "The number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("order-by", {
-			type: "string",
-			description: "The field used to sort returned connections.",
-			choices: ["first_seen_at", "last_seen_at"],
-		})
-		.option("direction", {
-			type: "string",
-			description: "The direction used to sort returned connections.",
-			choices: ["asc", "desc"],
-		})
-		.option("prioritize-malicious", {
-			type: "boolean",
-			description:
-				"When true, malicious connections appear first in the returned connections.",
-		})
-		.option("exclude-cdn-cgi", {
-			type: "boolean",
-			description:
-				"When true, excludes connections seen in a `/cdn-cgi` path from the returned connections. The default value is true.",
-		})
-		.option("status", {
-			type: "string",
-			description:
-				"Filters the returned connections using a comma-separated list of connection statuses. Accepted values: `active`, `infrequent`, and `inactive`. The default value is `active`.",
-		})
-		.option("page-url", {
-			type: "string",
-			description:
-				"Includes connections that match one or more page URLs (separated by commas) where they were last seen\n\nWildcards are supported at the start and end of each page URL to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
-		})
-		.option("export", {
-			type: "string",
-			description:
-				"Export the list of connections as a file, limited to 50000 entries.",
-			choices: ["csv"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			"exclude-urls": {
+				type: "string",
+				description:
+					"Excludes connections whose URL contains one of the URL-encoded URLs separated by commas.",
+			},
+			urls: {
+				type: "string",
+				description:
+					"Includes connections whose URL contain one or more URL-encoded URLs separated by commas.",
+			},
+			hosts: {
+				type: "string",
+				description:
+					"Includes connections that match one or more URL-encoded hostnames separated by commas.\n\nWildcards are supported at the start and end of each hostname to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
+			},
+			page: {
+				type: "string",
+				description:
+					'The current page number of the paginated results.\n\nWe additionally support a special value "all". When "all" is used, the API will return all the connections\nwith the applied filters in a single page. This feature is best-effort and it may only work for zones with\na low number of connections',
+			},
+			"per-page": {
+				type: "number",
+				description: "The number of results per page.",
+			},
+			"order-by": {
+				type: "string",
+				description: "The field used to sort returned connections.",
+				choices: ["first_seen_at", "last_seen_at"],
+			},
+			direction: {
+				type: "string",
+				description: "The direction used to sort returned connections.",
+				choices: ["asc", "desc"],
+			},
+			"prioritize-malicious": {
+				type: "boolean",
+				description:
+					"When true, malicious connections appear first in the returned connections.",
+			},
+			"exclude-cdn-cgi": {
+				type: "boolean",
+				description:
+					"When true, excludes connections seen in a `/cdn-cgi` path from the returned connections. The default value is true.",
+			},
+			status: {
+				type: "string",
+				description:
+					"Filters the returned connections using a comma-separated list of connection statuses. Accepted values: `active`, `infrequent`, and `inactive`. The default value is `active`.",
+			},
+			"page-url": {
+				type: "string",
+				description:
+					"Includes connections that match one or more page URLs (separated by commas) where they were last seen\n\nWildcards are supported at the start and end of each page URL to support starts with, ends with\nand contains. If no wildcards are used, results will be filtered by exact match",
+			},
+			export: {
+				type: "string",
+				description:
+					"Export the list of connections as a file, limited to 50000 entries.",
+				choices: ["csv"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -123,27 +126,29 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					page_url: argv["page-url"],
 					export: argv["export"],
 				};
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf client-side-security connections list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/page_shield/connections`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { zone_id: zoneId, ...queryParams })
 				);

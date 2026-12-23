@@ -6,14 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/logpush.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -22,202 +18,210 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 logpush account-jobs create\n\nCreates a new Logpush job for an account or zone.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("dataset", {
-			type: "string",
-			description:
-				"Name of the dataset. A list of supported datasets can be found on the [Developer Docs](https://developers.cloudflare.com/logs/reference/log-fields/).",
-			choices: [
-				"access_requests",
-				"account_abuse_protection_events",
-				"ai_gateway_events",
-				"audit_logs",
-				"audit_logs_v2",
-				"biso_user_actions",
-				"casb_findings",
-				"device_posture_results",
-				"dex_application_tests",
-				"dex_device_state_events",
-				"dlp_forensic_copies",
-				"dns_firewall_logs",
-				"dns_logs",
-				"email_security_alerts",
-				"email_security_post_delivery_events",
-				"firewall_events",
-				"gateway_dns",
-				"gateway_http",
-				"gateway_network",
-				"http_requests",
-				"ipsec_logs",
-				"magic_bgp_logs",
-				"magic_ids_detections",
-				"mcp_portal_logs",
-				"mnm_flow_logs",
-				"nel_reports",
-				"network_analytics_logs",
-				"page_shield_events",
-				"sinkhole_http_logs",
-				"spectrum_events",
-				"ssh_logs",
-				"turnstile_events",
-				"warp_config_changes",
-				"warp_toggle_changes",
-				"websocket_analytics",
-				"workers_trace_events",
-				"zaraz_events",
-				"zero_trust_network_sessions",
-			],
-			default: "http_requests",
-		})
-		.option("destination-conf", {
-			type: "string",
-			description:
-				"Uniquely identifies a resource (such as an s3 bucket) where data. will be pushed. Additional configuration parameters supported by the destination may be included.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "Flag that indicates if the job is enabled.",
-			default: false,
-		})
-		.option("filter", {
-			type: "string",
-			description:
-				"The filters to select the events to include and/or remove from your logs. For more information, refer to [Filters](https://developers.cloudflare.com/logs/reference/filters/).",
-		})
-		.option("filter-attack-traffic", {
-			type: "boolean",
-			description:
-				"When true, excludes DDoS attack traffic from logs. This option is supported for the `http_requests`, `firewall_events`, and `network_analytics_logs` datasets.",
-			default: false,
-		})
-		.option("frequency", {
-			type: "string",
-			description:
-				"This field is deprecated. Please use `max_upload_*` parameters instead. . The frequency at which Cloudflare sends batches of logs to your destination. Setting frequency to high sends your logs in larger quantities of smaller files. Setting frequency to low sends logs in smaller quantities of larger files.",
-			choices: ["high", "low"],
-			default: "high",
-		})
-		.option("kind", {
-			type: "string",
-			description:
-				"The kind parameter (optional) is used to differentiate between Logpush and Edge Log Delivery jobs (when supported by the dataset).",
-			choices: ["edge"],
-			default: "",
-		})
-		.option("logpull-options", {
-			type: "string",
-			description:
-				"This field is deprecated. Use `output_options` instead. Configuration string. It specifies things like requested fields and timestamp formats. If migrating from the logpull api, copy the url (full url or just the query string) of your call here, and logpush will keep on making this call for you, setting start and end times appropriately.",
-		})
-		.option("max-upload-bytes", {
-			type: "number",
-			description:
-				"The maximum uncompressed file size of a batch of logs. This setting value must be between `5 MB` and `1 GB`, or `0` to disable it. Note that you cannot set a minimum file size; this means that log files may be much smaller than this batch size.",
-		})
+		),
+		{
+			dataset: {
+				type: "string",
+				description:
+					"Name of the dataset. A list of supported datasets can be found on the [Developer Docs](https://developers.cloudflare.com/logs/reference/log-fields/).",
+				choices: [
+					"access_requests",
+					"account_abuse_protection_events",
+					"ai_gateway_events",
+					"audit_logs",
+					"audit_logs_v2",
+					"biso_user_actions",
+					"casb_findings",
+					"device_posture_results",
+					"dex_application_tests",
+					"dex_device_state_events",
+					"dlp_forensic_copies",
+					"dns_firewall_logs",
+					"dns_logs",
+					"email_security_alerts",
+					"email_security_post_delivery_events",
+					"firewall_events",
+					"gateway_dns",
+					"gateway_http",
+					"gateway_network",
+					"http_requests",
+					"ipsec_logs",
+					"magic_bgp_logs",
+					"magic_ids_detections",
+					"mcp_portal_logs",
+					"mnm_flow_logs",
+					"nel_reports",
+					"network_analytics_logs",
+					"page_shield_events",
+					"sinkhole_http_logs",
+					"spectrum_events",
+					"ssh_logs",
+					"turnstile_events",
+					"warp_config_changes",
+					"warp_toggle_changes",
+					"websocket_analytics",
+					"workers_trace_events",
+					"zaraz_events",
+					"zero_trust_network_sessions",
+					"zero_trust_risk_events",
+				],
+				defaultDescription: '"http_requests"',
+			},
+			"destination-conf": {
+				type: "string",
+				description:
+					"Uniquely identifies a resource (such as an s3 bucket) where data. will be pushed. Additional configuration parameters supported by the destination may be included.",
+			},
+			enabled: {
+				type: "boolean",
+				description: "Flag that indicates if the job is enabled.",
+				defaultDescription: "false",
+			},
+			filter: {
+				type: "string",
+				description:
+					"The filters to select the events to include and/or remove from your logs. For more information, refer to [Filters](https://developers.cloudflare.com/logs/reference/filters/).",
+			},
+			"filter-attack-traffic": {
+				type: "boolean",
+				description:
+					"When true, excludes DDoS attack traffic from logs. This option is supported for the `http_requests`, `firewall_events`, and `network_analytics_logs` datasets.",
+				defaultDescription: "false",
+			},
+			frequency: {
+				type: "string",
+				description:
+					"This field is deprecated. Please use `max_upload_*` parameters instead. . The frequency at which Cloudflare sends batches of logs to your destination. Setting frequency to high sends your logs in larger quantities of smaller files. Setting frequency to low sends logs in smaller quantities of larger files.",
+				deprecated: true,
+				choices: ["high", "low"],
+				defaultDescription: '"high"',
+			},
+			kind: {
+				type: "string",
+				description:
+					"The kind parameter (optional) is used to differentiate between Logpush and Edge Log Delivery jobs (when supported by the dataset).",
+				choices: ["edge"],
+				defaultDescription: '""',
+			},
+			"logpull-options": {
+				type: "string",
+				description:
+					"This field is deprecated. Use `output_options` instead. Configuration string. It specifies things like requested fields and timestamp formats. If migrating from the logpull api, copy the url (full url or just the query string) of your call here, and logpush will keep on making this call for you, setting start and end times appropriately.",
+				deprecated: true,
+			},
+			"max-upload-bytes": {
+				type: "number",
+				description:
+					"The maximum uncompressed file size of a batch of logs. This setting value must be between `5 MB` and `1 GB`, or `0` to disable it. Note that you cannot set a minimum file size; this means that log files may be much smaller than this batch size.",
+			},
+			"max-upload-interval-seconds": {
+				type: "number",
+				description:
+					"The maximum interval in seconds for log batches. This setting must be between 30 and 300 seconds (5 minutes), or `0` to disable it. Note that you cannot specify a minimum interval for log batches; this means that log files may be sent in shorter intervals than this.",
+			},
+			"max-upload-records": {
+				type: "number",
+				description:
+					"The maximum number of log lines per batch. This setting must be between 1000 and 1,000,000 lines, or `0` to disable it. Note that you cannot specify a minimum number of log lines per batch; this means that log files may contain many fewer lines than this.",
+			},
+			name: {
+				type: "string",
+				description:
+					"Optional human readable job name. Not unique. Cloudflare suggests. that you set this to a meaningful string, like the domain name, to make it easier to identify your job.",
+			},
+			"output-options-cve-2021-44228": {
+				type: "boolean",
+				description:
+					"If set to true, will cause all occurrences of `${` in the generated files to be replaced with `x{`.",
+			},
+			"output-options-batch-prefix": {
+				type: "string",
+				description: "String to be prepended before each batch.",
+			},
+			"output-options-batch-suffix": {
+				type: "string",
+				description: "String to be appended after each batch.",
+			},
+			"output-options-field-delimiter": {
+				type: "string",
+				description:
+					"String to join fields. This field be ignored when `record_template` is set.",
+			},
+			"output-options-field-names": {
+				type: "string",
+				array: true,
+				description:
+					"List of field names to be included in the Logpush output. For the moment, there is no option to add all fields at once, so you must specify all the fields names you are interested in.",
+			},
+			"output-options-merge-subrequests": {
+				type: "boolean",
+				description:
+					"If set to true, subrequests will be merged into the parent request. Only supported for the `http_requests` dataset.",
+			},
+			"output-options-output-type": {
+				type: "string",
+				description:
+					"Specifies the output type, such as `ndjson` or `csv`. This sets default values for the rest of the settings, depending on the chosen output type. Some formatting rules, like string quoting, are different between output types.",
+				choices: ["ndjson", "csv"],
+			},
+			"output-options-record-delimiter": {
+				type: "string",
+				description:
+					"String to be inserted in-between the records as separator.",
+			},
+			"output-options-record-prefix": {
+				type: "string",
+				description: "String to be prepended before each record.",
+			},
+			"output-options-record-suffix": {
+				type: "string",
+				description: "String to be appended after each record.",
+			},
+			"output-options-record-template": {
+				type: "string",
+				description:
+					"String to use as template for each record instead of the default json key value mapping. All fields used in the template must be present in `field_names` as well, otherwise they will end up as null. Format as a Go `text/template` without any standard functions, like conditionals, loops, sub-templates, etc.",
+			},
+			"output-options-sample-rate": {
+				type: "number",
+				description:
+					"Specifies the sampling rate as a floating number greater than 0 and at most 1. Sampling is applied on top of filtering, and regardless of the current `sample_interval` of the data.",
+			},
+			"output-options-timestamp-format": {
+				type: "string",
+				description:
+					"String to specify the format for timestamps, such as `unixnano`, `unix`, `rfc3339`, `rfc3339ms` or `rfc3339ns`.",
+				choices: ["unixnano", "unix", "rfc3339", "rfc3339ms", "rfc3339ns"],
+			},
+			"ownership-challenge": {
+				type: "string",
+				description:
+					"Ownership challenge token to prove destination ownership.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("max-upload-bytes", finiteNumber("--max-upload-bytes"))
-		.option("max-upload-interval-seconds", {
-			type: "number",
-			description:
-				"The maximum interval in seconds for log batches. This setting must be between 30 and 300 seconds (5 minutes), or `0` to disable it. Note that you cannot specify a minimum interval for log batches; this means that log files may be sent in shorter intervals than this.",
-		})
 		.coerce(
 			"max-upload-interval-seconds",
 			finiteNumber("--max-upload-interval-seconds")
 		)
-		.option("max-upload-records", {
-			type: "number",
-			description:
-				"The maximum number of log lines per batch. This setting must be between 1000 and 1,000,000 lines, or `0` to disable it. Note that you cannot specify a minimum number of log lines per batch; this means that log files may contain many fewer lines than this.",
-		})
 		.coerce("max-upload-records", finiteNumber("--max-upload-records"))
-		.option("name", {
-			type: "string",
-			description:
-				"Optional human readable job name. Not unique. Cloudflare suggests. that you set this to a meaningful string, like the domain name, to make it easier to identify your job.",
-		})
-		.option("output-options-cve-2021-44228", {
-			type: "boolean",
-			description:
-				"If set to true, will cause all occurrences of `${` in the generated files to be replaced with `x{`.",
-		})
-		.option("output-options-batch-prefix", {
-			type: "string",
-			description: "String to be prepended before each batch.",
-		})
-		.option("output-options-batch-suffix", {
-			type: "string",
-			description: "String to be appended after each batch.",
-		})
-		.option("output-options-field-delimiter", {
-			type: "string",
-			description:
-				"String to join fields. This field be ignored when `record_template` is set.",
-		})
-		.option("output-options-field-names", {
-			type: "string",
-			array: true,
-			description:
-				"List of field names to be included in the Logpush output. For the moment, there is no option to add all fields at once, so you must specify all the fields names you are interested in.",
-		})
-		.option("output-options-merge-subrequests", {
-			type: "boolean",
-			description:
-				"If set to true, subrequests will be merged into the parent request. Only supported for the `http_requests` dataset.",
-		})
-		.option("output-options-output-type", {
-			type: "string",
-			description:
-				"Specifies the output type, such as `ndjson` or `csv`. This sets default values for the rest of the settings, depending on the chosen output type. Some formatting rules, like string quoting, are different between output types.",
-			choices: ["ndjson", "csv"],
-		})
-		.option("output-options-record-delimiter", {
-			type: "string",
-			description: "String to be inserted in-between the records as separator.",
-		})
-		.option("output-options-record-prefix", {
-			type: "string",
-			description: "String to be prepended before each record.",
-		})
-		.option("output-options-record-suffix", {
-			type: "string",
-			description: "String to be appended after each record.",
-		})
-		.option("output-options-record-template", {
-			type: "string",
-			description:
-				"String to use as template for each record instead of the default json key value mapping. All fields used in the template must be present in `field_names` as well, otherwise they will end up as null. Format as a Go `text/template` without any standard functions, like conditionals, loops, sub-templates, etc.",
-		})
-		.option("output-options-sample-rate", {
-			type: "number",
-			description:
-				"Specifies the sampling rate as a floating number greater than 0 and at most 1. Sampling is applied on top of filtering, and regardless of the current `sample_interval` of the data.",
-		})
 		.coerce(
 			"output-options-sample-rate",
 			finiteNumber("--output-options-sample-rate")
-		)
-		.option("output-options-timestamp-format", {
-			type: "string",
-			description:
-				"String to specify the format for timestamps, such as `unixnano`, `unix`, `rfc3339`, `rfc3339ms` or `rfc3339ns`.",
-			choices: ["unixnano", "unix", "rfc3339", "rfc3339ms", "rfc3339ns"],
-		})
-		.option("ownership-challenge", {
-			type: "string",
-			description: "Ownership challenge token to prove destination ownership.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -256,67 +260,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf logpush account-jobs create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/logpush/jobs`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										dataset: argv["dataset"],
-										destination_conf: argv["destination-conf"],
-										enabled: argv["enabled"],
-										filter: argv["filter"],
-										filter_attack_traffic: argv["filter-attack-traffic"],
-										frequency: argv["frequency"],
-										kind: argv["kind"],
-										logpull_options: argv["logpull-options"],
-										max_upload_bytes: argv["max-upload-bytes"],
-										max_upload_interval_seconds:
-											argv["max-upload-interval-seconds"],
-										max_upload_records: argv["max-upload-records"],
-										name: argv["name"],
-										output_options: {
-											"CVE-2021-44228": argv["output-options-cve-2021-44228"],
-											batch_prefix: argv["output-options-batch-prefix"],
-											batch_suffix: argv["output-options-batch-suffix"],
-											field_delimiter: argv["output-options-field-delimiter"],
-											field_names: argv["output-options-field-names"],
-											merge_subrequests:
-												argv["output-options-merge-subrequests"],
-											output_type: argv["output-options-output-type"],
-											record_delimiter: argv["output-options-record-delimiter"],
-											record_prefix: argv["output-options-record-prefix"],
-											record_suffix: argv["output-options-record-suffix"],
-											record_template: argv["output-options-record-template"],
-											sample_rate: argv["output-options-sample-rate"],
-											timestamp_format: argv["output-options-timestamp-format"],
-										},
-										ownership_challenge: argv["ownership-challenge"],
-									}),
-						sensitiveBodyPaths: [["destination_conf"], ["ownership_challenge"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -325,10 +268,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -337,6 +281,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf logpush account-jobs create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"account-or-zone": String(accountOrZone),
+								"account-or-zone-id": String(accountOrZoneId),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+							}),
+							sensitiveBodyPaths: [
+								["destination_conf"],
+								["ownership_challenge"],
+							],
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -380,6 +346,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					ownership_challenge: argv["ownership-challenge"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf logpush account-jobs create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"account-or-zone": String(accountOrZone),
+							"account-or-zone-id": String(accountOrZoneId),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+						}),
+						sensitiveBodyPaths: [["destination_conf"], ["ownership_challenge"]],
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

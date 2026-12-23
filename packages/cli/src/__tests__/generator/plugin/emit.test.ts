@@ -7,7 +7,6 @@ import {
 	ACCOUNT_OR_ZONE_HELP,
 	bodyObject,
 	bodyPrompts,
-	dryRun,
 	handler,
 	variantPromptBlock,
 } from "../../../../generator/plugin/emit/handler.js";
@@ -17,6 +16,7 @@ import {
 	summary,
 	telemetrySafeFlags,
 } from "../../../../generator/plugin/files.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	arg,
 	bodyParam,
@@ -170,9 +170,9 @@ describe("an API force parameter on a delete", () => {
 			op()
 		);
 		const builder = builderLines(ctx).join("\n");
-		expect(builder).toContain('.option(\'force-delete\', {"type":"boolean"');
+		expect(builder).toContain('"force-delete":{"type":"boolean"');
 		expect(builder).toContain(
-			'.option("force", {"type":"boolean","alias":"f","description":"Skip confirmation (useful in scripts and CI)","default":false})'
+			'"force":{"type":"boolean","alias":"f","description":"Skip confirmation (useful in scripts and CI)","default":false}'
 		);
 		const code = handler(ctx).join("\n");
 		expect(code).toContain(`'force': argv["force-delete"]`);
@@ -205,28 +205,6 @@ describe("telemetry", () => {
 	it("includes generator-owned boolean flags", () => {
 		expect(telemetrySafeFlags([], true, false)).toEqual(["dry-run", "force"]);
 		expect(telemetrySafeFlags([], false, true)).toEqual(["dry-run", "text"]);
-	});
-});
-
-describe("dry run with mixed content", () => {
-	it("previews the file selected by the live handler before a JSON body", () => {
-		const op = operation("patch", "/uploads", {
-			hasRequestBody: true,
-			requestContentTypes: ["application/json", "application/merge-patch+json"],
-		});
-		const ctx = context(method("upload", "uploads-upload"), "uploads", op);
-		const d = ctx.derived;
-		expect(d.args).toEqual([]);
-		expect([d.isMutating, d.hasBody, d.hasBodyParams, d.hasFileUpload]).toEqual(
-			[true, true, false, true]
-		);
-		const output = dryRun(ctx).join("\n");
-		expect(output).toContain(
-			"bodyKind: argv.file !== undefined ? 'octet-stream' : 'json'"
-		);
-		expect(output).toContain(
-			"body: argv.file !== undefined\n            ? { file: argv.file }\n            : argv.body !== undefined\n            ? parseBody(argv.body)"
-		);
 	});
 });
 
@@ -383,8 +361,11 @@ describe("optional joined query enums", () => {
 			})
 		);
 		const parser = new Script(
-			stripTypeScriptTypes(`yargs${builderLines(ctx).join("\n")}`)
-		).runInNewContext({ yargs: yargs([]).exitProcess(false) }) as Argv;
+			stripTypeScriptTypes(builderLines(ctx).join("\n"))
+		).runInNewContext({
+			yargs: yargs([]).exitProcess(false),
+			commandOptions,
+		}) as Argv;
 		expect(parser.parseSync().selector).toBeUndefined();
 	});
 });
@@ -420,8 +401,8 @@ describe("optional body-object validation", () => {
 			})
 		);
 		const builder = new Script(
-			`(yargs) => yargs\n${builderLines(ctx).join("\n")}`
-		).runInNewContext() as (args: Argv) => Argv;
+			`(yargs) => ${builderLines(ctx).join("\n")}`
+		).runInNewContext({ commandOptions }) as (args: Argv) => Argv;
 		const parse = async (args: string[]) =>
 			yargs(args)
 				.exitProcess(false)
@@ -471,7 +452,6 @@ describe("passthrough body assembly", () => {
 			})
 		);
 		const output = handler(ctx).join("\n");
-		const preview = dryRun(ctx).join("\n");
 
 		expect(output).toContain(
 			"headers['If-Match'] = String(argv[\"if-match\"])"
@@ -480,7 +460,6 @@ describe("passthrough body assembly", () => {
 		expect(output).toContain('setNestedValue(bodyData, ["name"]');
 		expect(output).not.toContain('bodyData["if_match"]');
 		expect(output).not.toContain('bodyData["validate"]');
-		expect(preview).not.toContain('if_match: argv["if-match"]');
 	});
 
 	it("sends an assembled body even when no flag set a field", () => {
@@ -525,7 +504,9 @@ describe("object-array bodies", () => {
 		expect(find(ctx.derived.args, "tags").type).toBe("array");
 		const lines = builderLines(ctx);
 		const option = (name: string) => {
-			const line = lines.find((l) => l.startsWith(`.option('${name}'`));
+			const line = lines.find((candidate) =>
+				candidate.startsWith(`"${name}":`)
+			);
 			if (line === undefined) {
 				throw new Error(`no --${name} in ${lines.join("\n")}`);
 			}
@@ -596,8 +577,8 @@ describe("Fern names", () => {
 			);
 			expect(command).toBe(required ? "get <consumer>" : "get [consumer]");
 			const builder = new Script(
-				`(yargs) => yargs\n${builderLines(ctx).join("\n")}`
-			).runInNewContext() as (args: Argv) => Argv;
+				`(yargs) => ${builderLines(ctx).join("\n")}`
+			).runInNewContext({ commandOptions }) as (args: Argv) => Argv;
 			const parse = async (args: string[]) =>
 				yargs(args)
 					.exitProcess(false)
@@ -627,7 +608,7 @@ describe("Fern names", () => {
 			wire: wire({ hasRequest: true }),
 		});
 		expect(builder).toContain(".positional('consumer'");
-		expect(builder).toContain(".option('queue'");
+		expect(builder).toContain('"queue":{');
 		expect(builder).not.toContain("queue-id");
 		expect(builder).not.toContain("consumer-id");
 
@@ -635,12 +616,6 @@ describe("Fern names", () => {
 		expect(h).not.toContain("client.send(");
 		expect(h).toContain(
 			`/queues/\${encodeURIComponent(String(argv["queue"]))}/consumers/\${encodeURIComponent(String(argv["consumer"]))}`
-		);
-		expect(h).toContain(
-			`/queues/\${argv["queue"] == null ? '<queue>' : encodeURIComponent(String(argv["queue"]))}`
-		);
-		expect(h).toContain(
-			`/consumers/\${argv["consumer"] == null ? '<consumer>' : encodeURIComponent(String(argv["consumer"]))}`
 		);
 		expect(h).toContain(`"queue": String(argv["queue"] ?? '')`);
 		expect(h).toContain(`"consumer": String(argv["consumer"] ?? '')`);
@@ -700,8 +675,8 @@ describe("Fern names", () => {
 			method("create", "example-without-sdk-entry"),
 			op
 		);
-		expect(builder).toContain(".option('mtls-certificate-id'");
-		expect(builder).toContain(".option('token'");
+		expect(builder).toContain('"mtls-certificate-id":{');
+		expect(builder).toContain('"token":{');
 		expect(builder).toContain(".conflicts('mtls-certificate-id', ['token'])");
 		expect(builder).toContain(".conflicts('token', ['mtls-certificate-id'])");
 		expect(h).toContain(

@@ -6,79 +6,79 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/accounts.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 accounts subscriptions create\n\nCreates an account or zone subscription.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("app-install-id", {
-			type: "string",
-			description: "app install id.",
-		})
-		.option("component-values", {
-			type: "string",
-			description:
-				'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
-		})
-		.option("frequency", {
-			type: "string",
-			description: "How often the subscription is renewed automatically.",
-			choices: ["weekly", "monthly", "quarterly", "yearly"],
-		})
-		.option("rate-plan-currency", {
-			type: "string",
-			description: "The currency applied to the rate plan subscription.",
-		})
-		.option("rate-plan-externally-managed", {
-			type: "boolean",
-			description:
-				"Whether this rate plan is managed externally from Cloudflare.",
-		})
-		.option("rate-plan-id", {
-			type: "string",
-			description: "The ID of the rate plan.",
-		})
-		.option("rate-plan-is-contract", {
-			type: "boolean",
-			description:
-				"Whether a rate plan is enterprise-based (or newly adopted term contract).",
-		})
-		.option("rate-plan-public-name", {
-			type: "string",
-			description: "The full name of the rate plan.",
-		})
-		.option("rate-plan-scope", {
-			type: "string",
-			description: "The scope that this rate plan applies to.",
-		})
-		.option("rate-plan-sets", {
-			type: "string",
-			array: true,
-			description:
-				"The list of sets this rate plan applies to. Returns array of strings.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"app-install-id": {
+				type: "string",
+				description: "app install id.",
+				deprecated: true,
+			},
+			"component-values": {
+				type: "string",
+				description:
+					'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
+			},
+			frequency: {
+				type: "string",
+				description: "How often the subscription is renewed automatically.",
+				choices: ["weekly", "monthly", "quarterly", "yearly"],
+			},
+			"rate-plan-currency": {
+				type: "string",
+				description: "The currency applied to the rate plan subscription.",
+			},
+			"rate-plan-externally-managed": {
+				type: "boolean",
+				description:
+					"Whether this rate plan is managed externally from Cloudflare.",
+			},
+			"rate-plan-id": {
+				type: "string",
+				description: "The ID of the rate plan.",
+			},
+			"rate-plan-is-contract": {
+				type: "boolean",
+				description:
+					"Whether a rate plan is enterprise-based (or newly adopted term contract).",
+			},
+			"rate-plan-public-name": {
+				type: "string",
+				description: "The full name of the rate plan.",
+			},
+			"rate-plan-scope": {
+				type: "string",
+				description: "The scope that this rate plan applies to.",
+			},
+			"rate-plan-sets": {
+				type: "string",
+				array: true,
+				description:
+					"The list of sets this rate plan applies to. Returns array of strings.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -102,50 +102,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf accounts subscriptions create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/subscriptions`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										app: {
-											install_id: argv["app-install-id"],
-										},
-										component_values: parseObjectArray(
-											argv["component-values"],
-											"component-values"
-										),
-										frequency: argv["frequency"],
-										rate_plan: {
-											currency: argv["rate-plan-currency"],
-											externally_managed: argv["rate-plan-externally-managed"],
-											id: argv["rate-plan-id"],
-											is_contract: argv["rate-plan-is-contract"],
-											public_name: argv["rate-plan-public-name"],
-											scope: argv["rate-plan-scope"],
-											sets: argv["rate-plan-sets"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -154,10 +110,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -166,6 +123,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf accounts subscriptions create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"account-or-zone": String(accountOrZone),
+								"account-or-zone-id": String(accountOrZoneId),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -197,6 +172,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						sets: argv["rate-plan-sets"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf accounts subscriptions create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"account-or-zone": String(accountOrZone),
+							"account-or-zone-id": String(accountOrZoneId),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

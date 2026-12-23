@@ -6,14 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	getZoneId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,194 +17,203 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust organization update\n\nUpdates the configuration for your Zero Trust organization.\n\nRuns against your account. Pass --zone to run against a zone instead. CLOUDFLARE_ZONE_ID is ignored."
-		)
-		.option("allow-authenticate-via-warp", {
-			type: "boolean",
-			description:
-				"When set to true, users can authenticate via WARP for any application in your organization. Application settings will take precedence over this value.",
-		})
-		.option("auth-domain", {
-			type: "string",
-			description:
-				"The unique subdomain assigned to your Zero Trust organization. If omitted on creation, a unique subdomain is auto-generated in the format `adjective-noun-hex4` (e.g. `frosty-moon-7a3b.cloudflareaccess.com`).",
-		})
-		.option("auto-redirect-to-identity", {
-			type: "boolean",
-			description:
-				"When set to `true`, users skip the identity provider selection step during login.",
-		})
-		.option("custom-pages-forbidden", {
-			type: "string",
-			description:
-				"The uid of the custom page to use when a user is denied access after failing a non-identity rule.",
-		})
-		.option("custom-pages-identity-denied", {
-			type: "string",
-			description:
-				"The uid of the custom page to use when a user is denied access.",
-		})
-		.option("deny-unmatched-requests", {
-			type: "boolean",
-			description:
-				"Determines whether to deny all requests to Cloudflare-protected resources that lack an associated Access application. If enabled, you must explicitly configure an Access application and policy to allow traffic to your Cloudflare-protected resources. For domains you want to be public across all subdomains, add the domain to the `deny_unmatched_requests_exempted_zone_names` array.",
-		})
-		.option("deny-unmatched-requests-exempted-zone-names", {
-			type: "string",
-			array: true,
-			description:
-				"Contains zone names to exempt from the `deny_unmatched_requests` feature. Requests to a subdomain in an exempted zone will block unauthenticated traffic by default if there is a configured Access application and policy that matches the request.",
-		})
-		.option("disable-end-user-app-creation", {
-			type: "boolean",
-			description:
-				"Whether creation of end user applications is disabled for this organization.",
-		})
-		.option("is-ui-read-only", {
-			type: "boolean",
-			description:
-				"Lock all settings as Read-Only in the Dashboard, regardless of user permission. Updates may only be made via the API or Terraform for this account when enabled.",
-		})
-		.option("login-design-background-color", {
-			type: "string",
-			description: "The background color on your login page.",
-		})
-		.option("login-design-footer-text", {
-			type: "string",
-			description: "The text at the bottom of your login page.",
-		})
-		.option("login-design-header-text", {
-			type: "string",
-			description: "The text at the top of your login page.",
-		})
-		.option("login-design-logo-path", {
-			type: "string",
-			description: "The URL of the logo on your login page.",
-		})
-		.option("login-design-text-color", {
-			type: "string",
-			description: "The text color on your login page.",
-		})
-		.option("mfa-config-allowed-authenticators", {
-			type: "string",
-			array: true,
-			description:
-				"Lists the MFA methods that users can authenticate with. The `piv_key` and `ssh_fido2_key` values are supported only for infrastructure applications.",
-		})
-		.option("mfa-config-amr-matching-session-duration", {
-			type: "string",
-			description:
-				'Allows a user to skip MFA via Authentication Method Reference (AMR) matching when the AMR claim provided by the IdP the user used to authenticate contains "mfa". Must be in minutes (m) or hours (h). Minimum: 0m. Maximum: 720h (30 days).',
-		})
-		.option("mfa-config-required-aaguids", {
-			type: "string",
-			description:
-				"Specifies a Cloudflare List of required FIDO2 authenticator device AAGUIDs.",
-		})
-		.option("mfa-config-session-duration", {
-			type: "string",
-			description:
-				"Defines the duration of an MFA session. Must be in minutes (m) or hours (h). Minimum: 0m. Maximum: 720h (30 days). Examples:`5m` or `24h`.",
-		})
-		.option("mfa-piv-key-requirements-pin-policy", {
-			type: "string",
-			description:
-				"Defines when a PIN is required to use the SSH key. Valid values: `never` (no PIN required), `once` (PIN required once per session), `always` (PIN required for each use).",
-			choices: ["never", "once", "always"],
-		})
-		.option("mfa-piv-key-requirements-require-fips-device", {
-			type: "boolean",
-			description:
-				"Requires the PIV key to be stored on a FIPS 140-2 Level 1 or higher validated device.",
-		})
-		.option("mfa-piv-key-requirements-ssh-key-size", {
-			type: "string",
-			array: true,
-			description:
-				"Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter.",
-		})
-		.option("mfa-piv-key-requirements-ssh-key-type", {
-			type: "string",
-			array: true,
-			description:
-				"Specifies the allowed SSH key types. Valid values are `ecdsa`, `ed25519`, and `rsa`.",
-		})
-		.option("mfa-piv-key-requirements-touch-policy", {
-			type: "string",
-			description:
-				"Defines when physical touch is required to use the SSH key. Valid values: `never` (no touch required), `always` (touch required for each use), `cached` (touch cached for 15 seconds).",
-			choices: ["never", "always", "cached"],
-		})
-		.option("mfa-required-for-all-apps", {
-			type: "boolean",
-			description:
-				"Determines whether global MFA settings apply to applications by default. The organization must have MFA enabled with at least one authentication method and a session duration configured. Note: 'allowed_authenticators' cannot contain only the infrastructure SSH authenticators ('piv_key' and 'ssh_fido2_key') if the organization has any non-infrastructure applications.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"The name of your Zero Trust organization. When omitted on creation, defaults to the provided auth_domain; when both are omitted, defaults to the auto-generated subdomain slug (e.g. frosty-moon-7a3b).",
-		})
-		.option("service-token-inactivity-action", {
-			type: "string",
-			description: "The action applied to an inactive service token.",
-			choices: ["disable", "delete"],
-		})
-		.option("service-token-inactivity-enabled", {
-			type: "boolean",
-			description:
-				"Whether automatic enforcement for inactive service tokens is enabled.",
-		})
-		.option("service-token-inactivity-inactivity-threshold-days", {
-			type: "number",
-			description:
-				"The number of days a service token must be inactive before the configured action is applied.",
-		})
+		),
+		{
+			"allow-authenticate-via-warp": {
+				type: "boolean",
+				description:
+					"When set to true, users can authenticate via WARP for any application in your organization. Application settings will take precedence over this value.",
+				defaultDescription: "false",
+			},
+			"auth-domain": {
+				type: "string",
+				description:
+					"The unique subdomain assigned to your Zero Trust organization. If omitted on creation, a unique subdomain is auto-generated in the format `adjective-noun-hex4` (e.g. `frosty-moon-7a3b.cloudflareaccess.com`).",
+			},
+			"auto-redirect-to-identity": {
+				type: "boolean",
+				description:
+					"When set to `true`, users skip the identity provider selection step during login.",
+				defaultDescription: "false",
+			},
+			"custom-pages-forbidden": {
+				type: "string",
+				description:
+					"The uid of the custom page to use when a user is denied access after failing a non-identity rule.",
+			},
+			"custom-pages-identity-denied": {
+				type: "string",
+				description:
+					"The uid of the custom page to use when a user is denied access.",
+			},
+			"deny-unmatched-requests": {
+				type: "boolean",
+				description:
+					"Determines whether to deny all requests to Cloudflare-protected resources that lack an associated Access application. If enabled, you must explicitly configure an Access application and policy to allow traffic to your Cloudflare-protected resources. For domains you want to be public across all subdomains, add the domain to the `deny_unmatched_requests_exempted_zone_names` array.",
+			},
+			"deny-unmatched-requests-exempted-zone-names": {
+				type: "string",
+				array: true,
+				description:
+					"Contains zone names to exempt from the `deny_unmatched_requests` feature. Requests to a subdomain in an exempted zone will block unauthenticated traffic by default if there is a configured Access application and policy that matches the request.",
+			},
+			"disable-end-user-app-creation": {
+				type: "boolean",
+				description:
+					"Whether creation of end user applications is disabled for this organization.",
+				defaultDescription: "false",
+			},
+			"is-ui-read-only": {
+				type: "boolean",
+				description:
+					"Lock all settings as Read-Only in the Dashboard, regardless of user permission. Updates may only be made via the API or Terraform for this account when enabled.",
+				defaultDescription: "false",
+			},
+			"login-design-background-color": {
+				type: "string",
+				description: "The background color on your login page.",
+			},
+			"login-design-footer-text": {
+				type: "string",
+				description: "The text at the bottom of your login page.",
+			},
+			"login-design-header-text": {
+				type: "string",
+				description: "The text at the top of your login page.",
+			},
+			"login-design-logo-path": {
+				type: "string",
+				description: "The URL of the logo on your login page.",
+			},
+			"login-design-text-color": {
+				type: "string",
+				description: "The text color on your login page.",
+			},
+			"mfa-config-allowed-authenticators": {
+				type: "string",
+				array: true,
+				description:
+					"Lists the MFA methods that users can authenticate with. The `piv_key` and `ssh_fido2_key` values are supported only for infrastructure applications.",
+			},
+			"mfa-config-amr-matching-session-duration": {
+				type: "string",
+				description:
+					'Allows a user to skip MFA via Authentication Method Reference (AMR) matching when the AMR claim provided by the IdP the user used to authenticate contains "mfa". Must be in minutes (m) or hours (h). Minimum: 0m. Maximum: 720h (30 days).',
+			},
+			"mfa-config-required-aaguids": {
+				type: "string",
+				description:
+					"Specifies a Cloudflare List of required FIDO2 authenticator device AAGUIDs.",
+			},
+			"mfa-config-session-duration": {
+				type: "string",
+				description:
+					"Defines the duration of an MFA session. Must be in minutes (m) or hours (h). Minimum: 0m. Maximum: 720h (30 days). Examples:`5m` or `24h`.",
+			},
+			"mfa-piv-key-requirements-pin-policy": {
+				type: "string",
+				description:
+					"Defines when a PIN is required to use the SSH key. Valid values: `never` (no PIN required), `once` (PIN required once per session), `always` (PIN required for each use).",
+				choices: ["never", "once", "always"],
+			},
+			"mfa-piv-key-requirements-require-fips-device": {
+				type: "boolean",
+				description:
+					"Requires the PIV key to be stored on a FIPS 140-2 Level 1 or higher validated device.",
+			},
+			"mfa-piv-key-requirements-ssh-key-size": {
+				type: "string",
+				array: true,
+				description:
+					"Specifies the allowed SSH key sizes in bits. Valid sizes depend on key type. Ed25519 has a fixed key size and does not accept this parameter.",
+			},
+			"mfa-piv-key-requirements-ssh-key-type": {
+				type: "string",
+				array: true,
+				description:
+					"Specifies the allowed SSH key types. Valid values are `ecdsa`, `ed25519`, and `rsa`.",
+			},
+			"mfa-piv-key-requirements-touch-policy": {
+				type: "string",
+				description:
+					"Defines when physical touch is required to use the SSH key. Valid values: `never` (no touch required), `always` (touch required for each use), `cached` (touch cached for 15 seconds).",
+				choices: ["never", "always", "cached"],
+			},
+			"mfa-required-for-all-apps": {
+				type: "boolean",
+				description:
+					"Determines whether global MFA settings apply to applications by default. The organization must have MFA enabled with at least one authentication method and a session duration configured. Note: 'allowed_authenticators' cannot contain only the infrastructure SSH authenticators ('piv_key' and 'ssh_fido2_key') if the organization has any non-infrastructure applications.",
+				defaultDescription: "false",
+			},
+			name: {
+				type: "string",
+				description:
+					"The name of your Zero Trust organization. When omitted on creation, defaults to the provided auth_domain; when both are omitted, defaults to the auto-generated subdomain slug (e.g. frosty-moon-7a3b).",
+			},
+			"service-token-inactivity-action": {
+				type: "string",
+				description: "The action applied to an inactive service token.",
+				choices: ["disable", "delete"],
+			},
+			"service-token-inactivity-enabled": {
+				type: "boolean",
+				description:
+					"Whether automatic enforcement for inactive service tokens is enabled.",
+			},
+			"service-token-inactivity-inactivity-threshold-days": {
+				type: "number",
+				description:
+					"The number of days a service token must be inactive before the configured action is applied.",
+			},
+			"session-duration": {
+				type: "string",
+				description:
+					"The amount of time that tokens issued for applications will be valid. Must be in the format `300ms` or `2h45m`. Valid time units are: ns, us (or µs), ms, s, m, h.",
+			},
+			"strict-service-token-auth": {
+				type: "boolean",
+				description:
+					"Enables new behaviors for requests made with Access service tokens. Unauthorized requests emit audit logs, and return a 401 or 403 status code in the response instead of redirecting to the login page. Successful requests no longer receive a CF_Authorization cookie in the response. Zero Trust organizations created on or after October 5, 2026 will have this setting enabled by default, and cannot disable it.",
+			},
+			"ui-read-only-toggle-reason": {
+				type: "string",
+				description:
+					"A description of the reason why the UI read only field is being toggled.",
+			},
+			"user-seat-expiration-inactive-time": {
+				type: "string",
+				description:
+					"The amount of time a user seat is inactive before it expires. When the user seat exceeds the set time of inactivity, the user is removed as an active seat and no longer counts against your Teams seat count.  Minimum value for this setting is 1 month (730h). Must be in the format `300ms` or `2h45m`. Valid time units are: `ns`, `us` (or `µs`), `ms`, `s`, `m`, `h`.",
+			},
+			"warp-auth-non-browser-401": {
+				type: "boolean",
+				description:
+					"When enabled, unsuccessful WARP authentication requests with a non-HTML Accept header return a 401 response instead of redirecting to the login page.",
+				defaultDescription: "false",
+			},
+			"warp-auth-session-duration": {
+				type: "string",
+				description:
+					"The amount of time that tokens issued for applications will be valid. Must be in the format `30m` or `2h45m`. Valid time units are: m, h.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"service-token-inactivity-inactivity-threshold-days",
 			finiteNumber("--service-token-inactivity-inactivity-threshold-days")
 		)
-		.option("session-duration", {
-			type: "string",
-			description:
-				"The amount of time that tokens issued for applications will be valid. Must be in the format `300ms` or `2h45m`. Valid time units are: ns, us (or µs), ms, s, m, h.",
-		})
-		.option("strict-service-token-auth", {
-			type: "boolean",
-			description:
-				"Enables new behaviors for requests made with Access service tokens. Unauthorized requests emit audit logs, and return a 401 or 403 status code in the response instead of redirecting to the login page. Successful requests no longer receive a CF_Authorization cookie in the response. Zero Trust organizations created on or after October 5, 2026 will have this setting enabled by default, and cannot disable it.",
-		})
-		.option("ui-read-only-toggle-reason", {
-			type: "string",
-			description:
-				"A description of the reason why the UI read only field is being toggled.",
-		})
-		.option("user-seat-expiration-inactive-time", {
-			type: "string",
-			description:
-				"The amount of time a user seat is inactive before it expires. When the user seat exceeds the set time of inactivity, the user is removed as an active seat and no longer counts against your Teams seat count.  Minimum value for this setting is 1 month (730h). Must be in the format `300ms` or `2h45m`. Valid time units are: `ns`, `us` (or `µs`), `ms`, `s`, `m`, `h`.",
-		})
-		.option("warp-auth-non-browser-401", {
-			type: "boolean",
-			description:
-				"When enabled, unsuccessful WARP authentication requests with a non-HTML Accept header return a 401 response instead of redirecting to the login page.",
-		})
-		.option("warp-auth-session-duration", {
-			type: "string",
-			description:
-				"The amount of time that tokens issued for applications will be valid. Must be in the format `30m` or `2h45m`. Valid time units are: m, h.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"service-token-inactivity-action",
@@ -262,96 +267,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId =
-						argv.zone === undefined
-							? await resolveAccountIdSilent()
-							: undefined;
-					const accountOrZone = argv.zone === undefined ? "accounts" : "zones";
-					const accountOrZoneId =
-						argv.zone ?? __cfDryRunAccountId ?? "<account-id>";
-					await formatDryRun({
-						command: "cf zero-trust organization update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/${accountOrZone}/${accountOrZoneId}/access/organizations`,
-						pathParams: {
-							"account-or-zone": String(accountOrZone),
-							"account-or-zone-id": String(accountOrZoneId),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										allow_authenticate_via_warp:
-											argv["allow-authenticate-via-warp"],
-										auth_domain: argv["auth-domain"],
-										auto_redirect_to_identity:
-											argv["auto-redirect-to-identity"],
-										custom_pages: {
-											forbidden: argv["custom-pages-forbidden"],
-											identity_denied: argv["custom-pages-identity-denied"],
-										},
-										deny_unmatched_requests: argv["deny-unmatched-requests"],
-										deny_unmatched_requests_exempted_zone_names:
-											argv["deny-unmatched-requests-exempted-zone-names"],
-										disable_end_user_app_creation:
-											argv["disable-end-user-app-creation"],
-										is_ui_read_only: argv["is-ui-read-only"],
-										login_design: {
-											background_color: argv["login-design-background-color"],
-											footer_text: argv["login-design-footer-text"],
-											header_text: argv["login-design-header-text"],
-											logo_path: argv["login-design-logo-path"],
-											text_color: argv["login-design-text-color"],
-										},
-										mfa_config: {
-											allowed_authenticators:
-												argv["mfa-config-allowed-authenticators"],
-											amr_matching_session_duration:
-												argv["mfa-config-amr-matching-session-duration"],
-											required_aaguids: argv["mfa-config-required-aaguids"],
-											session_duration: argv["mfa-config-session-duration"],
-										},
-										mfa_piv_key_requirements: {
-											pin_policy: argv["mfa-piv-key-requirements-pin-policy"],
-											require_fips_device:
-												argv["mfa-piv-key-requirements-require-fips-device"],
-											ssh_key_size:
-												argv["mfa-piv-key-requirements-ssh-key-size"],
-											ssh_key_type:
-												argv["mfa-piv-key-requirements-ssh-key-type"],
-											touch_policy:
-												argv["mfa-piv-key-requirements-touch-policy"],
-										},
-										mfa_required_for_all_apps:
-											argv["mfa-required-for-all-apps"],
-										name: argv["name"],
-										service_token_inactivity: {
-											action: argv["service-token-inactivity-action"],
-											enabled: argv["service-token-inactivity-enabled"],
-											inactivity_threshold_days:
-												argv[
-													"service-token-inactivity-inactivity-threshold-days"
-												],
-										},
-										session_duration: argv["session-duration"],
-										strict_service_token_auth:
-											argv["strict-service-token-auth"],
-										ui_read_only_toggle_reason:
-											argv["ui-read-only-toggle-reason"],
-										user_seat_expiration_inactive_time:
-											argv["user-seat-expiration-inactive-time"],
-										warp_auth_non_browser_401:
-											argv["warp-auth-non-browser-401"],
-										warp_auth_session_duration:
-											argv["warp-auth-session-duration"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
@@ -360,10 +275,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					accountOrZone === "zones"
 						? await getZoneId({ zone: argv.zone }, client, {
 								quiet: argv.quiet,
+								dryRun: argv.dryRun,
 							})
 						: argv.local
 							? LOCAL_ACCOUNT_ID
-							: await getAccountId();
+							: await getAccountId({ dryRun: argv.dryRun });
 				if (accountOrZone === "zones") {
 					argv.zoneId = accountOrZoneId;
 				} else {
@@ -372,6 +288,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust organization update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"account-or-zone": String(accountOrZone),
+								"account-or-zone-id": String(accountOrZoneId),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_or_zone: accountOrZone,
+								account_or_zone_id: accountOrZoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -435,6 +369,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					warp_auth_non_browser_401: argv["warp-auth-non-browser-401"],
 					warp_auth_session_duration: argv["warp-auth-session-duration"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust organization update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"account-or-zone": String(accountOrZone),
+							"account-or-zone-id": String(accountOrZoneId),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_or_zone: accountOrZone,
+							account_or_zone_id: accountOrZoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

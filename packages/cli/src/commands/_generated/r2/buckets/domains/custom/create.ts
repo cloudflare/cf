@@ -8,11 +8,12 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,54 +21,59 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 r2 buckets domains custom create <bucket-name>\n\nRegister a new custom domain for an existing R2 bucket."
-		)
-		.positional("bucket-name", {
-			type: "string",
-			description: "Name of the bucket.",
-			demandOption: true,
-		})
-		.option("cf-r2-jurisdiction", {
-			type: "string",
-			description:
-				"Jurisdiction where objects in this bucket are guaranteed to be stored.",
-		})
-		.option("ciphers", {
-			type: "string",
-			array: true,
-			description:
-				"An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format.",
-		})
-		.option("domain", {
-			type: "string",
-			description: "Name of the custom domain to be added.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"Whether to enable public bucket access at the custom domain. If undefined, the domain will be enabled.",
-		})
-		.option("min-tls", {
-			type: "string",
-			description:
-				"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to 1.0.",
-			choices: ["1.0", "1.1", "1.2", "1.3"],
-		})
-		.option("zone-id", {
-			type: "string",
-			description: "Zone ID of the custom domain.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 r2 buckets domains custom create <bucket-name>\n\nRegister a new custom domain for an existing R2 bucket."
+			)
+			.positional("bucket-name", {
+				type: "string",
+				description: "Name of the bucket.",
+				demandOption: true,
+			}),
+		{
+			"cf-r2-jurisdiction": {
+				type: "string",
+				description:
+					"Jurisdiction where objects in this bucket are guaranteed to be stored.",
+				defaultDescription: '"default"',
+			},
+			ciphers: {
+				type: "string",
+				array: true,
+				description:
+					"An allowlist of ciphers for TLS termination. These ciphers must be in the BoringSSL format.",
+			},
+			domain: {
+				type: "string",
+				description: "Name of the custom domain to be added.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"Whether to enable public bucket access at the custom domain. If undefined, the domain will be enabled.",
+			},
+			"min-tls": {
+				type: "string",
+				description:
+					"Minimum TLS Version the custom domain will accept for incoming connections. If not set, defaults to 1.0.",
+				choices: ["1.0", "1.1", "1.2", "1.3"],
+			},
+			"zone-id": {
+				type: "string",
+				description: "Zone ID of the custom domain.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -108,40 +114,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 buckets domains custom create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/r2/buckets/${argv["bucket-name"] == null ? "<bucket-name>" : encodeURIComponent(String(argv["bucket-name"]))}/domains/custom`,
-						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										ciphers: argv["ciphers"],
-										domain: argv["domain"],
-										enabled: argv["enabled"],
-										minTLS: argv["min-tls"],
-										zoneId: argv["zone-id"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf r2 buckets domains custom create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/custom`,
+								{
+									body: bodyData,
+									headers:
+										Object.keys(headers).length > 0 ? headers : undefined,
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -170,6 +172,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["minTLS"], argv["min-tls"]);
 				if (argv["zone-id"] !== undefined)
 					setNestedValue(bodyData, ["zoneId"], argv["zone-id"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf r2 buckets domains custom create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "bucket-name": String(argv["bucket-name"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/r2/buckets/${encodeURIComponent(String(argv["bucket-name"]))}/domains/custom`,
+							{
+								body: bodyData,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

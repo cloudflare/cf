@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/stream.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,95 +16,99 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 stream videos list\n\nLists up to 1000 videos from a single request. For a specific range, refer to the optional parameters."
-		)
-		.option("status", {
-			type: "string",
-			description:
-				"Specifies the processing status for all quality levels for a video.",
-			choices: [
-				"pendingupload",
-				"downloading",
-				"queued",
-				"inprogress",
-				"ready",
-				"error",
-				"live-inprogress",
-			],
-		})
-		.option("creator", {
-			type: "string",
-			description: "A user-defined identifier for the media creator.",
-		})
-		.option("type", {
-			type: "string",
-			description: "Specifies whether the video is `vod` or `live`.",
-		})
-		.option("asc", {
-			type: "boolean",
-			description: "Lists videos in ascending order of creation.",
-		})
-		.option("video-name", {
-			type: "string",
-			description:
-				"Provides a fast, exact string match on the `name` key in the `meta` field.",
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"Provides a partial word match of the `name` key in the `meta` field. Slow for medium to large video libraries. May be unavailable for very large libraries.",
-		})
-		.option("start", {
-			type: "string",
-			description: "Lists videos created after the specified date.",
-		})
-		.option("end", {
-			type: "string",
-			description: "Lists videos created before the specified date.",
-		})
-		.option("include-counts", {
-			type: "boolean",
-			description:
-				"Includes the total number of videos associated with the submitted query parameters.",
-		})
-		.option("id", {
-			type: "string",
-			description:
-				"Filter by video ID(s). Can be a single ID or a comma-separated list of IDs.",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Filter by video name/UID(s). Can be a single name or a comma-separated list.",
-		})
-		.option("live-input-id", {
-			type: "string",
-			description:
-				"Filter by live input ID to find videos associated with a specific live stream.",
-		})
-		.option("before", {
-			type: "string",
-			description:
-				"Alias for 'end'. Returns videos created before this date/time (RFC 3339 format).",
-		})
-		.option("after", {
-			type: "string",
-			description:
-				"Alias for 'start'. Returns videos created after this date/time (RFC 3339 format).",
-		})
-		.option("limit", {
-			type: "number",
-			description:
-				"Maximum number of videos to return (default 1000, max 1000).",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			status: {
+				type: "string",
+				description:
+					"Specifies the processing status for all quality levels for a video.",
+				choices: [
+					"pendingupload",
+					"downloading",
+					"queued",
+					"inprogress",
+					"ready",
+					"error",
+					"live-inprogress",
+				],
+			},
+			creator: {
+				type: "string",
+				description: "A user-defined identifier for the media creator.",
+			},
+			type: {
+				type: "string",
+				description: "Specifies whether the video is `vod` or `live`.",
+			},
+			asc: {
+				type: "boolean",
+				description: "Lists videos in ascending order of creation.",
+				defaultDescription: "false",
+			},
+			"video-name": {
+				type: "string",
+				description:
+					"Provides a fast, exact string match on the `name` key in the `meta` field.",
+			},
+			search: {
+				type: "string",
+				description:
+					"Provides a partial word match of the `name` key in the `meta` field. Slow for medium to large video libraries. May be unavailable for very large libraries.",
+			},
+			start: {
+				type: "string",
+				description: "Lists videos created after the specified date.",
+			},
+			end: {
+				type: "string",
+				description: "Lists videos created before the specified date.",
+			},
+			"include-counts": {
+				type: "boolean",
+				description:
+					"Includes the total number of videos associated with the submitted query parameters.",
+				defaultDescription: "false",
+			},
+			id: {
+				type: "string",
+				description:
+					"Filter by video ID(s). Can be a single ID or a comma-separated list of IDs.",
+			},
+			name: {
+				type: "string",
+				description:
+					"Filter by video name/UID(s). Can be a single name or a comma-separated list.",
+			},
+			"live-input-id": {
+				type: "string",
+				description:
+					"Filter by live input ID to find videos associated with a specific live stream.",
+			},
+			before: {
+				type: "string",
+				description:
+					"Alias for 'end'. Returns videos created before this date/time (RFC 3339 format).",
+			},
+			after: {
+				type: "string",
+				description:
+					"Alias for 'start'. Returns videos created after this date/time (RFC 3339 format).",
+			},
+			limit: {
+				type: "number",
+				description:
+					"Maximum number of videos to return (default 1000, max 1000).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -143,24 +144,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					after: argv["after"],
 					limit: argv["limit"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf stream videos list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

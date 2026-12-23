@@ -24,6 +24,7 @@ import {
 	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { NO_LOCAL_EQUIVALENT } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -38,49 +39,62 @@ interface Namespace {
 }
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.option("worker", {
+	return commandOptions(yargs, {
+		worker: {
 			type: "string",
 			description:
 				"The Worker that defines the Durable Object class. Required without --namespace-id.",
-		})
-		.option("class", {
+		},
+		class: {
 			type: "string",
 			description: "The Durable Object class. Required without --namespace-id.",
-		})
-		.option("name", {
+		},
+		name: {
 			type: "string",
 			description:
 				"The name the object was created with. Required without --id.",
-		})
-		.option("id", {
+		},
+		id: {
 			type: "string",
 			description: "The object's 64-character hex ID, instead of its name.",
-		})
-		.option("jurisdiction", {
+		},
+		jurisdiction: {
 			type: "string",
 			description:
 				"The jurisdiction of an object selected by name: eu, fedramp, us or none (default).",
 			choices: ["fedramp", "eu", "us", "none"],
-		})
-		.option("namespace-id", {
+		},
+		"namespace-id": {
 			type: "string",
 			description:
 				"The namespace ID, instead of the Worker and class, when they are ambiguous.",
-		})
-		.option("output", {
+		},
+		bookmark: {
+			type: "string",
+			description:
+				"Export the database at a bookmark from ctx.storage.getCurrentBookmark() or ctx.storage.getBookmarkForTime().",
+		},
+		timestamp: {
+			type: "string",
+			description:
+				"Export the database at a Unix timestamp in seconds or an RFC 3339 time, such as 2026-12-07T08:00:00Z.",
+		},
+		output: {
 			alias: "o",
 			type: "string",
 			description:
 				"File to write. Defaults to <name or id>.sqlite in the current directory.",
-		})
-		.option("dry-run", {
+			allowFile: false,
+		},
+		"dry-run": {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
 			default: false,
-		})
+		},
+	})
 		.conflicts("namespace-id", ["worker", "class"])
-		.conflicts("id", ["name", "jurisdiction"]);
+		.conflicts("id", ["name", "jurisdiction"])
+		.conflicts("bookmark", "timestamp");
 }
 
 type Args = InferArgs<typeof builder>;
@@ -97,6 +111,30 @@ function target(argv: Args) {
 		throw new Error("Pass --name or --id to identify the object.");
 	}
 	return { worker, cls, name };
+}
+
+function checkBookmark(bookmark: string) {
+	if (!/^[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}$/.test(bookmark)) {
+		throw new Error(
+			`Invalid bookmark '${bookmark}'. Use one from ctx.storage.getCurrentBookmark() or ctx.storage.getBookmarkForTime().`
+		);
+	}
+	return bookmark;
+}
+
+const RFC3339 = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/;
+
+/** Reads Unix seconds or RFC 3339, as `wrangler d1 time-travel` does. */
+function isoTime(time: string) {
+	const date = /^\d+$/.test(time)
+		? new Date(Number(time) * 1000)
+		: new Date(RFC3339.test(time) ? time : Number.NaN);
+	if (Number.isNaN(date.getTime())) {
+		throw new Error(
+			`Invalid timestamp '${time}'. Use Unix seconds or an RFC 3339 time, for example 2023-07-13T08:46:42.228Z.`
+		);
+	}
+	return date.toISOString();
 }
 
 async function listNamespaces(
@@ -164,6 +202,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					}
 				: { durable_object_id: argv.id }
 		);
+		if (argv.bookmark !== undefined) {
+			query.set("bookmark", checkBookmark(argv.bookmark));
+		}
+		if (argv.timestamp !== undefined) {
+			query.set("timestamp", isoTime(argv.timestamp));
+		}
 		const output =
 			argv.output ?? `${(name ?? argv.id)?.replace(/[^\w.-]/g, "_")}.sqlite`;
 
@@ -186,7 +230,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 		argv.accountId = accountId;
 		const archive = `${output}.download.zip`;
 		try {
-			const { incomplete } = await withProgress(`Exporting`, async () => {
+			const result = await withProgress(`Exporting`, async () => {
 				const namespace =
 					argv["namespace-id"] ??
 					findNamespace(
@@ -220,12 +264,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				await pipeline(response.body, createWriteStream(archive));
 				return unpackExport(archive, output);
 			});
-			if (incomplete) {
+			if (result.incomplete) {
 				console.error(
 					"Warning: the export could not read all of the object's history, so this file is older than the object's current state."
 				);
 			}
-			formatOutput({ file: output, incomplete });
+			formatOutput({ file: output, ...result });
 		} finally {
 			await rm(archive, { force: true });
 		}

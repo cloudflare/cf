@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/analytics.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,38 +18,40 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 analytics query data-security content-findings top-n\n\nReturns the top N integrations ranked by total content findings."
-		)
-		.option("filters", {
-			type: "string",
-			description:
-				'Filters to apply. `findingType = content` is applied automatically for CASB data. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
-		})
-		.option("from", {
-			type: "string",
-			description: "Start of the query time range (inclusive). RFC3339.",
-		})
-		.option("limit", {
-			type: "number",
-			description: "Maximum number of integrations to return.",
-		})
-		.coerce("limit", finiteNumber("--limit"))
-		.option("to", {
-			type: "string",
-			description: "End of the query time range (exclusive). RFC3339.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Returns the top N integrations for content findings.",
-		});
+		),
+		{
+			filters: {
+				type: "string",
+				description:
+					'Filters to apply. `findingType = content` is applied automatically for CASB data. Provide as a JSON array of objects. Shape: [{"name": string, "op": string, "values": [(string | boolean | number)]}].',
+			},
+			from: {
+				type: "string",
+				description: "Start of the query time range (inclusive). RFC3339.",
+			},
+			limit: {
+				type: "number",
+				description: "Maximum number of integrations to return.",
+			},
+			to: {
+				type: "string",
+				description: "End of the query time range (exclusive). RFC3339.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Returns the top N integrations for content findings.",
+			},
+		}
+	).coerce("limit", finiteNumber("--limit"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -95,39 +94,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf analytics query data-security content-findings top-n",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics/query/data-security/content-findings/top-n`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										filters: parseObjectArray(argv["filters"], "filters"),
-										from: argv["from"],
-										n: argv["limit"],
-										to: argv["to"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf analytics query data-security content-findings top-n",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -143,6 +134,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					n: argv["limit"],
 					to: argv["to"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf analytics query data-security content-findings top-n",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

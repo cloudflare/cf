@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/abuse-reports.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,75 +16,80 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 abuse-reports list-submitted\n\nList abuse reports submitted by the account."
-		)
-		.option("page", {
-			type: "number",
-			description: "Page of submitted reports to return.",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Page of submitted reports to return.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of submitted reports per page.",
+				defaultDescription: "100",
+			},
+			sort: {
+				type: "string",
+				description:
+					"A property and direction to sort by (id, cdate, domain, type, status).",
+			},
+			id: { type: "string", description: "Filter by report code." },
+			domain: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by reported domain. This parameter can be specified multiple times.",
+			},
+			"created-before": {
+				type: "string",
+				description: "Return reports submitted before this time.",
+			},
+			"created-after": {
+				type: "string",
+				description: "Return reports submitted after this time.",
+			},
+			status: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by submitter-facing status. This parameter can be specified multiple times.",
+				choices: ["submitted", "accepted", "denied"],
+			},
+			type: {
+				type: "string",
+				array: true,
+				description:
+					"Filter by report type. This parameter can be specified multiple times.",
+				choices: [
+					"PHISH",
+					"GEN",
+					"THREAT",
+					"DMCA",
+					"EMER",
+					"TM",
+					"REG_WHO",
+					"NCSEI",
+					"NETWORK",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of submitted reports per page.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort", {
-			type: "string",
-			description:
-				"A property and direction to sort by (id, cdate, domain, type, status).",
-		})
-		.option("id", { type: "string", description: "Filter by report code." })
-		.option("domain", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by reported domain. This parameter can be specified multiple times.",
-		})
-		.option("created-before", {
-			type: "string",
-			description: "Return reports submitted before this time.",
-		})
-		.option("created-after", {
-			type: "string",
-			description: "Return reports submitted after this time.",
-		})
-		.option("status", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by submitter-facing status. This parameter can be specified multiple times.",
-			choices: ["submitted", "accepted", "denied"],
-		})
 		.coerce("status", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("type", {
-			type: "string",
-			array: true,
-			description:
-				"Filter by report type. This parameter can be specified multiple times.",
-			choices: [
-				"PHISH",
-				"GEN",
-				"THREAT",
-				"DMCA",
-				"EMER",
-				"TM",
-				"REG_WHO",
-				"NCSEI",
-				"NETWORK",
-			],
-		})
 		.coerce("type", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -117,24 +119,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					status: argv["status"],
 					type: argv["type"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf abuse-reports list-submitted",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/abuse-reports/submitted`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

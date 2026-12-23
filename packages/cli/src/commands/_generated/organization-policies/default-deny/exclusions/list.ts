@@ -1,0 +1,97 @@
+import operation from "../../../_operations/organization-policies/default-deny/exclusions/list.js";
+import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
+import type { ArgClassification } from "#lib/telemetry/index.js";
+/**
+ * list command
+ * @generated from apis/overlays/organization-policies.ts
+ */
+import type { Argv, CommandModule } from "yargs";
+import { createCommandClient } from "#lib/auth.js";
+import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
+import { finiteNumber } from "#lib/input-validation.js";
+import { formatOutput } from "#lib/output.js";
+import { withProgress } from "#lib/progress.js";
+import { runWithTelemetry } from "#lib/telemetry/index.js";
+
+function builder(yargs: Argv<CommonYargsOptions>) {
+	return commandOptions(
+		yargs.usage(
+			"$0 organization-policies default-deny exclusions list\n\nPages exclusions stored at the selected owning organization, including moved-out Accounts marked in_scope:false, from a fresh completed scope."
+		),
+		{
+			"organization-id": {
+				type: "string",
+				description:
+					"Lowercase hexadecimal tag of the selected root or Sub-Org.",
+				demandOption: true,
+			},
+			"page-size": {
+				type: "number",
+				description: "Maximum number of Accounts to return per page.",
+				defaultDescription: "100",
+			},
+			"page-token": {
+				type: "string",
+				description:
+					"Opaque continuation cursor; restart after policy or scope changes.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	).coerce("page-size", finiteNumber("--page-size"));
+}
+
+type Args = InferArgs<typeof builder>;
+
+const command: CommandModule<CommonYargsOptions, Args> = {
+	command: "list",
+	describe: "Page whole-Account exclusions",
+	builder,
+	handler: async (argv): Promise<void> =>
+		runWithTelemetry(
+			{
+				command: "organization-policies default-deny exclusions list",
+				classification: {
+					safeFlags: ["dry-run"],
+				} satisfies ArgClassification<Args>,
+			},
+			argv as Record<string, unknown>,
+			async () => {
+				const queryParams: Record<string, unknown> = {
+					page_size: argv["page-size"],
+					page_token: argv["page-token"],
+				};
+				const client = await createCommandClient(argv);
+
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf organization-policies default-deny exclusions list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "GET",
+						pathParams: {
+							"organization-id": String(argv["organization-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							organization_id: argv["organization-id"],
+							...queryParams,
+						}),
+					});
+					return;
+				}
+				const result = await withProgress(`Loading`, async () =>
+					client.send(operation, {
+						organization_id: argv["organization-id"],
+						...queryParams,
+					})
+				);
+				formatOutput(result, { successLabel: `Loaded` });
+			}
+		),
+};
+
+export default command;

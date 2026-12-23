@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -25,44 +26,48 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 workers-for-platforms dispatch-namespaces scripts secrets bulk-edit\n\nCreate, update, or delete multiple secrets on a Workers for Platforms script in a single operation using JSON Merge Patch (RFC 7396). This operation creates a single version with all changes included. Prefer this API instead of changing many secrets individually. Usage: - To create or update a secret, set its value to a secret object. - To delete a secret, set its value to `null`. - Secrets not included in the request are left unchanged."
-		)
-		.option("dispatch-namespace", {
-			type: "string",
-			description: "Name of the Workers for Platforms dispatch namespace.",
-			demandOption: true,
-		})
-		.option("script-name", {
-			type: "string",
-			description: "Name of the script.",
-			demandOption: true,
-		})
-		.option("secrets", {
-			type: "string",
-			description:
-				'Map of secret names to secret values:\n- Set to a secret object to create or update.\n- Set to `null` to delete.\n- Omit to leave unchanged. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("version-tags", {
-			type: "string",
-			description:
-				'Optional version tags to apply to the new script version. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+		),
+		{
+			"dispatch-namespace": {
+				type: "string",
+				description: "Name of the Workers for Platforms dispatch namespace.",
+				demandOption: true,
+			},
+			"script-name": {
+				type: "string",
+				description: "Name of the script.",
+				demandOption: true,
+			},
+			secrets: {
+				type: "string",
+				description:
+					'Map of secret names to secret values:\n- Set to a secret object to create or update.\n- Set to `null` to delete.\n- Omit to leave unchanged. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"version-tags": {
+				type: "string",
+				description:
+					'Optional version tags to apply to the new script version. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). JSON Merge Patch (RFC 7396) request body for bulk secret changes. ",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -92,38 +97,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body is required unless at least one JSON map flag is provided (--secrets, --version-tags)."
 					);
 				}
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command:
-							"cf workers-for-platforms dispatch-namespaces scripts secrets bulk-edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/dispatch/namespaces/${argv["dispatch-namespace"] == null ? "<dispatch-namespace>" : encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${argv["script-name"] == null ? "<script-name>" : encodeURIComponent(String(argv["script-name"]))}/secrets-bulk`,
-						pathParams: {
-							"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
-							"script-name": String(argv["script-name"] ?? ""),
-						},
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? parseBody(argv.body)
-									: compactBody(
-											{
-												secrets: parseJsonMap(argv["secrets"], "secrets"),
-												version_tags: parseJsonMap(
-													argv["version-tags"],
-													"version-tags"
-												),
-											},
-											[["secrets"], ["version_tags"]]
-										),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -131,11 +104,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							? parseBody(argv.body)
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf workers-for-platforms dispatch-namespaces scripts secrets bulk-edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
+								"script-name": String(argv["script-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/workers/dispatch/namespaces/${encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${encodeURIComponent(String(argv["script-name"]))}/secrets-bulk`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "application/merge-patch+json" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -153,6 +151,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command:
+								"cf workers-for-platforms dispatch-namespaces scripts secrets bulk-edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
+								"script-name": String(argv["script-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/workers/dispatch/namespaces/${encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${encodeURIComponent(String(argv["script-name"]))}/secrets-bulk`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -179,6 +197,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["version_tags"],
 						parseJsonMap(argv["version-tags"], "version-tags")
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command:
+							"cf workers-for-platforms dispatch-namespaces scripts secrets bulk-edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"dispatch-namespace": String(argv["dispatch-namespace"] ?? ""),
+							"script-name": String(argv["script-name"] ?? ""),
+						},
+						request: prepareApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/workers/dispatch/namespaces/${encodeURIComponent(String(argv["dispatch-namespace"]))}/scripts/${encodeURIComponent(String(argv["script-name"]))}/secrets-bulk`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

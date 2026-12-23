@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,48 +17,52 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit sites netflow-config update <site-id>\n\nUpdates NetFlow configuration for a site (partial update)."
-		)
-		.positional("site-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("active-timeout", {
-			type: "number",
-			description: "Timeout in seconds for active flows.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit sites netflow-config update <site-id>\n\nUpdates NetFlow configuration for a site (partial update)."
+			)
+			.positional("site-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			"active-timeout": {
+				type: "number",
+				description: "Timeout in seconds for active flows.",
+			},
+			"collector-ip": {
+				type: "string",
+				description: "IPv4 address of the NetFlow collector.",
+			},
+			"collector-port": {
+				type: "number",
+				description: "UDP port of the NetFlow collector.",
+			},
+			"inactive-timeout": {
+				type: "number",
+				description: "Timeout in seconds for inactive flows.",
+			},
+			"sampling-rate": {
+				type: "number",
+				description: "Sampling rate for NetFlow records (1 = every packet).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("active-timeout", finiteNumber("--active-timeout"))
-		.option("collector-ip", {
-			type: "string",
-			description: "IPv4 address of the NetFlow collector.",
-		})
-		.option("collector-port", {
-			type: "number",
-			description: "UDP port of the NetFlow collector.",
-		})
 		.coerce("collector-port", finiteNumber("--collector-port"))
-		.option("inactive-timeout", {
-			type: "number",
-			description: "Timeout in seconds for inactive flows.",
-		})
 		.coerce("inactive-timeout", finiteNumber("--inactive-timeout"))
-		.option("sampling-rate", {
-			type: "number",
-			description: "Sampling rate for NetFlow records (1 = every packet).",
-		})
-		.coerce("sampling-rate", finiteNumber("--sampling-rate"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("sampling-rate", finiteNumber("--sampling-rate"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -80,37 +81,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit sites netflow-config update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/sites/${argv["site-id"] == null ? "<site-id>" : encodeURIComponent(String(argv["site-id"]))}/netflow_config`,
-						pathParams: { "site-id": String(argv["site-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										active_timeout: argv["active-timeout"],
-										collector_ip: argv["collector-ip"],
-										collector_port: argv["collector-port"],
-										inactive_timeout: argv["inactive-timeout"],
-										sampling_rate: argv["sampling-rate"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit sites netflow-config update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "site-id": String(argv["site-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								site_id: argv["site-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -130,6 +125,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					inactive_timeout: argv["inactive-timeout"],
 					sampling_rate: argv["sampling-rate"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit sites netflow-config update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "site-id": String(argv["site-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							site_id: argv["site-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

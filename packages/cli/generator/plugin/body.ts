@@ -12,7 +12,7 @@
  *
  * Some of what they read is not in forge's model, and is read as near as it
  * can be: an exclusive union is read as a `oneOf`, and one that is not as an
- * `anyOf`, which the resolver left alone; an intersection as an `allOf`,
+ * `anyOf`; an intersection as an `allOf`,
  * though properties next to a `oneOf` make one too; an enum's `type` from
  * its values; and a union with null as the schema without `nullable`.
  *
@@ -20,6 +20,7 @@
  * ones.
  */
 
+import { objectAnyOfMembers } from "./body-unions.js";
 import {
 	dedup,
 	isArrayIndex,
@@ -38,6 +39,7 @@ import {
 	nonNullMembers,
 	referencedDescription,
 	renamed,
+	schemaDeprecation,
 	unwrapNull,
 } from "./operation.js";
 import type { Model, Type } from "@cloudflare/forge/plugin";
@@ -56,12 +58,7 @@ interface Schema {
 	readonly required: readonly string[];
 	/** The members of an exclusive union, from `oneOf`. */
 	readonly oneOf?: readonly Schema[];
-	/**
-	 * The members of a union that is not exclusive, from `anyOf`, which gives
-	 * no flags. It is only read to tell whether its values are objects, which
-	 * the resolver read from the `type: object` that forge leaves out next to
-	 * `anyOf`.
-	 */
+	/** The members of a non-exclusive union, from `anyOf`. */
 	readonly anyOf?: readonly Schema[];
 	/** The members of an intersection, from `allOf`, or `properties` next to a `oneOf`. */
 	readonly allOf?: readonly Schema[];
@@ -148,27 +145,19 @@ function makeView(type: Type): Schema {
 			return {
 				kind: "object",
 				map: type.fields.length === 0 && type.extra !== undefined,
-				properties: type.fields.map((f) => {
-					const d = f.default;
-					return {
-						name: f.wireName,
-						schema: view(f.type),
-						type: f.type,
-						description:
-							f.description.trim() === ""
-								? referencedDescription(f.type, 0)
-								: f.description,
-						default:
-							typeof d === "string" ||
-							typeof d === "number" ||
-							typeof d === "boolean"
-								? d
-								: undefined,
-						readOnly: f.readOnly,
-						sensitive: f.sensitive,
-						fernName: renamed(f),
-					};
-				}),
+				properties: type.fields.map((f) => ({
+					name: f.wireName,
+					schema: view(f.type),
+					type: f.type,
+					description:
+						f.description.trim() === ""
+							? referencedDescription(f.type, 0)
+							: f.description,
+					default: f.default,
+					readOnly: f.readOnly,
+					sensitive: f.sensitive,
+					fernName: renamed(f),
+				})),
 				required: type.fields
 					.filter((f) => f.required && !f.readOnly)
 					.map((f) => f.wireName),
@@ -286,6 +275,7 @@ function scalarProperty(
 		type: "scalarUnion",
 		apiFieldPath: path,
 		description: prop.description,
+		default: prop.default,
 		sensitive: prop.sensitive,
 	};
 }
@@ -392,6 +382,7 @@ function arrayBodyParam(
 		optionalParentPath,
 		type: "array",
 		apiFieldPath: path,
+		default: prop.default,
 		sensitive: false,
 	};
 	if (objects) {
@@ -402,6 +393,8 @@ function arrayBodyParam(
 			type.members.some((member) => isScalar(member, "null"));
 	} else if (nested) {
 		info.itemType = "array";
+	} else if (scalar) {
+		info.itemType = resolvedItems.kind;
 	}
 	if (objects || nested) {
 		info.jsonShape = jsonShape(prop.type);
@@ -426,6 +419,7 @@ function mapBodyParam(
 		jsonShape: jsonShape(prop.type),
 		apiFieldPath: path,
 		description: prop.description,
+		default: prop.default,
 		sensitive: prop.sensitive,
 	};
 }
@@ -663,10 +657,9 @@ function propertyDescriptions(prop: Prop): readonly VariantDescription[] {
 	return text ? [{ text, values: resolve(prop.schema).values }] : [];
 }
 
-function mergeProperties(a: Prop, b: Prop): Prop {
-	const merged = deepMergeObjects(a, b) ?? mergeEnumSchemas(a, b) ?? a;
+function mergeVariantDescriptions(parts: readonly VariantDescription[]) {
 	const descriptions: VariantDescription[] = [];
-	for (const part of [...propertyDescriptions(a), ...propertyDescriptions(b)]) {
+	for (const part of parts) {
 		const i = descriptions.findIndex((d) => d.text === part.text);
 		const previous = descriptions[i];
 		if (previous === undefined) {
@@ -681,20 +674,42 @@ function mergeProperties(a: Prop, b: Prop): Prop {
 			};
 		}
 	}
+	return descriptions;
+}
+
+function formatVariantDescriptions(
+	descriptions: readonly VariantDescription[],
+	choices: Schema["values"]
+): string | undefined {
 	const first = descriptions[0];
 	const partialEnumDescription =
 		first?.values !== undefined &&
-		resolve(merged.schema).values?.some((v) => !first.values?.includes(v));
-	const description =
-		descriptions.length < 2 && !partialEnumDescription
-			? first?.text
-			: `Variant descriptions:\n${descriptions
-					.map(({ text, values }) => {
-						const label = values?.map((v) => `\`${v}\``).join(", ");
-						return `- ${label ? `${label}: ` : ""}${text}`;
-					})
-					.join("\n")}`;
-	return { ...merged, description, variantDescriptions: descriptions };
+		(choices === undefined ||
+			choices.some((value) => !first.values?.includes(value)));
+	return descriptions.length < 2 && !partialEnumDescription
+		? first?.text
+		: `Variant descriptions:\n${descriptions
+				.map(({ text, values }) => {
+					const label = values?.map((v) => `\`${v}\``).join(", ");
+					return `- ${label ? `${label}: ` : ""}${text}`;
+				})
+				.join("\n")}`;
+}
+
+function mergeProperties(a: Prop, b: Prop): Prop {
+	const merged = deepMergeObjects(a, b) ?? mergeEnumSchemas(a, b) ?? a;
+	const descriptions = mergeVariantDescriptions([
+		...propertyDescriptions(a),
+		...propertyDescriptions(b),
+	]);
+	return {
+		...merged,
+		description: formatVariantDescriptions(
+			descriptions,
+			resolve(merged.schema).values
+		),
+		variantDescriptions: descriptions,
+	};
 }
 
 function deepMergeObjects(a: Prop, b: Prop): Prop | undefined {
@@ -864,11 +879,96 @@ export function requiredEmptyObjectFields(
 	});
 }
 
+function anyOfProperties(variants: readonly Schema[]): BodyParamInfo[] {
+	const members = variants.map(objectSchema);
+	if (!members.every(isObjectKind)) return [];
+
+	const byFlag = new Map<string, BodyParamInfo>();
+	const byPath = new Map<string, BodyParamInfo>();
+	const descriptionsByPath = new Map<string, VariantDescription[]>();
+	for (const member of members) {
+		for (const param of propertiesFromSchema(
+			member,
+			"",
+			[],
+			member.required,
+			null,
+			0
+		)) {
+			const flag = kebab(param.name.replace(/[_.]/g, "-"));
+			if (param.apiFieldPath.includes("__proto__")) continue;
+			const path = JSON.stringify(param.apiFieldPath);
+			const description = param.description?.trim();
+			if (description) {
+				const descriptions = descriptionsByPath.get(path) ?? [];
+				descriptions.push({ text: description, values: param.enumValues });
+				descriptionsByPath.set(path, descriptions);
+			}
+			const previous = byPath.get(path);
+			if (previous === undefined) {
+				if (byFlag.has(flag)) return [];
+				const merged = {
+					...param,
+					required: false,
+					optionalParentPath: null,
+					default: undefined,
+					conflicts: undefined,
+					implies: undefined,
+				};
+				byFlag.set(flag, merged);
+				byPath.set(path, merged);
+				continue;
+			}
+			if (
+				byFlag.get(flag) !== previous ||
+				previous.type !== param.type ||
+				previous.itemType !== param.itemType
+			) {
+				return [];
+			}
+			previous.enumValues =
+				previous.enumValues && param.enumValues
+					? dedup([...previous.enumValues, ...param.enumValues])
+					: undefined;
+			previous.sensitive ||= param.sensitive;
+			previous.nullable ||= param.nullable;
+			if (previous.jsonShape?.text !== param.jsonShape?.text) {
+				previous.jsonShape = undefined;
+			}
+		}
+	}
+	for (const [path, param] of byPath) {
+		if (
+			param.apiFieldPath.some(
+				(_, index, path) =>
+					index > 0 && byPath.has(JSON.stringify(path.slice(0, index)))
+			)
+		) {
+			return [];
+		}
+		param.description = formatVariantDescriptions(
+			mergeVariantDescriptions(descriptionsByPath.get(path) ?? []),
+			param.enumValues
+		);
+	}
+	return [...byPath.values()];
+}
+
 /** `extractBodyProperties`: the flags of a JSON body of type `type`. */
 export function bodyProperties(type: Type): BodyParamInfo[] {
+	return flattenedBodyProperties(type).map((param) => ({
+		...param,
+		deprecated: schemaDeprecation(type, param.apiFieldPath),
+	}));
+}
+
+function flattenedBodyProperties(type: Type): BodyParamInfo[] {
 	const resolved = flattenObjectSchema(view(type));
 	if (resolved.oneOf !== undefined && resolved.properties === undefined) {
 		return oneOfConstraints(resolved.oneOf, "", [], null, 0);
+	}
+	if (resolved.anyOf !== undefined && objectAnyOfMembers(type)) {
+		return anyOfProperties(resolved.anyOf);
 	}
 	const required = resolved.required;
 	const results: BodyParamInfo[] = [];

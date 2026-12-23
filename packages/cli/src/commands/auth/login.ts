@@ -17,6 +17,7 @@ import { assertNoProfileFlag } from "./profiles.js";
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
 import type { ArgClassification } from "../../lib/telemetry/index.js";
 import type { ArgumentsCamelCase, Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 export interface LoginArgs extends CommonYargsOptions {
 	force?: boolean;
@@ -40,35 +41,36 @@ const loginCommand: CommandModule<object, LoginArgs> = {
 	describe: "Authenticate with Cloudflare",
 
 	builder: (yargs: Argv): Argv<LoginArgs> => {
-		return yargs
-			.option("force", {
+		return commandOptions(yargs.hide("profile"), {
+			force: {
 				type: "boolean",
 				alias: "f",
 				description: "Force re-authentication even if already logged in",
 				default: false,
-			})
-			.option("browser", {
+			},
+			browser: {
 				type: "boolean",
 				description:
 					"Open the authorization link in a browser (use --no-browser to print it instead)",
 				default: true,
-			})
-			.option("device", {
+			},
+			device: {
 				type: "boolean",
 				description:
 					"Use OAuth device authorization (use --no-device for the localhost callback flow)",
 				default: true,
-			})
-			.option("scopes", {
+			},
+			scopes: {
 				type: "string",
 				array: true,
 				description: "The set of OAuth scopes to request",
-			})
-			.option("use-keyring", {
+			},
+			"use-keyring": {
 				type: "boolean",
 				description:
 					"Encrypt OAuth credentials using the OS keychain (default when available; persisted across invocations; use --no-use-keyring to disable)",
-			}) as Argv<LoginArgs>;
+			},
+		}) as Argv<LoginArgs>;
 	},
 
 	handler: async (argv: ArgumentsCamelCase<LoginArgs>): Promise<void> => {

@@ -64,8 +64,7 @@ it.each([
  *    `{code, message}` entry in errors and messages plus a status/request
  *    tail line, with the host stripped to a path-only request line.
  *  - **Status hints.** 401 → `cf auth login`; 403 → token-permissions
- *    hint. (Per AGENTS.md these are status-level only — no per-code
- *    knowledge lives here.)
+ *    hint unless the command suppresses it.
  *  - **Token redaction.** Under `DEBUG`, stack traces are emitted but
  *    long token-shaped strings are redacted.
  *
@@ -421,6 +420,21 @@ describe("handleError", () => {
 				})
 			);
 			expect(stderr()).toContain("Check your API token permissions");
+		});
+
+		it("keeps the 403 hint for the same code outside Worker uploads", () => {
+			const error = new WorkersUtilsAPIError({
+				text: "A request to the Cloudflare API failed.",
+				status: 403,
+				notes: [{ text: "Quota exceeded" }],
+				telemetryMessage: false,
+			});
+			error.code = 10037;
+			handleError(error);
+			expect(stderr()).toContain("Check your API token permissions");
+			expect(renderJsonError(error).error.hint).toBe(
+				"Check your API token permissions"
+			);
 		});
 
 		it("does not emit an auth hint for a 404", () => {

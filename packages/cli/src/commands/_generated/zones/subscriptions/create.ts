@@ -9,70 +9,75 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zones subscriptions create\n\nCreate a zone subscription, either plan or add-ons. Requesting the `free` rate plan does not create a subscription."
-		)
-		.option("app-install-id", {
-			type: "string",
-			description: "app install id.",
-		})
-		.option("component-values", {
-			type: "string",
-			description:
-				'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
-		})
-		.option("frequency", {
-			type: "string",
-			description: "How often the subscription is renewed automatically.",
-			choices: ["weekly", "monthly", "quarterly", "yearly"],
-		})
-		.option("rate-plan-currency", {
-			type: "string",
-			description: "The currency applied to the rate plan subscription.",
-		})
-		.option("rate-plan-externally-managed", {
-			type: "boolean",
-			description:
-				"Whether this rate plan is managed externally from Cloudflare.",
-		})
-		.option("rate-plan-id", {
-			type: "string",
-			description: "The ID of the rate plan.",
-		})
-		.option("rate-plan-is-contract", {
-			type: "boolean",
-			description:
-				"Whether a rate plan is enterprise-based (or newly adopted term contract).",
-		})
-		.option("rate-plan-public-name", {
-			type: "string",
-			description: "The full name of the rate plan.",
-		})
-		.option("rate-plan-scope", {
-			type: "string",
-			description: "The scope that this rate plan applies to.",
-		})
-		.option("rate-plan-sets", {
-			type: "string",
-			array: true,
-			description:
-				"The list of sets this rate plan applies to. Returns array of strings.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"app-install-id": {
+				type: "string",
+				description: "app install id.",
+				deprecated: true,
+			},
+			"component-values": {
+				type: "string",
+				description:
+					'Configurable component values for the subscription. Provide as a JSON array of objects. Shape: [{"default"?: number, "display_name"?: string, "kind"?: "enum" | "sum" | "usage", "name"?: string, "price"?: number, ...more}]. ? marks optional keys.',
+			},
+			frequency: {
+				type: "string",
+				description: "How often the subscription is renewed automatically.",
+				choices: ["weekly", "monthly", "quarterly", "yearly"],
+			},
+			"rate-plan-currency": {
+				type: "string",
+				description: "The currency applied to the rate plan subscription.",
+			},
+			"rate-plan-externally-managed": {
+				type: "boolean",
+				description:
+					"Whether this rate plan is managed externally from Cloudflare.",
+			},
+			"rate-plan-id": {
+				type: "string",
+				description: "The ID of the rate plan.",
+			},
+			"rate-plan-is-contract": {
+				type: "boolean",
+				description:
+					"Whether a rate plan is enterprise-based (or newly adopted term contract).",
+			},
+			"rate-plan-public-name": {
+				type: "string",
+				description: "The full name of the rate plan.",
+			},
+			"rate-plan-scope": {
+				type: "string",
+				description: "The scope that this rate plan applies to.",
+			},
+			"rate-plan-sets": {
+				type: "string",
+				array: true,
+				description:
+					"The list of sets this rate plan applies to. Returns array of strings.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -96,52 +101,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf zones subscriptions create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/subscription`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										app: {
-											install_id: argv["app-install-id"],
-										},
-										component_values: parseObjectArray(
-											argv["component-values"],
-											"component-values"
-										),
-										frequency: argv["frequency"],
-										rate_plan: {
-											currency: argv["rate-plan-currency"],
-											externally_managed: argv["rate-plan-externally-managed"],
-											id: argv["rate-plan-id"],
-											is_contract: argv["rate-plan-is-contract"],
-											public_name: argv["rate-plan-public-name"],
-											scope: argv["rate-plan-scope"],
-											sets: argv["rate-plan-sets"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zones subscriptions create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -169,6 +155,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						sets: argv["rate-plan-sets"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zones subscriptions create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

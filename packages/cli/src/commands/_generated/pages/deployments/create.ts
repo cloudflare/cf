@@ -9,102 +9,117 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag, readMultipartFile } from "#lib/input-validation.js";
+import { commandOptions } from "#lib/file-options.js";
+import {
+	formFile,
+	readFileForFlag,
+	readMultipartFile,
+} from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pages deployments create <project-name>\n\nCreate a Cloudflare Pages deployment from a Git branch or Direct Upload manifest. Git repositories must already be authorized in Cloudflare Pages."
-		)
-		.positional("project-name", {
-			type: "string",
-			description:
-				"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("branch", {
-			type: "string",
-			description:
-				"Git branch to deploy. Uses the branch's \`HEAD\`; defaults to the project's production branch.",
-		})
-		.option("commit-dirty", {
-			type: "string",
-			description:
-				"Whether the associated Git working tree has uncommitted changes. Provide \`true\` or \`false\`.",
-		})
-		.option("commit-hash", {
-			type: "string",
-			description: "Git commit SHA associated with the deployment.",
-		})
-		.option("commit-message", {
-			type: "string",
-			description: "Git commit message associated with the deployment.",
-		})
-		.option("manifest", {
-			type: "string",
-			description:
-				"JSON-encoded object mapping deployment file paths to their uploaded content hashes. Required for Direct Upload deployments. Maximum 20,000 entries. ",
-		})
-		.option("pages-build-output-dir", {
-			type: "string",
-			description: "The build output directory path.",
-		})
-		.option("wrangler-config-hash", {
-			type: "string",
-			description:
-				"Hash of the Wrangler configuration file used for this deployment.",
-		})
-		.option("redirects", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_redirects` form field. Redirects configuration file for the deployment.",
-		})
-		.option("routes-json", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_routes.json` form field. Routes configuration file defining routing rules.",
-		})
-		.option("worker-bundle", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_worker.bundle` form field. Worker bundle file in multipart/form-data format. Mutually exclusive with `_worker.js`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\nMaximum size: 25 MiB.\n",
-		})
-		.option("worker-js", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `_worker.js` form field. Worker JavaScript file. Mutually exclusive with `_worker.bundle`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\n",
-		})
-		.option("functions-filepath-routing-config-json", {
-			type: "string",
-			requiresArg: true,
-			description:
-				"File path for the `functions-filepath-routing-config.json` form field. Functions routing configuration file.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pages deployments create <project-name>\n\nCreate a Cloudflare Pages deployment from a Git branch or Direct Upload manifest. Git repositories must already be authorized in Cloudflare Pages."
+			)
+			.positional("project-name", {
+				type: "string",
+				description:
+					"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
+				demandOption: true,
+			}),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			branch: {
+				type: "string",
+				description:
+					"Git branch to deploy. Uses the branch's `HEAD`; defaults to the project's production branch.",
+			},
+			"commit-dirty": {
+				type: "string",
+				description:
+					"Whether the associated Git working tree has uncommitted changes. Provide `true` or `false`.",
+			},
+			"commit-hash": {
+				type: "string",
+				description: "Git commit SHA associated with the deployment.",
+			},
+			"commit-message": {
+				type: "string",
+				description: "Git commit message associated with the deployment.",
+			},
+			manifest: {
+				type: "string",
+				description:
+					"JSON-encoded object mapping paths relative to the deployment root, each starting with `/`, to the corresponding asset upload `key`. Each asset ID is the first 32 lowercase hex characters of `BLAKE3(base64(file bytes) + extension)`, where `extension` is the file extension without the leading dot (or the empty string if none). For example, the asset ID for `hello.txt` containing `Hello, World!` with no trailing newline is `7d210d8a1c7bde2e87e5d0e0a8d701ba`. Required for Direct Upload deployments. Maximum 20,000 entries. ",
+			},
+			"pages-build-output-dir": {
+				type: "string",
+				description: "The build output directory path.",
+			},
+			"wrangler-config-hash": {
+				type: "string",
+				description:
+					"Hash of the Wrangler configuration file used for this deployment.",
+			},
+			redirects: {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_redirects` form field. Redirects configuration file for the deployment.",
+				allowFile: false,
+			},
+			"routes-json": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_routes.json` form field. Routes configuration file defining routing rules.",
+				allowFile: false,
+			},
+			"worker-bundle": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_worker.bundle` form field. Worker bundle file in multipart/form-data format. Mutually exclusive with `_worker.js`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\nMaximum size: 25 MiB.\n",
+				allowFile: false,
+			},
+			"worker-js": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `_worker.js` form field. Worker JavaScript file. Mutually exclusive with `_worker.bundle`.\nCannot specify both `_worker.js` and `_worker.bundle` in the same request.\n",
+				allowFile: false,
+			},
+			"functions-filepath-routing-config-json": {
+				type: "string",
+				requiresArg: true,
+				description:
+					"File path for the `functions-filepath-routing-config.json` form field. Functions routing configuration file.",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -123,38 +138,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pages deployments create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects/${argv["project-name"] == null ? "<project-name>" : encodeURIComponent(String(argv["project-name"]))}/deployments`,
-						pathParams: { "project-name": String(argv["project-name"] ?? "") },
-						bodyKind: "multipart",
-						body: {
-							body: argv["body"],
-							file: argv["file"],
-							branch: argv["branch"],
-							commit_dirty: argv["commit-dirty"],
-							commit_hash: argv["commit-hash"],
-							commit_message: argv["commit-message"],
-							manifest: argv["manifest"],
-							pages_build_output_dir: argv["pages-build-output-dir"],
-							wrangler_config_hash: argv["wrangler-config-hash"],
-							_redirects: argv["redirects"],
-							"_routes.json": argv["routes-json"],
-							"_worker.bundle": argv["worker-bundle"],
-							"_worker.js": argv["worker-js"],
-							"functions-filepath-routing-config.json":
-								argv["functions-filepath-routing-config-json"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (
@@ -176,11 +163,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
 						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"_headers",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("_headers", formFile(fileContent, argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("_headers", argv.body);
 					}
@@ -237,6 +220,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							)
 						);
 					}
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf pages deployments create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"project-name": String(argv["project-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/pages/projects/${encodeURIComponent(String(argv["project-name"]))}/deployments`,
+								{ body: formData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -251,6 +252,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf pages deployments create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"project-name": String(argv["project-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/pages/projects/${encodeURIComponent(String(argv["project-name"]))}/deployments`,
+								{
+									body: bodyData,
+									headers: { "Content-Type": "multipart/form-data" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -266,6 +288,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					return;
 				}
 
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf pages deployments create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "project-name": String(argv["project-name"] ?? "") },
+						request: client.prepare(operation, {
+							account_id: accountId,
+							project_name: argv["project-name"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						account_id: accountId,

@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/o11y.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,62 +21,63 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 o11y telemetry values\n\nList unique values found in your events."
-		)
-		.option("datasets", {
-			type: "string",
-			array: true,
-			description: "Leave this empty to use the default datasets",
-		})
-		.option("filters", {
-			type: "string",
-			description:
-				'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
-		})
-		.option("key", { type: "string", description: "The key field" })
-		.option("limit", {
-			type: "number",
-			description: "The limit field",
-			default: 50,
-		})
+		),
+		{
+			datasets: {
+				type: "string",
+				array: true,
+				description: "Leave this empty to use the default datasets",
+			},
+			filters: {
+				type: "string",
+				description:
+					'Apply filters before listing values. Supports nested groups via kind: \'group\'. Maximum nesting depth is 4. Provide as a JSON array of objects. Shape: [({"filterCombination": "and" | "or" | "AND" | ...more, "filters": [{...}], "kind": "group"} | ...more)].',
+				defaultDescription: "[]",
+			},
+			key: { type: "string", description: "The key field" },
+			limit: {
+				type: "number",
+				description: "The limit field",
+				defaultDescription: "50",
+			},
+			"needle-is-regex": {
+				type: "boolean",
+				description:
+					"When true, treats the value as a regular expression (RE2 syntax).",
+			},
+			"needle-match-case": {
+				type: "boolean",
+				description:
+					"When true, performs a case-sensitive search. Defaults to case-insensitive.",
+			},
+			"timeframe-from": {
+				type: "number",
+				description: "The timeframe.from field",
+			},
+			"timeframe-to": { type: "number", description: "The timeframe.to field" },
+			type: {
+				type: "string",
+				description: "The type field",
+				choices: ["string", "boolean", "number"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Retrieve values from your telemetry events.",
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("needle-is-regex", {
-			type: "boolean",
-			description:
-				"When true, treats the value as a regular expression (RE2 syntax).",
-		})
-		.option("needle-match-case", {
-			type: "boolean",
-			description:
-				"When true, performs a case-sensitive search. Defaults to case-insensitive.",
-		})
-		.option("timeframe-from", {
-			type: "number",
-			description: "The timeframe.from field",
-		})
 		.coerce("timeframe-from", finiteNumber("--timeframe-from"))
-		.option("timeframe-to", {
-			type: "number",
-			description: "The timeframe.to field",
-		})
-		.coerce("timeframe-to", finiteNumber("--timeframe-to"))
-		.option("type", {
-			type: "string",
-			description: "The type field",
-			choices: ["string", "boolean", "number"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Retrieve values from your telemetry events.",
-		});
+		.coerce("timeframe-to", finiteNumber("--timeframe-to"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -130,48 +128,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf o11y telemetry values",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/telemetry/values`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										datasets: argv["datasets"],
-										filters: parseObjectArray(argv["filters"], "filters"),
-										key: argv["key"],
-										limit: argv["limit"],
-										needle: {
-											isRegex: argv["needle-is-regex"],
-											matchCase: argv["needle-match-case"],
-										},
-										timeframe: {
-											from: argv["timeframe-from"],
-											to: argv["timeframe-to"],
-										},
-										type: argv["type"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf o11y telemetry values",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -196,6 +176,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf o11y telemetry values",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

@@ -8,6 +8,8 @@ export default {
 	query: [
 		"id",
 		"hostname",
+		"match_type",
+		"hostname_suffix",
 		"tunnel_id",
 		"comment",
 		"existed_at",

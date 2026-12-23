@@ -8,57 +8,61 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 speed pages tests list\n\nTest history (list of tests) for a specific webpage."
-		)
-		.option("url", {
-			type: "string",
-			description: "A URL.",
-			demandOption: true,
-		})
-		.option("page", { type: "number", description: "Page" })
+		),
+		{
+			url: { type: "string", description: "A URL.", demandOption: true },
+			page: { type: "number", description: "Page", defaultDescription: "1" },
+			"per-page": {
+				type: "number",
+				description: "Per page",
+				defaultDescription: "20",
+			},
+			region: {
+				type: "string",
+				description: "A test region.",
+				choices: [
+					"asia-east1",
+					"asia-northeast1",
+					"asia-northeast2",
+					"asia-south1",
+					"asia-southeast1",
+					"australia-southeast1",
+					"europe-north1",
+					"europe-southwest1",
+					"europe-west1",
+					"europe-west2",
+					"europe-west3",
+					"europe-west4",
+					"europe-west8",
+					"europe-west9",
+					"me-west1",
+					"southamerica-east1",
+					"us-central1",
+					"us-east1",
+					"us-east4",
+					"us-south1",
+					"us-west1",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", { type: "number", description: "Per page" })
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("region", {
-			type: "string",
-			description: "A test region.",
-			choices: [
-				"asia-east1",
-				"asia-northeast1",
-				"asia-northeast2",
-				"asia-south1",
-				"asia-southeast1",
-				"australia-southeast1",
-				"europe-north1",
-				"europe-southwest1",
-				"europe-west1",
-				"europe-west2",
-				"europe-west3",
-				"europe-west4",
-				"europe-west8",
-				"europe-west9",
-				"me-west1",
-				"southamerica-east1",
-				"us-central1",
-				"us-east1",
-				"us-east4",
-				"us-south1",
-				"us-west1",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -82,28 +86,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					per_page: argv["per-page"],
 					region: argv["region"],
 				};
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf speed pages tests list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/speed_api/pages/${argv["url"] == null ? "<url>" : encodeURIComponent(String(argv["url"]))}/tests`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 							url: String(argv["url"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							url: argv["url"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						zone_id: zoneId,

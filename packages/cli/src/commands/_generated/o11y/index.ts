@@ -1,4 +1,6 @@
 import $agents from "./agents/index.js";
+import $config from "./config/index.js";
+import $datasets from "./datasets/index.js";
 import $destinations from "./destinations/index.js";
 import $issues from "./issues/index.js";
 import $metricsexport from "./metrics-export/index.js";
@@ -22,6 +24,8 @@ const command: CommandModule<CommonYargsOptions> = {
 		return yargs
 			.command($usage)
 			.command($agents)
+			.command($config)
+			.command($datasets)
 			.command($destinations)
 			.command($issues)
 			.command($metricsexport)

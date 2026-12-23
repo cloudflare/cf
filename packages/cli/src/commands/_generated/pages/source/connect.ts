@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pages.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,95 +20,100 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 pages source connect <project-name>\n\nConnect a GitHub or GitLab repository to a Cloudflare Pages project to enable Git-based deployments."
-		)
-		.positional("project-name", {
-			type: "string",
-			description:
-				"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
-			demandOption: true,
-		})
-		.option("source-config-deployments-enabled", {
-			type: "boolean",
-			description:
-				"Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
-		})
-		.option("source-config-owner", {
-			type: "string",
-			description: "The owner of the repository.",
-		})
-		.option("source-config-owner-id", {
-			type: "string",
-			description: "The owner ID of the repository.",
-		})
-		.option("source-config-path-excludes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of paths that should be excluded from triggering a preview deployment. Wildcard syntax (`*`) is supported.",
-		})
-		.option("source-config-path-includes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of paths that should be watched to trigger a preview deployment. Wildcard syntax (`*`) is supported.",
-		})
-		.option("source-config-pr-comments-enabled", {
-			type: "boolean",
-			description: "Whether to enable PR comments.",
-		})
-		.option("source-config-preview-branch-excludes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of branches that should not trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
-		})
-		.option("source-config-preview-branch-includes", {
-			type: "string",
-			array: true,
-			description:
-				"A list of branches that should trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
-		})
-		.option("source-config-preview-deployment-setting", {
-			type: "string",
-			description:
-				"Controls whether commits to preview branches trigger a preview deployment.",
-			choices: ["all", "none", "custom"],
-		})
-		.option("source-config-production-branch", {
-			type: "string",
-			description: "The production branch of the repository.",
-		})
-		.option("source-config-production-deployments-enabled", {
-			type: "boolean",
-			description:
-				"Whether to trigger a production deployment on commits to the production branch.",
-		})
-		.option("source-config-repo-id", {
-			type: "string",
-			description: "The ID of the repository.",
-		})
-		.option("source-config-repo-name", {
-			type: "string",
-			description: "The name of the repository.",
-		})
-		.option("type", {
-			type: "string",
-			description: "The source control management provider.",
-			choices: ["github", "gitlab"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Repository and deployment settings for connecting a Git repository to a Pages project.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 pages source connect <project-name>\n\nConnect a GitHub or GitLab repository to a Cloudflare Pages project to enable Git-based deployments."
+			)
+			.positional("project-name", {
+				type: "string",
+				description:
+					"Name of the Pages project. Must begin with a lowercase letter or digit and contain only lowercase letters, digits, and hyphens.",
+				demandOption: true,
+			}),
+		{
+			"source-config-deployments-enabled": {
+				type: "boolean",
+				description:
+					"Whether to enable automatic deployments when pushing to the source repository.\nWhen disabled, no deployments (production or preview) will be triggered automatically.\n",
+				deprecated: true,
+			},
+			"source-config-owner": {
+				type: "string",
+				description: "The owner of the repository.",
+			},
+			"source-config-owner-id": {
+				type: "string",
+				description: "The owner ID of the repository.",
+			},
+			"source-config-path-excludes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of paths that should be excluded from triggering a preview deployment. Wildcard syntax (`*`) is supported.",
+			},
+			"source-config-path-includes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of paths that should be watched to trigger a preview deployment. Wildcard syntax (`*`) is supported.",
+			},
+			"source-config-pr-comments-enabled": {
+				type: "boolean",
+				description: "Whether to enable PR comments.",
+			},
+			"source-config-preview-branch-excludes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of branches that should not trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
+			},
+			"source-config-preview-branch-includes": {
+				type: "string",
+				array: true,
+				description:
+					"A list of branches that should trigger a preview deployment. Wildcard syntax (`*`) is supported. Must be used with `preview_deployment_setting` set to `custom`.",
+			},
+			"source-config-preview-deployment-setting": {
+				type: "string",
+				description:
+					"Controls whether commits to preview branches trigger a preview deployment.",
+				choices: ["all", "none", "custom"],
+			},
+			"source-config-production-branch": {
+				type: "string",
+				description: "The production branch of the repository.",
+			},
+			"source-config-production-deployments-enabled": {
+				type: "boolean",
+				description:
+					"Whether to trigger a production deployment on commits to the production branch.",
+			},
+			"source-config-repo-id": {
+				type: "string",
+				description: "The ID of the repository.",
+			},
+			"source-config-repo-name": {
+				type: "string",
+				description: "The name of the repository.",
+			},
+			type: {
+				type: "string",
+				description: "The source control management provider.",
+				choices: ["github", "gitlab"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Repository and deployment settings for connecting a Git repository to a Pages project.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -222,58 +224,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pages source connect",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects/${argv["project-name"] == null ? "<project-name>" : encodeURIComponent(String(argv["project-name"]))}/source`,
-						pathParams: { "project-name": String(argv["project-name"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										config: {
-											deployments_enabled:
-												argv["source-config-deployments-enabled"],
-											owner: argv["source-config-owner"],
-											owner_id: argv["source-config-owner-id"],
-											path_excludes: argv["source-config-path-excludes"],
-											path_includes: argv["source-config-path-includes"],
-											pr_comments_enabled:
-												argv["source-config-pr-comments-enabled"],
-											preview_branch_excludes:
-												argv["source-config-preview-branch-excludes"],
-											preview_branch_includes:
-												argv["source-config-preview-branch-includes"],
-											preview_deployment_setting:
-												argv["source-config-preview-deployment-setting"],
-											production_branch:
-												argv["source-config-production-branch"],
-											production_deployments_enabled:
-												argv["source-config-production-deployments-enabled"],
-											repo_id: argv["source-config-repo-id"],
-											repo_name: argv["source-config-repo-name"],
-										},
-										type: argv["type"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf pages source connect",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"project-name": String(argv["project-name"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								project_name: argv["project-name"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -309,6 +286,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					type: argv["type"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf pages source connect",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "project-name": String(argv["project-name"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							project_name: argv["project-name"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

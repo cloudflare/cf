@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pipelines.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,77 +18,80 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 pipelines streams create\n\nCreate a new Stream.")
-		.option("format-decimal-encoding", {
-			type: "string",
-			description: "The format.decimal_encoding field",
-			choices: ["number", "string", "bytes"],
-		})
-		.option("format-timestamp-format", {
-			type: "string",
-			description: "The format.timestamp_format field",
-			choices: ["rfc3339", "unix_millis"],
-		})
-		.option("format-unstructured", {
-			type: "boolean",
-			description: "The format.unstructured field",
-		})
-		.option("format-type", {
-			type: "string",
-			description: "The format.type field",
-			choices: ["json", "parquet"],
-		})
-		.option("format-compression", {
-			type: "string",
-			description: "The format.compression field",
-			choices: ["uncompressed", "snappy", "gzip", "zstd", "lz4"],
-		})
-		.option("format-row-group-bytes", {
-			type: "number",
-			description: "The format.row_group_bytes field",
-		})
+	return commandOptions(
+		yargs.usage("$0 pipelines streams create\n\nCreate a new Stream."),
+		{
+			"format-decimal-encoding": {
+				type: "string",
+				description: "The format.decimal_encoding field",
+				choices: ["number", "string", "bytes"],
+			},
+			"format-timestamp-format": {
+				type: "string",
+				description: "The format.timestamp_format field",
+				choices: ["rfc3339", "unix_millis"],
+			},
+			"format-unstructured": {
+				type: "boolean",
+				description: "The format.unstructured field",
+			},
+			"format-type": {
+				type: "string",
+				description: "The format.type field",
+				choices: ["json", "parquet"],
+			},
+			"format-compression": {
+				type: "string",
+				description: "The format.compression field",
+				choices: ["uncompressed", "snappy", "gzip", "zstd", "lz4"],
+			},
+			"format-row-group-bytes": {
+				type: "number",
+				description: "The format.row_group_bytes field",
+			},
+			"http-authentication": {
+				type: "boolean",
+				description:
+					"Indicates that authentication is required for the HTTP endpoint.",
+			},
+			"http-cors-origins": {
+				type: "string",
+				array: true,
+				description: "The http.cors.origins field",
+			},
+			"http-enabled": {
+				type: "boolean",
+				description: "Indicates that the HTTP endpoint is enabled.",
+			},
+			name: {
+				type: "string",
+				description: "Specifies the name of the Stream.",
+			},
+			"schema-fields": {
+				type: "string",
+				description:
+					'The schema.fields field. Provide as a JSON array of objects. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
+			},
+			"schema-inferred": {
+				type: "boolean",
+				description: "The schema.inferred field",
+			},
+			"worker-binding-enabled": {
+				type: "boolean",
+				description: "Indicates that the worker binding is enabled.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("format-row-group-bytes", finiteNumber("--format-row-group-bytes"))
-		.option("http-authentication", {
-			type: "boolean",
-			description:
-				"Indicates that authentication is required for the HTTP endpoint.",
-		})
-		.option("http-cors-origins", {
-			type: "string",
-			array: true,
-			description: "The http.cors.origins field",
-		})
-		.option("http-enabled", {
-			type: "boolean",
-			description: "Indicates that the HTTP endpoint is enabled.",
-		})
-		.option("name", {
-			type: "string",
-			description: "Specifies the name of the Stream.",
-		})
-		.option("schema-fields", {
-			type: "string",
-			description:
-				'The schema.fields field. Provide as a JSON array of objects. Shape: [(({"type": "int32"} | {"type": "int64"} | {"type": "float32"} | ...more) & {"name": string, "metadata_key"?: (string | null), "required"?: boolean, "sql_name"?: string})]. ? marks optional keys.',
-		})
-		.option("schema-inferred", {
-			type: "boolean",
-			description: "The schema.inferred field",
-		})
-		.option("worker-binding-enabled", {
-			type: "boolean",
-			description: "Indicates that the worker binding is enabled.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("format-decimal-encoding", [
 			"format-compression",
 			"format-row-group-bytes",
@@ -188,61 +188,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pipelines streams create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines/v1/streams`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										format: {
-											decimal_encoding: argv["format-decimal-encoding"],
-											timestamp_format: argv["format-timestamp-format"],
-											unstructured: argv["format-unstructured"],
-											type: argv["format-type"],
-											compression: argv["format-compression"],
-											row_group_bytes: argv["format-row-group-bytes"],
-										},
-										http: {
-											authentication: argv["http-authentication"],
-											cors: {
-												origins: argv["http-cors-origins"],
-											},
-											enabled: argv["http-enabled"],
-										},
-										name: argv["name"],
-										schema: {
-											fields: parseObjectArray(
-												argv["schema-fields"],
-												"schema-fields"
-											),
-											inferred: argv["schema-inferred"],
-										},
-										worker_binding: {
-											enabled: argv["worker-binding-enabled"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf pipelines streams create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -277,6 +246,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						enabled: argv["worker-binding-enabled"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf pipelines streams create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

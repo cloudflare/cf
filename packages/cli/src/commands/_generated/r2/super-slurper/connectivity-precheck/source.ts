@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/r2.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,60 +20,56 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 r2 super-slurper connectivity-precheck source\n\nCheck whether tokens are valid against the source bucket"
-		)
-		.option("bucket", { type: "string", description: "The bucket field" })
-		.option("endpoint", {
-			type: "string",
-			description: "Custom S3-compatible endpoint that must use https://.",
-		})
-		.option("keys", {
-			type: "string",
-			array: true,
-			description: "The keys field",
-		})
-		.option("path-prefix", {
-			type: "string",
-			description: "The pathPrefix field",
-		})
-		.option("region", { type: "string", description: "The region field" })
-		.option("secret-access-key-id", {
-			type: "string",
-			description: "The secret.accessKeyId field",
-		})
-		.option("secret-secret-access-key", {
-			type: "string",
-			description: "The secret.secretAccessKey field",
-		})
-		.option("secret-client-email", {
-			type: "string",
-			description: "The secret.clientEmail field",
-		})
-		.option("secret-private-key", {
-			type: "string",
-			description: "The secret.privateKey field",
-		})
-		.option("vendor", {
-			type: "string",
-			description: "The vendor field",
-			choices: ["s3", "gcs", "r2"],
-		})
-		.option("jurisdiction", {
-			type: "string",
-			description: "The jurisdiction field",
-			choices: ["default", "eu", "us", "fedramp"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
+		),
+		{
+			bucket: { type: "string", description: "The bucket field" },
+			endpoint: {
+				type: "string",
+				description: "Custom S3-compatible endpoint that must use https://.",
+			},
+			keys: { type: "string", array: true, description: "The keys field" },
+			"path-prefix": { type: "string", description: "The pathPrefix field" },
+			region: { type: "string", description: "The region field" },
+			"secret-access-key-id": {
+				type: "string",
+				description: "The secret.accessKeyId field",
+			},
+			"secret-secret-access-key": {
+				type: "string",
+				description: "The secret.secretAccessKey field",
+			},
+			"secret-client-email": {
+				type: "string",
+				description: "The secret.clientEmail field",
+			},
+			"secret-private-key": {
+				type: "string",
+				description: "The secret.privateKey field",
+			},
+			vendor: {
+				type: "string",
+				description: "The vendor field",
+				choices: ["s3", "gcs", "r2"],
+			},
+			jurisdiction: {
+				type: "string",
+				description: "The jurisdiction field",
+				choices: ["default", "eu", "us", "fedramp"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.conflicts("endpoint", [
 			"secret-client-email",
 			"secret-private-key",
@@ -158,52 +151,34 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf r2 super-slurper connectivity-precheck source",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/slurper/source/connectivity-precheck`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										bucket: argv["bucket"],
-										endpoint: argv["endpoint"],
-										keys: argv["keys"],
-										pathPrefix: argv["path-prefix"],
-										region: argv["region"],
-										secret: {
-											accessKeyId: argv["secret-access-key-id"],
-											secretAccessKey: argv["secret-secret-access-key"],
-											clientEmail: argv["secret-client-email"],
-											privateKey: argv["secret-private-key"],
-										},
-										vendor: argv["vendor"],
-										jurisdiction: argv["jurisdiction"],
-									}),
-						sensitiveBodyPaths: [
-							["secret", "secretAccessKey"],
-							["secret", "privateKey"],
-						],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf r2 super-slurper connectivity-precheck source",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+							sensitiveBodyPaths: [
+								["secret", "secretAccessKey"],
+								["secret", "privateKey"],
+							],
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -228,6 +203,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					vendor: argv["vendor"],
 					jurisdiction: argv["jurisdiction"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf r2 super-slurper connectivity-precheck source",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+						sensitiveBodyPaths: [
+							["secret", "secretAccessKey"],
+							["secret", "privateKey"],
+						],
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

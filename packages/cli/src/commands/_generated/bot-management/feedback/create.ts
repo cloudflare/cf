@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -19,59 +20,58 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 bot-management feedback create\n\nSubmit a feedback report for the specified zone. Use `type` to indicate whether the report is a false positive (good traffic flagged as bot) or a false negative (bot traffic missed). Furthermore, you can also use `expression` as a wirefilter to identify the affected traffic sample. See more accepted API fields and expression types at https://developers.cloudflare.com/bots/concepts/feedback-loop/#api-fields and https://developers.cloudflare.com/bots/concepts/feedback-loop/#expression-fields, respectively."
-		)
-		.option("description", {
-			type: "string",
-			description: "The description field",
-		})
-		.option("expression", {
-			type: "string",
-			description:
-				"Wirefilter expression describing the traffic being reported.",
-		})
-		.option("first-request-seen-at", {
-			type: "string",
-			description: "The first_request_seen_at field",
-		})
-		.option("last-request-seen-at", {
-			type: "string",
-			description: "The last_request_seen_at field",
-		})
-		.option("requests", { type: "number", description: "The requests field" })
-		.coerce("requests", finiteNumber("--requests"))
-		.option("requests-by-attribute", {
-			type: "string",
-			description:
-				'Top attributes contributing to the feedback sample. Keys include topASNs, topCountries, topHosts, topIPs, topJA3Hashes, topJA4s, topPaths, topUserAgents. Provide as a JSON object. Shape: {"<key>": [{...}]}.',
-		})
-		.option("requests-by-score", {
-			type: "string",
-			description:
-				'Map of bot scores (1-99) to request counts. Sum must equal `requests`. Provide as a JSON object. Shape: {"<key>": number}.',
-		})
-		.option("requests-by-score-src", {
-			type: "string",
-			description:
-				'Map of score source to request counts. Sum must equal `requests`. Provide as a JSON object. Shape: {"<key>": number}.',
-		})
-		.option("subtype", { type: "string", description: "The subtype field" })
-		.option("type", {
-			type: "string",
-			description: "Type of feedback report.",
-			choices: ["false_positive", "false_negative"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			description: { type: "string", description: "The description field" },
+			expression: {
+				type: "string",
+				description:
+					"Wirefilter expression describing the traffic being reported.",
+			},
+			"first-request-seen-at": {
+				type: "string",
+				description: "The first_request_seen_at field",
+			},
+			"last-request-seen-at": {
+				type: "string",
+				description: "The last_request_seen_at field",
+			},
+			requests: { type: "number", description: "The requests field" },
+			"requests-by-attribute": {
+				type: "string",
+				description:
+					'Top attributes contributing to the feedback sample. Keys include topASNs, topCountries, topHosts, topIPs, topJA3Hashes, topJA4s, topPaths, topUserAgents. Provide as a JSON object. Shape: {"<key>": [{...}]}.',
+			},
+			"requests-by-score": {
+				type: "string",
+				description:
+					'Map of bot scores (1-99) to request counts. Sum must equal `requests`. Provide as a JSON object. Shape: {"<key>": number}.',
+			},
+			"requests-by-score-src": {
+				type: "string",
+				description:
+					'Map of score source to request counts. Sum must equal `requests`. Provide as a JSON object. Shape: {"<key>": number}.',
+			},
+			subtype: { type: "string", description: "The subtype field" },
+			type: {
+				type: "string",
+				description: "Type of feedback report.",
+				choices: ["false_positive", "false_negative"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("requests", finiteNumber("--requests"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -143,67 +143,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf bot-management feedback create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/bot_management/feedback`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body, [
-										{
-											path: ["requests_by_attribute"],
-											flag: "requests-by-attribute",
-										},
-										{ path: ["requests_by_score"], flag: "requests-by-score" },
-										{
-											path: ["requests_by_score_src"],
-											flag: "requests-by-score-src",
-										},
-									])
-								: compactBody(
-										{
-											description: argv["description"],
-											expression: argv["expression"],
-											first_request_seen_at: argv["first-request-seen-at"],
-											last_request_seen_at: argv["last-request-seen-at"],
-											requests: argv["requests"],
-											requests_by_attribute: parseJsonMap(
-												argv["requests-by-attribute"],
-												"requests-by-attribute",
-												true
-											),
-											requests_by_score: parseJsonMap(
-												argv["requests-by-score"],
-												"requests-by-score",
-												true
-											),
-											requests_by_score_src: parseJsonMap(
-												argv["requests-by-score-src"],
-												"requests-by-score-src",
-												true
-											),
-											subtype: argv["subtype"],
-											type: argv["type"],
-										},
-										[
-											["requests_by_attribute"],
-											["requests_by_score"],
-											["requests_by_score_src"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? parseBody(argv.body, [
@@ -221,11 +160,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf bot-management feedback create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -266,6 +222,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["requests_by_score_src"],
 					]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf bot-management feedback create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

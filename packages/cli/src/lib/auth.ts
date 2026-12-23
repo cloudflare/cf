@@ -153,12 +153,17 @@ function passthroughUrl(
 const clientTimeouts = new WeakMap<Client, number>();
 const uploadClients = new WeakMap<Client, Client>();
 
-export async function requestApi<T>(
+/**
+ * The request `requestApi` would send, without sending it: as `requestApi`
+ * builds it, before the client adds its own headers and authentication. A
+ * dry run shows it.
+ */
+export function prepareApiRequest(
 	client: Client,
 	method: HttpMethod,
 	path: string,
 	options: PassthroughOptions = {}
-): Promise<T> {
+) {
 	const baseURL = client.baseUrl;
 	const url = passthroughUrl(path, baseURL, options.query);
 	const headers: Record<string, string> = { ...options.headers };
@@ -174,7 +179,21 @@ export async function requestApi<T>(
 			body = JSON.stringify(options.body);
 		}
 	}
+	return { method, url, headers, body };
+}
 
+export async function requestApi<T>(
+	client: Client,
+	method: HttpMethod,
+	path: string,
+	options: PassthroughOptions = {}
+): Promise<T> {
+	const { url, headers, body } = prepareApiRequest(
+		client,
+		method,
+		path,
+		options
+	);
 	const uploadClient =
 		options.timeout === undefined && isUploadBody(body)
 			? uploadClients.get(client)
@@ -293,6 +312,17 @@ export function createCloudflareClientWithToken(
 		);
 	}
 	return client;
+}
+
+/** The token for a request a dry run sends. */
+async function getDryRunAuthToken(): Promise<string> {
+	// Logging in may create a temporary account, which a dry run must not do.
+	if (isTemporaryAccountRequested()) {
+		throw new Error(
+			"This command's dry run cannot be used with --temporary-account. Remove --dry-run to run the command for real."
+		);
+	}
+	return getAuthToken();
 }
 
 /**
@@ -441,12 +471,6 @@ const LOCAL_MODE_PLACEHOLDER_TOKEN = "cf-local-mode-no-auth";
 export async function createCommandClient(
 	args: CommandClientArgs
 ): Promise<Cloudflare> {
-	if (args.dryRun && isTemporaryAccountRequested()) {
-		throw new Error(
-			"This command's dry run cannot be used with --temporary-account. Remove --dry-run to run the command for real."
-		);
-	}
-
 	const baseURL = getCloudflareApiBaseUrl({
 		compliance_region: await getComplianceRegion(),
 	});
@@ -469,9 +493,14 @@ export async function createCommandClient(
 		});
 	}
 
-	await getAuthToken();
+	// A real run logs in now, before the command asks for missing fields. A
+	// dry run logs in only if it sends a request, such as `cf ai run` loading
+	// a model's schema; a generated command's dry run sends nothing.
+	if (!args.dryRun) {
+		await getAuthToken();
+	}
 	return createCloudflareClientWithToken({
-		apiToken: getAuthToken,
+		apiToken: args.dryRun ? getDryRunAuthToken : getAuthToken,
 		onSuccessMessages: logApiWarnings,
 		baseURL,
 		defaultHeaders: getDefaultHeaders(),

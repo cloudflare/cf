@@ -8,52 +8,58 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 radar entities asns list\n\nRetrieves a list of autonomous systems."
-		)
-		.option("limit", {
-			type: "number",
-			description: "Limits the number of objects returned in the response.",
-		})
+		),
+		{
+			limit: {
+				type: "number",
+				description: "Limits the number of objects returned in the response.",
+				defaultDescription: "5",
+			},
+			offset: {
+				type: "number",
+				description:
+					"Skips the specified number of objects before fetching the results.",
+			},
+			asn: {
+				type: "string",
+				description:
+					"Filters results by Autonomous System. Specify one or more Autonomous System Numbers (ASNs) as a comma-separated list.",
+			},
+			location: {
+				type: "string",
+				description:
+					"Filters results by location. Specify an alpha-2 location code.",
+			},
+			"order-by": {
+				type: "string",
+				description: "Specifies the metric to order the ASNs by.",
+				choices: ["ASN", "POPULATION"],
+				defaultDescription: '"ASN"',
+			},
+			format: {
+				type: "string",
+				description: "Format in which results will be returned.",
+				choices: ["JSON", "CSV"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("limit", finiteNumber("--limit"))
-		.option("offset", {
-			type: "number",
-			description:
-				"Skips the specified number of objects before fetching the results.",
-		})
-		.coerce("offset", finiteNumber("--offset"))
-		.option("asn", {
-			type: "string",
-			description:
-				"Filters results by Autonomous System. Specify one or more Autonomous System Numbers (ASNs) as a comma-separated list.",
-		})
-		.option("location", {
-			type: "string",
-			description:
-				"Filters results by location. Specify an alpha-2 location code.",
-		})
-		.option("order-by", {
-			type: "string",
-			description: "Specifies the metric to order the ASNs by.",
-			choices: ["ASN", "POPULATION"],
-		})
-		.option("format", {
-			type: "string",
-			description: "Format in which results will be returned.",
-			choices: ["JSON", "CSV"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("offset", finiteNumber("--offset"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -80,21 +86,19 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					orderBy: argv["order-by"],
 					format: argv["format"],
 				};
+				const client = await createCommandClient(argv);
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command: "cf radar entities asns list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/radar/entities/asns`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, queryParams),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, queryParams)
 				);

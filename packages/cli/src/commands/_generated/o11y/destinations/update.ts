@@ -6,77 +6,77 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/o11y.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 o11y destinations update <slug>\n\nUpdate an existing Workers Observability Telemetry Destination."
-		)
-		.positional("slug", {
-			type: "string",
-			description: "Slug",
-			demandOption: true,
-		})
-		.option("configuration-headers", {
-			type: "string",
-			description:
-				'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": (string | null)}.',
-		})
-		.option("configuration-replace-headers", {
-			type: "boolean",
-			description: "The configuration.replaceHeaders field",
-		})
-		.option("configuration-type", {
-			type: "string",
-			description: "The configuration.type field",
-			choices: ["logpush"],
-		})
-		.option("configuration-url", {
-			type: "string",
-			description: "The configuration.url field",
-		})
-		.option("enabled", { type: "boolean", description: "The enabled field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.check((argv) => {
-			const groupSet = [
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 o11y destinations update <slug>\n\nUpdate an existing Workers Observability Telemetry Destination."
+			)
+			.positional("slug", {
+				type: "string",
+				description: "Slug",
+				demandOption: true,
+			}),
+		{
+			"configuration-headers": {
+				type: "string",
+				description:
+					'The configuration.headers field. Provide as a JSON object. Shape: {"<key>": (string | null)}.',
+			},
+			"configuration-replace-headers": {
+				type: "boolean",
+				description: "The configuration.replaceHeaders field",
+			},
+			"configuration-type": {
+				type: "string",
+				description: "The configuration.type field",
+				choices: ["logpush"],
+			},
+			"configuration-url": {
+				type: "string",
+				description: "The configuration.url field",
+			},
+			enabled: { type: "boolean", description: "The enabled field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).check((argv) => {
+		const groupSet = [
+			"configuration-headers",
+			"configuration-replace-headers",
+			"configuration-type",
+			"configuration-url",
+		].some((k) => argv[k] !== undefined);
+		if (!argv.body && groupSet) {
+			const missing = [
 				"configuration-headers",
-				"configuration-replace-headers",
 				"configuration-type",
 				"configuration-url",
-			].some((k) => argv[k] !== undefined);
-			if (!argv.body && groupSet) {
-				const missing = [
-					"configuration-headers",
-					"configuration-type",
-					"configuration-url",
-				].filter((k) => argv[k] === undefined);
-				if (missing.length > 0) {
-					throw new Error(
-						`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --configuration-* flag is set`
-					);
-				}
+			].filter((k) => argv[k] === undefined);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --configuration-* flag is set`
+				);
 			}
-			return true;
-		});
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;
@@ -107,48 +107,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf o11y destinations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/destinations/${argv["slug"] == null ? "<slug>" : encodeURIComponent(String(argv["slug"]))}`,
-						pathParams: { slug: String(argv["slug"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											configuration: {
-												headers: parseJsonMap(
-													argv["configuration-headers"],
-													"configuration-headers"
-												),
-												replaceHeaders: argv["configuration-replace-headers"],
-												type: argv["configuration-type"],
-												url: argv["configuration-url"],
-											},
-											enabled: argv["enabled"],
-										},
-										[["configuration", "headers"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf o11y destinations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { slug: String(argv["slug"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								slug: argv["slug"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -177,6 +160,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["configuration", "headers"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf o11y destinations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { slug: String(argv["slug"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							slug: argv["slug"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

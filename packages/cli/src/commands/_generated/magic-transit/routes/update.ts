@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/magic-transit.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,57 +18,61 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 magic-transit routes update <route-id>\n\nUpdate a specific Magic static route. Use `?validate_only=true` as an optional query parameter to run validation only without persisting changes."
-		)
-		.positional("route-id", {
-			type: "string",
-			description: "Identifier",
-			demandOption: true,
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"An optional human provided description of the static route.",
-		})
-		.option("nexthop", {
-			type: "string",
-			description: "The next-hop IP Address for the static route.",
-		})
-		.option("prefix", {
-			type: "string",
-			description: "IP Prefix in Classless Inter-Domain Routing format.",
-		})
-		.option("priority", {
-			type: "number",
-			description: "Priority of the static route.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 magic-transit routes update <route-id>\n\nUpdate a specific Magic static route. Use `?validate_only=true` as an optional query parameter to run validation only without persisting changes."
+			)
+			.positional("route-id", {
+				type: "string",
+				description: "Identifier",
+				demandOption: true,
+			}),
+		{
+			description: {
+				type: "string",
+				description:
+					"An optional human provided description of the static route.",
+			},
+			nexthop: {
+				type: "string",
+				description: "The next-hop IP Address for the static route.",
+			},
+			prefix: {
+				type: "string",
+				description: "IP Prefix in Classless Inter-Domain Routing format.",
+			},
+			priority: {
+				type: "number",
+				description: "Priority of the static route.",
+			},
+			"scope-colo-names": {
+				type: "string",
+				array: true,
+				description: "List of colo names for the ECMP scope.",
+			},
+			"scope-colo-regions": {
+				type: "string",
+				array: true,
+				description: "List of colo regions for the ECMP scope.",
+			},
+			weight: {
+				type: "number",
+				description: "Optional weight of the ECMP scope - if provided.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("priority", finiteNumber("--priority"))
-		.option("scope-colo-names", {
-			type: "string",
-			array: true,
-			description: "List of colo names for the ECMP scope.",
-		})
-		.option("scope-colo-regions", {
-			type: "string",
-			array: true,
-			description: "List of colo regions for the ECMP scope.",
-		})
-		.option("weight", {
-			type: "number",
-			description: "Optional weight of the ECMP scope - if provided.",
-		})
-		.coerce("weight", finiteNumber("--weight"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("weight", finiteNumber("--weight"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -109,44 +110,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf magic-transit routes update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/routes/${argv["route-id"] == null ? "<route-id>" : encodeURIComponent(String(argv["route-id"]))}`,
-						pathParams: { "route-id": String(argv["route-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										description: argv["description"],
-										nexthop: argv["nexthop"],
-										prefix: argv["prefix"],
-										priority: argv["priority"],
-										scope: {
-											colo_names: argv["scope-colo-names"],
-											colo_regions: argv["scope-colo-regions"],
-										},
-										weight: argv["weight"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf magic-transit routes update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "route-id": String(argv["route-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								route_id: argv["route-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -171,6 +159,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					weight: argv["weight"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf magic-transit routes update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "route-id": String(argv["route-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							route_id: argv["route-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

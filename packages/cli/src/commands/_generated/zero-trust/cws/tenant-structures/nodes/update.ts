@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,47 +17,48 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust cws tenant-structures nodes update <node-id>\n\nUpdates the node's display name or parent while preserving its immutable identity fields."
-		)
-		.positional("node-id", {
-			type: "string",
-			description: "ID of the node to update",
-			demandOption: true,
-		})
-		.option("structure-id", {
-			type: "string",
-			description: "ID of the parent tenant structure",
-			demandOption: true,
-		})
-		.option("name", {
-			type: "string",
-			description: "Full replacement display name.",
-		})
-		.option("native-id", {
-			type: "string",
-			description:
-				"Cloud-native identifier. Must match the existing immutable value.",
-		})
-		.option("node-kind", {
-			type: "string",
-			description:
-				"Position in the tree. Must match the existing immutable value.",
-		})
-		.option("parent", {
-			type: "string",
-			description: "Full replacement parent native ID; omit for the root.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust cws tenant-structures nodes update <node-id>\n\nUpdates the node's display name or parent while preserving its immutable identity fields."
+			)
+			.positional("node-id", {
+				type: "string",
+				description: "ID of the node to update",
+				demandOption: true,
+			}),
+		{
+			"structure-id": {
+				type: "string",
+				description: "ID of the parent tenant structure",
+				demandOption: true,
+			},
+			name: { type: "string", description: "Full replacement display name." },
+			"native-id": {
+				type: "string",
+				description:
+					"Cloud-native identifier. Must match the existing immutable value.",
+			},
+			"node-kind": {
+				type: "string",
+				description:
+					"Position in the tree. Must match the existing immutable value.",
+			},
+			parent: {
+				type: "string",
+				description: "Full replacement parent native ID; omit for the root.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -93,42 +91,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust cws tenant-structures nodes update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cws/tenant-structures/${argv["structure-id"] == null ? "<structure-id>" : encodeURIComponent(String(argv["structure-id"]))}/nodes/${argv["node-id"] == null ? "<node-id>" : encodeURIComponent(String(argv["node-id"]))}`,
-						pathParams: {
-							"structure-id": String(argv["structure-id"] ?? ""),
-							"node-id": String(argv["node-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										name: argv["name"],
-										native_id: argv["native-id"],
-										node_kind: argv["node-kind"],
-										parent: argv["parent"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust cws tenant-structures nodes update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"structure-id": String(argv["structure-id"] ?? ""),
+								"node-id": String(argv["node-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								structure_id: argv["structure-id"],
+								node_id: argv["node-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -149,6 +140,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					node_kind: argv["node-kind"],
 					parent: argv["parent"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust cws tenant-structures nodes update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"structure-id": String(argv["structure-id"] ?? ""),
+							"node-id": String(argv["node-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							structure_id: argv["structure-id"],
+							node_id: argv["node-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

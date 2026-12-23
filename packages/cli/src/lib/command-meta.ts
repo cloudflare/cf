@@ -16,8 +16,11 @@ export interface ArgumentMeta {
 	type: "string" | "number" | "boolean";
 	/** Whether the argument is required */
 	required: boolean;
+	deprecated?: boolean;
 	/** Human-readable description */
 	description: string;
+	/** Informational API default for an optional argument */
+	default?: unknown;
 	/** Allowed values for enumerated types */
 	enum?: string[];
 	/** Dynamic completion source for this argument */
@@ -34,7 +37,8 @@ export interface OptionMeta {
 	array?: boolean;
 	/** Whether the option is required */
 	required: boolean;
-	/** Default value if not provided */
+	deprecated?: boolean;
+	/** Default shown in help; generated API options do not send it when omitted */
 	default?: unknown;
 	/** Human-readable description */
 	description: string;

@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,54 +16,57 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one requests list\n\nRetrieves a paginated list of RFIs with filtering and sorting options."
-		)
-		.option("project-type", {
-			type: "string",
-			description: "RFI project type",
-			demandOption: true,
-		})
-		.option("page", { type: "number", description: "Page" })
+		),
+		{
+			"project-type": {
+				type: "string",
+				description: "RFI project type",
+				demandOption: true,
+			},
+			page: { type: "number", description: "Page" },
+			"page-size": { type: "number", description: "PageSize" },
+			status: {
+				type: "string",
+				description:
+					"Status filter. Projects with a narrowed dashboard vocabulary accept only their customer-facing values.",
+			},
+			search: { type: "string", description: "Search" },
+			"created-by": {
+				type: "string",
+				description:
+					"Filter by creator email. NOTE: For the `legal-response` project type this query parameter is **rejected with HTTP 400** — the server derives the filter from the authenticated user's JWT automatically and does not accept a client-supplied value. Requests to `legal-response` with no valid JWT identity are rejected with HTTP 401.",
+			},
+			assignee: { type: "string", description: "Assignee" },
+			"request-type": { type: "string", description: "RequestType" },
+			priority: { type: "string", description: "Priority" },
+			tlp: { type: "string", description: "Tlp" },
+			id: { type: "string", description: "ID" },
+			"readable-id": { type: "string", description: "ReadableId" },
+			summary: { type: "string", description: "Summary" },
+			"filter-account-id": { type: "string", description: "AccountId" },
+			metadata: {
+				type: "string",
+				description:
+					'JSON string object of metadata filters. Supports two formats: 1) Simple values for exact match (backward compatible): {"status": "open"} 2) Operator objects for advanced filtering: {"identifiers": {"operator": "contains_line", "value": "blah.com"}}. Available operators: \'eq\' (exact match, default), \'contains\' (substring match), \'contains_line\' (match complete line in newline-separated text). Date fields are automatically normalized to YYYY-MM-DD format.',
+			},
+			"order-by": {
+				type: "string",
+				description:
+					"Sort field. SOC Communications support customer-safe latest_activity ordering.",
+			},
+			order: { type: "string", description: "Order" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("page-size", { type: "number", description: "PageSize" })
-		.coerce("page-size", finiteNumber("--page-size"))
-		.option("status", {
-			type: "string",
-			description:
-				"Status filter. Projects with a narrowed dashboard vocabulary accept only their customer-facing values.",
-		})
-		.option("search", { type: "string", description: "Search" })
-		.option("created-by", {
-			type: "string",
-			description:
-				"Filter by creator email. NOTE: For the `legal-response` project type this query parameter is **rejected with HTTP 400** — the server derives the filter from the authenticated user's JWT automatically and does not accept a client-supplied value. Requests to `legal-response` with no valid JWT identity are rejected with HTTP 401.",
-		})
-		.option("assignee", { type: "string", description: "Assignee" })
-		.option("request-type", { type: "string", description: "RequestType" })
-		.option("priority", { type: "string", description: "Priority" })
-		.option("tlp", { type: "string", description: "Tlp" })
-		.option("id", { type: "string", description: "ID" })
-		.option("readable-id", { type: "string", description: "ReadableId" })
-		.option("summary", { type: "string", description: "Summary" })
-		.option("filter-account-id", { type: "string", description: "AccountId" })
-		.option("metadata", {
-			type: "string",
-			description:
-				'JSON string object of metadata filters. Supports two formats: 1) Simple values for exact match (backward compatible): {"status": "open"} 2) Operator objects for advanced filtering: {"identifiers": {"operator": "contains_line", "value": "blah.com"}}. Available operators: \'eq\' (exact match, default), \'contains\' (substring match), \'contains_line\' (match complete line in newline-separated text). Date fields are automatically normalized to YYYY-MM-DD format.',
-		})
-		.option("order-by", {
-			type: "string",
-			description:
-				"Sort field. SOC Communications support customer-safe latest_activity ordering.",
-		})
-		.option("order", { type: "string", description: "Order" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page-size", finiteNumber("--page-size"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -103,24 +103,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					orderBy: argv["order-by"],
 					order: argv["order"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf cloudforce-one requests list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/requests/${argv["project-type"] == null ? "<project-type>" : encodeURIComponent(String(argv["project-type"]))}`,
 						pathParams: { "project-type": String(argv["project-type"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							project_type: argv["project-type"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

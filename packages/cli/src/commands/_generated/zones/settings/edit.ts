@@ -9,93 +9,102 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zones settings edit <setting-id>\n\nUpdates a single zone setting by the identifier"
-		)
-		.positional("setting-id", {
-			type: "string",
-			description: "Setting name",
-			demandOption: true,
-		})
-		.option("enabled", {
-			type: "boolean",
-			description: "ssl-recommender enrollment setting.",
-		})
-		.option("value-enabled", {
-			type: "boolean",
-			description:
-				"Variant descriptions:\n- Whether the feature is enabled or not.\n- Indicates whether or not Automatic Platform Optimization is enabled.",
-		})
-		.option("value-pool-id", {
-			type: "string",
-			description:
-				"Egress pool id which refers to a grouping of dedicated egress IPs through which Cloudflare will connect to origin.",
-		})
-		.option("value-cache-by-device-type", {
-			type: "boolean",
-			description:
-				"Indicates whether or not [cache by device type](https://developers.cloudflare.com/automatic-platform-optimization/reference/cache-device-type/) is enabled.",
-		})
-		.option("value-cf", {
-			type: "boolean",
-			description: "Indicates whether or not Cloudflare proxy is enabled.",
-		})
-		.option("value-hostnames", {
-			type: "string",
-			array: true,
-			description:
-				"An array of hostnames where Automatic Platform Optimization for WordPress is activated.",
-		})
-		.option("value-wordpress", {
-			type: "boolean",
-			description: "Indicates whether or not site is powered by WordPress.",
-		})
-		.option("value-wp-plugin", {
-			type: "boolean",
-			description:
-				"Indicates whether or not [Cloudflare for WordPress plugin](https://wordpress.org/plugins/cloudflare/) is installed.",
-		})
-		.option("value-strict-transport-security-enabled", {
-			type: "boolean",
-			description: "Whether or not strict transport security is enabled.",
-		})
-		.option("value-strict-transport-security-include-subdomains", {
-			type: "boolean",
-			description: "Include all subdomains for strict transport security.",
-		})
-		.option("value-strict-transport-security-max-age", {
-			type: "number",
-			description: "Max age in seconds of the strict transport security.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zones settings edit <setting-id>\n\nUpdates a single zone setting by the identifier"
+			)
+			.positional("setting-id", {
+				type: "string",
+				description: "Setting name",
+				demandOption: true,
+			}),
+		{
+			enabled: {
+				type: "boolean",
+				description: "ssl-recommender enrollment setting.",
+				defaultDescription: "false",
+			},
+			"value-enabled": {
+				type: "boolean",
+				description:
+					"Variant descriptions:\n- Whether the feature is enabled or not.\n- Indicates whether or not Automatic Platform Optimization is enabled.",
+			},
+			"value-pool-id": {
+				type: "string",
+				description:
+					"Egress pool id which refers to a grouping of dedicated egress IPs through which Cloudflare will connect to origin.",
+			},
+			"value-cache-by-device-type": {
+				type: "boolean",
+				description:
+					"Indicates whether or not [cache by device type](https://developers.cloudflare.com/automatic-platform-optimization/reference/cache-device-type/) is enabled.",
+			},
+			"value-cf": {
+				type: "boolean",
+				description: "Indicates whether or not Cloudflare proxy is enabled.",
+				defaultDescription: "false",
+			},
+			"value-hostnames": {
+				type: "string",
+				array: true,
+				description:
+					"An array of hostnames where Automatic Platform Optimization for WordPress is activated.",
+			},
+			"value-wordpress": {
+				type: "boolean",
+				description: "Indicates whether or not site is powered by WordPress.",
+				defaultDescription: "false",
+			},
+			"value-wp-plugin": {
+				type: "boolean",
+				description:
+					"Indicates whether or not [Cloudflare for WordPress plugin](https://wordpress.org/plugins/cloudflare/) is installed.",
+				defaultDescription: "false",
+			},
+			"value-strict-transport-security-enabled": {
+				type: "boolean",
+				description: "Whether or not strict transport security is enabled.",
+			},
+			"value-strict-transport-security-include-subdomains": {
+				type: "boolean",
+				description: "Include all subdomains for strict transport security.",
+			},
+			"value-strict-transport-security-max-age": {
+				type: "number",
+				description: "Max age in seconds of the strict transport security.",
+			},
+			"value-strict-transport-security-nosniff": {
+				type: "boolean",
+				description:
+					"Whether or not to include 'X-Content-Type-Options: nosniff' header.",
+			},
+			"value-strict-transport-security-preload": {
+				type: "boolean",
+				description: "Enable automatic preload of the HSTS configuration.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"value-strict-transport-security-max-age",
 			finiteNumber("--value-strict-transport-security-max-age")
 		)
-		.option("value-strict-transport-security-nosniff", {
-			type: "boolean",
-			description:
-				"Whether or not to include 'X-Content-Type-Options: nosniff' header.",
-		})
-		.option("value-strict-transport-security-preload", {
-			type: "boolean",
-			description: "Enable automatic preload of the HSTS configuration.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("value-enabled", [
 			"value-strict-transport-security-enabled",
 			"value-strict-transport-security-include-subdomains",
@@ -265,60 +274,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf zones settings edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/${argv["setting-id"] == null ? "<setting-id>" : encodeURIComponent(String(argv["setting-id"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"setting-id": String(argv["setting-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										enabled: argv["enabled"],
-										value: {
-											enabled: argv["value-enabled"],
-											pool_id: argv["value-pool-id"],
-											cache_by_device_type: argv["value-cache-by-device-type"],
-											cf: argv["value-cf"],
-											hostnames: argv["value-hostnames"],
-											wordpress: argv["value-wordpress"],
-											wp_plugin: argv["value-wp-plugin"],
-											strict_transport_security: {
-												enabled:
-													argv["value-strict-transport-security-enabled"],
-												include_subdomains:
-													argv[
-														"value-strict-transport-security-include-subdomains"
-													],
-												max_age:
-													argv["value-strict-transport-security-max-age"],
-												nosniff:
-													argv["value-strict-transport-security-nosniff"],
-												preload:
-													argv["value-strict-transport-security-preload"],
-											},
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zones settings edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"setting-id": String(argv["setting-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+								setting_id: argv["setting-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -351,6 +335,24 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						},
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zones settings edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							"setting-id": String(argv["setting-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+							setting_id: argv["setting-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

@@ -3,18 +3,23 @@ import { Script } from "node:vm";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
+import { queryString } from "../../../api/fetch.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
+	formFile,
 	readFileForFlag,
 	readMultipartFile,
 } from "../../../lib/input-validation.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 function setup(files: Map<string, string>, name = "update") {
 	const source = stripTypeScriptTypes(files.get(`things/${name}.ts`) ?? "")
 		.replace(/^import[\s\S]*?;\n/gm, "")
 		.replace("export default command;", "command;");
 	const send = vi.fn(async () => undefined);
-	const client = { send };
+	const { formatDryRun, prepare, globals } = previewStubs();
+	const client = { send, prepare };
 	const createCommandClient = vi.fn(async () => client);
 	const requestApi = vi.fn(
 		async (
@@ -25,19 +30,21 @@ function setup(files: Map<string, string>, name = "update") {
 		) => undefined
 	);
 	const formatOutput = vi.fn();
-	const formatDryRun = vi.fn();
 	const command = new Script(source).runInNewContext({
 		Blob,
 		FormData,
+		URLSearchParams,
+		queryString,
 		operation: {},
 		createCommandClient,
 		getAccountId: async () => "account",
-		resolveAccountIdSilent: async () => "account",
 		requestApi,
+		commandOptions,
+		formFile,
 		readFileForFlag,
 		readMultipartFile,
 		formatOutput,
-		formatDryRun,
+		...globals,
 		withProgress: async (_label: string, task: () => Promise<unknown>) =>
 			task(),
 		runWithTelemetry: (
@@ -177,10 +184,11 @@ describe.each(["text/plain", "application/octet-stream"])(
 		});
 
 		it("previews a --file body during a dry run", async () => {
+			await seed({ "body.txt": "preview" });
 			const { run, requestApi, formatDryRun } = setup(files);
 			await run(["--dry-run", "--file", "body.txt"]);
 			expect(formatDryRun).toHaveBeenCalledExactlyOnceWith(
-				expect.objectContaining({ body: { file: "body.txt" } })
+				expect.objectContaining({ body: Buffer.from("preview") })
 			);
 			expect(requestApi).not.toHaveBeenCalled();
 		});
@@ -240,6 +248,12 @@ describe("mixed raw and multipart bodies", () => {
 					"x-fern-sdk-group-name": "things",
 					"x-fern-sdk-method-name": "update",
 					summary: "Update a thing",
+					parameters: ["tags", "filters"].map((name) => ({
+						name,
+						in: "query",
+						explode: name === "tags",
+						schema: { type: "array", items: { type: "string" } },
+					})),
 					requestBody: {
 						required: true,
 						content: {
@@ -294,6 +308,36 @@ describe("mixed raw and multipart bodies", () => {
 			expect(send).not.toHaveBeenCalled();
 		}
 	);
+
+	it.each([
+		["--file", "literal"],
+		["--file", "literal", "--note", "example"],
+		["--body", "file contents"],
+	])("preserves each query option on the wire for %j", async (...bodyFlags) => {
+		await seed({ literal: "file contents" });
+		const { run, requestApi } = setup(files);
+		await run([
+			...bodyFlags,
+			"--tags",
+			"a/b &c",
+			"literal,comma",
+			"--filters",
+			"one",
+			"two",
+		]);
+
+		expect(requestApi).toHaveBeenCalledOnce();
+		const url = new URL(
+			requestApi.mock.calls[0]?.[2] ?? "",
+			"https://api.example.test"
+		);
+		expect(url.pathname).toBe("/things");
+		expect(url.searchParams.getAll("tags")).toEqual([
+			"a/b &c",
+			"literal,comma",
+		]);
+		expect(url.searchParams.getAll("filters")).toEqual(["one,two"]);
+	});
 });
 
 describe("multipart bodies", () => {
@@ -346,7 +390,7 @@ describe("multipart bodies", () => {
 		);
 		const code = files.get("things/update.ts") ?? "";
 		for (const field of Object.keys(readOnlyFields)) {
-			expect(code).not.toContain(`.option('${field}',`);
+			expect(code).not.toContain(`"${field}":{`);
 			expect(code).not.toContain(`formData.append('${field}',`);
 		}
 		await seed({

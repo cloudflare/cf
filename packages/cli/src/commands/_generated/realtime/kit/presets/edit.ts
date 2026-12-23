@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/realtime.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,340 +17,346 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 realtime kit presets edit <preset-id>\n\nUpdate a preset by the provided preset ID"
-		)
-		.positional("preset-id", {
-			type: "string",
-			description: "ID of the preset to fetch",
-			demandOption: true,
-		})
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("preset-config-livestream-viewer-qualities", {
-			type: "string",
-			array: true,
-			description: "Livestream viewer quality levels.",
-		})
-		.option("preset-config-max-screenshare-count", {
-			type: "number",
-			description:
-				"Maximum number of screen shares that can be active at a given time",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 realtime kit presets edit <preset-id>\n\nUpdate a preset by the provided preset ID"
+			)
+			.positional("preset-id", {
+				type: "string",
+				description: "ID of the preset to fetch",
+				demandOption: true,
+			}),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"preset-config-livestream-viewer-qualities": {
+				type: "string",
+				array: true,
+				description: "Livestream viewer quality levels.",
+				defaultDescription: "[]",
+			},
+			"preset-config-max-screenshare-count": {
+				type: "number",
+				description:
+					"Maximum number of screen shares that can be active at a given time",
+			},
+			"preset-config-max-video-streams-desktop": {
+				type: "number",
+				description:
+					"Maximum number of video streams visible on desktop devices",
+			},
+			"preset-config-max-video-streams-mobile": {
+				type: "number",
+				description: "Maximum number of streams visible on mobile devices",
+			},
+			"preset-config-media-audio-enable-high-bitrate": {
+				type: "boolean",
+				description: "Enable High Quality Audio for your meetings",
+			},
+			"preset-config-media-audio-enable-stereo": {
+				type: "boolean",
+				description: "Enable Stereo for your meetings",
+			},
+			"preset-config-media-screenshare-frame-rate": {
+				type: "number",
+				description: "Frame rate of screen share",
+			},
+			"preset-config-media-screenshare-quality": {
+				type: "string",
+				description: "Quality of screen share ",
+				choices: ["hd", "vga", "qvga", "fhd", "uhd"],
+			},
+			"preset-config-media-video-frame-rate": {
+				type: "number",
+				description: "Frame rate of participants' video",
+			},
+			"preset-config-media-video-quality": {
+				type: "string",
+				description: "Video quality of participants",
+				choices: ["hd", "vga", "qvga", "fhd", "uhd"],
+			},
+			"preset-config-media-video-simulcast": {
+				type: "boolean",
+				description: "Enable simulcast for participant videos.",
+			},
+			"preset-config-view-type": {
+				type: "string",
+				description: "Type of the meeting",
+				choices: ["GROUP_CALL", "WEBINAR", "AUDIO_ROOM", "LIVESTREAM"],
+			},
+			name: { type: "string", description: "Name of the preset" },
+			"permissions-accept-stage-requests": {
+				type: "boolean",
+				description: "The permissions.accept_stage_requests field",
+			},
+			"permissions-accept-waiting-requests": {
+				type: "boolean",
+				description: "Whether this participant can accept waiting requests",
+			},
+			"permissions-can-accept-production-requests": {
+				type: "boolean",
+				description: "The permissions.can_accept_production_requests field",
+			},
+			"permissions-can-change-participant-permissions": {
+				type: "boolean",
+				description: "The permissions.can_change_participant_permissions field",
+			},
+			"permissions-can-edit-display-name": {
+				type: "boolean",
+				description: "The permissions.can_edit_display_name field",
+			},
+			"permissions-can-edit-meeting-title": {
+				type: "boolean",
+				description: "Allows renaming the meeting for the current session",
+			},
+			"permissions-can-livestream": {
+				type: "boolean",
+				description: "The permissions.can_livestream field",
+			},
+			"permissions-can-record": {
+				type: "boolean",
+				description: "The permissions.can_record field",
+			},
+			"permissions-can-spotlight": {
+				type: "boolean",
+				description: "The permissions.can_spotlight field",
+			},
+			"permissions-chat-private-can-receive": {
+				type: "boolean",
+				description: "The permissions.chat.private.can_receive field",
+			},
+			"permissions-chat-private-can-send": {
+				type: "boolean",
+				description: "The permissions.chat.private.can_send field",
+			},
+			"permissions-chat-private-files": {
+				type: "boolean",
+				description: "The permissions.chat.private.files field",
+			},
+			"permissions-chat-private-text": {
+				type: "boolean",
+				description: "The permissions.chat.private.text field",
+			},
+			"permissions-chat-public-can-send": {
+				type: "boolean",
+				description: "Can send messages in general",
+			},
+			"permissions-chat-public-files": {
+				type: "boolean",
+				description: "Can send file messages",
+			},
+			"permissions-chat-public-text": {
+				type: "boolean",
+				description: "Can send text messages",
+			},
+			"permissions-connected-meetings-can-alter-connected-meetings": {
+				type: "boolean",
+				description:
+					"The permissions.connected_meetings.can_alter_connected_meetings field",
+			},
+			"permissions-connected-meetings-can-switch-connected-meetings": {
+				type: "boolean",
+				description:
+					"The permissions.connected_meetings.can_switch_connected_meetings field",
+			},
+			"permissions-connected-meetings-can-switch-to-parent-meeting": {
+				type: "boolean",
+				description:
+					"The permissions.connected_meetings.can_switch_to_parent_meeting field",
+			},
+			"permissions-disable-participant-audio": {
+				type: "boolean",
+				description: "The permissions.disable_participant_audio field",
+			},
+			"permissions-disable-participant-screensharing": {
+				type: "boolean",
+				description: "The permissions.disable_participant_screensharing field",
+			},
+			"permissions-disable-participant-video": {
+				type: "boolean",
+				description: "The permissions.disable_participant_video field",
+			},
+			"permissions-hidden-participant": {
+				type: "boolean",
+				description: "Whether this participant is visible to others or not",
+			},
+			"permissions-is-recorder": {
+				type: "boolean",
+				description: "The permissions.is_recorder field",
+			},
+			"permissions-kick-participant": {
+				type: "boolean",
+				description: "The permissions.kick_participant field",
+			},
+			"permissions-media-audio-can-produce": {
+				type: "string",
+				description: "Can produce audio",
+				choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
+			},
+			"permissions-media-screenshare-can-produce": {
+				type: "string",
+				description: "Can produce screen share video",
+				choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
+			},
+			"permissions-media-video-can-produce": {
+				type: "string",
+				description: "Can produce video",
+				choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
+			},
+			"permissions-pin-participant": {
+				type: "boolean",
+				description: "The permissions.pin_participant field",
+			},
+			"permissions-plugins-can-close": {
+				type: "boolean",
+				description: "Can close plugins that are already open",
+			},
+			"permissions-plugins-can-edit-config": {
+				type: "boolean",
+				description: "Can edit plugin config",
+			},
+			"permissions-plugins-can-start": {
+				type: "boolean",
+				description: "Can start plugins",
+			},
+			"permissions-plugins-config": {
+				type: "string",
+				description:
+					'Plugin configuration keyed by plugin UUID. Provide as a JSON object. Shape: {"<key>": {...}}.',
+			},
+			"permissions-polls-can-create": {
+				type: "boolean",
+				description: "Can create polls",
+			},
+			"permissions-polls-can-view": {
+				type: "boolean",
+				description: "Can view polls",
+			},
+			"permissions-polls-can-vote": {
+				type: "boolean",
+				description: "Can vote on polls",
+			},
+			"permissions-recorder-type": {
+				type: "string",
+				description: "Type of the recording peer",
+				choices: ["RECORDER", "LIVESTREAMER", "NONE"],
+			},
+			"permissions-show-participant-list": {
+				type: "boolean",
+				description: "The permissions.show_participant_list field",
+			},
+			"permissions-stage-access": {
+				type: "string",
+				description: "The permissions.stage_access field",
+				choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
+			},
+			"permissions-stage-enabled": {
+				type: "boolean",
+				description: "The permissions.stage_enabled field",
+			},
+			"permissions-transcription-enabled": {
+				type: "boolean",
+				description: "The permissions.transcription_enabled field",
+			},
+			"permissions-waiting-room-type": {
+				type: "string",
+				description: "Waiting room type",
+				choices: ["SKIP", "ON_PRIVILEGED_USER_ENTRY", "SKIP_ON_ACCEPT"],
+			},
+			"ui-design-tokens-border-radius": {
+				type: "string",
+				description: "The ui.design_tokens.border_radius field",
+				choices: ["sharp", "rounded", "extra-rounded", "circular"],
+			},
+			"ui-design-tokens-border-width": {
+				type: "string",
+				description: "The ui.design_tokens.border_width field",
+				choices: ["none", "thin", "fat"],
+			},
+			"ui-design-tokens-colors-danger": {
+				type: "string",
+				description: "The ui.design_tokens.colors.danger field",
+			},
+			"ui-design-tokens-colors-success": {
+				type: "string",
+				description: "The ui.design_tokens.colors.success field",
+			},
+			"ui-design-tokens-colors-text": {
+				type: "string",
+				description: "The ui.design_tokens.colors.text field",
+			},
+			"ui-design-tokens-colors-text-on-brand": {
+				type: "string",
+				description: "The ui.design_tokens.colors.text_on_brand field",
+			},
+			"ui-design-tokens-colors-video-bg": {
+				type: "string",
+				description: "The ui.design_tokens.colors.video_bg field",
+			},
+			"ui-design-tokens-colors-warning": {
+				type: "string",
+				description: "The ui.design_tokens.colors.warning field",
+			},
+			"ui-design-tokens-font-family": {
+				type: "string",
+				description: "The ui.design_tokens.font_family field",
+			},
+			"ui-design-tokens-google-font": {
+				type: "string",
+				description: "The ui.design_tokens.google_font field",
+			},
+			"ui-design-tokens-logo": {
+				type: "string",
+				description: "The ui.design_tokens.logo field",
+			},
+			"ui-design-tokens-spacing-base": {
+				type: "number",
+				description: "The ui.design_tokens.spacing_base field",
+			},
+			"ui-design-tokens-theme": {
+				type: "string",
+				description: "The ui.design_tokens.theme field",
+				choices: ["darkest", "dark", "light"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"preset-config-max-screenshare-count",
 			finiteNumber("--preset-config-max-screenshare-count")
 		)
-		.option("preset-config-max-video-streams-desktop", {
-			type: "number",
-			description: "Maximum number of video streams visible on desktop devices",
-		})
 		.coerce(
 			"preset-config-max-video-streams-desktop",
 			finiteNumber("--preset-config-max-video-streams-desktop")
 		)
-		.option("preset-config-max-video-streams-mobile", {
-			type: "number",
-			description: "Maximum number of streams visible on mobile devices",
-		})
 		.coerce(
 			"preset-config-max-video-streams-mobile",
 			finiteNumber("--preset-config-max-video-streams-mobile")
 		)
-		.option("preset-config-media-audio-enable-high-bitrate", {
-			type: "boolean",
-			description: "Enable High Quality Audio for your meetings",
-		})
-		.option("preset-config-media-audio-enable-stereo", {
-			type: "boolean",
-			description: "Enable Stereo for your meetings",
-		})
-		.option("preset-config-media-screenshare-frame-rate", {
-			type: "number",
-			description: "Frame rate of screen share",
-		})
 		.coerce(
 			"preset-config-media-screenshare-frame-rate",
 			finiteNumber("--preset-config-media-screenshare-frame-rate")
 		)
-		.option("preset-config-media-screenshare-quality", {
-			type: "string",
-			description: "Quality of screen share ",
-			choices: ["hd", "vga", "qvga", "fhd", "uhd"],
-		})
-		.option("preset-config-media-video-frame-rate", {
-			type: "number",
-			description: "Frame rate of participants' video",
-		})
 		.coerce(
 			"preset-config-media-video-frame-rate",
 			finiteNumber("--preset-config-media-video-frame-rate")
 		)
-		.option("preset-config-media-video-quality", {
-			type: "string",
-			description: "Video quality of participants",
-			choices: ["hd", "vga", "qvga", "fhd", "uhd"],
-		})
-		.option("preset-config-media-video-simulcast", {
-			type: "boolean",
-			description: "Enable simulcast for participant videos.",
-		})
-		.option("preset-config-view-type", {
-			type: "string",
-			description: "Type of the meeting",
-			choices: ["GROUP_CALL", "WEBINAR", "AUDIO_ROOM", "LIVESTREAM"],
-		})
-		.option("name", { type: "string", description: "Name of the preset" })
-		.option("permissions-accept-stage-requests", {
-			type: "boolean",
-			description: "The permissions.accept_stage_requests field",
-		})
-		.option("permissions-accept-waiting-requests", {
-			type: "boolean",
-			description: "Whether this participant can accept waiting requests",
-		})
-		.option("permissions-can-accept-production-requests", {
-			type: "boolean",
-			description: "The permissions.can_accept_production_requests field",
-		})
-		.option("permissions-can-change-participant-permissions", {
-			type: "boolean",
-			description: "The permissions.can_change_participant_permissions field",
-		})
-		.option("permissions-can-edit-display-name", {
-			type: "boolean",
-			description: "The permissions.can_edit_display_name field",
-		})
-		.option("permissions-can-edit-meeting-title", {
-			type: "boolean",
-			description: "Allows renaming the meeting for the current session",
-		})
-		.option("permissions-can-livestream", {
-			type: "boolean",
-			description: "The permissions.can_livestream field",
-		})
-		.option("permissions-can-record", {
-			type: "boolean",
-			description: "The permissions.can_record field",
-		})
-		.option("permissions-can-spotlight", {
-			type: "boolean",
-			description: "The permissions.can_spotlight field",
-		})
-		.option("permissions-chat-private-can-receive", {
-			type: "boolean",
-			description: "The permissions.chat.private.can_receive field",
-		})
-		.option("permissions-chat-private-can-send", {
-			type: "boolean",
-			description: "The permissions.chat.private.can_send field",
-		})
-		.option("permissions-chat-private-files", {
-			type: "boolean",
-			description: "The permissions.chat.private.files field",
-		})
-		.option("permissions-chat-private-text", {
-			type: "boolean",
-			description: "The permissions.chat.private.text field",
-		})
-		.option("permissions-chat-public-can-send", {
-			type: "boolean",
-			description: "Can send messages in general",
-		})
-		.option("permissions-chat-public-files", {
-			type: "boolean",
-			description: "Can send file messages",
-		})
-		.option("permissions-chat-public-text", {
-			type: "boolean",
-			description: "Can send text messages",
-		})
-		.option("permissions-connected-meetings-can-alter-connected-meetings", {
-			type: "boolean",
-			description:
-				"The permissions.connected_meetings.can_alter_connected_meetings field",
-		})
-		.option("permissions-connected-meetings-can-switch-connected-meetings", {
-			type: "boolean",
-			description:
-				"The permissions.connected_meetings.can_switch_connected_meetings field",
-		})
-		.option("permissions-connected-meetings-can-switch-to-parent-meeting", {
-			type: "boolean",
-			description:
-				"The permissions.connected_meetings.can_switch_to_parent_meeting field",
-		})
-		.option("permissions-disable-participant-audio", {
-			type: "boolean",
-			description: "The permissions.disable_participant_audio field",
-		})
-		.option("permissions-disable-participant-screensharing", {
-			type: "boolean",
-			description: "The permissions.disable_participant_screensharing field",
-		})
-		.option("permissions-disable-participant-video", {
-			type: "boolean",
-			description: "The permissions.disable_participant_video field",
-		})
-		.option("permissions-hidden-participant", {
-			type: "boolean",
-			description: "Whether this participant is visible to others or not",
-		})
-		.option("permissions-is-recorder", {
-			type: "boolean",
-			description: "The permissions.is_recorder field",
-		})
-		.option("permissions-kick-participant", {
-			type: "boolean",
-			description: "The permissions.kick_participant field",
-		})
-		.option("permissions-media-audio-can-produce", {
-			type: "string",
-			description: "Can produce audio",
-			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
-		})
-		.option("permissions-media-screenshare-can-produce", {
-			type: "string",
-			description: "Can produce screen share video",
-			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
-		})
-		.option("permissions-media-video-can-produce", {
-			type: "string",
-			description: "Can produce video",
-			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
-		})
-		.option("permissions-pin-participant", {
-			type: "boolean",
-			description: "The permissions.pin_participant field",
-		})
-		.option("permissions-plugins-can-close", {
-			type: "boolean",
-			description: "Can close plugins that are already open",
-		})
-		.option("permissions-plugins-can-edit-config", {
-			type: "boolean",
-			description: "Can edit plugin config",
-		})
-		.option("permissions-plugins-can-start", {
-			type: "boolean",
-			description: "Can start plugins",
-		})
-		.option("permissions-plugins-config", {
-			type: "string",
-			description:
-				'Plugin configuration keyed by plugin UUID. Provide as a JSON object. Shape: {"<key>": {...}}.',
-		})
-		.option("permissions-polls-can-create", {
-			type: "boolean",
-			description: "Can create polls",
-		})
-		.option("permissions-polls-can-view", {
-			type: "boolean",
-			description: "Can view polls",
-		})
-		.option("permissions-polls-can-vote", {
-			type: "boolean",
-			description: "Can vote on polls",
-		})
-		.option("permissions-recorder-type", {
-			type: "string",
-			description: "Type of the recording peer",
-			choices: ["RECORDER", "LIVESTREAMER", "NONE"],
-		})
-		.option("permissions-show-participant-list", {
-			type: "boolean",
-			description: "The permissions.show_participant_list field",
-		})
-		.option("permissions-stage-access", {
-			type: "string",
-			description: "The permissions.stage_access field",
-			choices: ["ALLOWED", "NOT_ALLOWED", "CAN_REQUEST"],
-		})
-		.option("permissions-stage-enabled", {
-			type: "boolean",
-			description: "The permissions.stage_enabled field",
-		})
-		.option("permissions-transcription-enabled", {
-			type: "boolean",
-			description: "The permissions.transcription_enabled field",
-		})
-		.option("permissions-waiting-room-type", {
-			type: "string",
-			description: "Waiting room type",
-			choices: ["SKIP", "ON_PRIVILEGED_USER_ENTRY", "SKIP_ON_ACCEPT"],
-		})
-		.option("ui-design-tokens-border-radius", {
-			type: "string",
-			description: "The ui.design_tokens.border_radius field",
-			choices: ["sharp", "rounded", "extra-rounded", "circular"],
-		})
-		.option("ui-design-tokens-border-width", {
-			type: "string",
-			description: "The ui.design_tokens.border_width field",
-			choices: ["none", "thin", "fat"],
-		})
-		.option("ui-design-tokens-colors-danger", {
-			type: "string",
-			description: "The ui.design_tokens.colors.danger field",
-		})
-		.option("ui-design-tokens-colors-success", {
-			type: "string",
-			description: "The ui.design_tokens.colors.success field",
-		})
-		.option("ui-design-tokens-colors-text", {
-			type: "string",
-			description: "The ui.design_tokens.colors.text field",
-		})
-		.option("ui-design-tokens-colors-text-on-brand", {
-			type: "string",
-			description: "The ui.design_tokens.colors.text_on_brand field",
-		})
-		.option("ui-design-tokens-colors-video-bg", {
-			type: "string",
-			description: "The ui.design_tokens.colors.video_bg field",
-		})
-		.option("ui-design-tokens-colors-warning", {
-			type: "string",
-			description: "The ui.design_tokens.colors.warning field",
-		})
-		.option("ui-design-tokens-font-family", {
-			type: "string",
-			description: "The ui.design_tokens.font_family field",
-		})
-		.option("ui-design-tokens-google-font", {
-			type: "string",
-			description: "The ui.design_tokens.google_font field",
-		})
-		.option("ui-design-tokens-logo", {
-			type: "string",
-			description: "The ui.design_tokens.logo field",
-		})
-		.option("ui-design-tokens-spacing-base", {
-			type: "number",
-			description: "The ui.design_tokens.spacing_base field",
-		})
 		.coerce(
 			"ui-design-tokens-spacing-base",
 			finiteNumber("--ui-design-tokens-spacing-base")
-		)
-		.option("ui-design-tokens-theme", {
-			type: "string",
-			description: "The ui.design_tokens.theme field",
-			choices: ["darkest", "dark", "light"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -424,193 +427,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf realtime kit presets edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/presets/${argv["preset-id"] == null ? "<preset-id>" : encodeURIComponent(String(argv["preset-id"]))}`,
-						pathParams: {
-							"app-id": String(argv["app-id"] ?? ""),
-							"preset-id": String(argv["preset-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											config: {
-												livestream_viewer_qualities:
-													argv["preset-config-livestream-viewer-qualities"],
-												max_screenshare_count:
-													argv["preset-config-max-screenshare-count"],
-												max_video_streams: {
-													desktop:
-														argv["preset-config-max-video-streams-desktop"],
-													mobile:
-														argv["preset-config-max-video-streams-mobile"],
-												},
-												media: {
-													audio: {
-														enable_high_bitrate:
-															argv[
-																"preset-config-media-audio-enable-high-bitrate"
-															],
-														enable_stereo:
-															argv["preset-config-media-audio-enable-stereo"],
-													},
-													screenshare: {
-														frame_rate:
-															argv[
-																"preset-config-media-screenshare-frame-rate"
-															],
-														quality:
-															argv["preset-config-media-screenshare-quality"],
-													},
-													video: {
-														frame_rate:
-															argv["preset-config-media-video-frame-rate"],
-														quality: argv["preset-config-media-video-quality"],
-														simulcast:
-															argv["preset-config-media-video-simulcast"],
-													},
-												},
-												view_type: argv["preset-config-view-type"],
-											},
-											name: argv["name"],
-											permissions: {
-												accept_stage_requests:
-													argv["permissions-accept-stage-requests"],
-												accept_waiting_requests:
-													argv["permissions-accept-waiting-requests"],
-												can_accept_production_requests:
-													argv["permissions-can-accept-production-requests"],
-												can_change_participant_permissions:
-													argv[
-														"permissions-can-change-participant-permissions"
-													],
-												can_edit_display_name:
-													argv["permissions-can-edit-display-name"],
-												can_edit_meeting_title:
-													argv["permissions-can-edit-meeting-title"],
-												can_livestream: argv["permissions-can-livestream"],
-												can_record: argv["permissions-can-record"],
-												can_spotlight: argv["permissions-can-spotlight"],
-												chat: {
-													private: {
-														can_receive:
-															argv["permissions-chat-private-can-receive"],
-														can_send: argv["permissions-chat-private-can-send"],
-														files: argv["permissions-chat-private-files"],
-														text: argv["permissions-chat-private-text"],
-													},
-													public: {
-														can_send: argv["permissions-chat-public-can-send"],
-														files: argv["permissions-chat-public-files"],
-														text: argv["permissions-chat-public-text"],
-													},
-												},
-												connected_meetings: {
-													can_alter_connected_meetings:
-														argv[
-															"permissions-connected-meetings-can-alter-connected-meetings"
-														],
-													can_switch_connected_meetings:
-														argv[
-															"permissions-connected-meetings-can-switch-connected-meetings"
-														],
-													can_switch_to_parent_meeting:
-														argv[
-															"permissions-connected-meetings-can-switch-to-parent-meeting"
-														],
-												},
-												disable_participant_audio:
-													argv["permissions-disable-participant-audio"],
-												disable_participant_screensharing:
-													argv["permissions-disable-participant-screensharing"],
-												disable_participant_video:
-													argv["permissions-disable-participant-video"],
-												hidden_participant:
-													argv["permissions-hidden-participant"],
-												is_recorder: argv["permissions-is-recorder"],
-												kick_participant: argv["permissions-kick-participant"],
-												media: {
-													audio: {
-														can_produce:
-															argv["permissions-media-audio-can-produce"],
-													},
-													screenshare: {
-														can_produce:
-															argv["permissions-media-screenshare-can-produce"],
-													},
-													video: {
-														can_produce:
-															argv["permissions-media-video-can-produce"],
-													},
-												},
-												pin_participant: argv["permissions-pin-participant"],
-												plugins: {
-													can_close: argv["permissions-plugins-can-close"],
-													can_edit_config:
-														argv["permissions-plugins-can-edit-config"],
-													can_start: argv["permissions-plugins-can-start"],
-													config: parseJsonMap(
-														argv["permissions-plugins-config"],
-														"permissions-plugins-config"
-													),
-												},
-												polls: {
-													can_create: argv["permissions-polls-can-create"],
-													can_view: argv["permissions-polls-can-view"],
-													can_vote: argv["permissions-polls-can-vote"],
-												},
-												recorder_type: argv["permissions-recorder-type"],
-												show_participant_list:
-													argv["permissions-show-participant-list"],
-												stage_access: argv["permissions-stage-access"],
-												stage_enabled: argv["permissions-stage-enabled"],
-												transcription_enabled:
-													argv["permissions-transcription-enabled"],
-												waiting_room_type:
-													argv["permissions-waiting-room-type"],
-											},
-											ui: {
-												design_tokens: {
-													border_radius: argv["ui-design-tokens-border-radius"],
-													border_width: argv["ui-design-tokens-border-width"],
-													colors: {
-														danger: argv["ui-design-tokens-colors-danger"],
-														success: argv["ui-design-tokens-colors-success"],
-														text: argv["ui-design-tokens-colors-text"],
-														text_on_brand:
-															argv["ui-design-tokens-colors-text-on-brand"],
-														video_bg: argv["ui-design-tokens-colors-video-bg"],
-														warning: argv["ui-design-tokens-colors-warning"],
-													},
-													font_family: argv["ui-design-tokens-font-family"],
-													google_font: argv["ui-design-tokens-google-font"],
-													logo: argv["ui-design-tokens-logo"],
-													spacing_base: argv["ui-design-tokens-spacing-base"],
-													theme: argv["ui-design-tokens-theme"],
-												},
-											},
-										},
-										[["permissions", "plugins", "config"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf realtime kit presets edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"app-id": String(argv["app-id"] ?? ""),
+								"preset-id": String(argv["preset-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								app_id: argv["app-id"],
+								preset_id: argv["preset-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -762,6 +607,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["permissions", "plugins", "config"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf realtime kit presets edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"app-id": String(argv["app-id"] ?? ""),
+							"preset-id": String(argv["preset-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							app_id: argv["app-id"],
+							preset_id: argv["preset-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

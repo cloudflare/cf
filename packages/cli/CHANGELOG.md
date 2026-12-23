@@ -1,5 +1,263 @@
 # cf
 
+## 1.4.0
+
+### Minor Changes
+
+- 3082341: Skip setup's questions with `cf migrate --force`
+
+  `cf migrate --force` now skips setup's questions and uses the detected settings, as `--force` skips confirmation in other cf commands. Without a terminal, setup already goes ahead without asking.
+
+- 2e56008: Update the generated command surface for Cloudflare API schemas revision
+  `194ec6f335455631b89ae8d33a1ceb991831076b`.
+- 98a9ce3: Update the generated command surface for Cloudflare API schemas revision
+  `241f92d3ed9cfab80bed436be22a18e8d86aadec`.
+- ab2e041: Update the generated command surface for Cloudflare API schemas revision
+  `2a4b5bfc26573c7951063cb8da89dc706d8ca395`.
+
+### Patch Changes
+
+- a221629: Make `--dry-run` show the request a generated command actually sends
+
+  A generated command's `--dry-run` output now matches the request the command sends without it. For example, `cf kv keys put --body hello --dry-run` now shows `hello` in the `value` field the command sends it in, not in a `body` field. Fields the command always adds are included, query values are shown as sent, and `CLOUDFLARE_API_BASE_URL` and `CLOUDFLARE_ZONE_ID` apply as they do for the real command.
+
+  A dry run also fails where the real command would, such as when an upload file can't be read or no zone is given. An uploaded file shows as its path and size, such as `"<pics/photo.png (48213 bytes)>"`, so it can't be mistaken for text sent as written.
+
+- 3082341: Migrate a Wrangler config during project setup
+
+  `cf migrate` now migrates a Wrangler config as part of project setup, and no longer stops when the Git worktree has uncommitted changes. A framework's entry point replaces a Wrangler `main` that points at build output cf no longer produces, such as Nitro's `.output/server/index.mjs`.
+
+- 2cb916f: Suggest `cf auth create <profile>` when a named profile's OAuth token can't be refreshed
+
+  The error previously told every user to run `cf auth login`, which only re-authenticates the `default` profile. With a named profile active, it now names the command that re-authenticates that profile.
+
+- e87903d: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.22.0` → `0.23.0`
+  - `@cloudflare/deploy-helpers`: `0.38.0` → `0.38.1`
+
+- 4a91142: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/deploy-helpers`: `0.37.1` → `0.38.0`
+
+## 1.3.0
+
+### Minor Changes
+
+- 8d41f08: Support client-rendered Angular CLI applications in `cf dev` and `cf build`
+
+  Run `cf dev` in a new Angular CLI application to start `ng serve` without
+  changing `angular.json`. `cf build` runs `ng build` and packages the browser
+  assets with single-page application routing. Use Wrangler for server-rendered
+  Angular applications.
+
+- eb8a22c: Keep deprecated commands that explicitly target the CLI.
+
+  Old command names can continue to work after a rename. Deprecated aliases are omitted from `cf cli search`, but running one prints a warning to stderr without changing the command's output.
+
+- 8764313: Load CLI option values from files using `:file`.
+
+  For example, use `--body:file request.json` in place of an inline JSON body.
+  Options that already take paths keep their existing syntax, and a leading `@`
+  in a literal value is unchanged.
+
+- 59e592c: Stop sending default values for omitted API inputs
+
+  Generated commands show optional defaults in help but leave omitted inputs out of requests, including Stream direct uploads with no expiry.
+
+  **Breaking change:** Required inputs must now be supplied even when the schema or Forge declares a default. To preserve the behavior of scripts that relied on the old defaults, pass these arguments explicitly:
+
+  | Command                                        | Argument to pass                                                                 |
+  | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+  | Affected `cf ai-search` commands               | `--namespace default` (use `--source-namespace default` for `cf ai-search move`) |
+  | `cf alerting policies create`                  | `--enabled true`                                                                 |
+  | `cf diagnostics endpoint-healthchecks create`  | `--check-type icmp`                                                              |
+  | `cf dns zone-transfers incoming create`        | `--auto-refresh-seconds 86400`                                                   |
+  | `cf magic-network-monitoring configs create`   | `--default-sampling 1`                                                           |
+  | `cf r2 temporary-credentials create`           | `--ttl-seconds 900`                                                              |
+  | `cf realtime kit meetings participants create` | `--preset-name group_call_host`                                                  |
+  | `cf ssl keyless-certificates create`           | `--port 24008`                                                                   |
+  | `cf waiting-rooms page preview`                | `--custom-html ""`                                                               |
+
+  If a script relies on `cf` sending an optional default rather than letting the API choose, pass that value explicitly too.
+
+- 39ea494: Update the generated command surface for Cloudflare API schemas revision
+  `9ae39072b25456c9daa9def2396a57d3cfab8b20`.
+
+### Patch Changes
+
+- 3afb176: Use the supported Worker lookup in `cf init --from-worker`
+
+  Verify that the lookup returns the requested Worker name before downloading, so a name that resembles a Worker ID cannot select a different Worker. List custom domains without the legacy environment filter.
+
+- c2be964: Explain how to recover from resource name conflicts during deploy
+
+  When provisioning hits a name conflict, the error shows the command to inspect the resource and which config field to set before retrying. It includes the existing resource ID when available.
+
+## 1.2.0
+
+### Minor Changes
+
+- 404ce8d: Mark deprecated API parameters in command help
+
+  Show `[deprecated]` beside query parameters, headers, and JSON request-body inputs
+  marked as deprecated in OpenAPI, including positional inputs.
+  Keep these inputs usable and expose their deprecation status in generated
+  command metadata.
+
+- 8c17693: Export a Durable Object's database at a bookmark or timestamp
+
+  Use `--bookmark` or `--timestamp` with `cf durable-objects export` to download an earlier version of the database. Pass a timestamp in Unix seconds or RFC 3339 format. The output includes the bookmark of the exported state, or `null` if the archive has no bookmark.
+
+  ```sh
+  cf durable-objects export --worker my-worker --class ChatRoom --name lobby --timestamp 2026-12-07T08:00:00Z
+  ```
+
+- 9859cf7: Use the Workers lint preset in new `cf init` projects
+
+  The generated `check` script now catches mistakes such as an unhandled promise before a Worker returns a response. `cf init` shows how to run it with your package manager before deploying. The starter also updates Vite+ from 1.4.0 to 1.10.0 and Vitest from 5.0.5 to 5.1.2. Existing projects are unchanged.
+
+- 182438e: Download a deployed Worker with `cf init --from-worker`
+
+  Run `cf init --from-worker my-worker` to download the Worker into a new local project, or pass a different empty destination with `cf init ./local-project --from-worker my-worker`. The command fetches the Worker directly from the Cloudflare API and writes `cloudflare.config.ts` without running Wrangler or changing the remote Worker.
+
+  Downloads require a single active ES module version and do not support Python Workers, static assets, container-backed Durable Objects, or Node.js compatibility v1. Secret values are not downloaded.
+
+- dcc2997: Enable observability for new Workers created by `cf init`
+
+  The starter Worker now enables logs, Issues and traces with a 5% trace sampling rate. You can adjust these settings in `cloudflare.config.ts` before deploying. Existing projects are unchanged.
+
+- 0a49686: Emit JSON errors automatically for agents and non-interactive sessions
+
+  Emit a structured failure record on stderr without changing successful stdout or exit codes. API failures include the HTTP status, API error codes, and supplementary messages when available.
+
+  Detected agents do not get prompted for missing required flags, generated delete confirmations, or approval to replace an active traffic split during deploy, even when running in a terminal.
+
+  When parsing a failure, read only the last non-empty line of stderr as JSON. Earlier lines can contain plain-text warnings, progress, or subprocess output.
+
+- 2ab3444: Update the generated command surface for Cloudflare API schemas revision `36ae16dc7425133a65d41b798858ccdee7e5426f`
+
+  This revision removes `cf mesh nodes configurations update`. Use `cf mesh nodes configurations replace` instead; it calls the same API endpoint and also accepts `--nat-mode`.
+
+  `cf tunnels list` now lists only Cloudflare Tunnels and no longer accepts `--tun-types`. Switch existing scripts to `cf tunnels list-all` to preserve the previous account-wide listing or to keep using `--tun-types`.
+
+- 1608df6: Update generated commands to Cloudflare API schemas revision
+  `53f3f8467d4b2ee87fd90479a478735f4d287459`.
+
+  - Create AI Gateway provider configurations with individual flags or optional raw JSON via `--body`. Use `--secret` to store a new API key. For AWS Bedrock, use `--provider-slug aws-bedrock` with `--aws-role-role-arn` and `--aws-role-sts-region`.
+  - **Breaking:** Replace `cf zero-trust access infrastructure ssh-ca list` with `cf zero-trust access infrastructure ssh-ca get`. Update scripts to expect one CA object instead of a list and handle a 404 when no CA exists. Use `ssh-ca delete` without a certificate ID to delete the account's CA.
+  - **Breaking:** Remove `--ai-bots-migration-opt-out` from scripts that call `cf bot-management update`; the API no longer accepts this setting.
+
+- db6589c: Add `--config` and `--output` options to `cf workers types`
+
+  Allow pointing `cf workers types` at an explicit Cloudflare configuration file with `--config` (`-c`) and writing the generated declaration file to a custom path with `--output` (`-o`). When omitted, `cf workers types` continues to discover the nearest `cloudflare.config.ts` and write `.cloudflare/types/index.d.ts` next to it.
+
+  ```sh
+  cf workers types --config path/to/cloudflare.config.ts --output dist/env.d.ts
+  ```
+
+### Patch Changes
+
+- 0266f15: Retry Cloudflare API rate limits for safe reads only
+
+  Remote API commands retry rate-limited reads at most twice, with a ten-second total backoff budget. Longer server delays return the 429 without retrying early, and mutations are never replayed. Set `CLOUDFLARE_API_RETRY=0` when a wrapper manages its own retry budget.
+
+- 62328ad: Keep a nested entry module's path when deploying or uploading a version
+
+  `cf deploy` and `cf workers versions create` uploaded a Build Output entry module at `server/index.js` as `index.js`, so its relative imports resolved from the wrong directory. The entry module now keeps its path from the Build Output manifest.
+
+- 2165b65: Require explicit boolean literals in request bodies
+
+  When an API requires a specific boolean, require the caller to supply it explicitly through a flag or `--body` rather than filling it in automatically.
+
+- 71986c9: Use API form field names in multipart `--dry-run` previews
+
+  `--dry-run` for commands that send form data, such as `cf images create` and `cf pages deployments create`, now shows values from flags like `--require-signed-urls` and `--commit-message` under the field names the API receives (`requireSignedURLs`, `commit_message`). The requests themselves are unchanged.
+
+- 6672420: Stop advertising `--profile` in help for auth commands that reject it
+
+  `cf auth login`, `logout`, `list`, `create`, `delete`, `activate` and `deactivate` listed the global `--profile` flag in their `--help` output even though each command fails with a usage error when it is passed. Their help no longer shows the flag; passing it still fails with the same error. `cf auth whoami`, `cf auth scopes` and API commands still accept and list `--profile`.
+
+- 327ae8b: Find a Wrangler delegate hoisted to the workspace root
+
+  `cf build`, `cf dev` and `cf deploy` looked for Wrangler only in the project's own `node_modules`, so a Worker in a workspace that hoists dependencies (npm's default layout, or pnpm's hoisted linker) failed with "wrangler is declared … but is not installed" even though Wrangler was installed at the workspace root. cf now searches the project's `node_modules` and each parent's up to the detected workspace root, preferring the nearest copy, as it already does for Vite. Installations in a parent directory outside the workspace are still ignored.
+
+- bd58a68: Generate flags for compatible `anyOf` request bodies
+
+  Use field flags for supported object alternatives instead of writing a full JSON body. If the flags do not produce an allowed shape, `cf` groups errors by alternative so you can fix one shape at a time. For more than ten alternatives, it shows the ten with the fewest errors and says how many it omitted. `--body` remains available for requests that flags cannot express.
+
+- c3d5559: Print API warnings even when requests succeed
+
+  Surface API response `messages` on stderr without changing the JSON payload
+  on stdout. Warnings remain visible with `--quiet`.
+
+- 4931194: Stop suggesting token permission changes when a Worker upload hits the account limit
+
+  When `cf deploy` or `cf previews deploy` fails with Workers error 10037 (HTTP 403),
+  cf now shows the original API error without a misleading token permissions hint.
+  This applies to both human-readable and JSON errors.
+
+- 7c32b2d: Require JSON bodies for raw object unions
+
+  Reject missing `--body` when every `anyOf` alternative requires fields. Redact schema-annotated secrets from raw JSON in dry-run previews.
+
+- 885d392: Reject Node.js releases older than 22.19.0 at startup
+
+  cf now exits with an error that names the required version, v22.19.0, when it
+  runs on an older Node.js release. Previously it only checked for Node.js 22, so
+  releases from 22.0.0 to 22.18.x started without any message even though cf's
+  dependencies require 22.19.0, and the error for older majors asked for
+  "Node.js v22 or newer".
+
+- 62328ad: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.19.1` → `0.21.0`
+  - `@cloudflare/cli-shared-helpers`: `0.4.5` → `0.4.7`
+  - `@cloudflare/containers-shared`: `0.29.2` → `0.29.4`
+  - `@cloudflare/deploy-helpers`: `0.35.1` → `0.36.1`
+  - `@cloudflare/workers-auth`: `0.20.0` → `0.20.2`
+  - `@cloudflare/workers-utils`: `0.64.0` → `0.66.0`
+
+- 786ed56: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.19.0` → `0.19.1`
+  - `@cloudflare/containers-shared`: `0.29.1` → `0.29.2`
+  - `@cloudflare/deploy-helpers`: `0.35.0` → `0.35.1`
+
+- 2cdac07: Update dependencies published from the Workers SDK repository:
+
+  - `@cloudflare/autoconfig`: `0.21.0` → `0.21.1`
+  - `@cloudflare/cli-shared-helpers`: `0.4.7` → `0.4.8`
+  - `@cloudflare/containers-shared`: `0.29.4` → `0.30.0`
+  - `@cloudflare/deploy-helpers`: `0.36.1` → `0.37.0`
+  - `@cloudflare/workers-auth`: `0.20.2` → `0.20.3`
+  - `@cloudflare/workers-utils`: `0.66.0` → `0.67.0`
+
+- 1379add: Preserve required empty request objects
+
+  Keep required top-level objects such as `ip: {}` when assembling requests from flags, without retaining empty optional descendants.
+
+- 6e966d5: Report array request-body types in `cf schema`
+
+  Array fields such as `events` in `cf queues subscriptions create` and `edit` now report `type: "array"` and their item type. This changes only schema output, not how flags are parsed or requests are sent.
+
+- 51e4a00: Make CLI prompts handle cancellation consistently and fail with guidance when a non-interactive workflow requires input with no configured fallback. Reject selections with no available choices, and avoid waiting for terminal input when a secret is missing in CI.
+- e48ed7f: Preserve query options on file and multipart uploads
+
+  Vectorize insert and upsert honor `--unparsable-behavior` when reading NDJSON
+  from `--file`. Workers KV preserves key expiration options when uploading a
+  file or sending a multipart value with metadata.
+
+- 885d392: Support Node.js 22.19.0 and later
+
+  cf now supports Node.js 22.19.0 and every later release, matching Wrangler.
+  Previously it required at least 22.23.0, 24.22.0, or 26.12.0 and excluded
+  newer majors, which ruled out releases that run cf correctly.
+
+  Projects created with `cf init` require Node.js `^22.19.0 || ^24.11.0 || >=26.0.0`.
+  This combines cf's minimum of 22.19.0 with Vite+'s minimum of 24.11.0 on the
+  Node.js 24 line.
+
 ## 1.1.0
 
 ### Minor Changes

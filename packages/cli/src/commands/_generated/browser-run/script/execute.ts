@@ -5,68 +5,72 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/browser-run.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredField } from "#lib/prompt.js";
-import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
+import {
+	fetchRawBytes,
+	prepareRawRequest,
+	writeRawOutput,
+} from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 browser-run script execute <session-id>\n\nRuns the provided code in an existing browser session. The session stays open; close it with `DELETE /devtools/browser/:sessionId` or `browser.close()`, otherwise it ends at the idle timeout."
-		)
-		.positional("session-id", {
-			type: "string",
-			description: "Browser session ID",
-			demandOption: true,
-		})
-		.option("code", {
-			type: "string",
-			description:
-				"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
-		})
-		.option("library", {
-			type: "string",
-			description:
-				"Library the script runs with. Defaults to raw CDP when omitted.",
-			choices: ["playwright", "puppeteer"],
-		})
-		.option("target-id", {
-			type: "string",
-			description:
-				"Page target the script attaches to. Defaults to the session's first page.",
-		})
-		.option("timeout", {
-			type: "number",
-			description: "Maximum script run time in milliseconds.",
-			default: 60000,
-		})
-		.coerce("timeout", finiteNumber("--timeout"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("text", {
-			type: "boolean",
-			description:
-				"Decode the response body as UTF-8 text instead of writing raw bytes",
-			default: false,
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 browser-run script execute <session-id>\n\nRuns the provided code in an existing browser session. The session stays open; close it with `DELETE /devtools/browser/:sessionId` or `browser.close()`, otherwise it ends at the idle timeout."
+			)
+			.positional("session-id", {
+				type: "string",
+				description: "Browser session ID",
+				demandOption: true,
+			}),
+		{
+			code: {
+				type: "string",
+				description:
+					"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level `console` of its own, because the runner provides one to capture its calls.",
+			},
+			library: {
+				type: "string",
+				description:
+					"Library the script runs with. Defaults to raw CDP when omitted.",
+				choices: ["playwright", "puppeteer"],
+			},
+			"target-id": {
+				type: "string",
+				description:
+					"Page target the script attaches to. Defaults to the session's first page.",
+			},
+			timeout: {
+				type: "number",
+				description: "Maximum script run time in milliseconds.",
+				defaultDescription: "60000",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			text: {
+				type: "boolean",
+				description:
+					"Decode the response body as UTF-8 text instead of writing raw bytes",
+				default: false,
+			},
+		}
+	).coerce("timeout", finiteNumber("--timeout"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -89,46 +93,43 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["code"] === undefined) {
 						argv["code"] = await promptForRequiredField(
 							"code",
-							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
+							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level \`console\` of its own, because the runner provides one to capture its calls."
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf browser-run script execute",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/script/${argv["session-id"] == null ? "<session-id>" : encodeURIComponent(String(argv["session-id"]))}`,
-						pathParams: { "session-id": String(argv["session-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										code: argv["code"],
-										library: argv["library"],
-										targetId: argv["target-id"],
-										timeout: argv["timeout"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf browser-run script execute",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "session-id": String(argv["session-id"] ?? "") },
+							request: await prepareRawRequest(
+								`/accounts/${accountId}/browser-run/script/${encodeURIComponent(String(argv["session-id"]))}`,
+								{
+									method: "POST",
+									local: argv.local === true,
+									persistTo: argv.persistTo as string | undefined,
+									body: JSON.stringify(bodyData),
+									contentType: "application/json",
+								}
+							),
+						});
+						return;
+					}
 					const __cfRawBytes = await withProgress(`Creating`, async () =>
 						fetchRawBytes(
-							`/accounts/${accountId}/browser-rendering/script/${encodeURIComponent(String(argv["session-id"]))}`,
+							`/accounts/${accountId}/browser-run/script/${encodeURIComponent(String(argv["session-id"]))}`,
 							{
 								method: "POST",
 								local: argv.local === true,
@@ -155,9 +156,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["targetId"], argv["target-id"]);
 				if (argv["timeout"] !== undefined)
 					setNestedValue(bodyData, ["timeout"], argv["timeout"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf browser-run script execute",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "session-id": String(argv["session-id"] ?? "") },
+						request: await prepareRawRequest(
+							`/accounts/${accountId}/browser-run/script/${encodeURIComponent(String(argv["session-id"]))}`,
+							{
+								method: "POST",
+								local: argv.local === true,
+								persistTo: argv.persistTo as string | undefined,
+								body: Object.keys(bodyData).length > 0 ? bodyData : undefined,
+							}
+						),
+					});
+					return;
+				}
 				const __cfRawBytes = await withProgress(`Creating`, async () =>
 					fetchRawBytes(
-						`/accounts/${accountId}/browser-rendering/script/${encodeURIComponent(String(argv["session-id"]))}`,
+						`/accounts/${accountId}/browser-run/script/${encodeURIComponent(String(argv["session-id"]))}`,
 						{
 							method: "POST",
 							local: argv.local === true,

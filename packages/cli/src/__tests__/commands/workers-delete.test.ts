@@ -326,7 +326,7 @@ describe("cf workers delete Container cleanup", () => {
 		expect(JSON.parse(stdout)).toEqual({
 			command: "cf workers delete",
 			method: "DELETE",
-			url: "https://api.cloudflare.com/client/v4/accounts/test-account/workers/workers/example%2Fone",
+			url: `${account}/workers/workers/example%2Fone`,
 			pathParams: { worker: "example/one" },
 			query: {},
 			bodyKind: "none",

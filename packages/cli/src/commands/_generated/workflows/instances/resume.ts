@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/workflows.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,50 +18,51 @@ import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 workflows instances resume <instance-id>\n\nChanges the execution status of a workflow instance (e.g., pause, resume, terminate)."
-		)
-		.positional("instance-id", {
-			type: "string",
-			description:
-				"Instance identifier. User-created instances match \`^[a-zA-Z0-9_][a-zA-Z0-9-_]*$\` (max 100 characters); cron-triggered instances can use a longer, system-generated id derived from the cron expression.",
-			demandOption: true,
-		})
-		.option("workflow-name", {
-			type: "string",
-			description: "Workflow name",
-			demandOption: true,
-		})
-		.option("status", {
-			type: "string",
-			description: "The status field",
-			choices: ["pause", "resume", "terminate", "restart"],
-		})
-		.option("rollback", {
-			type: "boolean",
-			description: "Run rollback before terminating.",
-		})
-		.option("from-count", {
-			type: "number",
-			description: "The from.count field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 workflows instances resume <instance-id>\n\nChanges the execution status of a workflow instance (e.g., pause, resume, terminate)."
+			)
+			.positional("instance-id", {
+				type: "string",
+				description:
+					"Instance identifier. User-created instances match \`^[a-zA-Z0-9_][a-zA-Z0-9-_]*$\` (max 100 characters); cron-triggered instances can use a longer, system-generated id derived from the cron expression.",
+				demandOption: true,
+			}),
+		{
+			"workflow-name": {
+				type: "string",
+				description: "Workflow name",
+				demandOption: true,
+			},
+			status: {
+				type: "string",
+				description: "The status field",
+				choices: ["pause", "resume", "terminate", "restart"],
+			},
+			rollback: {
+				type: "boolean",
+				description: "Run rollback before terminating.",
+			},
+			"from-count": { type: "number", description: "The from.count field" },
+			"from-name": { type: "string", description: "The from.name field" },
+			"from-type": {
+				type: "string",
+				description: "The from.type field",
+				choices: ["do", "sleep", "waitForEvent"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("from-count", finiteNumber("--from-count"))
-		.option("from-name", { type: "string", description: "The from.name field" })
-		.option("from-type", {
-			type: "string",
-			description: "The from.type field",
-			choices: ["do", "sleep", "waitForEvent"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("rollback", ["from-count", "from-name", "from-type"])
 		.conflicts("from-count", ["rollback"])
 		.implies("from-count", ["from-name"])
@@ -98,45 +96,35 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf workflows instances resume",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workflows/${argv["workflow-name"] == null ? "<workflow-name>" : encodeURIComponent(String(argv["workflow-name"]))}/instances/${argv["instance-id"] == null ? "<instance-id>" : encodeURIComponent(String(argv["instance-id"]))}/status`,
-						pathParams: {
-							"workflow-name": String(argv["workflow-name"] ?? ""),
-							"instance-id": String(argv["instance-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										status: argv["status"],
-										rollback: argv["rollback"],
-										from: {
-											count: argv["from-count"],
-											name: argv["from-name"],
-											type: argv["from-type"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf workflows instances resume",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"workflow-name": String(argv["workflow-name"] ?? ""),
+								"instance-id": String(argv["instance-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								workflow_name: argv["workflow-name"],
+								instance_id: argv["instance-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -160,6 +148,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						type: argv["from-type"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf workflows instances resume",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"workflow-name": String(argv["workflow-name"] ?? ""),
+							"instance-id": String(argv["instance-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							workflow_name: argv["workflow-name"],
+							instance_id: argv["instance-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

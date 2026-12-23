@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/abuse-reports.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,76 +16,81 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 abuse-reports mitigations list\n\nList mitigations done to remediate the abuse report."
-		)
-		.option("report-id", {
-			type: "string",
-			description: "Abuse Report ID",
-			demandOption: true,
-		})
-		.option("page", {
-			type: "number",
-			description: "Where in pagination to start listing abuse reports",
-		})
+		),
+		{
+			"report-id": {
+				type: "string",
+				description: "Abuse Report ID",
+				demandOption: true,
+			},
+			page: {
+				type: "number",
+				description: "Where in pagination to start listing abuse reports",
+			},
+			"per-page": {
+				type: "number",
+				description: "How many abuse reports per page to list",
+			},
+			sort: {
+				type: "string",
+				description: "A property to sort by, followed by the order",
+				choices: [
+					"type,asc",
+					"type,desc",
+					"effective_date,asc",
+					"effective_date,desc",
+					"status,asc",
+					"status,desc",
+					"entity_type,asc",
+					"entity_type,desc",
+				],
+			},
+			type: {
+				type: "string",
+				description:
+					"Filter by the type of mitigation. This filter parameter can be specified multiple times to include multiple types of mitigations in the result set.",
+			},
+			"effective-before": {
+				type: "string",
+				description:
+					"Returns mitigations that were dispatched before the given date",
+			},
+			"effective-after": {
+				type: "string",
+				description:
+					"Returns mitigation that were dispatched after the given date",
+			},
+			status: {
+				type: "string",
+				description: "Filter by the status of the mitigation.",
+				choices: ["pending", "active", "in_review", "cancelled", "removed"],
+			},
+			"entity-type": {
+				type: "string",
+				description: "Filter by the type of entity the mitigation impacts.",
+				choices: [
+					"url_pattern",
+					"account",
+					"zone",
+					"domain",
+					"workers_script",
+					"custom_expression",
+					"r2_bucket",
+					"r2_object",
+				],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "How many abuse reports per page to list",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort", {
-			type: "string",
-			description: "A property to sort by, followed by the order",
-			choices: [
-				"type,asc",
-				"type,desc",
-				"effective_date,asc",
-				"effective_date,desc",
-				"status,asc",
-				"status,desc",
-				"entity_type,asc",
-				"entity_type,desc",
-			],
-		})
-		.option("type", {
-			type: "string",
-			description:
-				"Filter by the type of mitigation. This filter parameter can be specified multiple times to include multiple types of mitigations in the result set.",
-		})
-		.option("effective-before", {
-			type: "string",
-			description:
-				"Returns mitigations that were dispatched before the given date",
-		})
-		.option("effective-after", {
-			type: "string",
-			description:
-				"Returns mitigation that were dispatched after the given date",
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter by the status of the mitigation.",
-			choices: ["pending", "active", "in_review", "cancelled", "removed"],
-		})
-		.option("entity-type", {
-			type: "string",
-			description: "Filter by the type of entity the mitigation impacts.",
-			choices: [
-				"url_pattern",
-				"account",
-				"zone",
-				"domain",
-				"workers_script",
-				"custom_expression",
-			],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -117,24 +119,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					status: argv["status"],
 					entity_type: argv["entity-type"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf abuse-reports mitigations list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/abuse-reports/${argv["report-id"] == null ? "<report-id>" : encodeURIComponent(String(argv["report-id"]))}/mitigations`,
 						pathParams: { "report-id": String(argv["report-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							report_id: argv["report-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

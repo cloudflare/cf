@@ -27,6 +27,7 @@ name: Handle Changesets
 #        Organization or user: cloudflare
 #        Repository:           cf
 #        Workflow filename:    changesets.yml
+#        Environment name:    npm-publish
 #        Allowed actions:      npm publish
 #   3. (Recommended) Settings → Publishing access →
 #      "Require two-factor authentication and disallow tokens"
@@ -53,6 +54,7 @@ jobs:
     if: ${{ github.repository_owner == 'cloudflare' }}
     name: Handle Changesets
     runs-on: ubuntu-latest
+    environment: npm-publish
     timeout-minutes: 20
     steps:
       - name: Checkout Repo # zizmor: ignore[artipacked] Changesets needs git push credentials

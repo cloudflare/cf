@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { basename, resolve as resolvePath } from "node:path";
 
+// The paths request bodies and form files were read from, so a dry run can
+// show the path rather than the bytes.
+const fileSources = new WeakMap<object, string>();
+
+/** The path a request body or form file was read from, as the user gave it. */
+export function fileSource(value: object): string | undefined {
+	return fileSources.get(value);
+}
+
 /**
  * Read a `--file <path>` flag value into a Buffer, with friendly errors.
  *
@@ -28,7 +37,18 @@ export function readFileForFlag(filePath: string): Buffer<ArrayBuffer> {
 	if (bytes.byteLength === 0) {
 		throw new Error(`Cannot read invalid or empty file: ${filePath}`);
 	}
+	fileSources.set(bytes, filePath);
 	return bytes;
+}
+
+/** A `--file` upload as a form file, named like the file it was read from. */
+export function formFile(bytes: Buffer<ArrayBuffer>, filePath: string): File {
+	const file = new File(
+		[bytes],
+		filePath.split(/[\\/]/).filter(Boolean).pop() ?? "blob"
+	);
+	fileSources.set(file, filePath);
+	return file;
 }
 
 /**
@@ -51,7 +71,9 @@ export function finiteNumber(name: string): (value: unknown) => number {
 /** Read a multipart field's file, preserving its name and accepting empty files. */
 export function readMultipartFile(filePath: string, flagName: string): File {
 	try {
-		return new File([readFileSync(filePath)], basename(filePath));
+		const file = new File([readFileSync(filePath)], basename(filePath));
+		fileSources.set(file, filePath);
+		return file;
 	} catch (err) {
 		const reason = err instanceof Error ? err.message : "unknown read error";
 		throw new Error(

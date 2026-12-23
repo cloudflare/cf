@@ -8,71 +8,80 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { finiteNumber, readFileForFlag } from "#lib/input-validation.js";
+import { commandOptions } from "#lib/file-options.js";
+import {
+	finiteNumber,
+	formFile,
+	readFileForFlag,
+} from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 stream watermarks create\n\nCreates watermark profiles using a single `HTTP POST multipart/form-data` request."
-		)
-		.option("name", {
-			type: "string",
-			description: "A short description of the watermark profile.",
-			default: "",
-		})
-		.option("opacity", {
-			type: "number",
-			description:
-				"The translucency of the image. A value of `0.0` makes the image completely transparent, and `1.0` makes the image completely opaque. Note that if the image is already semi-transparent, setting this to `1.0` will not make the image completely opaque.",
-			default: 1,
-		})
+		),
+		{
+			name: {
+				type: "string",
+				description: "A short description of the watermark profile.",
+				defaultDescription: '""',
+			},
+			opacity: {
+				type: "number",
+				description:
+					"The translucency of the image. A value of `0.0` makes the image completely transparent, and `1.0` makes the image completely opaque. Note that if the image is already semi-transparent, setting this to `1.0` will not make the image completely opaque.",
+				defaultDescription: "1",
+			},
+			padding: {
+				type: "number",
+				description:
+					"The whitespace between the adjacent edges (determined by position) of the video and the image. `0.0` indicates no padding, and `1.0` indicates a fully padded video width or length, as determined by the algorithm.",
+				defaultDescription: "0.05",
+			},
+			position: {
+				type: "string",
+				description:
+					"The location of the image. Valid positions are: `upperRight`, `upperLeft`, `lowerLeft`, `lowerRight`, and `center`. Note that `center` ignores the `padding` parameter.",
+				defaultDescription: '"upperRight"',
+			},
+			scale: {
+				type: "number",
+				description:
+					"The size of the image relative to the overall size of the video. This parameter will adapt to horizontal and vertical videos automatically. `0.0` indicates no scaling (use the size of the image as-is), and `1.0 `fills the entire video.",
+				defaultDescription: "0.15",
+			},
+			url: {
+				type: "string",
+				description: "URL of the watermark image to copy.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	)
 		.coerce("opacity", finiteNumber("--opacity"))
-		.option("padding", {
-			type: "number",
-			description:
-				"The whitespace between the adjacent edges (determined by position) of the video and the image. `0.0` indicates no padding, and `1.0` indicates a fully padded video width or length, as determined by the algorithm.",
-			default: 0.05,
-		})
 		.coerce("padding", finiteNumber("--padding"))
-		.option("position", {
-			type: "string",
-			description:
-				"The location of the image. Valid positions are: `upperRight`, `upperLeft`, `lowerLeft`, `lowerRight`, and `center`. Note that `center` ignores the `padding` parameter.",
-			default: "upperRight",
-		})
-		.option("scale", {
-			type: "number",
-			description:
-				"The size of the image relative to the overall size of the video. This parameter will adapt to horizontal and vertical videos automatically. `0.0` indicates no scaling (use the size of the image as-is), and `1.0 `fills the entire video.",
-			default: 0.15,
-		})
-		.coerce("scale", finiteNumber("--scale"))
-		.option("url", {
-			type: "string",
-			description: "URL of the watermark image to copy.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+		.coerce("scale", finiteNumber("--scale"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -91,31 +100,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf stream watermarks create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/watermarks`,
-						pathParams: {},
-						bodyKind: "multipart",
-						body: {
-							name: argv["name"],
-							opacity: argv["opacity"],
-							padding: argv["padding"],
-							position: argv["position"],
-							scale: argv["scale"],
-							url: argv["url"],
-							body: argv["body"],
-							file: argv["file"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (
@@ -130,11 +118,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
 						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"file",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("file", formFile(fileContent, argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("file", argv.body);
 					}
@@ -148,6 +132,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						formData.append("position", String(argv["position"]));
 					if (argv["scale"] !== undefined)
 						formData.append("scale", String(argv["scale"]));
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf stream watermarks create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/stream/watermarks`,
+								{ body: formData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -162,6 +162,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parseBody(argv.body);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf stream watermarks create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/stream/watermarks`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -188,6 +204,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["scale"], argv["scale"]);
 				if (argv["url"] !== undefined)
 					setNestedValue(bodyData, ["url"], argv["url"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf stream watermarks create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/stream/watermarks`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

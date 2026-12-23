@@ -12,12 +12,14 @@ import {
 	parseBody,
 	parseScalarValue,
 } from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	bodyParam,
 	method,
 	operation,
 	wire,
 } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 
 describe.each([true, false])(
 	"scalar-union positionals (typed request: %s)",
@@ -38,8 +40,8 @@ describe.each([true, false])(
 			"./"
 		);
 		const builder = new Script(
-			`(yargs) => yargs\n${builderLines(ctx).join("\n")}`
-		).runInNewContext() as (args: Argv) => Argv;
+			`(yargs) => ${builderLines(ctx).join("\n")}`
+		).runInNewContext({ commandOptions }) as (args: Argv) => Argv;
 		const source = stripTypeScriptTypes(
 			`(async (argv) => {\n${handler(ctx).join("\n")}\n})`
 		);
@@ -73,14 +75,14 @@ describe.each([true, false])(
 				] as const) {
 					const send = vi.fn(async () => undefined);
 					const requestApi = vi.fn(async () => undefined);
-					const formatDryRun = vi.fn();
+					const { formatDryRun, prepare, globals } = previewStubs();
 					const run = new Script(source).runInNewContext({
 						compactBody,
 						mergeBodyPositionals,
 						parseBody,
 						parseScalarValue,
-						formatDryRun,
-						createCommandClient: async () => ({ send }),
+						...globals,
+						createCommandClient: async () => ({ send, prepare }),
 						operation: {},
 						requestApi,
 						withProgress: async (

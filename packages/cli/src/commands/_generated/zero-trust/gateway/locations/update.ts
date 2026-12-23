@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/zero-trust.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,103 +18,107 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust gateway locations update <location-id>\n\nUpdate a configured Zero Trust Gateway location."
-		)
-		.positional("location-id", {
-			type: "string",
-			description: "Location ID",
-			demandOption: true,
-		})
-		.option("client-default", {
-			type: "boolean",
-			description: "Indicate whether this location is the default location.",
-		})
-		.option("dns64-enabled", {
-			type: "boolean",
-			description:
-				"Enable DNS64 synthesis for DNS queries matched to this location. When updating a location, omitting this field resets it to false.",
-		})
-		.option("dns-destination-ips-id", {
-			type: "string",
-			description:
-				"Specify the identifier of the pair of IPv4 addresses assigned to this location. When creating a location, if this field is absent or set to null, the pair of shared IPv4 addresses (0e4a32c6-6fb8-4858-9296-98f51631e8e6) is auto-assigned. When updating a location, if this field is absent or set to null, the pre-assigned pair remains unchanged.",
-		})
-		.option("ecs-support", {
-			type: "boolean",
-			description: "Indicate whether the location must resolve EDNS queries.",
-		})
-		.option("endpoints-doh-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the DOH endpoint is enabled for this location.",
-		})
-		.option("endpoints-doh-networks", {
-			type: "string",
-			description:
-				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("endpoints-doh-require-token", {
-			type: "boolean",
-			description:
-				"Specify whether the DOH endpoint requires user identity authentication.",
-		})
-		.option("endpoints-dot-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the DOT endpoint is enabled for this location.",
-		})
-		.option("endpoints-dot-networks", {
-			type: "string",
-			description:
-				'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("endpoints-ipv4-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the IPv4 endpoint is enabled for this location.",
-		})
-		.option("endpoints-ipv6-enabled", {
-			type: "boolean",
-			description:
-				"Indicate whether the IPV6 endpoint is enabled for this location.",
-		})
-		.option("endpoints-ipv6-networks", {
-			type: "string",
-			description:
-				'Specify the list of allowed source IPv6 network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("max-ttl-mode", {
-			type: "string",
-			description:
-				"`inherit` uses the account `max_ttl_secs`. `override` uses this location's `ttl_secs`. `disabled` leaves returned TTLs unchanged.",
-			choices: ["inherit", "override", "disabled"],
-		})
-		.option("max-ttl-ttl-secs", {
-			type: "number",
-			description:
-				"Location-specific cap on DNS response TTLs, in seconds. Required when `mode` is `override`. Must be omitted when `mode` is `inherit` or `disabled`.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust gateway locations update <location-id>\n\nUpdate a configured Zero Trust Gateway location."
+			)
+			.positional("location-id", {
+				type: "string",
+				description: "Location ID",
+				demandOption: true,
+			}),
+		{
+			"client-default": {
+				type: "boolean",
+				description: "Indicate whether this location is the default location.",
+				defaultDescription: "false",
+			},
+			"dns64-enabled": {
+				type: "boolean",
+				description:
+					"Enable DNS64 synthesis for DNS queries matched to this location. When updating a location, omitting this field resets it to false.",
+				defaultDescription: "false",
+			},
+			"dns-destination-ips-id": {
+				type: "string",
+				description:
+					"Specify the identifier of the pair of IPv4 addresses assigned to this location. When creating a location, if this field is absent or set to null, the pair of shared IPv4 addresses (0e4a32c6-6fb8-4858-9296-98f51631e8e6) is auto-assigned. When updating a location, if this field is absent or set to null, the pre-assigned pair remains unchanged.",
+			},
+			"ecs-support": {
+				type: "boolean",
+				description: "Indicate whether the location must resolve EDNS queries.",
+				defaultDescription: "false",
+			},
+			"endpoints-doh-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the DOH endpoint is enabled for this location.",
+			},
+			"endpoints-doh-networks": {
+				type: "string",
+				description:
+					'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"endpoints-doh-require-token": {
+				type: "boolean",
+				description:
+					"Specify whether the DOH endpoint requires user identity authentication.",
+			},
+			"endpoints-dot-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the DOT endpoint is enabled for this location.",
+			},
+			"endpoints-dot-networks": {
+				type: "string",
+				description:
+					'Specify the list of allowed source IP network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"endpoints-ipv4-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the IPv4 endpoint is enabled for this location.",
+			},
+			"endpoints-ipv6-enabled": {
+				type: "boolean",
+				description:
+					"Indicate whether the IPV6 endpoint is enabled for this location.",
+			},
+			"endpoints-ipv6-networks": {
+				type: "string",
+				description:
+					'Specify the list of allowed source IPv6 network ranges for this endpoint. When the list is empty, the endpoint allows all source IPs. The list takes effect only if the endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"max-ttl-mode": {
+				type: "string",
+				description:
+					"`inherit` uses the account `max_ttl_secs`. `override` uses this location's `ttl_secs`. `disabled` leaves returned TTLs unchanged.",
+				choices: ["inherit", "override", "disabled"],
+			},
+			"max-ttl-ttl-secs": {
+				type: "number",
+				description:
+					"Location-specific cap on DNS response TTLs, in seconds. Required when `mode` is `override`. Must be omitted when `mode` is `inherit` or `disabled`.",
+			},
+			name: { type: "string", description: "Specify the location name." },
+			networks: {
+				type: "string",
+				description:
+					'Specify the list of network ranges from which requests at this location originate. The list takes effect only if it is non-empty and the IPv4 endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("max-ttl-ttl-secs", finiteNumber("--max-ttl-ttl-secs"))
-		.option("name", {
-			type: "string",
-			description: "Specify the location name.",
-		})
-		.option("networks", {
-			type: "string",
-			description:
-				'Specify the list of network ranges from which requests at this location originate. The list takes effect only if it is non-empty and the IPv4 endpoint is enabled for this location. Provide as a JSON array of objects or null. Shape: [{"network": string}].',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = ["max-ttl-mode", "max-ttl-ttl-secs"].some(
 				(k) => argv[k] !== undefined
@@ -169,79 +170,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust gateway locations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/gateway/locations/${argv["location-id"] == null ? "<location-id>" : encodeURIComponent(String(argv["location-id"]))}`,
-						pathParams: { "location-id": String(argv["location-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										client_default: argv["client-default"],
-										dns64_enabled: argv["dns64-enabled"],
-										dns_destination_ips_id: argv["dns-destination-ips-id"],
-										ecs_support: argv["ecs-support"],
-										endpoints: {
-											doh: {
-												enabled: argv["endpoints-doh-enabled"],
-												networks: parseObjectArray(
-													argv["endpoints-doh-networks"],
-													"endpoints-doh-networks",
-													true
-												),
-												require_token: argv["endpoints-doh-require-token"],
-											},
-											dot: {
-												enabled: argv["endpoints-dot-enabled"],
-												networks: parseObjectArray(
-													argv["endpoints-dot-networks"],
-													"endpoints-dot-networks",
-													true
-												),
-											},
-											ipv4: {
-												enabled: argv["endpoints-ipv4-enabled"],
-											},
-											ipv6: {
-												enabled: argv["endpoints-ipv6-enabled"],
-												networks: parseObjectArray(
-													argv["endpoints-ipv6-networks"],
-													"endpoints-ipv6-networks",
-													true
-												),
-											},
-										},
-										max_ttl: {
-											mode: argv["max-ttl-mode"],
-											ttl_secs: argv["max-ttl-ttl-secs"],
-										},
-										name: argv["name"],
-										networks: parseObjectArray(
-											argv["networks"],
-											"networks",
-											true
-										),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust gateway locations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: { "location-id": String(argv["location-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								location_id: argv["location-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -297,6 +250,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					networks: parseObjectArray(argv["networks"], "networks", true),
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust gateway locations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: { "location-id": String(argv["location-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							location_id: argv["location-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, {
 						body: bodyData,

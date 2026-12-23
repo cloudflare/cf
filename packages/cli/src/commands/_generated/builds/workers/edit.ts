@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,120 +18,130 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 builds workers edit <worker>\n\nUpdate the build configuration for a Worker script. Supports partial updates to git repository settings, production build settings, and Preview settings."
-		)
-		.positional("worker", {
-			type: "string",
-			description: "Script tag of the Worker.",
-			demandOption: true,
-		})
-		.option("patch-existing-previews", {
-			type: "string",
-			description:
-				"Apply a previews_base_config patch to every existing Preview of the Worker as well as to the base config.",
-			choices: ["true", "false"],
-		})
-		.option("git-repository-branch", {
-			type: "string",
-			description: "New git branch to watch for builds",
-		})
-		.option("previews-base-config-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-		})
-		.option("previews-base-config-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("previews-base-config-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("previews-base-config-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("previews-base-config-environment-variables", {
-			type: "string",
-			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("previews-base-config-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("previews-base-config-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("previews-base-config-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-		})
-		.option("previews-enabled", {
-			type: "boolean",
-			description:
-				"Enable or disable Previews for this Worker. Enabling requires previews_base_config to already exist or to be sent in the same request.",
-		})
-		.option("production-settings-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-		})
-		.option("production-settings-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("production-settings-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("production-settings-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("production-settings-environment-variables", {
-			type: "string",
-			description:
-				'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
-		})
-		.option("production-settings-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("production-settings-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("production-settings-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for updating a Worker build configuration. At least one field must be provided.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 builds workers edit <worker>\n\nUpdate the build configuration for a Worker script. Supports partial updates to git repository settings, production build settings, and Preview settings."
+			)
+			.positional("worker", {
+				type: "string",
+				description: "Script tag of the Worker.",
+				demandOption: true,
+			}),
+		{
+			"patch-existing-previews": {
+				type: "string",
+				description:
+					"Apply a previews_base_config patch to every existing Preview of the Worker as well as to the base config.",
+				choices: ["true", "false"],
+				defaultDescription: '"false"',
+			},
+			"git-repository-branch": {
+				type: "string",
+				description: "New git branch to watch for builds",
+			},
+			"previews-base-config-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+				defaultDescription: "false",
+			},
+			"previews-base-config-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"previews-base-config-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"previews-base-config-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"previews-base-config-environment-variables": {
+				type: "string",
+				description:
+					'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"previews-base-config-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"previews-base-config-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+				defaultDescription: '["*"]',
+			},
+			"previews-base-config-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+			},
+			"previews-enabled": {
+				type: "boolean",
+				description:
+					"Enable or disable Previews for this Worker. Enabling requires previews_base_config to already exist or to be sent in the same request.",
+			},
+			"production-settings-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+				defaultDescription: "false",
+			},
+			"production-settings-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"production-settings-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"production-settings-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"production-settings-environment-variables": {
+				type: "string",
+				description:
+					'Environment variable updates. Set the variable entry to null to delete it. Provide as a JSON object. Shape: {"<key>": ({...} | null)}.',
+			},
+			"production-settings-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"production-settings-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+				defaultDescription: '["*"]',
+			},
+			"production-settings-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for updating a Worker build configuration. At least one field must be provided.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -159,79 +169,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const queryParams: Record<string, unknown> = {
 					patch_existing_previews: argv["patch-existing-previews"],
 				};
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds workers edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers/${argv["worker"] == null ? "<worker>" : encodeURIComponent(String(argv["worker"]))}`,
-						pathParams: { worker: String(argv["worker"] ?? "") },
-						query: queryParams,
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											git_repository: {
-												branch: argv["git-repository-branch"],
-											},
-											previews_base_config: {
-												build_caching_enabled:
-													argv["previews-base-config-build-caching-enabled"],
-												build_command:
-													argv["previews-base-config-build-command"],
-												build_token_uuid:
-													argv["previews-base-config-build-token-uuid"],
-												deploy_command:
-													argv["previews-base-config-deploy-command"],
-												environment_variables: parseJsonMap(
-													argv["previews-base-config-environment-variables"],
-													"previews-base-config-environment-variables"
-												),
-												path_excludes:
-													argv["previews-base-config-path-excludes"],
-												path_includes:
-													argv["previews-base-config-path-includes"],
-												root_directory:
-													argv["previews-base-config-root-directory"],
-											},
-											previews_enabled: argv["previews-enabled"],
-											production_settings: {
-												build_caching_enabled:
-													argv["production-settings-build-caching-enabled"],
-												build_command:
-													argv["production-settings-build-command"],
-												build_token_uuid:
-													argv["production-settings-build-token-uuid"],
-												deploy_command:
-													argv["production-settings-deploy-command"],
-												environment_variables: parseJsonMap(
-													argv["production-settings-environment-variables"],
-													"production-settings-environment-variables"
-												),
-												path_excludes:
-													argv["production-settings-path-excludes"],
-												path_includes:
-													argv["production-settings-path-includes"],
-												root_directory:
-													argv["production-settings-root-directory"],
-											},
-										},
-										[
-											["previews_base_config", "environment_variables"],
-											["production_settings", "environment_variables"],
-										]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
@@ -241,6 +184,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							.filter(([, v]) => v !== undefined)
 							.map(([k, v]) => [k, String(v)])
 					).toString();
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf builds workers edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { worker: String(argv["worker"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}${qs ? "?" + qs : ""}`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -374,6 +333,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						.filter(([, v]) => v !== undefined)
 						.map(([k, v]) => [k, String(v)])
 				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf builds workers edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { worker: String(argv["worker"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/builds/workers/${encodeURIComponent(String(argv["worker"]))}${qs ? "?" + qs : ""}`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

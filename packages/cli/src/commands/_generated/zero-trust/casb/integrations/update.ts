@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -25,63 +26,69 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb integrations update <id>\n\nUpdates an integration's name, permissions, DLP profiles, use cases, credentials, or GitLab resources."
-		)
-		.positional("id", {
-			type: "string",
-			description: "Integration ID.",
-			demandOption: true,
-		})
-		.option("integration-config-gitlab-group-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Selected top-level GitLab group IDs as string-encoded positive integers.",
-		})
-		.option("integration-config-gitlab-project-ids", {
-			type: "string",
-			array: true,
-			description:
-				"Selected GitLab project IDs as string-encoded positive integers.",
-		})
-		.option("credentials", {
-			type: "string",
-			description:
-				'Partial credential fields to merge with existing. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("dlp-profiles", {
-			type: "string",
-			array: true,
-			description: "List of DLP profile IDs to associate with the integration.",
-		})
-		.option("name", { type: "string", description: "Name of the integration." })
-		.option("permissions", {
-			type: "string",
-			array: true,
-			description: "List of permission scopes granted to the integration.",
-		})
-		.option("use-cases", {
-			type: "string",
-			array: true,
-			description:
-				"List of use case or feature slugs to enroll (e.g., ['casb', 'ces', 'auto_remediation']).",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Serializer for v2 integration PATCH requests.",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb integrations update <id>\n\nUpdates an integration's name, permissions, DLP profiles, use cases, credentials, or GitLab resources."
+			)
+			.positional("id", {
+				type: "string",
+				description: "Integration ID.",
+				demandOption: true,
+			}),
+		{
+			"integration-config-gitlab-group-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Selected top-level GitLab group IDs as string-encoded positive integers.",
+			},
+			"integration-config-gitlab-project-ids": {
+				type: "string",
+				array: true,
+				description:
+					"Selected GitLab project IDs as string-encoded positive integers.",
+			},
+			credentials: {
+				type: "string",
+				description:
+					'Partial credential fields to merge with existing. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"dlp-profiles": {
+				type: "string",
+				array: true,
+				description:
+					"List of DLP profile IDs to associate with the integration.",
+			},
+			name: { type: "string", description: "Name of the integration." },
+			permissions: {
+				type: "string",
+				array: true,
+				description: "List of permission scopes granted to the integration.",
+			},
+			"use-cases": {
+				type: "string",
+				array: true,
+				description:
+					"List of use case or feature slugs to enroll (e.g., ['casb', 'ces', 'auto_remediation']).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Serializer for v2 integration PATCH requests.",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -100,45 +107,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust casb integrations update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/one/integrations/${argv["id"] == null ? "<id>" : encodeURIComponent(String(argv["id"]))}`,
-						pathParams: { id: String(argv["id"] ?? "") },
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? parseBody(argv.body)
-									: compactBody(
-											{
-												config: {
-													gitlab: {
-														group_ids:
-															argv["integration-config-gitlab-group-ids"],
-														project_ids:
-															argv["integration-config-gitlab-project-ids"],
-													},
-												},
-												credentials: parseJsonMap(
-													argv["credentials"],
-													"credentials"
-												),
-												dlp_profiles: argv["dlp-profiles"],
-												name: argv["name"],
-												permissions: argv["permissions"],
-												use_cases: argv["use-cases"],
-											},
-											[["credentials"]]
-										),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -146,11 +114,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							? parseBody(argv.body)
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb integrations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { id: String(argv["id"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/one/integrations/${encodeURIComponent(String(argv["id"]))}`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "text/plain;charset=UTF-8" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -168,6 +157,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb integrations update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: { id: String(argv["id"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"PATCH",
+								`/accounts/${accountId}/one/integrations/${encodeURIComponent(String(argv["id"]))}`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -208,6 +213,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["permissions"], argv["permissions"]);
 				if (argv["use-cases"] !== undefined)
 					setNestedValue(bodyData, ["use_cases"], argv["use-cases"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust casb integrations update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: { id: String(argv["id"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"PATCH",
+							`/accounts/${accountId}/one/integrations/${encodeURIComponent(String(argv["id"]))}`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					requestApi<unknown>(
 						client,

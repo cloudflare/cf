@@ -160,16 +160,14 @@ describe("the forge model", () => {
 			);
 			const code = files.get("uploads/create.ts") ?? "";
 			for (const field of ["files", "attachments"]) {
-				expect(code).toContain(
-					`.option('${field}', {"type":"string","array":true`
-				);
+				expect(code).toContain(`"${field}":{"type":"string","array":true`);
 				expect(code).toContain(`for (const filePath of argv["${field}"])`);
 				expect(code).toContain(
 					`formData.append("${field}", readMultipartFile(filePath, "${field}"))`
 				);
 			}
 			expect(code).toContain(
-				"formData.append('files', new Blob([fileContent])"
+				"formData.append('files', formFile(fileContent, argv.file))"
 			);
 			expect(code).toContain(
 				`formData.append("labels", typeof v === 'string' ? v : JSON.stringify(v))`
@@ -198,11 +196,9 @@ describe("the forge model", () => {
 			)
 		);
 		const code = files.get("things/create.ts") ?? "";
-		expect(code).toContain('.option(\'id\', {"type":"string"');
-		expect(code).toContain('.option(\'parent-id\', {"type":"string"');
-		expect(code).toContain(
-			'.option(\'dataset-ids\', {"type":"string","array":true'
-		);
+		expect(code).toContain('"id":{"type":"string"');
+		expect(code).toContain('"parent-id":{"type":"string"');
+		expect(code).toContain('"dataset-ids":{"type":"string","array":true');
 		expect(code).toContain("promptForRequiredField('id'");
 		expect(code).toContain('id: argv["id"]');
 		expect(code).toContain('parent_id: argv["parent-id"]');
@@ -230,9 +226,7 @@ describe("the forge model", () => {
 		const files = generateFiles(listing(schema));
 		const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "{}");
 		expect(schemas.schemas["things list"].queryParams[0].type).toBe("string");
-		expect(files.get("things/list.ts")).toContain(
-			'.option(\'status\', {"type":"string"'
-		);
+		expect(files.get("things/list.ts")).toContain('"status":{"type":"string"');
 	});
 
 	it("retains required and optional scalar intersections and their enum constraints", () => {
@@ -266,7 +260,7 @@ describe("the forge model", () => {
 		);
 		const files = generateFiles(d);
 		const code = files.get("things/create.ts") ?? "";
-		expect(code).toContain(".option('vendor'");
+		expect(code).toContain('"vendor":{');
 		expect(code).toContain('"choices":["GITHUB","SLACK"]');
 		expect(code).toContain('"choices":["High","Low"]');
 		expect(code).toContain("promptForRequiredEnumField('vendor'");
@@ -327,7 +321,7 @@ describe("the forge model", () => {
 				)
 			);
 			const code = files.get("things/create.ts") ?? "";
-			expect(code).toContain(".option('fallback'");
+			expect(code).toContain('"fallback":{');
 			expect(code).toContain("parseScalarValue");
 			expect(code).toContain(
 				'fallback: parseScalarValue(argv["fallback"], "fallback")'
@@ -422,14 +416,16 @@ describe("the forge model", () => {
 			"things/create.ts"
 		);
 		expect(code).toContain(
-			`.option('display-name', {"type":"string","description":"The name."})`
+			`"display-name":{"type":"string","description":"The name."}`
 		);
 		// A nullable integer is still a number.
-		expect(code).toContain(`.option('ttl-seconds', {"type":"number"`);
-		expect(code).toContain(".option('secret-token'");
+		expect(code).toContain(`"ttl-seconds":{"type":"number"`);
+		expect(code).toContain('"secret-token":{');
 		expect(code).toContain(`sensitiveBodyPaths: [["token_value"]]`);
 		expect(code).not.toContain("'id'");
-		expect(code).toContain(`"choices":["a","b"],"default":"a"`);
+		expect(code).toContain(
+			`"choices":["a","b"],"defaultDescription":"\\"a\\""`
+		);
 		expect(code).toContain("promptForRequiredField('display-name'");
 	});
 
@@ -464,8 +460,8 @@ describe("the forge model", () => {
 		expect(code).toContain(
 			`sensitiveBodyPaths: [["credentials","wire_token"]]`
 		);
-		expect(code).toContain(".option('body'");
-		expect(code).not.toContain(".option('credentials'");
+		expect(code).toContain('"body":{');
+		expect(code).not.toContain('"credentials":{');
 	});
 
 	it("scopes nested required fields to their optional object", () => {
@@ -1066,11 +1062,11 @@ describe("the forge model", () => {
 			"tunnels/create.ts"
 		);
 		expect(code).toContain(
-			`.option('config-source', {"type":"string","description":"Where the tunnel is configured.",`
+			`"config-source":{"type":"string","description":"Where the tunnel is configured.",`
 		);
 		// A field's own description wins.
 		expect(code).toContain(
-			`.option('name', {"type":"string","description":"Its own description.",`
+			`"name":{"type":"string","description":"Its own description.",`
 		);
 	});
 
@@ -1098,7 +1094,7 @@ describe("the forge model", () => {
 			"things/list.ts"
 		);
 		expect(code).toContain(
-			`.option('jurisdiction', {"type":"string","description":"The cf-r2-jurisdiction header"})`
+			`"jurisdiction":{"type":"string","description":"The cf-r2-jurisdiction header"}`
 		);
 		expect(code).toContain(
 			`headers['cf-r2-jurisdiction'] = String(argv["jurisdiction"])`
@@ -1183,17 +1179,15 @@ describe("the forge model", () => {
 			"things/list.ts"
 		);
 		expect(code).toMatch(
-			/\.option\('cf-storage-class', \{[^}]*"description":"Storage class for new objects\."/
+			/"cf-storage-class":\{[^}]*"description":"Storage class for new objects\."/
 		);
 		expect(code).toMatch(
-			/\.option\('class', \{[^}]*"description":"Storage class for new objects\."/
+			/"class":\{[^}]*"description":"Storage class for new objects\."/
 		);
-		expect(code).toMatch(
-			/\.option\('described', \{[^}]*"description":"Its own\."/
-		);
+		expect(code).toMatch(/"described":\{[^}]*"description":"Its own\."/);
 	});
 
-	it("leaves the members of an anyOf to the body", () => {
+	it("emits flags for anyOf alternatives without making them conflict", () => {
 		const code = file(
 			create({
 				anyOf: [
@@ -1209,13 +1203,13 @@ describe("the forge model", () => {
 			}),
 			"things/create.ts"
 		);
-		expect(code).not.toContain("'tags'");
-		expect(code).not.toContain("'hosts'");
+		expect(code).toContain('"tags":{');
+		expect(code).toContain('"hosts":{');
 		expect(code).not.toContain(".conflicts(");
-		expect(code).toContain(".option('body'");
+		expect(code).toContain('"body":{');
 	});
 
-	it("requires a raw body and redacts annotated secrets for an object anyOf with required fields", () => {
+	it("requires a raw body and redacts annotated secrets when anyOf flag types conflict", () => {
 		const code = file(
 			create(
 				{
@@ -1230,8 +1224,8 @@ describe("the forge model", () => {
 						},
 						{
 							type: "object",
-							required: ["role"],
-							properties: { role: { type: "string" } },
+							required: ["label"],
+							properties: { label: { type: "number" } },
 						},
 					],
 				},
@@ -1241,6 +1235,7 @@ describe("the forge model", () => {
 			"things/create.ts"
 		);
 		expect(code).toContain("--body is required for this command");
+		expect(code).not.toContain('"label":{');
 		expect(code).toContain('sensitiveBodyPaths: [["token"]]');
 	});
 
@@ -1276,7 +1271,7 @@ describe("the forge model", () => {
 				}),
 				"things/create.ts"
 			);
-			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+			expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(1);
 		}
 	);
 
@@ -1303,7 +1298,7 @@ describe("the forge model", () => {
 			}),
 			"things/create.ts"
 		);
-		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(2);
+		expect(code.match(/, \[\], \["identity"\]/g)).toHaveLength(1);
 	});
 
 	it.each(["oneOf", "anyOf"])(
@@ -1338,17 +1333,47 @@ describe("the forge model", () => {
 				"things/create.ts"
 			);
 			const flag = union === "oneOf" ? "identity-token" : "identity-user-name";
-			expect(code).toContain(`.option('${flag}'`);
+			expect(code).toContain(`"${flag}":{`);
 			expect(code).not.toContain(', [], ["identity"]');
 		}
 	);
+
+	it("demands explicit boolean literals even when the schema supplies a default", () => {
+		const document = create({
+			type: "object",
+			required: ["accepted"],
+			properties: {
+				accepted: { type: "boolean", enum: [true], default: true },
+				notify: { type: "boolean", default: true },
+			},
+		});
+		const files = generateFiles(document);
+		const code = files.get("things/create.ts");
+		expect(code).toMatch(/^"accepted":\{[^}]*\},$/m);
+		expect(code).not.toMatch(/^"accepted":\{[^}]*"default"/m);
+		expect(code).toMatch(/^"notify":\{[^}]*"defaultDescription":"true"/m);
+		const options = meta(document, "cf things create")["options"] as Json[];
+		expect(
+			options.find((option) => option["name"] === "accepted")
+		).not.toHaveProperty("default");
+		expect(
+			options.find((option) => option["name"] === "notify")
+		).toHaveProperty("default", true);
+		expect(code).toContain("--accepted must be explicitly set to true");
+		expect(
+			code?.match(
+				/requireBooleanBodyLiterals\(parseBody\(argv.body\), \{"accepted":true\}\)/g
+			)
+		).toHaveLength(1);
+		expect(operation(files, "things/create")).not.toContain("constants:");
+	});
 
 	it("still sends an object body without properties", () => {
 		const code = file(
 			create({ type: "object", required: ["id"] }),
 			"things/create.ts"
 		);
-		expect(code).toContain(".option('body'");
+		expect(code).toContain('"body":{');
 	});
 
 	it("adds the schema description to raw JSON help but ignores the title", () => {
@@ -1362,7 +1387,7 @@ describe("the forge model", () => {
 				"things/create.ts"
 			)
 		).toContain(
-			"description: 'Raw JSON request body (bypasses individual flags). Some names.',"
+			'"description":"Raw JSON request body (bypasses individual flags). Some names."'
 		);
 
 		const code = file(
@@ -1379,7 +1404,7 @@ describe("the forge model", () => {
 			"things/create.ts"
 		);
 		expect(code).toContain(
-			"description: 'Raw JSON request body (bypasses individual flags)',"
+			'"description":"Raw JSON request body (bypasses individual flags)"'
 		);
 		expect(code).not.toContain("Thing Input");
 	});
@@ -1408,6 +1433,73 @@ describe("the forge model", () => {
 			`"choices":["running","done"]`
 		);
 		expect(queryType(anyOf)).toBe("string");
+	});
+
+	it("keeps opted-in deprecated aliases runnable but excludes them from search", () => {
+		const files = generateFiles(
+			doc({
+				"/things": {
+					get: {
+						operationId: "things-list",
+						summary: "List things",
+						responses: ok(),
+						"x-forge-aliases": [
+							{
+								"x-fern-sdk-group-name": "things",
+								"x-fern-sdk-method-name": "list",
+							},
+							{
+								"x-fern-sdk-group-name": ["old", "things"],
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": ["python", "cf-cli"],
+							},
+							{
+								"x-fern-sdk-group-name": "stuff",
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": "cf-cli",
+							},
+							{
+								"x-fern-sdk-group-name": "other",
+								"x-fern-sdk-method-name": "list",
+								"x-fern-availability": "deprecated",
+								"x-fern-audiences": ["python", "cli"],
+							},
+						],
+					},
+				},
+			})
+		);
+		expect(files.get("old/things/list.ts")).toContain(
+			'log.warn("cf old things list is deprecated.")'
+		);
+		expect(files.get("stuff/list.ts")).toContain(
+			'log.warn("cf stuff list is deprecated.")'
+		);
+		expect(files.get("things/list.ts")).not.toContain("log.warn");
+		expect(files.has("other/list.ts")).toBe(false);
+		const { commands } = JSON.parse(
+			files.get("_meta/commands.json") ?? "{}"
+		) as CommandsFile;
+		expect(commands).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					command: "cf old things list",
+					hideCommand: false,
+					search: { exclude: true },
+				}),
+				expect.objectContaining({
+					command: "cf stuff list",
+					search: { exclude: true },
+				}),
+			])
+		);
+		const preferred = commands.find(
+			(entry) => entry["command"] === "cf things list"
+		);
+		expect(preferred).toBeDefined();
+		expect(preferred).not.toHaveProperty("search");
 	});
 
 	it("leaves out a command with nothing to call", () => {
@@ -1474,7 +1566,7 @@ describe("the forge model", () => {
 			}),
 			"things/create.ts"
 		);
-		expect(code).toContain(".option('filters'");
+		expect(code).toContain('"filters":{');
 	});
 
 	it("publishes an object array as one string option in command metadata", () => {
@@ -1586,7 +1678,11 @@ describe("nested JSON array body flags", () => {
 			);
 			const schemas = JSON.parse(files.get("_meta/schemas.json") ?? "{}");
 			expect(schemas.schemas["things create"].requestBodyFields).toContainEqual(
-				expect.objectContaining({ name: "settings-entries", type: "string" })
+				expect.objectContaining({
+					name: "settings-entries",
+					type: "array",
+					items: { type: items.type },
+				})
 			);
 		}
 	);

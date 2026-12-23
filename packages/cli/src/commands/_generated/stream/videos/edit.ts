@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/stream.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -20,92 +17,97 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 stream videos edit <identifier>\n\nEdit details for a single video."
-		)
-		.positional("identifier", {
-			type: "string",
-			description: "A Cloudflare-generated unique identifier for a media item.",
-			demandOption: true,
-		})
-		.option("allowed-origins", {
-			type: "string",
-			array: true,
-			description:
-				"Lists the origins allowed to display the video. Enter allowed origin domains in an array and use `*` for wildcard subdomains. Empty arrays allow the video to be viewed on any origin.",
-		})
-		.option("creator", {
-			type: "string",
-			description: "A user-defined identifier for the media creator.",
-		})
-		.option("max-duration-seconds", {
-			type: "number",
-			description:
-				"The maximum duration in seconds for a video upload. Can be set for a video that is not yet uploaded to limit its duration. Uploads that exceed the specified duration will fail during processing. A value of `-1` means the value is unknown.",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 stream videos edit <identifier>\n\nEdit details for a single video."
+			)
+			.positional("identifier", {
+				type: "string",
+				description:
+					"A Cloudflare-generated unique identifier for a media item.",
+				demandOption: true,
+			}),
+		{
+			"allowed-origins": {
+				type: "string",
+				array: true,
+				description:
+					"Lists the origins allowed to display the video. Enter allowed origin domains in an array and use `*` for wildcard subdomains. Empty arrays allow the video to be viewed on any origin.",
+			},
+			creator: {
+				type: "string",
+				description: "A user-defined identifier for the media creator.",
+			},
+			"max-duration-seconds": {
+				type: "number",
+				description:
+					"The maximum duration in seconds for a video upload. Can be set for a video that is not yet uploaded to limit its duration. Uploads that exceed the specified duration will fail during processing. A value of `-1` means the value is unknown.",
+			},
+			meta: {
+				type: "string",
+				description:
+					'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"public-details-channel-link": {
+				type: "string",
+				description: "The publicDetails.channel_link field",
+			},
+			"public-details-logo": {
+				type: "string",
+				description: "The publicDetails.logo field",
+			},
+			"public-details-share-link": {
+				type: "string",
+				description: "The publicDetails.share_link field",
+			},
+			"public-details-title": {
+				type: "string",
+				description: "The publicDetails.title field",
+			},
+			"require-signed-urls": {
+				type: "boolean",
+				description:
+					"Indicates whether the video can be a accessed using the UID. When set to `true`, a signed token must be generated with a signing key to view the video.",
+				defaultDescription: "false",
+			},
+			"scheduled-deletion": {
+				type: "string",
+				description:
+					"Indicates the date and time at which the video will be deleted. Omit the field to indicate no change, or include with a `null` value to remove an existing scheduled deletion. If specified, must be at least 30 days from upload time.",
+			},
+			"thumbnail-timestamp-pct": {
+				type: "number",
+				description:
+					"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
+				defaultDescription: "0",
+			},
+			uid: {
+				type: "string",
+				description:
+					"The unique identifier for the video. Can be used to verify the video being updated.",
+			},
+			"upload-expiry": {
+				type: "string",
+				description:
+					"The date and time when the video upload URL is no longer valid for direct user uploads.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("max-duration-seconds", finiteNumber("--max-duration-seconds"))
-		.option("meta", {
-			type: "string",
-			description:
-				'A user modifiable key-value store used to reference other systems of record for managing videos. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("public-details-channel-link", {
-			type: "string",
-			description: "The publicDetails.channel_link field",
-		})
-		.option("public-details-logo", {
-			type: "string",
-			description: "The publicDetails.logo field",
-		})
-		.option("public-details-share-link", {
-			type: "string",
-			description: "The publicDetails.share_link field",
-		})
-		.option("public-details-title", {
-			type: "string",
-			description: "The publicDetails.title field",
-		})
-		.option("require-signed-urls", {
-			type: "boolean",
-			description:
-				"Indicates whether the video can be a accessed using the UID. When set to `true`, a signed token must be generated with a signing key to view the video.",
-			default: false,
-		})
-		.option("scheduled-deletion", {
-			type: "string",
-			description:
-				"Indicates the date and time at which the video will be deleted. Omit the field to indicate no change, or include with a `null` value to remove an existing scheduled deletion. If specified, must be at least 30 days from upload time.",
-		})
-		.option("thumbnail-timestamp-pct", {
-			type: "number",
-			description:
-				"The timestamp for a thumbnail image calculated as a percentage value of the video's duration. To convert from a second-wise timestamp to a percentage, divide the desired timestamp by the total duration of the video.  If this value is not set, the default thumbnail image is taken from 0s of the video.",
-			default: 0,
-		})
 		.coerce(
 			"thumbnail-timestamp-pct",
 			finiteNumber("--thumbnail-timestamp-pct")
-		)
-		.option("uid", {
-			type: "string",
-			description:
-				"The unique identifier for the video. Can be used to verify the video being updated.",
-		})
-		.option("upload-expiry", {
-			type: "string",
-			description:
-				"The date and time when the video upload URL is no longer valid for direct user uploads.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -124,50 +126,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf stream videos edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/stream/${argv["identifier"] == null ? "<identifier>" : encodeURIComponent(String(argv["identifier"]))}`,
-						pathParams: { identifier: String(argv["identifier"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											allowedOrigins: argv["allowed-origins"],
-											creator: argv["creator"],
-											maxDurationSeconds: argv["max-duration-seconds"],
-											meta: parseJsonMap(argv["meta"], "meta"),
-											publicDetails: {
-												channel_link: argv["public-details-channel-link"],
-												logo: argv["public-details-logo"],
-												share_link: argv["public-details-share-link"],
-												title: argv["public-details-title"],
-											},
-											requireSignedURLs: argv["require-signed-urls"],
-											scheduledDeletion: argv["scheduled-deletion"],
-											thumbnailTimestampPct: argv["thumbnail-timestamp-pct"],
-											uid: argv["uid"],
-											uploadExpiry: argv["upload-expiry"],
-										},
-										[["meta"]]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf stream videos edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { identifier: String(argv["identifier"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								identifier: argv["identifier"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -200,6 +183,21 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					},
 					[["meta"]]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf stream videos edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { identifier: String(argv["identifier"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							identifier: argv["identifier"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

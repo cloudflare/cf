@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/queues.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,49 +18,49 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage("$0 queues create\n\nCreates a Queue in the account.")
-		.option("jurisdiction", {
-			type: "string",
-			description: "The jurisdiction field",
-			choices: ["eu", "us", "fedramp"],
-		})
-		.option("queue-name", {
-			type: "string",
-			description: "The queue_name field",
-		})
-		.option("settings-delivery-delay", {
-			type: "number",
-			description:
-				"Number of seconds to delay delivery of all messages to consumers.",
-		})
+	return commandOptions(
+		yargs.usage("$0 queues create\n\nCreates a Queue in the account."),
+		{
+			jurisdiction: {
+				type: "string",
+				description: "The jurisdiction field",
+				choices: ["eu", "us", "fedramp"],
+			},
+			"queue-name": { type: "string", description: "The queue_name field" },
+			"settings-delivery-delay": {
+				type: "number",
+				description:
+					"Number of seconds to delay delivery of all messages to consumers.",
+			},
+			"settings-delivery-paused": {
+				type: "boolean",
+				description:
+					"Indicates if this queue will attempt delivery of messages to any attached consumers.",
+			},
+			"settings-message-retention-period": {
+				type: "number",
+				description:
+					"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"settings-delivery-delay",
 			finiteNumber("--settings-delivery-delay")
 		)
-		.option("settings-delivery-paused", {
-			type: "boolean",
-			description:
-				"Indicates if this queue will attempt delivery of messages to any attached consumers.",
-		})
-		.option("settings-message-retention-period", {
-			type: "number",
-			description:
-				"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
-		})
 		.coerce(
 			"settings-message-retention-period",
 			finiteNumber("--settings-message-retention-period")
-		)
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -90,43 +87,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf queues create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/queues`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										jurisdiction: argv["jurisdiction"],
-										queue_name: argv["queue-name"],
-										settings: {
-											delivery_delay: argv["settings-delivery-delay"],
-											delivery_paused: argv["settings-delivery-paused"],
-											message_retention_period:
-												argv["settings-message-retention-period"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf queues create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -145,6 +129,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						message_retention_period: argv["settings-message-retention-period"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf queues create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

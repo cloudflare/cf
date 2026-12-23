@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/abuse-reports.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,78 +16,81 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 abuse-reports list\n\nList abuse reports made against domains or other content associated with the account. To list reports that the account submitted, use the submitted abuse reports endpoint instead."
-		)
-		.option("page", {
-			type: "number",
-			description: "Where in pagination to start listing abuse reports",
-		})
+		),
+		{
+			page: {
+				type: "number",
+				description: "Where in pagination to start listing abuse reports",
+			},
+			"per-page": {
+				type: "number",
+				description: "How many abuse reports per page to list",
+			},
+			sort: {
+				type: "string",
+				description:
+					"A property to sort by, followed by the order (id, cdate, domain, type, status)",
+			},
+			search: {
+				type: "string",
+				description:
+					"Free-text search. Returns reports whose report ID starts with the term or whose domain contains the term, both case-insensitively. Surrounding whitespace is ignored, and an empty value is treated as absent. Combined with the other filters using AND.",
+			},
+			domain: {
+				type: "string",
+				description: "Filter by domain name related to the abuse report",
+			},
+			"created-before": {
+				type: "string",
+				description: "Returns reports created before the specified date",
+			},
+			"created-after": {
+				type: "string",
+				description: "Returns reports created after the specified date",
+			},
+			status: {
+				type: "string",
+				description: "Filter by the status of the report.",
+				choices: ["accepted", "in_review"],
+			},
+			type: {
+				type: "string",
+				description: "Filter by the type of the report.",
+				choices: [
+					"PHISH",
+					"GEN",
+					"THREAT",
+					"DMCA",
+					"EMER",
+					"TM",
+					"REG_WHO",
+					"NCSEI",
+					"NETWORK",
+				],
+			},
+			"mitigation-status": {
+				type: "string",
+				description:
+					"Filter reports that have any mitigations in the given status.",
+				choices: ["pending", "active", "in_review", "cancelled", "removed"],
+			},
+			"pending-notice": {
+				type: "boolean",
+				description:
+					"Also include reports in an open Notice and Takedown notice period. Combined with mitigation_status using OR, e.g. ?mitigation_status=active&pending_notice=true.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "How many abuse reports per page to list",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("sort", {
-			type: "string",
-			description:
-				"A property to sort by, followed by the order (id, cdate, domain, type, status)",
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"Free-text search. Returns reports whose report ID starts with the term or whose domain contains the term, both case-insensitively. Surrounding whitespace is ignored, and an empty value is treated as absent. Combined with the other filters using AND.",
-		})
-		.option("domain", {
-			type: "string",
-			description: "Filter by domain name related to the abuse report",
-		})
-		.option("created-before", {
-			type: "string",
-			description: "Returns reports created before the specified date",
-		})
-		.option("created-after", {
-			type: "string",
-			description: "Returns reports created after the specified date",
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter by the status of the report.",
-			choices: ["accepted", "in_review"],
-		})
-		.option("type", {
-			type: "string",
-			description: "Filter by the type of the report.",
-			choices: [
-				"PHISH",
-				"GEN",
-				"THREAT",
-				"DMCA",
-				"EMER",
-				"TM",
-				"REG_WHO",
-				"NCSEI",
-				"NETWORK",
-			],
-		})
-		.option("mitigation-status", {
-			type: "string",
-			description:
-				"Filter reports that have any mitigations in the given status.",
-			choices: ["pending", "active", "in_review", "cancelled", "removed"],
-		})
-		.option("pending-notice", {
-			type: "boolean",
-			description:
-				"Also include reports in an open Notice and Takedown notice period. Combined with mitigation_status using OR, e.g. ?mitigation_status=active&pending_notice=true.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -128,24 +128,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					mitigation_status: argv["mitigation-status"],
 					pending_notice: argv["pending-notice"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf abuse-reports list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/abuse-reports`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

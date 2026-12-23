@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,52 +18,55 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 zero-trust casb findings instances export <finding-namespace-id>\n\nCreates a CSV export for Finding instances and accepts optional filters in the payload. Identify the finding as `<integration_id>-<finding_type_id>`: join the `integration.id` and `finding.id` of the finding (from the List posture findings response) with a hyphen."
-		)
-		.positional("finding-namespace-id", {
-			type: "string",
-			description:
-				"Identifies the finding whose instances to export, in the form \`<integration_id>-<finding_type_id>\`. Take \`integration.id\` and \`finding.id\` from the finding in the List posture findings response and join them with a hyphen.",
-			demandOption: true,
-		})
-		.option("archived", {
-			type: "boolean",
-			description: "Filter for archived status.",
-		})
-		.option("max-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("min-affliction-date", {
-			type: "string",
-			description:
-				"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
-		})
-		.option("orders", {
-			type: "string",
-			description:
-				'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset.name" | "affliction_date"}].',
-		})
-		.option("search", { type: "string", description: "A search term." })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Filter specification for finding instance exports.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 zero-trust casb findings instances export <finding-namespace-id>\n\nCreates a CSV export for Finding instances and accepts optional filters in the payload. Identify the finding as `<integration_id>-<finding_type_id>`: join the `integration.id` and `finding.id` of the finding (from the List posture findings response) with a hyphen."
+			)
+			.positional("finding-namespace-id", {
+				type: "string",
+				description:
+					"Identifies the finding whose instances to export, in the form \`<integration_id>-<finding_type_id>\`. Take \`integration.id\` and \`finding.id\` from the finding in the List posture findings response and join them with a hyphen.",
+				demandOption: true,
+			}),
+		{
+			archived: { type: "boolean", description: "Filter for archived status." },
+			"max-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or before the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			"min-affliction-date": {
+				type: "string",
+				description:
+					"Filter to view findings that occurred on or after the affliction date. Can be a date-time in ISO 8601 format or an epoch timestamp.",
+			},
+			orders: {
+				type: "string",
+				description:
+					'Ordering specifications for the export. Provide as a JSON array of objects. Shape: [{"direction": "asc" | "desc", "name": "asset.name" | "affliction_date"}].',
+				defaultDescription: "[]",
+			},
+			search: { type: "string", description: "A search term." },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Filter specification for finding instance exports.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -82,41 +85,36 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust casb findings instances export",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/data-security/posture/findings/${argv["finding-namespace-id"] == null ? "<finding-namespace-id>" : encodeURIComponent(String(argv["finding-namespace-id"]))}/instances/export`,
-						pathParams: {
-							"finding-namespace-id": String(
-								argv["finding-namespace-id"] ?? ""
-							),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										archived: argv["archived"],
-										max_affliction_date: argv["max-affliction-date"],
-										min_affliction_date: argv["min-affliction-date"],
-										orders: parseObjectArray(argv["orders"], "orders"),
-										search: argv["search"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb findings instances export",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"finding-namespace-id": String(
+									argv["finding-namespace-id"] ?? ""
+								),
+							},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/data-security/posture/findings/${encodeURIComponent(String(argv["finding-namespace-id"]))}/instances/export`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Loading`, async () =>
 						requestApi<unknown>(
 							client,
@@ -153,6 +151,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				if (argv["search"] !== undefined)
 					setNestedValue(bodyData, ["search"], argv["search"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust casb findings instances export",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"finding-namespace-id": String(
+								argv["finding-namespace-id"] ?? ""
+							),
+						},
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/data-security/posture/findings/${encodeURIComponent(String(argv["finding-namespace-id"]))}/instances/export`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

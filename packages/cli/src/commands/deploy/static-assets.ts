@@ -26,6 +26,7 @@ import {
 } from "../../lib/project-settings.js";
 import { log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
+import type { AutoConfigDetails } from "@cloudflare/autoconfig";
 import type { ParsedSettings, ParsedWorkerConfig } from "@cloudflare/config";
 
 interface StaticAssetsProjectConfig {
@@ -233,6 +234,23 @@ export async function isAssetsOnlyProject(
 		worker?.entrypoint === undefined &&
 		(containers === undefined || containers.length === 0)
 	);
+}
+
+export async function assertStaticSiteCommandSupported(
+	details: AutoConfigDetails,
+	context: StaticAssetsBuildContext & { mode?: string }
+): Promise<void> {
+	if (
+		details.staticSite?.buildCommand &&
+		!(await isAssetsOnlyProject(details.projectPath, context))
+	) {
+		const projects = details.framework?.name
+			? `${details.framework.name} projects`
+			: "these projects";
+		throw new Error(
+			`Your ${CLOUDFLARE_CONFIG_FILENAME} configures a Worker entrypoint or Containers, but cf can only run ${projects} as static sites. You can still use Wrangler to develop and deploy this project.`
+		);
+	}
 }
 
 function createDefaultWorkerConfig(root: string): ParsedWorkerConfig {

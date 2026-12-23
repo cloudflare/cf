@@ -9,6 +9,7 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -16,34 +17,37 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 tenant-custom-nameservers create <tenant-id>\n\nAdds a custom nameserver for a tenant."
-		)
-		.positional("tenant-id", {
-			type: "string",
-			description: "Tenant identifier tag.",
-			demandOption: true,
-		})
-		.option("ns-name", {
-			type: "string",
-			description: "The FQDN of the name server.",
-		})
-		.option("ns-set", {
-			type: "number",
-			description: "The number of the set that this name server belongs to.",
-			default: 1,
-		})
-		.coerce("ns-set", finiteNumber("--ns-set"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 tenant-custom-nameservers create <tenant-id>\n\nAdds a custom nameserver for a tenant."
+			)
+			.positional("tenant-id", {
+				type: "string",
+				description: "Tenant identifier tag.",
+				demandOption: true,
+			}),
+		{
+			"ns-name": {
+				type: "string",
+				description: "The FQDN of the name server.",
+			},
+			"ns-set": {
+				type: "number",
+				description: "The number of the set that this name server belongs to.",
+				defaultDescription: "1",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("ns-set", finiteNumber("--ns-set"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -70,34 +74,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf tenant-custom-nameservers create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/tenants/${argv["tenant-id"] == null ? "<tenant-id>" : encodeURIComponent(String(argv["tenant-id"]))}/custom_ns`,
-						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										ns_name: argv["ns-name"],
-										ns_set: argv["ns-set"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf tenant-custom-nameservers create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
+							request: client.prepare(operation, {
+								body: bodyData,
+								tenant_id: argv["tenant-id"],
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, {
 							body: bodyData,
@@ -114,6 +110,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					ns_name: argv["ns-name"],
 					ns_set: argv["ns-set"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf tenant-custom-nameservers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "tenant-id": String(argv["tenant-id"] ?? "") },
+						request: client.prepare(operation, {
+							body: bodyData,
+							tenant_id: argv["tenant-id"],
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, {
 						body: bodyData,

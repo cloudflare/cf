@@ -8,54 +8,58 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 logs retrieve get\n\nReturns logs stored in R2 that match the provided query parameters."
-		)
-		.option("start", {
-			type: "string",
-			description: "Start time in RFC3339 format.",
-			demandOption: true,
-		})
-		.option("end", {
-			type: "string",
-			description: "End time in RFC3339 format.",
-			demandOption: true,
-		})
-		.option("bucket", {
-			type: "string",
-			description: "R2 bucket name.",
-			demandOption: true,
-		})
-		.option("prefix", {
-			type: "string",
-			description: "R2 bucket prefix logs are stored under.",
-		})
-		.option("r2-access-key-id", {
-			type: "string",
-			description: "The R2-Access-Key-Id header",
-			demandOption: true,
-		})
-		.option("r2-secret-access-key", {
-			type: "string",
-			description: "The R2-Secret-Access-Key header",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		),
+		{
+			start: {
+				type: "string",
+				description: "Start time in RFC3339 format.",
+				demandOption: true,
+			},
+			end: {
+				type: "string",
+				description: "End time in RFC3339 format.",
+				demandOption: true,
+			},
+			bucket: {
+				type: "string",
+				description: "R2 bucket name.",
+				demandOption: true,
+			},
+			prefix: {
+				type: "string",
+				description: "R2 bucket prefix logs are stored under.",
+			},
+			"r2-access-key-id": {
+				type: "string",
+				description: "The R2-Access-Key-Id header",
+				demandOption: true,
+			},
+			"r2-secret-access-key": {
+				type: "string",
+				description: "The R2-Secret-Access-Key header",
+				demandOption: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -88,24 +92,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					headers["R2-Secret-Access-Key"] = String(
 						argv["r2-secret-access-key"]
 					);
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf logs retrieve get",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/logs/retrieve`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: prepareApiRequest(
+							client,
+							"GET",
+							`/accounts/${accountId}/logs/retrieve`,
+							{
+								query: queryParams,
+								headers: Object.keys(headers).length > 0 ? headers : undefined,
+							}
+						),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					requestApi<unknown>(
 						client,

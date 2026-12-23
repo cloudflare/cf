@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/tunnels.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,70 +16,71 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 tunnels list-all\n\nLists and filters all types of Tunnels in an account."
-		)
-		.option("name", {
-			type: "string",
-			description: "A user-friendly name for the tunnel.",
-		})
-		.option("is-deleted", {
-			type: "boolean",
-			description:
-				"If `true`, only include deleted tunnels. If `false`, exclude deleted tunnels. If empty, all tunnels will be included.",
-		})
-		.option("existed-at", {
-			type: "string",
-			description:
-				"If provided, include only resources that were created (and not deleted) before this time. URL encoded.",
-		})
-		.option("uuid", { type: "string", description: "UUID of the tunnel." })
-		.option("was-active-at", { type: "string", description: "Was active at" })
-		.option("was-inactive-at", {
-			type: "string",
-			description: "Was inactive at",
-		})
-		.option("include-prefix", { type: "string", description: "Include prefix" })
-		.option("exclude-prefix", { type: "string", description: "Exclude prefix" })
-		.option("tun-types", {
-			type: "string",
-			array: true,
-			description: "The types of tunnels to filter by, separated by commas.",
-			choices: [
-				"cfd_tunnel",
-				"warp_connector",
-				"warp",
-				"magic",
-				"ip_sec",
-				"gre",
-				"cni",
-			],
-		})
+		),
+		{
+			name: {
+				type: "string",
+				description: "A user-friendly name for the tunnel.",
+			},
+			"is-deleted": {
+				type: "boolean",
+				description:
+					"If `true`, only include deleted tunnels. If `false`, exclude deleted tunnels. If empty, all tunnels will be included.",
+			},
+			"existed-at": {
+				type: "string",
+				description:
+					"If provided, include only resources that were created (and not deleted) before this time. URL encoded.",
+			},
+			uuid: { type: "string", description: "UUID of the tunnel." },
+			"was-active-at": { type: "string", description: "Was active at" },
+			"was-inactive-at": { type: "string", description: "Was inactive at" },
+			"include-prefix": { type: "string", description: "Include prefix" },
+			"exclude-prefix": { type: "string", description: "Exclude prefix" },
+			"tun-types": {
+				type: "string",
+				array: true,
+				description: "The types of tunnels to filter by, separated by commas.",
+				choices: [
+					"cfd_tunnel",
+					"warp_connector",
+					"warp",
+					"magic",
+					"ip_sec",
+					"gre",
+					"cni",
+				],
+			},
+			status: {
+				type: "string",
+				description:
+					"The status of the tunnel. Valid values are `inactive` (tunnel has never been run), `degraded` (tunnel is active and able to serve traffic but in an unhealthy state), `healthy` (tunnel is active and able to serve traffic), or `down` (tunnel can not serve traffic as it has no connections to the Cloudflare Edge).",
+				choices: ["inactive", "degraded", "healthy", "down"],
+			},
+			"per-page": {
+				type: "number",
+				description: "Number of results to display.",
+			},
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+				defaultDescription: "1",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("tun-types", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("status", {
-			type: "string",
-			description:
-				"The status of the tunnel. Valid values are `inactive` (tunnel has never been run), `degraded` (tunnel is active and able to serve traffic but in an unhealthy state), `healthy` (tunnel is active and able to serve traffic), or `down` (tunnel can not serve traffic as it has no connections to the Cloudflare Edge).",
-			choices: ["inactive", "degraded", "healthy", "down"],
-		})
-		.option("per-page", {
-			type: "number",
-			description: "Number of results to display.",
-		})
 		.coerce("per-page", finiteNumber("--per-page"))
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
-		.coerce("page", finiteNumber("--page"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("page", finiteNumber("--page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -115,24 +113,26 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					per_page: argv["per-page"],
 					page: argv["page"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf tunnels list-all",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/tunnels`,
 						pathParams: {},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, { account_id: accountId, ...queryParams })
 				);

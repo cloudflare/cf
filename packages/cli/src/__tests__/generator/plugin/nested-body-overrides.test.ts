@@ -1,10 +1,11 @@
 import { stripTypeScriptTypes } from "node:module";
 import { Script } from "node:vm";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { derive } from "../../../../generator/plugin/args.js";
 import { compactBody, parseBody } from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	bodyParam,
 	find,
@@ -12,6 +13,7 @@ import {
 	method,
 	operation,
 } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 import type { Method } from "../../../../generator/plugin/commands.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
@@ -110,7 +112,7 @@ describe("exact body-field overrides", () => {
 		);
 	});
 
-	it("preserves top-level overrides, including false defaults", () => {
+	it("ignores defaults for fields made required by an override", () => {
 		expect(
 			find(
 				args({
@@ -126,7 +128,7 @@ describe("exact body-field overrides", () => {
 			type: "enum",
 			choices: ["top"],
 			required: true,
-			default: false,
+			default: undefined,
 		});
 	});
 });
@@ -201,11 +203,14 @@ describe("emitted nested overrides and metadata", () => {
 			const source = stripTypeScriptTypes(files.get("things/create.ts") ?? "")
 				.replace(/^import[\s\S]*?;\n/gm, "")
 				.replace("export default command;", "command;");
-			const formatDryRun = vi.fn();
+			const { formatDryRun, prepare, globals } = previewStubs();
 			const command = new Script(source).runInNewContext({
+				commandOptions,
 				compactBody,
 				parseBody,
-				formatDryRun,
+				...globals,
+				operation: {},
+				createCommandClient: async () => ({ prepare }),
 				runWithTelemetry: (
 					_info: unknown,
 					_argv: unknown,
@@ -228,11 +233,7 @@ describe("emitted nested overrides and metadata", () => {
 			] as const) {
 				const option = options.find((o) => o.name === flag);
 				expect(option?.required).toBe(false);
-				if (requiredParent) {
-					expect(option).toHaveProperty("default", value);
-				} else {
-					expect(option).not.toHaveProperty("default");
-				}
+				expect(option).toHaveProperty("default", value);
 			}
 			expect(options.find((o) => o.name === "settings-label")?.enum).toEqual([
 				"child",
@@ -241,15 +242,7 @@ describe("emitted nested overrides and metadata", () => {
 			await parse([]);
 			expect(formatDryRun).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					body: requiredParent
-						? {
-								settings: {
-									label: "child",
-									sibling: "sibling",
-									enabled: false,
-								},
-							}
-						: {},
+					body: requiredParent ? { settings: {} } : {},
 				})
 			);
 			await parse([

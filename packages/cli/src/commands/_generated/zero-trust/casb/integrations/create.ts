@@ -8,8 +8,8 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import {
 	compactBody,
@@ -18,6 +18,7 @@ import {
 	setNestedValue,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { readFileForFlag } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -29,73 +30,78 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 zero-trust casb integrations create\n\nCreates a new integration for the specified application. For other auth methods, use `GET /v2/applications/{application_id}/credential-guide` to see the required credential structure and example payloads for each vendor."
-		)
-		.option("application", {
-			type: "string",
-			description:
-				"Vendor/application slug (e.g., GOOGLE_WORKSPACE).\n\n* `ANTHROPIC` - ANTHROPIC\n* `AWS` - AWS\n* `BITBUCKET` - BITBUCKET\n* `BOX` - BOX\n* `CONFLUENCE` - CONFLUENCE\n* `DROPBOX` - DROPBOX\n* `GITHUB` - GITHUB\n* `GOOGLE_CLOUD_PLATFORM` - GOOGLE_CLOUD_PLATFORM\n* `GOOGLE_WORKSPACE` - GOOGLE_WORKSPACE\n* `JIRA` - JIRA\n* `MICROSOFT_INTERNAL` - MICROSOFT_INTERNAL\n* `OPENAI` - OPENAI\n* `SALESFORCE` - SALESFORCE\n* `SERVICENOW` - SERVICENOW\n* `SLACK` - SLACK\n* `ZOOM` - ZOOM",
-			choices: [
-				"ANTHROPIC",
-				"AWS",
-				"BITBUCKET",
-				"BOX",
-				"CONFLUENCE",
-				"DROPBOX",
-				"GITHUB",
-				"GOOGLE_CLOUD_PLATFORM",
-				"GOOGLE_WORKSPACE",
-				"JIRA",
-				"MICROSOFT_INTERNAL",
-				"OPENAI",
-				"SALESFORCE",
-				"SERVICENOW",
-				"SLACK",
-				"ZOOM",
-			],
-		})
-		.option("auth-method", {
-			type: "string",
-			description: "Authentication method slug (uses default if omitted).",
-		})
-		.option("credentials", {
-			type: "string",
-			description:
-				'Credentials for the integration. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("dlp-profiles", {
-			type: "string",
-			array: true,
-			description: "List of DLP profile IDs to associate.",
-		})
-		.option("name", { type: "string", description: "Name of the integration." })
-		.option("permissions", {
-			type: "string",
-			array: true,
-			description: "List of permission scopes (uses policy defaults if empty).",
-		})
-		.option("use-cases", {
-			type: "string",
-			array: true,
-			description:
-				"List of use case or feature slugs to enroll. At least one use case (casb, ces) is required; auto_remediation may be added alongside casb (e.g., ['casb', 'ces', 'auto_remediation']).",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Serializer for v2 integration create requests.",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		});
+		),
+		{
+			application: {
+				type: "string",
+				description:
+					"Vendor/application slug (e.g., GOOGLE_WORKSPACE).\n\n* `ANTHROPIC` - ANTHROPIC\n* `AWS` - AWS\n* `BITBUCKET` - BITBUCKET\n* `BOX` - BOX\n* `CONFLUENCE` - CONFLUENCE\n* `DROPBOX` - DROPBOX\n* `GITHUB` - GITHUB\n* `GOOGLE_CLOUD_PLATFORM` - GOOGLE_CLOUD_PLATFORM\n* `GOOGLE_WORKSPACE` - GOOGLE_WORKSPACE\n* `JIRA` - JIRA\n* `MICROSOFT_INTERNAL` - MICROSOFT_INTERNAL\n* `OPENAI` - OPENAI\n* `SALESFORCE` - SALESFORCE\n* `SERVICENOW` - SERVICENOW\n* `SLACK` - SLACK\n* `ZOOM` - ZOOM",
+				choices: [
+					"ANTHROPIC",
+					"AWS",
+					"BITBUCKET",
+					"BOX",
+					"CONFLUENCE",
+					"DROPBOX",
+					"GITHUB",
+					"GOOGLE_CLOUD_PLATFORM",
+					"GOOGLE_WORKSPACE",
+					"JIRA",
+					"MICROSOFT_INTERNAL",
+					"OPENAI",
+					"SALESFORCE",
+					"SERVICENOW",
+					"SLACK",
+					"ZOOM",
+				],
+			},
+			"auth-method": {
+				type: "string",
+				description: "Authentication method slug (uses default if omitted).",
+			},
+			credentials: {
+				type: "string",
+				description:
+					'Credentials for the integration. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"dlp-profiles": {
+				type: "string",
+				array: true,
+				description: "List of DLP profile IDs to associate.",
+			},
+			name: { type: "string", description: "Name of the integration." },
+			permissions: {
+				type: "string",
+				array: true,
+				description:
+					"List of permission scopes (uses policy defaults if empty).",
+			},
+			"use-cases": {
+				type: "string",
+				array: true,
+				description:
+					"List of use case or feature slugs to enroll. At least one use case (casb, ces) is required; auto_remediation may be added alongside casb (e.g., ['casb', 'ces', 'auto_remediation']).",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Serializer for v2 integration create requests.",
+			},
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -156,45 +162,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined && argv.file === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf zero-trust casb integrations create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/one/integrations`,
-						pathParams: {},
-						bodyKind: argv.file !== undefined ? "octet-stream" : "json",
-						body:
-							argv.file !== undefined
-								? { file: argv.file }
-								: argv.body !== undefined
-									? parseBody(argv.body, [
-											{ path: ["credentials"], flag: "credentials" },
-										])
-									: compactBody(
-											{
-												application: argv["application"],
-												auth_method: argv["auth-method"],
-												credentials: parseJsonMap(
-													argv["credentials"],
-													"credentials",
-													true
-												),
-												dlp_profiles: argv["dlp-profiles"],
-												name: argv["name"],
-												permissions: argv["permissions"],
-												use_cases: argv["use-cases"],
-											},
-											[["credentials"]]
-										),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.file !== undefined
 						? undefined
@@ -204,11 +171,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 								])
 							: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.file !== undefined) {
 					const fileContent = readFileForFlag(argv.file);
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb integrations create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/one/integrations`,
+								{
+									body: fileContent,
+									headers: { "Content-Type": "text/plain;charset=UTF-8" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -226,6 +214,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zero-trust casb integrations create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/one/integrations`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -259,6 +263,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					setNestedValue(bodyData, ["permissions"], argv["permissions"]);
 				if (argv["use-cases"] !== undefined)
 					setNestedValue(bodyData, ["use_cases"], argv["use-cases"]);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zero-trust casb integrations create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/one/integrations`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

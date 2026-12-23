@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/pipelines.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,99 +21,102 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 pipelines legacy-create\n\n[DEPRECATED] Create a new pipeline. Use the new /pipelines/v1/pipelines endpoint instead."
-		)
-		.option("destination-batch-max-bytes", {
-			type: "number",
-			description: "Specifies rough maximum size of files.",
-			default: 100000000,
-		})
+		),
+		{
+			"destination-batch-max-bytes": {
+				type: "number",
+				description: "Specifies rough maximum size of files.",
+				defaultDescription: "100000000",
+			},
+			"destination-batch-max-duration-s": {
+				type: "number",
+				description: "Specifies duration to wait to aggregate batches files.",
+				defaultDescription: "300",
+			},
+			"destination-batch-max-rows": {
+				type: "number",
+				description: "Specifies rough maximum number of rows per file.",
+				defaultDescription: "10000000",
+			},
+			"destination-compression-type": {
+				type: "string",
+				description: "Specifies the desired compression algorithm and format.",
+				choices: ["none", "gzip", "deflate"],
+				defaultDescription: '"gzip"',
+			},
+			"destination-credentials-access-key-id": {
+				type: "string",
+				description: "Specifies the R2 Bucket Access Key Id.",
+			},
+			"destination-credentials-endpoint": {
+				type: "string",
+				description: "Specifies the R2 Endpoint.",
+			},
+			"destination-credentials-secret-access-key": {
+				type: "string",
+				description: "Specifies the R2 Bucket Secret Access Key.",
+			},
+			"destination-format": {
+				type: "string",
+				description: "Specifies the format of data to deliver.",
+				choices: ["json"],
+			},
+			"destination-path-bucket": {
+				type: "string",
+				description: "Specifies the R2 Bucket to store files.",
+			},
+			"destination-path-filename": {
+				type: "string",
+				description: "Specifies the name pattern to for individual data files.",
+			},
+			"destination-path-filepath": {
+				type: "string",
+				description: "Specifies the name pattern for directory.",
+			},
+			"destination-path-prefix": {
+				type: "string",
+				description: "Specifies the base directory within the bucket.",
+			},
+			"destination-type": {
+				type: "string",
+				description: "Specifies the type of destination.",
+				choices: ["r2"],
+			},
+			name: {
+				type: "string",
+				description: "Defines the name of the pipeline.",
+			},
+			source: {
+				type: "string",
+				description:
+					'The source field. Provide as a JSON array of objects. Shape: [({"format": "json", "type": string, "authentication"?: boolean, "cors"?: {...}} | {"format": "json", "type": string})]. ? marks optional keys.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce(
 			"destination-batch-max-bytes",
 			finiteNumber("--destination-batch-max-bytes")
 		)
-		.option("destination-batch-max-duration-s", {
-			type: "number",
-			description: "Specifies duration to wait to aggregate batches files.",
-			default: 300,
-		})
 		.coerce(
 			"destination-batch-max-duration-s",
 			finiteNumber("--destination-batch-max-duration-s")
 		)
-		.option("destination-batch-max-rows", {
-			type: "number",
-			description: "Specifies rough maximum number of rows per file.",
-			default: 10000000,
-		})
 		.coerce(
 			"destination-batch-max-rows",
 			finiteNumber("--destination-batch-max-rows")
-		)
-		.option("destination-compression-type", {
-			type: "string",
-			description: "Specifies the desired compression algorithm and format.",
-			choices: ["none", "gzip", "deflate"],
-			default: "gzip",
-		})
-		.option("destination-credentials-access-key-id", {
-			type: "string",
-			description: "Specifies the R2 Bucket Access Key Id.",
-		})
-		.option("destination-credentials-endpoint", {
-			type: "string",
-			description: "Specifies the R2 Endpoint.",
-		})
-		.option("destination-credentials-secret-access-key", {
-			type: "string",
-			description: "Specifies the R2 Bucket Secret Access Key.",
-		})
-		.option("destination-format", {
-			type: "string",
-			description: "Specifies the format of data to deliver.",
-			choices: ["json"],
-		})
-		.option("destination-path-bucket", {
-			type: "string",
-			description: "Specifies the R2 Bucket to store files.",
-		})
-		.option("destination-path-filename", {
-			type: "string",
-			description: "Specifies the name pattern to for individual data files.",
-		})
-		.option("destination-path-filepath", {
-			type: "string",
-			description: "Specifies the name pattern for directory.",
-		})
-		.option("destination-path-prefix", {
-			type: "string",
-			description: "Specifies the base directory within the bucket.",
-		})
-		.option("destination-type", {
-			type: "string",
-			description: "Specifies the type of destination.",
-			choices: ["r2"],
-		})
-		.option("name", {
-			type: "string",
-			description: "Defines the name of the pipeline.",
-		})
-		.option("source", {
-			type: "string",
-			description:
-				'The source field. Provide as a JSON array of objects. Shape: [({"format": "json", "type": string, "authentication"?: boolean, "cors"?: {...}} | {"format": "json", "type": string})]. ? marks optional keys.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -194,63 +194,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf pipelines legacy-create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pipelines`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										destination: {
-											batch: {
-												max_bytes: argv["destination-batch-max-bytes"],
-												max_duration_s:
-													argv["destination-batch-max-duration-s"],
-												max_rows: argv["destination-batch-max-rows"],
-											},
-											compression: {
-												type: argv["destination-compression-type"],
-											},
-											credentials: {
-												access_key_id:
-													argv["destination-credentials-access-key-id"],
-												endpoint: argv["destination-credentials-endpoint"],
-												secret_access_key:
-													argv["destination-credentials-secret-access-key"],
-											},
-											format: argv["destination-format"],
-											path: {
-												bucket: argv["destination-path-bucket"],
-												filename: argv["destination-path-filename"],
-												filepath: argv["destination-path-filepath"],
-												prefix: argv["destination-path-prefix"],
-											},
-											type: argv["destination-type"],
-										},
-										name: argv["name"],
-										source: parseObjectArray(argv["source"], "source"),
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf pipelines legacy-create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -288,6 +255,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					name: argv["name"],
 					source: parseObjectArray(argv["source"], "source"),
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf pipelines legacy-create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

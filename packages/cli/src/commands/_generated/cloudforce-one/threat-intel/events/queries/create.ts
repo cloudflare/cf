@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,55 +17,63 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events queries create\n\nSaves an event query under a unique `name`. `query_json` holds the query parameters as a JSON string."
-		)
-		.option("alert-enabled", {
-			type: "boolean",
-			description:
-				"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy.",
-			default: false,
-		})
-		.option("alert-rollup-enabled", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			default: false,
-		})
-		.option("display-json", {
-			type: "string",
-			description:
-				'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes).',
-		})
-		.option("name", {
-			type: "string",
-			description: "Unique name for the saved query",
-		})
-		.option("query-json", {
-			type: "string",
-			description: "JSON string containing the query parameters",
-		})
-		.option("rule-enabled", {
-			type: "boolean",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-			default: false,
-		})
-		.option("rule-scope", {
-			type: "string",
-			description:
-				"Deprecated and ignored: saved-query alerting and rules were removed.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"validate-only": {
+				type: "boolean",
+				description:
+					"Validate the request, including whether the saved view can have alerts, without saving anything. Returns the view as it would be saved (id 0 on create), or the same error the request would return. Does not check name uniqueness.",
+			},
+			"alert-enabled": {
+				type: "boolean",
+				description:
+					"Send an hourly notification when new events match this saved view. Receive it by adding the view to a Threat Events saved query notification policy. Turning it on, or changing query_json while it is on, returns 400 with a `saved_view_alert_*` reason when the view cannot alert: the plan does not include alerts, a filter is unsupported or invalid, or there are too many filter conditions. Turning it on also fails when the account is at its limit of saved views with alerts on. Only the first problem found is reported.",
+				defaultDescription: "false",
+			},
+			"alert-rollup-enabled": {
+				type: "boolean",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+				defaultDescription: "false",
+			},
+			"display-json": {
+				type: "string",
+				description:
+					'Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {"version":1,"charts":["top:ATTACKER","time:ATTACKER:APT%2028"]}. At most 16 KB (16,384 bytes).',
+			},
+			name: { type: "string", description: "Unique name for the saved query" },
+			"query-json": {
+				type: "string",
+				description: "JSON string containing the query parameters",
+			},
+			"rule-enabled": {
+				type: "boolean",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+				defaultDescription: "false",
+			},
+			"rule-scope": {
+				type: "string",
+				description:
+					"Deprecated and ignored: saved-query alerting and rules were removed.",
+				deprecated: true,
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -83,6 +88,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				command: "cloudforce-one threat-intel events queries create",
 				classification: {
 					safeFlags: [
+						"validate-only",
 						"alert-enabled",
 						"alert-rollup-enabled",
 						"rule-enabled",
@@ -92,6 +98,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
+				const queryParams: Record<string, unknown> = {
+					dry_run: argv["validate-only"],
+				};
 				const resolveRequiredFields = async (): Promise<void> => {
 					if (argv["name"] === undefined) {
 						argv["name"] = await promptForRequiredField(
@@ -106,44 +115,42 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one threat-intel events queries create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events/queries/create`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										alert_enabled: argv["alert-enabled"],
-										alert_rollup_enabled: argv["alert-rollup-enabled"],
-										display_json: argv["display-json"],
-										name: argv["name"],
-										query_json: argv["query-json"],
-										rule_enabled: argv["rule-enabled"],
-										rule_scope: argv["rule-scope"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					const qs = new URLSearchParams(
+						Object.entries(queryParams)
+							.filter(([, v]) => v !== undefined)
+							.map(([k, v]) => [k, String(v)])
+					).toString();
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one threat-intel events queries create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+								...queryParams,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
-						client.send(operation, { body: bodyData, account_id: accountId })
+						client.send(operation, {
+							body: bodyData,
+							account_id: accountId,
+							...queryParams,
+						})
 					);
 					formatOutput(result, { successLabel: `Created` });
 					return;
@@ -160,8 +167,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					rule_enabled: argv["rule-enabled"],
 					rule_scope: argv["rule-scope"],
 				});
+				const qs = new URLSearchParams(
+					Object.entries(queryParams)
+						.filter(([, v]) => v !== undefined)
+						.map(([k, v]) => [k, String(v)])
+				).toString();
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf cloudforce-one threat-intel events queries create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+							...queryParams,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
-					client.send(operation, { body: bodyData, account_id: accountId })
+					client.send(operation, {
+						body: bodyData,
+						account_id: accountId,
+						...queryParams,
+					})
 				);
 				formatOutput(result, { successLabel: `Created` });
 			}

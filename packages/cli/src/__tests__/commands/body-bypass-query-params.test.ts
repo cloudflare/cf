@@ -130,7 +130,7 @@ describe("--body workaround forwards query params (network)", () => {
 		);
 
 		expect(preview.query.expiration_ttl).toBe(
-			Number(requestUrl?.searchParams.get("expiration_ttl"))
+			requestUrl?.searchParams.get("expiration_ttl")
 		);
 		expect(preview.bodyKind).toBe("octet-stream");
 		expect(preview.body).toBe("@value.txt");

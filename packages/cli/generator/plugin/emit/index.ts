@@ -37,7 +37,7 @@ import {
 	type OutputKind,
 	outputKind,
 } from "../operation.js";
-import { variantPromptBlock } from "./handler.js";
+import { dryRun, variantPromptBlock } from "./handler.js";
 import type { Method } from "../commands.js";
 
 /** Everything the emitters of one command read. */
@@ -91,6 +91,7 @@ export function emitRawTail(
 		...bodyParts,
 	];
 	const lines = [
+		...dryRun(ctx, `await prepareRawRequest(${url}, { ${parts.join(", ")} })`),
 		`${indent}const __cfRawBytes = await withProgress(\`${escapeTemplate(ctx.progressLabel)}\`, async () => fetchRawBytes(${url}, { ${parts.join(", ")} }));`,
 	];
 	if (ctx.outputKind === "text") {

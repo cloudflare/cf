@@ -5,40 +5,48 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/snippets.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import { createCommandClient, getZoneId, requestApi } from "#lib/auth.js";
+import {
+	createCommandClient,
+	getZoneId,
+	prepareApiRequest,
+	requestApi,
+} from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
-import { readFileForFlag } from "#lib/input-validation.js";
+import { commandOptions } from "#lib/file-options.js";
+import { formFile, readFileForFlag } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 snippets update <snippet-name>\n\nCreates or updates a snippet belonging to the zone."
-		)
-		.positional("snippet-name", {
-			type: "string",
-			description: "Identify the snippet.",
-			demandOption: true,
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Define a snippet object.",
-		})
-		.option("file", {
-			type: "string",
-			description: "Path to a file to upload as the request body",
-		})
-		.option("metadata", {
-			type: "string",
-			description: "Provide metadata about the snippet.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 snippets update <snippet-name>\n\nCreates or updates a snippet belonging to the zone."
+			)
+			.positional("snippet-name", {
+				type: "string",
+				description: "Identify the snippet.",
+				demandOption: true,
+			}),
+		{
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: { type: "string", description: "Define a snippet object." },
+			file: {
+				type: "string",
+				description: "Path to a file to upload as the request body",
+				allowFile: false,
+			},
+			metadata: {
+				type: "string",
+				description: "Provide metadata about the snippet.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -66,29 +74,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"--body or --file is required for this command. Pass --body '<value>' or --file path/to/file."
 					);
 				}
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf snippets update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/snippets/${argv["snippet-name"] == null ? "<snippet-name>" : encodeURIComponent(String(argv["snippet-name"]))}`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-							"snippet-name": String(argv["snippet-name"] ?? ""),
-						},
-						bodyKind: "multipart",
-						body: {
-							body: argv["body"],
-							file: argv["file"],
-							metadata: argv["metadata"],
-						},
-					});
-					return;
-				}
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
@@ -100,11 +89,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					const formData = new FormData();
 					if (argv.file !== undefined) {
 						const fileContent = readFileForFlag(argv.file);
-						formData.append(
-							"file",
-							new Blob([fileContent]),
-							argv.file.split(/[\\/]/).filter(Boolean).pop()
-						);
+						formData.append("file", formFile(fileContent, argv.file));
 					} else if (argv.body !== undefined) {
 						formData.append("file", argv.body);
 					}
@@ -114,6 +99,25 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							"metadata",
 							typeof v === "string" ? v : JSON.stringify(v)
 						);
+					}
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf snippets update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"snippet-name": String(argv["snippet-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/zones/${argv.zoneId}/snippets/${encodeURIComponent(String(argv["snippet-name"]))}`,
+								{ body: formData }
+							),
+						});
+						return;
 					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
@@ -129,6 +133,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 
 				if (argv.body !== undefined) {
 					const bodyData = argv.body;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf snippets update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+								"snippet-name": String(argv["snippet-name"] ?? ""),
+							},
+							request: prepareApiRequest(
+								client,
+								"PUT",
+								`/zones/${argv.zoneId}/snippets/${encodeURIComponent(String(argv["snippet-name"]))}`,
+								{
+									body: bodyData,
+									headers: { "Content-Type": "multipart/form-data" },
+								}
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						requestApi<unknown>(
 							client,

@@ -9,54 +9,58 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			'$0 zones automatic-platform-optimization edit\n\nAutomatic Platform Optimization (APO) for WordPress is a performance feature that serves your WordPress site from Cloudflare\'s edge network, reducing load times for visitors. Refer to the APO documentation for more information. When an APO configuration already exists, fields omitted from an object `value` keep their current value, except `recheck`, which is false unless the request sends it. Setting `value` to `"off"` disables APO but keeps the detected zone/site/plugin facts. On the first write for a zone (no existing configuration) an object `value` must include `enabled`, `cf`, `wordpress` and `wp_plugin`; otherwise the request fails with error 1023. `"off"` is a no-op when no configuration exists.'
-		)
-		.option("value-cache-by-device-type", {
-			type: "boolean",
-			description: "Whether to cache by device type.",
-		})
-		.option("value-cf", {
-			type: "boolean",
-			description: "Whether the zone is proxied through Cloudflare.",
-		})
-		.option("value-enabled", {
-			type: "boolean",
-			description: "Whether APO is enabled.",
-		})
-		.option("value-hostnames", {
-			type: "string",
-			array: true,
-			description: "List of hostnames where APO is active.",
-		})
-		.option("value-recheck", {
-			type: "boolean",
-			description:
-				"Whether to recheck WordPress and plugin detection. When an APO configuration already exists, an omitted `recheck` is false, not its stored value.",
-		})
-		.option("value-wordpress", {
-			type: "boolean",
-			description: "Whether the site is a WordPress site.",
-		})
-		.option("value-wp-plugin", {
-			type: "boolean",
-			description: "Whether the Cloudflare WordPress plugin is installed.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"value-cache-by-device-type": {
+				type: "boolean",
+				description: "Whether to cache by device type.",
+			},
+			"value-cf": {
+				type: "boolean",
+				description: "Whether the zone is proxied through Cloudflare.",
+			},
+			"value-enabled": {
+				type: "boolean",
+				description: "Whether APO is enabled.",
+			},
+			"value-hostnames": {
+				type: "string",
+				array: true,
+				description: "List of hostnames where APO is active.",
+			},
+			"value-recheck": {
+				type: "boolean",
+				description:
+					"Whether to recheck WordPress and plugin detection. When an APO configuration already exists, an omitted `recheck` is false, not its stored value.",
+			},
+			"value-wordpress": {
+				type: "boolean",
+				description: "Whether the site is a WordPress site.",
+			},
+			"value-wp-plugin": {
+				type: "boolean",
+				description: "Whether the Cloudflare WordPress plugin is installed.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -83,44 +87,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			},
 			argv as Record<string, unknown>,
 			async () => {
-				if (argv.dryRun) {
-					await formatDryRun({
-						command: "cf zones automatic-platform-optimization edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/automatic_platform_optimization`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										value: {
-											cache_by_device_type: argv["value-cache-by-device-type"],
-											cf: argv["value-cf"],
-											enabled: argv["value-enabled"],
-											hostnames: argv["value-hostnames"],
-											recheck: argv["value-recheck"],
-											wordpress: argv["value-wordpress"],
-											wp_plugin: argv["value-wp-plugin"],
-										},
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf zones automatic-platform-optimization edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -140,6 +133,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						wp_plugin: argv["value-wp-plugin"],
 					},
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf zones automatic-platform-optimization edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

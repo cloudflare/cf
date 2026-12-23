@@ -28,11 +28,14 @@ import {
 	createVersionsUploadProps,
 } from "../../lib/deploy-input.js";
 import { automationSafeDialogs } from "../../lib/dialog.js";
+import { commandOptions } from "../../lib/file-options.js";
 import { warning } from "../../lib/ui/index.js";
 import { log } from "../../lib/ui/log.js";
 import { runBuild } from "../build/index.js";
 import { createContainerDeployConfig } from "./containers.js";
+import { provisioningRecovery } from "./provisioning-recovery.js";
 import { secretsFileDescription } from "./secrets-file-description.js";
+import { rethrowWorkerUploadError } from "./upload-error.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { Argv } from "yargs";
@@ -44,35 +47,37 @@ import type { Argv } from "yargs";
  * (deploy triggers a deployment; versions create does not).
  */
 export function sharedUploadBuilder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.option("prebuilt", {
+	return commandOptions(yargs, {
+		prebuilt: {
 			type: "boolean",
 			description:
 				"Deploy existing Build Output Specification files without building",
 			default: false,
-		})
-		.option("tag", {
+		},
+		tag: {
 			type: "string",
 			description: "A tag to associate with this Worker Version",
 			requiresArg: true,
-		})
-		.option("message", {
+		},
+		message: {
 			type: "string",
 			description: "A message to associate with this Worker Version",
 			requiresArg: true,
-		})
-		.option("secrets-file", {
+		},
+		"secrets-file": {
 			type: "string",
 			description: secretsFileDescription,
 			requiresArg: true,
-		})
-		.option("dry-run", {
+			allowFile: false,
+		},
+		"dry-run": {
 			describe:
 				"Build a project and run checks without actually uploading the Worker",
 			type: "boolean",
 			default: false,
-		})
-		.option("worker", buildOutputWorkerOption);
+		},
+		worker: buildOutputWorkerOption,
+	});
 }
 
 export type SharedUploadArgs = InferArgs<typeof sharedUploadBuilder>;
@@ -254,6 +259,7 @@ async function uploadBuildOutput(
 					"cf workers deployments create --worker <worker-name> --strategy percentage --versions <versions-json>",
 				d1ListCommand: "cf d1 list",
 				d1DeleteCommand: "cf d1 delete <database-id>",
+				provisioningRecovery,
 				queueCreateCommand: (queueName) =>
 					`cf queues create --queue-name ${queueName}`,
 				secretPutCommand:
@@ -267,7 +273,7 @@ async function uploadBuildOutput(
 				observabilityTargetCountField: "targetInstanceCount",
 				syncWorkersSite: undefined,
 				analyseBundle: undefined,
-			});
+			}).catch(rethrowWorkerUploadError);
 			if (result.trafficSplitReplacementDeclined) {
 				const message =
 					"Deploy cancelled. The active traffic split is unchanged.";
@@ -303,6 +309,7 @@ async function uploadBuildOutput(
 					triggersDeployCommand: "cf workers triggers deploy",
 					d1ListCommand: "cf d1 list",
 					d1DeleteCommand: "cf d1 delete <database-id>",
+					provisioningRecovery,
 					queueCreateCommand: (queueName) =>
 						`cf queues create --queue-name ${queueName}`,
 					versionsSecretPutCommand: "wrangler versions secret put",

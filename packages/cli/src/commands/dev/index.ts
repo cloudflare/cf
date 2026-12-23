@@ -10,6 +10,7 @@ import { assertProjectCommandsAvailable } from "@cloudflare/autoconfig";
 import { prepareProject, runProjectCommand } from "../../lib/autoconfig.js";
 import { CliExit } from "../../lib/cli-exit.js";
 import { theme } from "../../lib/ui/index.js";
+import { assertStaticSiteCommandSupported } from "../deploy/static-assets.js";
 import { resolveProjectImpl } from "./impl.js";
 import { spawnImpl } from "./spawn.js";
 import type { CommonYargsOptions } from "../../lib/cli-types.js";
@@ -71,6 +72,10 @@ const devCommand: CommandModule<CommonYargsOptions, DevArgs> = {
 		const { details } = await prepareProject(cwd, { forDev: true });
 		if (details) {
 			assertProjectCommandsAvailable(details);
+			await assertStaticSiteCommandSupported(details, {
+				isPreview: false,
+				mode: argv.mode,
+			});
 		}
 
 		const implArgs = [...(argv.implArgs ?? []), ...(argv["--"] ?? [])];

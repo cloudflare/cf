@@ -8,11 +8,12 @@ import type { Argv, CommandModule } from "yargs";
 import {
 	createCommandClient,
 	getAccountId,
+	prepareApiRequest,
 	requestApi,
-	resolveAccountIdSilent,
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -24,216 +25,220 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 abuse-reports create <report-type>\n\nSubmit an abuse report of a particular type. Requires the abuse-reports entitlement on the account (Enterprise accounts have it by default; other accounts must request access) and an API token with the `Trust and Safety Write` permission. If the account is not entitled, the request is rejected with an HTTP `401` response (see below). Delegated reports: In limited circumstances, Cloudflare delegates processing of abuse reports to select customers who have established abuse-handling programs. For these customers, Cloudflare may forward abuse reports directly and in full—including reporter contact information, comments, and supporting evidence—without redaction or preprocessing by Cloudflare. This allows the customer to investigate and respond using their own policies and processes. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of the `host_notification` and `owner_notification` values."
-		)
-		.positional("report-type", {
-			type: "string",
-			description: "The report type to be submitted. Example: abuse_general",
-			demandOption: true,
-		})
-		.option("act", {
-			type: "string",
-			description: "The act field",
-			choices: [
-				"abuse_dmca",
-				"abuse_trademark",
-				"abuse_general",
-				"abuse_phishing",
-				"abuse_children",
-				"abuse_threat",
-				"abuse_registrar_whois",
-				"abuse_ncsei",
-			],
-		})
-		.option("comments", {
-			type: "string",
-			description:
-				"Any additional comments about the infringement not exceeding 2000 characters. With the exception of delegated reports, comments are kept internal to Cloudflare and not shared with the host or customer as part of regular processing. For the limited circumstances where we delegate reports to customers with established abuse-handling programs, comments may be shared in full.",
-		})
-		.option("company", {
-			type: "string",
-			description:
-				"Text not exceeding 100 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("email", {
-			type: "string",
-			description:
-				"A valid email of the abuse reporter. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("email2", {
-			type: "string",
-			description: "Should match the value provided in `email`",
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("reported-country", {
-			type: "string",
-			description: "Text containing 2 characters",
-		})
-		.option("reported-user-agent", {
-			type: "string",
-			description: "Text not exceeding 255 characters",
-		})
-		.option("tele", {
-			type: "string",
-			description:
-				"Text not exceeding 20 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("title", {
-			type: "string",
-			description: "Text not exceeding 255 characters",
-		})
-		.option("urls", {
-			type: "string",
-			description:
-				"A list of valid URLs separated by ‘\\n’ (new line character). The list of the URLs should not exceed 250 URLs. All URLs should have the same hostname. Each URL should be unique. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("address1", {
-			type: "string",
-			description:
-				"Text not exceeding 100 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("agent-name", {
-			type: "string",
-			description:
-				"The name of the copyright holder. Text not exceeding 60 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("agree", {
-			type: "number",
-			description:
-				"Can be `0` for false or `1` for true. Must be value: 1 for DMCA reports",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 abuse-reports create <report-type>\n\nSubmit an abuse report of a particular type. Requires the abuse-reports entitlement on the account (Enterprise accounts have it by default; other accounts must request access) and an API token with the `Trust and Safety Write` permission. If the account is not entitled, the request is rejected with an HTTP `401` response (see below). Delegated reports: In limited circumstances, Cloudflare delegates processing of abuse reports to select customers who have established abuse-handling programs. For these customers, Cloudflare may forward abuse reports directly and in full—including reporter contact information, comments, and supporting evidence—without redaction or preprocessing by Cloudflare. This allows the customer to investigate and respond using their own policies and processes. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of the `host_notification` and `owner_notification` values."
+			)
+			.positional("report-type", {
+				type: "string",
+				description: "The report type to be submitted. Example: abuse_general",
+				demandOption: true,
+			}),
+		{
+			act: {
+				type: "string",
+				description: "The act field",
+				choices: [
+					"abuse_dmca",
+					"abuse_trademark",
+					"abuse_general",
+					"abuse_phishing",
+					"abuse_children",
+					"abuse_threat",
+					"abuse_registrar_whois",
+					"abuse_ncsei",
+				],
+			},
+			comments: {
+				type: "string",
+				description:
+					"Any additional comments about the infringement not exceeding 2000 characters. With the exception of delegated reports, comments are kept internal to Cloudflare and not shared with the host or customer as part of regular processing. For the limited circumstances where we delegate reports to customers with established abuse-handling programs, comments may be shared in full.",
+			},
+			company: {
+				type: "string",
+				description:
+					"Text not exceeding 100 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			email: {
+				type: "string",
+				description:
+					"A valid email of the abuse reporter. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			email2: {
+				type: "string",
+				description: "Should match the value provided in `email`",
+			},
+			name: {
+				type: "string",
+				description:
+					"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			"reported-country": {
+				type: "string",
+				description: "Text containing 2 characters",
+			},
+			"reported-user-agent": {
+				type: "string",
+				description: "Text not exceeding 255 characters",
+			},
+			tele: {
+				type: "string",
+				description:
+					"Text not exceeding 20 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			title: {
+				type: "string",
+				description: "Text not exceeding 255 characters",
+			},
+			urls: {
+				type: "string",
+				description:
+					"A list of valid URLs separated by ‘\\n’ (new line character). The list of the URLs should not exceed 250 URLs. All URLs should have the same hostname. Each URL should be unique. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			address1: {
+				type: "string",
+				description:
+					"Text not exceeding 100 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			"agent-name": {
+				type: "string",
+				description:
+					"The name of the copyright holder. Text not exceeding 60 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			agree: {
+				type: "number",
+				description:
+					"Can be `0` for false or `1` for true. Must be value: 1 for DMCA reports",
+			},
+			city: {
+				type: "string",
+				description:
+					"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			country: {
+				type: "string",
+				description:
+					"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			"host-notification": {
+				type: "string",
+				description:
+					"Notification type based on the abuse type. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of this value. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.",
+				choices: ["send", "send-anon"],
+			},
+			"original-work": {
+				type: "string",
+				description:
+					"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			"owner-notification": {
+				type: "string",
+				description:
+					"Notification type based on the abuse type. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of this value. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.",
+				choices: ["send", "send-anon", "none"],
+			},
+			signature: {
+				type: "string",
+				description:
+					"Required for DMCA reports, should be same as Name. An affirmation that all information in the report is true and accurate while agreeing to the policies of Cloudflare's abuse reports",
+			},
+			state: {
+				type: "string",
+				description:
+					"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
+			},
+			justification: {
+				type: "string",
+				description:
+					"A detailed description of the infringement, including any necessary access details and the exact steps needed to view the content, not exceeding 5000 characters.",
+			},
+			"trademark-number": {
+				type: "string",
+				description: "Text not exceeding 1000 characters",
+			},
+			"trademark-office": {
+				type: "string",
+				description: "Text not exceeding 1000 characters",
+			},
+			"trademark-symbol": {
+				type: "string",
+				description: "Text not exceeding 1000 characters",
+			},
+			"destination-ips": {
+				type: "string",
+				description:
+					"A list of IP addresses separated by ‘\\n’ (new line character). The list of destination IPs should not exceed 30 IP addresses. Each one of the IP addresses ought to be unique.",
+			},
+			"ports-protocols": {
+				type: "string",
+				description:
+					"A comma separated list of ports and protocols e.g. 80/TCP, 22/UDP. The total size of the field should not exceed 2000 characters. Each individual port/protocol should not exceed 100 characters. The list should not have more than 30 unique ports and protocols.",
+			},
+			"source-ips": {
+				type: "string",
+				description:
+					"A list of IP addresses separated by ‘\\n’ (new line character). The list of source IPs should not exceed 30 IP addresses. Each one of the IP addresses ought to be unique.",
+			},
+			"ncmec-notification": {
+				type: "string",
+				description:
+					"Notification type based on the abuse type. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.\n",
+				choices: ["send", "send-anon"],
+			},
+			"reg-who-request-reg-who-authorization-statement": {
+				type: "string",
+				description:
+					"Optional authorization statement or power of attorney per RDP 10.2.1.3.",
+			},
+			"reg-who-request-reg-who-good-faith-affirmation": {
+				type: "boolean",
+				description:
+					"Affirmation that the request is made in good faith per RDP 10.2.4. Must be true.",
+			},
+			"reg-who-request-reg-who-lawful-processing-agreement": {
+				type: "boolean",
+				description:
+					"Agreement to process data lawfully per RDP 10.2.5. Must be true.",
+			},
+			"reg-who-request-reg-who-legal-basis": {
+				type: "string",
+				description:
+					"Legal rights and rationale for the request per RDP 10.2.3. Required for all WHOIS requests.",
+			},
+			"reg-who-request-reg-who-request-type": {
+				type: "string",
+				description: "The type of WHOIS data request per RDP procedure.",
+				choices: ["disclosure", "invalid_whois"],
+			},
+			"reg-who-request-reg-who-requested-data-elements": {
+				type: "string",
+				array: true,
+				description:
+					"The specific WHOIS data elements being requested per RDP 10.2.2. Required for all WHOIS requests.",
+			},
+			"reg-who-request-reg-who-requestor-type": {
+				type: "string",
+				description: "The nature of the requestor per RDP 10.2.1.2.",
+				choices: ["government", "corporation", "individual"],
+			},
+			"ncsei-subject-representation": {
+				type: "boolean",
+				description:
+					"If the submitter is the target of NCSEI in the URLs of the abuse report.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("agree", finiteNumber("--agree"))
-		.option("city", {
-			type: "string",
-			description:
-				"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("country", {
-			type: "string",
-			description:
-				"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("host-notification", {
-			type: "string",
-			description:
-				"Notification type based on the abuse type. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of this value. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.",
-			choices: ["send", "send-anon"],
-		})
-		.option("original-work", {
-			type: "string",
-			description:
-				"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("owner-notification", {
-			type: "string",
-			description:
-				"Notification type based on the abuse type. For delegated reports, the report—including contact information and comments—will be forwarded to the customer in full regardless of this value. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.",
-			choices: ["send", "send-anon", "none"],
-		})
-		.option("signature", {
-			type: "string",
-			description:
-				"Required for DMCA reports, should be same as Name. An affirmation that all information in the report is true and accurate while agreeing to the policies of Cloudflare's abuse reports",
-		})
-		.option("state", {
-			type: "string",
-			description:
-				"Text not exceeding 255 characters. This field may be released by Cloudflare to third parties such as the Lumen Database (https://lumendatabase.org/).",
-		})
-		.option("justification", {
-			type: "string",
-			description:
-				"A detailed description of the infringement, including any necessary access details and the exact steps needed to view the content, not exceeding 5000 characters.",
-		})
-		.option("trademark-number", {
-			type: "string",
-			description: "Text not exceeding 1000 characters",
-		})
-		.option("trademark-office", {
-			type: "string",
-			description: "Text not exceeding 1000 characters",
-		})
-		.option("trademark-symbol", {
-			type: "string",
-			description: "Text not exceeding 1000 characters",
-		})
-		.option("destination-ips", {
-			type: "string",
-			description:
-				"A list of IP addresses separated by ‘\\n’ (new line character). The list of destination IPs should not exceed 30 IP addresses. Each one of the IP addresses ought to be unique.",
-		})
-		.option("ports-protocols", {
-			type: "string",
-			description:
-				"A comma separated list of ports and protocols e.g. 80/TCP, 22/UDP. The total size of the field should not exceed 2000 characters. Each individual port/protocol should not exceed 100 characters. The list should not have more than 30 unique ports and protocols.",
-		})
-		.option("source-ips", {
-			type: "string",
-			description:
-				"A list of IP addresses separated by ‘\\n’ (new line character). The list of source IPs should not exceed 30 IP addresses. Each one of the IP addresses ought to be unique.",
-		})
-		.option("ncmec-notification", {
-			type: "string",
-			description:
-				"Notification type based on the abuse type. NOTE: Copyright (DMCA) and Trademark reports cannot be anonymous.\n",
-			choices: ["send", "send-anon"],
-		})
-		.option("reg-who-request-reg-who-authorization-statement", {
-			type: "string",
-			description:
-				"Optional authorization statement or power of attorney per RDP 10.2.1.3.",
-		})
-		.option("reg-who-request-reg-who-good-faith-affirmation", {
-			type: "boolean",
-			description:
-				"Affirmation that the request is made in good faith per RDP 10.2.4. Must be true.",
-		})
-		.option("reg-who-request-reg-who-lawful-processing-agreement", {
-			type: "boolean",
-			description:
-				"Agreement to process data lawfully per RDP 10.2.5. Must be true.",
-		})
-		.option("reg-who-request-reg-who-legal-basis", {
-			type: "string",
-			description:
-				"Legal rights and rationale for the request per RDP 10.2.3. Required for all WHOIS requests.",
-		})
-		.option("reg-who-request-reg-who-request-type", {
-			type: "string",
-			description: "The type of WHOIS data request per RDP procedure.",
-			choices: ["disclosure", "invalid_whois"],
-		})
-		.option("reg-who-request-reg-who-requested-data-elements", {
-			type: "string",
-			array: true,
-			description:
-				"The specific WHOIS data elements being requested per RDP 10.2.2. Required for all WHOIS requests.",
-		})
-		.option("reg-who-request-reg-who-requestor-type", {
-			type: "string",
-			description: "The nature of the requestor per RDP 10.2.1.2.",
-			choices: ["government", "corporation", "individual"],
-		})
-		.option("ncsei-subject-representation", {
-			type: "boolean",
-			description:
-				"If the submitter is the target of NCSEI in the URLs of the abuse report.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.conflicts("address1", [
 			"justification",
 			"trademark-number",
@@ -926,84 +931,32 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf abuse-reports create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/abuse-reports/${argv["report-type"] == null ? "<report-type>" : encodeURIComponent(String(argv["report-type"]))}`,
-						pathParams: { "report-type": String(argv["report-type"] ?? "") },
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										act: argv["act"],
-										comments: argv["comments"],
-										company: argv["company"],
-										email: argv["email"],
-										email2: argv["email2"],
-										name: argv["name"],
-										reported_country: argv["reported-country"],
-										reported_user_agent: argv["reported-user-agent"],
-										tele: argv["tele"],
-										title: argv["title"],
-										urls: argv["urls"],
-										address1: argv["address1"],
-										agent_name: argv["agent-name"],
-										agree: argv["agree"],
-										city: argv["city"],
-										country: argv["country"],
-										host_notification: argv["host-notification"],
-										original_work: argv["original-work"],
-										owner_notification: argv["owner-notification"],
-										signature: argv["signature"],
-										state: argv["state"],
-										justification: argv["justification"],
-										trademark_number: argv["trademark-number"],
-										trademark_office: argv["trademark-office"],
-										trademark_symbol: argv["trademark-symbol"],
-										destination_ips: argv["destination-ips"],
-										ports_protocols: argv["ports-protocols"],
-										source_ips: argv["source-ips"],
-										ncmec_notification: argv["ncmec-notification"],
-										reg_who_request: {
-											reg_who_authorization_statement:
-												argv["reg-who-request-reg-who-authorization-statement"],
-											reg_who_good_faith_affirmation:
-												argv["reg-who-request-reg-who-good-faith-affirmation"],
-											reg_who_lawful_processing_agreement:
-												argv[
-													"reg-who-request-reg-who-lawful-processing-agreement"
-												],
-											reg_who_legal_basis:
-												argv["reg-who-request-reg-who-legal-basis"],
-											reg_who_request_type:
-												argv["reg-who-request-reg-who-request-type"],
-											reg_who_requested_data_elements:
-												argv["reg-who-request-reg-who-requested-data-elements"],
-											reg_who_requestor_type:
-												argv["reg-who-request-reg-who-requestor-type"],
-										},
-										ncsei_subject_representation:
-											argv["ncsei-subject-representation"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf abuse-reports create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: { "report-type": String(argv["report-type"] ?? "") },
+							request: prepareApiRequest(
+								client,
+								"POST",
+								`/accounts/${accountId}/abuse-reports/${encodeURIComponent(String(argv["report-type"]))}`,
+								{ body: bodyData }
+							),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						requestApi<unknown>(
 							client,
@@ -1174,6 +1127,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						["ncsei_subject_representation"],
 						argv["ncsei-subject-representation"]
 					);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf abuse-reports create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: { "report-type": String(argv["report-type"] ?? "") },
+						request: prepareApiRequest(
+							client,
+							"POST",
+							`/accounts/${accountId}/abuse-reports/${encodeURIComponent(String(argv["report-type"]))}`,
+							{ body: bodyData }
+						),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					requestApi<unknown>(
 						client,

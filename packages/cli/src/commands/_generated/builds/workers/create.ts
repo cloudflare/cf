@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/builds.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import {
 	compactBody,
 	mergeBodyPositionals,
@@ -19,6 +15,7 @@ import {
 } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -29,138 +26,144 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 builds workers create <script-tag>\n\nConnect a Worker tag to a repository and production build settings."
-		)
-		.positional("script-tag", {
-			type: "string",
-			description: "Script tag of the Worker.",
-			demandOption: true,
-		})
-		.option("git-repository-branch", {
-			type: "string",
-			description: "Git branch to watch for builds",
-		})
-		.option("git-repository-provider-account-id", {
-			type: "string",
-			description:
-				"Provider-specific identifier of the account or namespace that owns the repository.",
-		})
-		.option("git-repository-provider-account-name", {
-			type: "string",
-			description:
-				"Human-readable name of the account or namespace that owns the repository.",
-		})
-		.option("git-repository-provider-type", {
-			type: "string",
-			description: "The git_repository.provider_type field",
-			choices: ["github", "gitlab", "gitlab_internal", "origin"],
-		})
-		.option("git-repository-repo-id", {
-			type: "string",
-			description: "Provider-specific repository identifier.",
-		})
-		.option("git-repository-repo-name", {
-			type: "string",
-			description: "Human-readable repository name.",
-		})
-		.option("git-repository-grant-id", {
-			type: "string",
-			description: "Grant ID required for grant-backed providers",
-		})
-		.option("previews-base-config-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-			default: true,
-		})
-		.option("previews-base-config-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("previews-base-config-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("previews-base-config-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("previews-base-config-environment-variables", {
-			type: "string",
-			description:
-				'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object. Shape: {"<key>": {...}}.',
-		})
-		.option("previews-base-config-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("previews-base-config-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("previews-base-config-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-			default: "/",
-		})
-		.option("previews-enabled", {
-			type: "boolean",
-			description: "Whether Previews are enabled for this Worker",
-		})
-		.option("production-settings-build-caching-enabled", {
-			type: "boolean",
-			description:
-				"Whether builds reuse cached dependencies and build artifacts.",
-			default: true,
-		})
-		.option("production-settings-build-command", {
-			type: "string",
-			description: "Command to build the Worker.",
-		})
-		.option("production-settings-build-token-uuid", {
-			type: "string",
-			description: "UUID of the build token used when deploying the Worker.",
-		})
-		.option("production-settings-deploy-command", {
-			type: "string",
-			description: "Command to deploy the Worker.",
-		})
-		.option("production-settings-environment-variables", {
-			type: "string",
-			description:
-				'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object. Shape: {"<key>": {...}}.',
-		})
-		.option("production-settings-path-excludes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that must not start builds.",
-		})
-		.option("production-settings-path-includes", {
-			type: "string",
-			array: true,
-			description: "Path patterns that can start builds.",
-		})
-		.option("production-settings-root-directory", {
-			type: "string",
-			description:
-				"Repository directory in which build and deploy commands run.",
-			default: "/",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description:
-				"Raw JSON request body (bypasses individual flags). Request body for creating a Worker build configuration.",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 builds workers create <script-tag>\n\nConnect a Worker tag to a repository and production build settings."
+			)
+			.positional("script-tag", {
+				type: "string",
+				description: "Script tag of the Worker.",
+				demandOption: true,
+			}),
+		{
+			"git-repository-branch": {
+				type: "string",
+				description: "Git branch to watch for builds",
+			},
+			"git-repository-provider-account-id": {
+				type: "string",
+				description:
+					"Provider-specific identifier of the account or namespace that owns the repository.",
+			},
+			"git-repository-provider-account-name": {
+				type: "string",
+				description:
+					"Human-readable name of the account or namespace that owns the repository.",
+			},
+			"git-repository-provider-type": {
+				type: "string",
+				description: "The git_repository.provider_type field",
+				choices: ["github", "gitlab", "gitlab_internal", "origin"],
+			},
+			"git-repository-repo-id": {
+				type: "string",
+				description: "Provider-specific repository identifier.",
+			},
+			"git-repository-repo-name": {
+				type: "string",
+				description: "Human-readable repository name.",
+			},
+			"git-repository-grant-id": {
+				type: "string",
+				description: "Grant ID required for grant-backed providers",
+			},
+			"previews-base-config-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+				defaultDescription: "true",
+			},
+			"previews-base-config-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"previews-base-config-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"previews-base-config-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"previews-base-config-environment-variables": {
+				type: "string",
+				description:
+					'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object. Shape: {"<key>": {...}}.',
+			},
+			"previews-base-config-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"previews-base-config-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+				defaultDescription: '["*"]',
+			},
+			"previews-base-config-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+				defaultDescription: '"/"',
+			},
+			"previews-enabled": {
+				type: "boolean",
+				description: "Whether Previews are enabled for this Worker",
+			},
+			"production-settings-build-caching-enabled": {
+				type: "boolean",
+				description:
+					"Whether builds reuse cached dependencies and build artifacts.",
+				defaultDescription: "true",
+			},
+			"production-settings-build-command": {
+				type: "string",
+				description: "Command to build the Worker.",
+			},
+			"production-settings-build-token-uuid": {
+				type: "string",
+				description: "UUID of the build token used when deploying the Worker.",
+			},
+			"production-settings-deploy-command": {
+				type: "string",
+				description: "Command to deploy the Worker.",
+			},
+			"production-settings-environment-variables": {
+				type: "string",
+				description:
+					'Map of environment-variable names to build-time values. Names must begin with a letter or underscore and contain only letters, numbers, and underscores. Provide as a JSON object. Shape: {"<key>": {...}}.',
+			},
+			"production-settings-path-excludes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that must not start builds.",
+			},
+			"production-settings-path-includes": {
+				type: "string",
+				array: true,
+				description: "Path patterns that can start builds.",
+				defaultDescription: '["*"]',
+			},
+			"production-settings-root-directory": {
+				type: "string",
+				description:
+					"Repository directory in which build and deploy commands run.",
+				defaultDescription: '"/"',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description:
+					"Raw JSON request body (bypasses individual flags). Request body for creating a Worker build configuration.",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -330,95 +333,6 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf builds workers create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/builds/workers`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? mergeBodyPositionals(parseBody(argv.body), [
-										{
-											name: "script-tag",
-											field: "script_tag",
-											value: argv["script-tag"],
-										},
-									])
-								: validateBodyUnions(
-										compactBody(
-											{
-												git_repository: {
-													branch: argv["git-repository-branch"],
-													provider_account_id:
-														argv["git-repository-provider-account-id"],
-													provider_account_name:
-														argv["git-repository-provider-account-name"],
-													provider_type: argv["git-repository-provider-type"],
-													repo_id: argv["git-repository-repo-id"],
-													repo_name: argv["git-repository-repo-name"],
-													grant_id: argv["git-repository-grant-id"],
-												},
-												previews_base_config: {
-													build_caching_enabled:
-														argv["previews-base-config-build-caching-enabled"],
-													build_command:
-														argv["previews-base-config-build-command"],
-													build_token_uuid:
-														argv["previews-base-config-build-token-uuid"],
-													deploy_command:
-														argv["previews-base-config-deploy-command"],
-													environment_variables: parseJsonMap(
-														argv["previews-base-config-environment-variables"],
-														"previews-base-config-environment-variables"
-													),
-													path_excludes:
-														argv["previews-base-config-path-excludes"],
-													path_includes:
-														argv["previews-base-config-path-includes"],
-													root_directory:
-														argv["previews-base-config-root-directory"],
-												},
-												previews_enabled: argv["previews-enabled"],
-												production_settings: {
-													build_caching_enabled:
-														argv["production-settings-build-caching-enabled"],
-													build_command:
-														argv["production-settings-build-command"],
-													build_token_uuid:
-														argv["production-settings-build-token-uuid"],
-													deploy_command:
-														argv["production-settings-deploy-command"],
-													environment_variables: parseJsonMap(
-														argv["production-settings-environment-variables"],
-														"production-settings-environment-variables"
-													),
-													path_excludes:
-														argv["production-settings-path-excludes"],
-													path_includes:
-														argv["production-settings-path-includes"],
-													root_directory:
-														argv["production-settings-root-directory"],
-												},
-												script_tag: argv["script-tag"],
-											},
-											[
-												["previews_base_config", "environment_variables"],
-												["production_settings", "environment_variables"],
-											]
-										),
-										bodyUnions
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined
 						? mergeBodyPositionals(parseBody(argv.body), [
@@ -430,11 +344,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							])
 						: undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf builds workers create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -493,6 +423,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					]
 				);
 				validateBodyUnions(bodyData, bodyUnions);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf builds workers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

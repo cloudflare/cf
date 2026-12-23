@@ -9,36 +9,36 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody, parseObjectArray } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 images flows update\n\nReplace the entire transformation flows configuration for a zone."
-		)
-		.option("etag", { type: "string", description: "The etag field" })
-		.option("flows", {
-			type: "string",
-			description:
-				'The flows field. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "provider": "fastly", "type": "provider", "version": number} | {"enabled": boolean, "name": string, "transformations": [{...}], "trigger": {...}, "type": "custom"})].',
-		})
-		.option("config-version", {
-			type: "number",
-			description: "The version field",
-		})
-		.coerce("config-version", finiteNumber("--config-version"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			etag: { type: "string", description: "The etag field" },
+			flows: {
+				type: "string",
+				description:
+					'The flows field. Provide as a JSON array of objects. Shape: [({"enabled": boolean, "provider": "fastly", "type": "provider", "version": number} | {"enabled": boolean, "name": string, "transformations": [{...}], "trigger": {...}, "type": "custom"})].',
+			},
+			"config-version": { type: "number", description: "The version field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	).coerce("config-version", finiteNumber("--config-version"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -69,41 +69,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf images flows update",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PUT",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/images/v1/flows`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										etag: argv["etag"],
-										flows: parseObjectArray(argv["flows"], "flows"),
-										version: argv["config-version"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf images flows update",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PUT",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -118,6 +110,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					flows: parseObjectArray(argv["flows"], "flows"),
 					version: argv["config-version"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf images flows update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PUT",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

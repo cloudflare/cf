@@ -6,12 +6,9 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/realtime.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -19,51 +16,51 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 realtime kit meetings list\n\nReturns all meetings for the given App ID."
-		)
-		.option("app-id", {
-			type: "string",
-			description: "The app identifier tag.",
-			demandOption: true,
-		})
-		.option("page-no", {
-			type: "number",
-			description:
-				"The page number from which you want your page search results to be displayed.",
-		})
+		),
+		{
+			"app-id": {
+				type: "string",
+				description: "The app identifier tag.",
+				demandOption: true,
+			},
+			"page-no": {
+				type: "number",
+				description:
+					"The page number from which you want your page search results to be displayed.",
+			},
+			"per-page": { type: "number", description: "Number of results per page" },
+			"start-time": {
+				type: "string",
+				description:
+					"The start time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
+			},
+			"end-time": {
+				type: "string",
+				description:
+					"The end time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
+			},
+			search: {
+				type: "string",
+				description:
+					"The search query string. You can search using the meeting ID or title.",
+			},
+			status: {
+				type: "string",
+				description: "Filter meetings by status.",
+				choices: ["ACTIVE", "INACTIVE"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("page-no", finiteNumber("--page-no"))
-		.option("per-page", {
-			type: "number",
-			description: "Number of results per page",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("start-time", {
-			type: "string",
-			description:
-				"The start time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
-		})
-		.option("end-time", {
-			type: "string",
-			description:
-				"The end time range for which you want to retrieve the meetings. The time must be specified in ISO format.",
-		})
-		.option("search", {
-			type: "string",
-			description:
-				"The search query string. You can search using the meeting ID or title.",
-		})
-		.option("status", {
-			type: "string",
-			description: "Filter meetings by status.",
-			choices: ["ACTIVE", "INACTIVE"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -90,24 +87,27 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					search: argv["search"],
 					status: argv["status"],
 				};
+				const client = await createCommandClient(argv);
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
+				argv.accountId = accountId;
+
 				if (argv.dryRun) {
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					await formatDryRun({
 						command: "cf realtime kit meetings list",
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/realtime/kit/${argv["app-id"] == null ? "<app-id>" : encodeURIComponent(String(argv["app-id"]))}/meetings`,
 						pathParams: { "app-id": String(argv["app-id"] ?? "") },
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							account_id: accountId,
+							app_id: argv["app-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
-				argv.accountId = accountId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						account_id: accountId,

@@ -4,7 +4,7 @@ import { path } from "#api";
 export default {
 	method: "POST",
 	path: (request: Record<string, unknown>) =>
-		path`/accounts/${request.account_id}/browser-rendering/devtools/browser`,
+		path`/accounts/${request.account_id}/browser-run/devtools/browser`,
 	query: [
 		"keep_alive",
 		"lab",

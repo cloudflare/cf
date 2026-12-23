@@ -3,23 +3,26 @@ import { Script } from "node:vm";
 import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import * as bodyParser from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import { generateFiles } from "../../helpers/cli-plugin.js";
+import { previewStubs } from "../../helpers/preview-stubs.js";
 import type { CommandMeta } from "../../../lib/command-meta.js";
 
 function setup(code: string) {
 	const send = vi.fn(async () => undefined);
-	const createCommandClient = vi.fn(async () => ({ send }));
-	const formatDryRun = vi.fn();
+	const { formatDryRun, prepare, globals } = previewStubs();
+	const createCommandClient = vi.fn(async () => ({ send, prepare }));
 	const source = stripTypeScriptTypes(
 		code
 			.slice(code.indexOf("function builder"))
 			.replace("export default command;", "command;")
 	);
 	const command = new Script(source).runInNewContext({
+		commandOptions,
 		...bodyParser,
 		operation: {},
 		createCommandClient,
-		formatDryRun,
+		...globals,
 		formatOutput: () => {},
 		runWithTelemetry: (
 			_meta: unknown,

@@ -8,72 +8,79 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
 import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 api-security schema-validation schemas operations list\n\nRetrieves all operations from the schema. Operations that already exist in API Shield Endpoint Management will be returned as full operations."
-		)
-		.option("schema-id", {
-			type: "string",
-			description: "The unique identifier of the schema",
-			demandOption: true,
-		})
-		.option("feature", {
-			type: "string",
-			array: true,
-			description:
-				"Add feature(s) to the results. The feature name that is given here corresponds to the resulting feature object. Have a look at the top-level object description for more details on the specific meaning.",
-			choices: [
-				"thresholds",
-				"parameter_schemas",
-				"schema_info",
-				"confidence_intervals",
-			],
-		})
+		),
+		{
+			"schema-id": {
+				type: "string",
+				description: "The unique identifier of the schema",
+				demandOption: true,
+			},
+			feature: {
+				type: "string",
+				array: true,
+				description:
+					"Add feature(s) to the results. The feature name that is given here corresponds to the resulting feature object. Have a look at the top-level object description for more details on the specific meaning.",
+				choices: [
+					"thresholds",
+					"parameter_schemas",
+					"schema_info",
+					"confidence_intervals",
+				],
+			},
+			host: {
+				type: "string",
+				array: true,
+				description: "Filter results to only include the specified hosts.",
+			},
+			method: {
+				type: "string",
+				array: true,
+				description:
+					"Filter results to only include the specified HTTP methods.",
+			},
+			endpoint: {
+				type: "string",
+				description:
+					"Filter results to only include endpoints containing this pattern.",
+			},
+			page: {
+				type: "number",
+				description: "Page number of paginated results.",
+				defaultDescription: "1",
+			},
+			"per-page": {
+				type: "number",
+				description: "Maximum number of results per page.",
+				defaultDescription: "20",
+			},
+			"operation-status": {
+				type: "string",
+				description:
+					"Filter results by whether operations exist in Web Asset Management or not. `new` will just return operations from the schema that do not exist otherwise. `existing` will just return operations from the schema that already exist.",
+				choices: ["new", "existing"],
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+		}
+	)
 		.coerce("feature", (values: string[]) =>
 			values.flatMap((value) => value.split(","))
 		)
-		.option("host", {
-			type: "string",
-			array: true,
-			description: "Filter results to only include the specified hosts.",
-		})
-		.option("method", {
-			type: "string",
-			array: true,
-			description: "Filter results to only include the specified HTTP methods.",
-		})
-		.option("endpoint", {
-			type: "string",
-			description:
-				"Filter results to only include endpoints containing this pattern.",
-		})
-		.option("page", {
-			type: "number",
-			description: "Page number of paginated results.",
-		})
 		.coerce("page", finiteNumber("--page"))
-		.option("per-page", {
-			type: "number",
-			description: "Maximum number of results per page.",
-		})
-		.coerce("per-page", finiteNumber("--per-page"))
-		.option("operation-status", {
-			type: "string",
-			description:
-				"Filter results by whether operations exist in Web Asset Management or not. `new` will just return operations from the schema that do not exist otherwise. `existing` will just return operations from the schema that already exist.",
-			choices: ["new", "existing"],
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		});
+		.coerce("per-page", finiteNumber("--per-page"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -101,6 +108,13 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					per_page: argv["per-page"],
 					operation_status: argv["operation-status"],
 				};
+				const client = await createCommandClient(argv);
+				const zoneId = await getZoneId({ zone: argv.zone }, client, {
+					quiet: argv.quiet,
+					dryRun: argv.dryRun,
+				});
+				argv.zoneId = zoneId;
+
 				if (argv.dryRun) {
 					await formatDryRun({
 						command:
@@ -108,22 +122,18 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/schema_validation/schemas/${argv["schema-id"] == null ? "<schema-id>" : encodeURIComponent(String(argv["schema-id"]))}/operations`,
 						pathParams: {
 							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
 							"schema-id": String(argv["schema-id"] ?? ""),
 						},
-						query: queryParams,
-						bodyKind: "none",
+						request: client.prepare(operation, {
+							zone_id: zoneId,
+							schema_id: argv["schema-id"],
+							...queryParams,
+						}),
 					});
 					return;
 				}
-				const client = await createCommandClient(argv);
-				const zoneId = await getZoneId({ zone: argv.zone }, client, {
-					quiet: argv.quiet,
-				});
-				argv.zoneId = zoneId;
-
 				const result = await withProgress(`Loading`, async () =>
 					client.send(operation, {
 						zone_id: zoneId,

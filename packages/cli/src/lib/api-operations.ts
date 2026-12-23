@@ -49,3 +49,9 @@ export const sendLiveTailHeartbeat = {
 		500: "InternalServerError",
 	},
 } as const satisfies Operation;
+
+export const getWorkerEventTriggers = {
+	method: "GET",
+	path: (request) =>
+		path`/accounts/${request.account_id}/triggers/${request.script_name}`,
+} as const satisfies Operation;

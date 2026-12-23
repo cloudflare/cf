@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/turnstile.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -23,61 +20,64 @@ import {
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 turnstile widgets create\n\nCreates a Turnstile widget for an account."
-		)
-		.option("bot-fight-mode", {
-			type: "boolean",
-			description:
-				"If bot_fight_mode is set to `true`, Cloudflare issues computationally\nexpensive challenges in response to malicious bots (ENT only).\n",
-		})
-		.option("clearance-level", {
-			type: "string",
-			description:
-				"If Turnstile is embedded on a Cloudflare site and the widget should grant challenge clearance,\nthis setting can determine the clearance level to be set\n",
-			choices: ["no_clearance", "jschallenge", "managed", "interactive"],
-		})
-		.option("domains", {
-			type: "string",
-			array: true,
-			description: "The domains field",
-		})
-		.option("ephemeral-id", {
-			type: "boolean",
-			description: "Return the Ephemeral ID in /siteverify (ENT only).\n",
-		})
-		.option("widget-mode", {
-			type: "string",
-			description: "Widget mode",
-			choices: ["non-interactive", "invisible", "managed"],
-		})
-		.option("name", {
-			type: "string",
-			description:
-				"Human readable widget name. Not unique. Cloudflare suggests that you\nset this to a meaningful string to make it easier to identify your\nwidget, and where it is used.\n",
-		})
-		.option("offlabel", {
-			type: "boolean",
-			description:
-				"Do not show any Cloudflare branding on the widget (ENT only).\n",
-		})
-		.option("region", {
-			type: "string",
-			description:
-				"Region where this widget can be used. This cannot be changed after creation.\n",
-			choices: ["world", "china"],
-			default: "world",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"bot-fight-mode": {
+				type: "boolean",
+				description:
+					"If bot_fight_mode is set to `true`, Cloudflare issues computationally\nexpensive challenges in response to malicious bots (ENT only).\n",
+			},
+			"clearance-level": {
+				type: "string",
+				description:
+					"If Turnstile is embedded on a Cloudflare site and the widget should grant challenge clearance,\nthis setting can determine the clearance level to be set\n",
+				choices: ["no_clearance", "jschallenge", "managed", "interactive"],
+			},
+			domains: {
+				type: "string",
+				array: true,
+				description: "The domains field",
+			},
+			"ephemeral-id": {
+				type: "boolean",
+				description: "Return the Ephemeral ID in /siteverify (ENT only).\n",
+			},
+			"widget-mode": {
+				type: "string",
+				description: "Widget mode",
+				choices: ["non-interactive", "invisible", "managed"],
+			},
+			name: {
+				type: "string",
+				description:
+					"Human readable widget name. Not unique. Cloudflare suggests that you\nset this to a meaningful string to make it easier to identify your\nwidget, and where it is used.\n",
+			},
+			offlabel: {
+				type: "boolean",
+				description:
+					"Do not show any Cloudflare branding on the widget (ENT only).\n",
+			},
+			region: {
+				type: "string",
+				description:
+					"Region where this widget can be used. This cannot be changed after creation.\n",
+				choices: ["world", "china"],
+				defaultDescription: '"world"',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -124,43 +124,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf turnstile widgets create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/challenges/widgets`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										bot_fight_mode: argv["bot-fight-mode"],
-										clearance_level: argv["clearance-level"],
-										domains: argv["domains"],
-										ephemeral_id: argv["ephemeral-id"],
-										mode: argv["widget-mode"],
-										name: argv["name"],
-										offlabel: argv["offlabel"],
-										region: argv["region"],
-									}),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf turnstile widgets create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -180,6 +167,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					offlabel: argv["offlabel"],
 					region: argv["region"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf turnstile widgets create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

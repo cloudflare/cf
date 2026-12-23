@@ -6,13 +6,10 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/cloudforce-one.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody, parseJsonMap } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -20,86 +17,86 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events bulk-edit\n\nApplies the same field values to up to 100 events in one dataset. The `date` field can't be changed in bulk."
-		)
-		.option("dataset-id", {
-			type: "string",
-			description:
-				"Dataset ID containing the events to update. Required to prevent cross-account modifications.",
-		})
-		.option("event-ids", {
-			type: "string",
-			array: true,
-			description: "List of event UUIDs to update (1-100)",
-		})
-		.option("updates-attacker", {
-			type: "string",
-			description: "The updates.attacker field",
-		})
-		.option("updates-attacker-country", {
-			type: "string",
-			description: "The updates.attackerCountry field",
-		})
-		.option("updates-category", {
-			type: "string",
-			description: "The updates.category field",
-		})
-		.option("updates-created-at", {
-			type: "string",
-			description: "The updates.createdAt field",
-		})
-		.option("updates-event", {
-			type: "string",
-			description: "The updates.event field",
-		})
-		.option("updates-indicator", {
-			type: "string",
-			description: "The updates.indicator field",
-		})
-		.option("updates-indicator-type", {
-			type: "string",
-			description: "The updates.indicatorType field",
-		})
-		.option("updates-insight", {
-			type: "string",
-			description: "The updates.insight field",
-		})
-		.option("updates-raw-data", {
-			type: "string",
-			description:
-				'The updates.raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("updates-raw-source", {
-			type: "string",
-			description: "The updates.raw.source field",
-		})
-		.option("updates-raw-tlp", {
-			type: "string",
-			description: "The updates.raw.tlp field",
-		})
-		.option("updates-target-country", {
-			type: "string",
-			description: "The updates.targetCountry field",
-		})
-		.option("updates-target-industry", {
-			type: "string",
-			description: "The updates.targetIndustry field",
-		})
-		.option("updates-tlp", {
-			type: "string",
-			description: "The updates.tlp field",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"dataset-id": {
+				type: "string",
+				description:
+					"Dataset ID containing the events to update. Required to prevent cross-account modifications.",
+			},
+			"event-ids": {
+				type: "string",
+				array: true,
+				description: "List of event UUIDs to update (1-100)",
+			},
+			"updates-attacker": {
+				type: "string",
+				description: "The updates.attacker field",
+			},
+			"updates-attacker-country": {
+				type: "string",
+				description: "The updates.attackerCountry field",
+			},
+			"updates-category": {
+				type: "string",
+				description: "The updates.category field",
+			},
+			"updates-created-at": {
+				type: "string",
+				description: "The updates.createdAt field",
+			},
+			"updates-event": {
+				type: "string",
+				description: "The updates.event field",
+			},
+			"updates-indicator": {
+				type: "string",
+				description: "The updates.indicator field",
+			},
+			"updates-indicator-type": {
+				type: "string",
+				description: "The updates.indicatorType field",
+			},
+			"updates-insight": {
+				type: "string",
+				description: "The updates.insight field",
+			},
+			"updates-raw-data": {
+				type: "string",
+				description:
+					'The updates.raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"updates-raw-source": {
+				type: "string",
+				description: "The updates.raw.source field",
+			},
+			"updates-raw-tlp": {
+				type: "string",
+				description: "The updates.raw.tlp field",
+			},
+			"updates-target-country": {
+				type: "string",
+				description: "The updates.targetCountry field",
+			},
+			"updates-target-industry": {
+				type: "string",
+				description: "The updates.targetIndustry field",
+			},
+			"updates-tlp": { type: "string", description: "The updates.tlp field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -131,62 +128,30 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf cloudforce-one threat-intel events bulk-edit",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "PATCH",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/events/update/bulk`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											datasetId: argv["dataset-id"],
-											eventIds: argv["event-ids"],
-											updates: {
-												attacker: argv["updates-attacker"],
-												attackerCountry: argv["updates-attacker-country"],
-												category: argv["updates-category"],
-												createdAt: argv["updates-created-at"],
-												event: argv["updates-event"],
-												indicator: argv["updates-indicator"],
-												indicatorType: argv["updates-indicator-type"],
-												insight: argv["updates-insight"],
-												raw: {
-													data: parseJsonMap(
-														argv["updates-raw-data"],
-														"updates-raw-data"
-													),
-													source: argv["updates-raw-source"],
-													tlp: argv["updates-raw-tlp"],
-												},
-												targetCountry: argv["updates-target-country"],
-												targetIndustry: argv["updates-target-industry"],
-												tlp: argv["updates-tlp"],
-											},
-										},
-										[["updates", "raw", "data"]],
-										["updates"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf cloudforce-one threat-intel events bulk-edit",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "PATCH",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Updating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -225,6 +190,20 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[["updates", "raw", "data"]],
 					["updates"]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf cloudforce-one threat-intel events bulk-edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "PATCH",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Updating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);

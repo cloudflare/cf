@@ -149,6 +149,15 @@ export const generatedCommands: GeneratedCommand[] = [
 	},
 	{
 		command: lazyCommand<CommonYargsOptions>(
+			"api-versioning",
+			"api-versioning",
+			() => import("./api-versioning/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
 			"argo",
 			"Network optimization features that speed up and improve reliability of traffic to your origins",
 			() => import("./argo/index.js"),
@@ -215,6 +224,15 @@ export const generatedCommands: GeneratedCommand[] = [
 			"brand-protection",
 			"brand-protection",
 			() => import("./brand-protection/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
+			"browser",
+			"browser",
+			() => import("./browser/index.js"),
 			null
 		),
 		hideCommand: false,
@@ -752,6 +770,15 @@ export const generatedCommands: GeneratedCommand[] = [
 	},
 	{
 		command: lazyCommand<CommonYargsOptions>(
+			"organization-policies",
+			"organization-policies",
+			() => import("./organization-policies/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
 			"organizations",
 			"Multi-user organizations that group accounts, members, and shared settings under a single entity",
 			() => import("./organizations/index.js"),
@@ -1115,6 +1142,15 @@ export const generatedCommands: GeneratedCommand[] = [
 			"waiting-rooms",
 			"Virtual queues that throttle traffic to your site during peak demand with customizable waiting pages",
 			() => import("./waiting-rooms/index.js"),
+			null
+		),
+		hideCommand: false,
+	},
+	{
+		command: lazyCommand<CommonYargsOptions>(
+			"wallets",
+			"wallets",
+			() => import("./wallets/index.js"),
 			null
 		),
 		hideCommand: false,

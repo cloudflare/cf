@@ -37,32 +37,38 @@ import {
 	prepareStaticAssetsBuildOutput,
 	staticAssetsDirectoryOption,
 } from "../deploy/static-assets.js";
+import { rethrowWorkerUploadError } from "../deploy/upload-error.js";
 import { createPreviewContainerCallbacks } from "./containers.js";
 import type { CommonYargsOptions, InferArgs } from "../../lib/cli-types.js";
 import type { BuildOutput } from "@cloudflare/build-output-utils";
 import type { PreviewResult } from "@cloudflare/deploy-helpers";
 import type { Argv, CommandModule } from "yargs";
+import { commandOptions } from "#lib/file-options.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.positional("directory", staticAssetsDirectoryOption)
-		.option("preview-name", {
-			type: "string",
-			description:
-				"Preview name. Defaults to the current CI or Git branch; required if no branch is available.",
-		})
-		.option("prebuilt", {
-			type: "boolean",
-			description:
-				"Use existing Preview Build Output Specification files without building",
-			default: false,
-		})
-		.option("worker", buildOutputWorkerOption)
-		.option("secrets-file", {
-			type: "string",
-			description: previewSecretsFileDescription,
-			requiresArg: true,
-		});
+	return commandOptions(
+		yargs.positional("directory", staticAssetsDirectoryOption),
+		{
+			"preview-name": {
+				type: "string",
+				description:
+					"Preview name. Defaults to the current CI or Git branch; required if no branch is available.",
+			},
+			prebuilt: {
+				type: "boolean",
+				description:
+					"Use existing Preview Build Output Specification files without building",
+				default: false,
+			},
+			worker: buildOutputWorkerOption,
+			"secrets-file": {
+				type: "string",
+				description: previewSecretsFileDescription,
+				requiresArg: true,
+				allowFile: false,
+			},
+		}
+	);
 }
 
 type PreviewDeployArgs = InferArgs<typeof builder>;
@@ -216,7 +222,7 @@ async function deployPreviewBuildOutput(
 				await ApplicationsService.listApplications();
 			},
 		}
-	);
+	).catch(rethrowWorkerUploadError);
 	writeOutput({
 		...createPreviewDeployOutput(result),
 		worker_name: builtConfig.name ?? null,

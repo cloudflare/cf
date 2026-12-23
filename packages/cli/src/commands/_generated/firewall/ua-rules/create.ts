@@ -9,55 +9,59 @@ import type { Argv, CommandModule } from "yargs";
 import { createCommandClient, getZoneId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
 import { promptForRequiredEnumField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 firewall ua-rules create\n\nCreates a new User Agent Blocking rule in a zone."
-		)
-		.option("configuration-target", {
-			type: "string",
-			description:
-				"The configuration target. You must set the target to `ua` when specifying a user agent in the rule.",
-			choices: ["ua"],
-		})
-		.option("configuration-value", {
-			type: "string",
-			description: "the user agent to exactly match",
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"An informative summary of the rule. This value is sanitized and any tags will be removed.",
-		})
-		.option("access-rule-mode", {
-			type: "string",
-			description: "The action to apply to a matched request.",
-			choices: [
-				"block",
-				"challenge",
-				"whitelist",
-				"js_challenge",
-				"managed_challenge",
-			],
-		})
-		.option("paused", {
-			type: "boolean",
-			description: "When true, indicates that the rule is currently paused.",
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		),
+		{
+			"configuration-target": {
+				type: "string",
+				description:
+					"The configuration target. You must set the target to `ua` when specifying a user agent in the rule.",
+				choices: ["ua"],
+			},
+			"configuration-value": {
+				type: "string",
+				description: "the user agent to exactly match",
+			},
+			description: {
+				type: "string",
+				description:
+					"An informative summary of the rule. This value is sanitized and any tags will be removed.",
+			},
+			"access-rule-mode": {
+				type: "string",
+				description: "The action to apply to a matched request.",
+				choices: [
+					"block",
+					"challenge",
+					"whitelist",
+					"js_challenge",
+					"managed_challenge",
+				],
+			},
+			paused: {
+				type: "boolean",
+				description: "When true, indicates that the rule is currently paused.",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -96,49 +100,33 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					await formatDryRun({
-						command: "cf firewall ua-rules create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/firewall/ua_rules`,
-						pathParams: {
-							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
-						},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody(
-										{
-											configuration: {
-												target: argv["configuration-target"],
-												value: argv["configuration-value"],
-											},
-											description: argv["description"],
-											mode: argv["access-rule-mode"],
-											paused: argv["paused"],
-										},
-										[],
-										["configuration"]
-									),
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
 				const zoneId = await getZoneId({ zone: argv.zone }, client, {
 					quiet: argv.quiet,
+					dryRun: argv.dryRun,
 				});
 				argv.zoneId = zoneId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf firewall ua-rules create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {
+								"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+							},
+							request: client.prepare(operation, {
+								body: bodyData,
+								zone_id: zoneId,
+							}),
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, zone_id: zoneId })
 					);
@@ -161,6 +149,22 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					[],
 					["configuration"]
 				);
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf firewall ua-rules create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {
+							"zone-id": String(argv.zone ?? argv["zone-id"] ?? ""),
+						},
+						request: client.prepare(operation, {
+							body: bodyData,
+							zone_id: zoneId,
+						}),
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, zone_id: zoneId })
 				);

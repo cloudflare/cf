@@ -110,7 +110,7 @@ jobs:
           CLOUDFLARE_GATEWAY_ID: ${{ secrets.CF_AI_GATEWAY_NAME }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_AI_GATEWAY_TOKEN }}
           # Paths outside the checkout are denied, not prompted: nobody can answer a prompt in CI.
-          OPENCODE_CONFIG_CONTENT: '{"permission":{"external_directory":{"*":"deny","/home/runner/work/**":"allow"},"question":"deny","doom_loop":"deny"}}'
+          OPENCODE_CONFIG_CONTENT: '{"default_agent":"roboreview","permission":{"external_directory":{"*":"deny","/home/runner/work/**":"allow"},"question":"deny","doom_loop":"deny"}}'
         with:
           oidc_base_url: https://ask-bonk.cloudflare-exponent.workers.dev/auth
           model: "cloudflare-ai-gateway/openai/gpt-5.6-terra"
@@ -118,6 +118,5 @@ jobs:
           variant: "high"
           forks: "false"
           permissions: write
-          agent: roboreview
           opencode_version: "1.19.6"
           prompt: ${{ steps.prompt.outputs.value }}

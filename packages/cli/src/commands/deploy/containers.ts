@@ -80,10 +80,17 @@ export function createContainerDeployConfig(
 		if (container.schedulingPolicy === "durable-object") {
 			const images: NonNullable<ContainerApp["images"]> = {};
 			for (const [imageName, image] of Object.entries(container.images ?? {})) {
+				const jurisdictions =
+					image.jurisdictions === undefined
+						? {}
+						: { jurisdictions: image.jurisdictions };
 				if ("reference" in image) {
-					images[imageName] = { image: image.reference };
+					images[imageName] = { image: image.reference, ...jurisdictions };
 				} else {
-					images[imageName] = { dockerfile: image.localReference };
+					images[imageName] = {
+						dockerfile: image.localReference,
+						...jurisdictions,
+					};
 					durableObjectBuiltImages.push({
 						className,
 						imageName,

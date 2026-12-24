@@ -1223,6 +1223,12 @@ Changesets: `.github/workflows/changesets.yml` opens/updates the Version
 Packages PR when changesets exist and publishes to npm after that PR is merged.
 Publishing uses npm trusted publishing (OIDC), not a long-lived `NPM_TOKEN`.
 
+The required `check` job checks `changeset-release/main` directly. In a merge group
+it detects a release by a CLI version change and a new changelog heading for
+that version. If any changesets remain, wait for Handle Changesets to refresh
+Version Packages before retrying. Prereleases keep the files whose IDs are
+recorded in `.changeset/pre.json`.
+
 Use `pnpm changeset:version` to prepare releases. Before Changesets runs, it
 resets cf's prerelease counter when the channel changes: `1.0.0-beta.32`
 becomes `1.0.0-rc.0`. Later RC releases increment the counter normally.

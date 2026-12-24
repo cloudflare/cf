@@ -1,5 +1,4 @@
 import { finiteNumber } from "../../lib/input-validation.js";
-import { log } from "../../lib/ui/log.js";
 import {
 	durableObjectsCodeUpdateMaxDelayDescription,
 	durableObjectsCodeUpdateModeDescription,
@@ -79,11 +78,6 @@ const deployCommand: CommandModule<CommonYargsOptions, DeployArgs> = {
 		"Deploy a Worker, static site, or full-stack application to Cloudflare",
 	builder,
 	handler: async (argv) => {
-		if (argv.force && !argv["dry-run"]) {
-			log.warn(
-				"Using --force may overwrite conflicting remote Worker changes."
-			);
-		}
 		const preparedStaticAssets = await prepareStaticAssetsBuildOutput(argv, {
 			isPreview: false,
 		});

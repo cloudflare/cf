@@ -4,6 +4,7 @@ import {
 	prepareStaticAssetsBuildOutput,
 	staticAssetsDirectoryOption,
 } from "../../../deploy/static-assets.js";
+import { forceDescription } from "./meta.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { Argv, CommandModule } from "yargs";
 import { commandOptions } from "#lib/file-options.js";
@@ -20,6 +21,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				type: "string",
 				description: "Preview alias for this Worker Version",
 				requiresArg: true,
+			},
+			force: {
+				type: "boolean",
+				alias: "f",
+				description: forceDescription,
+				default: false,
 			},
 		}
 	);

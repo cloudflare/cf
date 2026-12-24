@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
+import * as clack from "@clack/prompts";
 import {
 	mockConsoleMethods,
 	runInTempDir,
 	seed,
 } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vite-plus/test";
 import { createMockDeployContext } from "../helpers/mock-deploy-context.js";
 import { createFetchResult, msw, setupMsw } from "../helpers/msw.js";
 import { runCf } from "../helpers/run-cf.js";
@@ -92,8 +100,90 @@ describe("cf workers versions create", () => {
 		expect(std.out).toContain("Local simulation (--local) is not supported");
 		expect(std.out).not.toContain("Use local resource simulations");
 		expect(std.out).not.toContain("--persist-to");
+		expect(std.out).toContain("--force");
 		expect(buildDelegateWasCalled()).toBe(false);
 		expect(requests).toEqual([]);
+	});
+
+	describe("remote conflicts in CI", () => {
+		const command = ["workers", "versions", "create", "--prebuilt"];
+
+		beforeEach(async () => {
+			vi.stubEnv("CI", "true");
+			mockExistingWorker({ lastDeployedFrom: "api" });
+			await seed({
+				".cloudflare/output/v1/config.json": buildOutputRootConfig(),
+				".cloudflare/output/v1/workers/default/worker.config.json":
+					workerConfig(),
+				".cloudflare/output/v1/workers/default/bundle/index.js":
+					"export default {};",
+			});
+		});
+
+		it.each([
+			{ flags: [] },
+			{ flags: ["--quiet"] },
+			{ flags: ["--force=false"] },
+		])(
+			"aborts before uploading and suggests the version override with $flags",
+			async ({ flags }) => {
+				const previousExitCode = process.exitCode;
+				onTestFinished(() => {
+					process.exitCode = previousExitCode;
+				});
+				const upload = mockWorkerUpload();
+				const { exitCode } = await runCf([...command, ...flags]);
+
+				expect(exitCode).toBe(1);
+				expect(upload.metadata).toBeUndefined();
+				expect(std.err).toContain("cf workers versions create --force");
+				expect(std.err).not.toContain("--strict");
+			}
+		);
+
+		it.each(["--force", "-f"])(
+			"uploads only the version with %s",
+			async (flag) => {
+				const warn = vi.spyOn(clack.log, "warn").mockImplementation(() => {});
+				onTestFinished(() => warn.mockRestore());
+				const requests = recordRequests();
+				const upload = mockWorkerUpload();
+				const { exitCode } = await runCf([
+					...command,
+					flag,
+					"--quiet",
+					"--preview-alias",
+					"pr-123",
+				]);
+
+				expect(exitCode).toBe(0);
+				expect(upload.metadata?.annotations).toMatchObject({
+					"workers/alias": "pr-123",
+				});
+				expect(
+					requests.filter((request) => !request.startsWith("GET "))
+				).toEqual([
+					expect.stringMatching(
+						/^POST .*\/workers\/scripts\/test-worker\/versions\b/
+					),
+				]);
+				expect(warn).toHaveBeenCalledWith(
+					"Using --force may overwrite conflicting remote Worker changes.",
+					expect.objectContaining({ output: process.stderr })
+				);
+			}
+		);
+
+		it("keeps --force --dry-run offline and skips the overwrite warning", async () => {
+			const warn = vi.spyOn(clack.log, "warn").mockImplementation(() => {});
+			onTestFinished(() => warn.mockRestore());
+			const requests = recordRequests();
+			const { exitCode } = await runCf([...command, "--force", "--dry-run"]);
+
+			expect(exitCode).toBe(0);
+			expect(requests).toEqual([]);
+			expect(warn).not.toHaveBeenCalled();
+		});
 	});
 
 	it("uploads a static assets directory without running the delegated build", async () => {

@@ -102,6 +102,9 @@ type UploadArgs = SharedUploadArgs & {
  * what would happen to traffic on a dry run.
  */
 export async function runUpload(argv: UploadArgs, ctx: UploadCommand) {
+	if (argv.force && !argv["dry-run"]) {
+		log.warn("Using --force may overwrite conflicting remote Worker changes.");
+	}
 	if (
 		ctx.command === "Deploy" &&
 		argv["dry-run"] &&

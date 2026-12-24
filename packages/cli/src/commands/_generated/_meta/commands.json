@@ -151783,6 +151783,14 @@
 					"type": "string",
 					"required": false,
 					"description": "Preview alias for this Worker Version"
+				},
+				{
+					"name": "force",
+					"alias": "f",
+					"type": "boolean",
+					"required": false,
+					"description": "Allow upload in CI despite conflicting remote Worker changes",
+					"default": false
 				}
 			]
 		},

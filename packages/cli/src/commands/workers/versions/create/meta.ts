@@ -1,6 +1,9 @@
 import { secretsFileDescription } from "../../../deploy/secrets-file-description.js";
 import type { LeafCommandMeta } from "../../../../lib/command-meta.js";
 
+export const forceDescription =
+	"Allow upload in CI despite conflicting remote Worker changes";
+
 export default {
 	command: "cf workers versions create",
 	name: "create",
@@ -66,6 +69,14 @@ export default {
 			type: "string",
 			required: false,
 			description: "Preview alias for this Worker Version",
+		},
+		{
+			name: "force",
+			alias: "f",
+			type: "boolean",
+			required: false,
+			description: forceDescription,
+			default: false,
 		},
 	],
 } satisfies LeafCommandMeta;

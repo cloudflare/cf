@@ -5,7 +5,6 @@ type CredentialSource =
 	| { method: "api-token"; variable: "CLOUDFLARE_API_TOKEN" | "CF_API_TOKEN" };
 
 export const commandAuth = new AsyncLocalStorage<{
-	product?: string;
 	source?: CredentialSource;
 }>();
 

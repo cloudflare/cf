@@ -93,7 +93,7 @@ describe("automatic error output", () => {
 		});
 	});
 
-	it("points OAuth users to the selected profile and product on 403", async () => {
+	it("points OAuth users to all grants for the selected profile on 403", async () => {
 		writeAuthConfigFile(
 			{
 				oauth_token: "oauth-token",
@@ -120,7 +120,7 @@ describe("automatic error output", () => {
 		expect(JSON.parse(output.err).error).toMatchObject({
 			status: 403,
 			cfRay: "0123456789abcdef-SJC",
-			hint: "Using OAuth (profile: work). Check account access with 'cf auth whoami --profile=work' and grants with 'cf auth scopes --filter kv --profile=work'.",
+			hint: "Using OAuth (profile: work). Check account access with 'cf auth whoami --profile=work' and grants with 'cf auth scopes --all --profile=work'.",
 		});
 		expect(output.err).not.toContain("oauth-token");
 	});

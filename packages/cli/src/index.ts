@@ -1048,11 +1048,6 @@ async function runCli(): Promise<void> {
 	const { cli, dispose } = buildCli(rawArgs, {
 		onCommandResolved: (command) => {
 			resolvedCommand = command;
-			const context = commandAuth.getStore();
-			const root = command.split(" ")[0];
-			if (context && root && !HAND_WRITTEN_ROOTS.has(root)) {
-				context.product = root;
-			}
 		},
 		onCommandResolutionFailed: (failure, error) => {
 			resolutionFailure = { failure, error };

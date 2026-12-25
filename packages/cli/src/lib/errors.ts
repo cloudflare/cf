@@ -38,15 +38,14 @@ export function omitPermissionHint(error: Error): void {
 }
 
 function permissionHint(): string {
-	const { source, product } = commandAuth.getStore() ?? {};
+	const source = commandAuth.getStore()?.source;
 	if (source?.method === "api-token") {
 		return `${source.variable} takes precedence over OAuth. Check the token's permissions and account access.`;
 	}
 	if (source?.method === "oauth" && /^[\w-]+$/.test(source.profile)) {
 		const profile =
 			source.profile === "default" ? "" : ` --profile=${source.profile}`;
-		const filter = product ? ` --filter ${product}` : "";
-		return `Using OAuth (profile: ${source.profile}). Check account access with 'cf auth whoami${profile}' and grants with 'cf auth scopes${filter}${profile}'.`;
+		return `Using OAuth (profile: ${source.profile}). Check account access with 'cf auth whoami${profile}' and grants with 'cf auth scopes --all${profile}'.`;
 	}
 	return "Check your permissions and access to this resource.";
 }

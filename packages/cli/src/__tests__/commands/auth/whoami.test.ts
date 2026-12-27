@@ -1,3 +1,4 @@
+import { mkdirSync, rmSync } from "node:fs";
 import { writeAuthConfigFile } from "@cloudflare/workers-auth/cf";
 import {
 	mockConsoleMethods,
@@ -5,6 +6,7 @@ import {
 } from "@cloudflare/workers-utils/test-helpers";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vite-plus/test";
+import { getConfigPath } from "../../../lib/oauth/index.js";
 import { server, setupMsw, TEST_BASE_URL } from "../../helpers/msw.js";
 import { runCf } from "../../helpers/run-cf.js";
 
@@ -42,6 +44,26 @@ describe("cf auth whoami", () => {
 		});
 		return JSON.parse(std.getAndClearOut()) as Record<string, unknown>;
 	}
+
+	it("does not report 'Not logged in' when stored credentials are inaccessible", async () => {
+		writeAuthConfigFile({
+			oauth_token: "oauth-token",
+			expiration_time: "2999-01-01T00:00:00.000Z",
+		});
+		// A directory where the credential file belongs is unreadable as a
+		// file on every platform and for every user, root included.
+		const configPath = getConfigPath();
+		rmSync(configPath);
+		mkdirSync(configPath);
+		await runCf(["auth", "whoami"], {
+			CLOUDFLARE_API_TOKEN: undefined,
+		});
+
+		const output = JSON.parse(std.out) as Record<string, unknown>;
+		expect(output.authenticated).toBe(false);
+		expect(output.error).not.toBe("Not logged in");
+		expect(String(output.error)).toContain("Cannot read stored credentials");
+	});
 
 	it("outputs the accounts the active credentials are authorised to use", async () => {
 		server.use(

@@ -4,6 +4,7 @@ import {
 } from "@cloudflare/workers-auth";
 import { detectAgentContext } from "../../lib/agent-context.js";
 import { getAuthToken } from "../../lib/auth-token.js";
+import { MissingCredentialsError } from "../../lib/errors.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import {
 	fetchAuthorizedAccounts,
@@ -64,7 +65,20 @@ const whoamiCommand: CommandModule<object, WhoamiArgs> = {
 				? "CLOUDFLARE_API_TOKEN"
 				: "CF_API_TOKEN"
 			: undefined;
-		const stored = envToken ? undefined : readAuthCredentials();
+		let stored: ReturnType<typeof readAuthCredentials>;
+		let storedError: string | undefined;
+		if (!envToken) {
+			try {
+				stored = readAuthCredentials();
+			} catch (error) {
+				// An unreadable credential store is not "not logged in": the
+				// credentials may exist but be inaccessible (permissions, a
+				// directory in place of the file, a corrupt store).
+				storedError = `Cannot read stored credentials at ${getConfigPath()}: ${
+					error instanceof Error ? error.message : String(error)
+				}`;
+			}
+		}
 		const profile = selectedProfile(argv, Boolean(envToken));
 		const json =
 			argv.json ??
@@ -85,10 +99,23 @@ const whoamiCommand: CommandModule<object, WhoamiArgs> = {
 		}
 
 		try {
+			if (storedError) {
+				throw new Error(storedError);
+			}
 			await getAuthToken();
-		} catch {
+		} catch (error) {
 			const snapshot: WhoamiSnapshot = {
-				result: { authenticated: false, error: "Not logged in", profile },
+				result: {
+					authenticated: false,
+					error:
+						storedError ??
+						(error instanceof MissingCredentialsError
+							? "Not logged in"
+							: error instanceof Error
+								? error.message
+								: String(error)),
+					profile,
+				},
 				method,
 				tokenVariable,
 				accountsAvailable: false,

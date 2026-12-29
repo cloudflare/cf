@@ -240,6 +240,7 @@ function renderGitignore(): string {
 dist/
 .cloudflare/
 .wrangler/
+.vitest/
 .dev.vars*
 !.dev.vars.example
 .env*
